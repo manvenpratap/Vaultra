@@ -43,16 +43,16 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
     else setLoading(true);
 
     try {
-      const [vcpRes, sbRes, pairsRes, exhRes] = await Promise.all([
+      const [vcpRes, sbRes, pairsRes, exhRes] = await Promise.allSettled([
         fetchVCPScreener(force),
         fetchStockbeeScreener(force),
         fetchPairTradingSignals(force),
         fetchExhaustionReversals(force)
       ]);
-      setVcpCandidates(vcpRes.candidates || []);
-      setStockbeeCandidates(sbRes.candidates || []);
-      setPairs(pairsRes.pairs || []);
-      setExhaustionCandidates(exhRes.candidates || []);
+      if (vcpRes.status === 'fulfilled') setVcpCandidates(vcpRes.value?.candidates || []);
+      if (sbRes.status === 'fulfilled') setStockbeeCandidates(sbRes.value?.candidates || []);
+      if (pairsRes.status === 'fulfilled') setPairs(pairsRes.value?.pairs || []);
+      if (exhRes.status === 'fulfilled') setExhaustionCandidates(exhRes.value?.candidates || []);
     } catch (err) {
       console.error('Failed to load alpha screeners:', err);
     } finally {

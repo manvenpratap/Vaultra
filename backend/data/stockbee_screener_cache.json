@@ -1,0 +1,34 @@
+[
+  {
+    "symbol": "ITC",
+    "setup_type": "MOMENTUM_BURST",
+    "current_price": 296.6,
+    "change_pct": 1.13,
+    "gap_pct": 0.0,
+    "volume_surge_ratio": 2.65,
+    "range_atr_ratio": 1.67,
+    "close_range_position_pct": 91.5,
+    "pivot_price": 296.15,
+    "stop_loss": 282.43,
+    "risk_pct": 4.78,
+    "score": 61.6,
+    "sector": "FMCG & Consumption",
+    "notes": "T-2 Consolidation Flag (+3.54%) \u2022 Volume Surge 2.65x SMA50 \u2022 Risk 4.78% to Support"
+  },
+  {
+    "symbol": "PRESTIGE",
+    "setup_type": "MOMENTUM_BURST",
+    "current_price": 1657.4,
+    "change_pct": -2.02,
+    "gap_pct": -1.1,
+    "volume_surge_ratio": 2.01,
+    "range_atr_ratio": 1.61,
+    "close_range_position_pct": 98.6,
+    "pivot_price": 1695.2,
+    "stop_loss": 1593.49,
+    "risk_pct": 3.86,
+    "score": 54.4,
+    "sector": "Real Estate",
+    "notes": "T-4 Consolidation Flag (+4.24%) \u2022 Volume Surge 2.01x SMA50 \u2022 Risk 3.86% to Support"
+  }
+]

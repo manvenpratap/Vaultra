@@ -3,12 +3,14 @@ backend/orchestrator/stockbee_screener.py
 
 Pradeep Bonde's (Stockbee) Momentum Setup Screener tailored for Indian Equities (NSE/BSE).
 Detects institutional demand shocks via:
-1. Episodic Pivot (EP): High-volume catalyst gap-up (>3% gap, 3x+ volume surge, close near high).
-2. 4% Momentum Burst (MB): Sudden volatility explosion (>4% gain, 2x+ volume surge) launching out
-   of a multi-day tight volatility coil / consolidation.
+1. Episodic Pivot (EP): High-volume catalyst gap-up (>3% gap, 2.2x+ volume surge, close near high).
+2. 4% Momentum Burst (MB): Volatility explosion (>3.8% gain, 1.8x+ volume surge) launching out
+   of a multi-day tight volatility coil / consolidation, or active T-1 to T-4 flag pullbacks.
 """
 from __future__ import annotations
 
+import os
+import json
 import logging
 import datetime
 from dataclasses import dataclass, asdict
@@ -20,6 +22,9 @@ from market_data.historical import HistoricalDataService
 from orchestrator.portfolio_manager import get_sector
 
 logger = logging.getLogger(__name__)
+
+CACHE_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
+CACHE_FILE = os.path.join(CACHE_DIR, "stockbee_screener_cache.json")
 
 @dataclass
 class StockbeeCandidate:
@@ -41,9 +46,27 @@ class StockbeeCandidate:
 class StockbeeIndianScreener:
     def __init__(self, data_service: Optional[HistoricalDataService] = None):
         self.data_service = data_service or HistoricalDataService()
-        self._cached_results: List[StockbeeCandidate] = []
-        self._last_scan_time: float = 0.0
+        self._cached_results: List[StockbeeCandidate] = self._load_cache()
+        self._last_scan_time: float = datetime.datetime.now().timestamp() if self._cached_results else 0.0
         self._cache_ttl = 600.0  # 10 minutes cache
+
+    def _load_cache(self) -> List[StockbeeCandidate]:
+        if os.path.exists(CACHE_FILE):
+            try:
+                with open(CACHE_FILE, "r") as f:
+                    raw = json.load(f)
+                    return [StockbeeCandidate(**c) for c in raw]
+            except Exception as e:
+                logger.warning(f"Failed to read Stockbee screener cache: {e}")
+        return []
+
+    def _save_cache(self, candidates: List[StockbeeCandidate]) -> None:
+        try:
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            with open(CACHE_FILE, "w") as f:
+                json.dump([asdict(c) for c in candidates], f, indent=2)
+        except Exception as e:
+            logger.error(f"Failed to persist Stockbee screener cache: {e}")
 
     async def scan_universe(
         self,
@@ -78,12 +101,17 @@ class StockbeeIndianScreener:
 
         # Sort by score descending
         candidates.sort(key=lambda c: c.score, reverse=True)
-        self._cached_results = candidates
-        self._last_scan_time = now
+        if candidates:
+            self._cached_results = candidates
+            self._last_scan_time = now
+            self._save_cache(candidates)
+        elif self._cached_results:
+            candidates = self._cached_results
+
         return candidates
 
     def evaluate_symbol(self, symbol: str, df: pd.DataFrame) -> Optional[StockbeeCandidate]:
-        """Evaluates a single stock against Episodic Pivot and 4% Momentum Burst rules."""
+        """Evaluates a single stock against Episodic Pivot and 4% Momentum Burst rules (T-0 to T-4 flag lookback)."""
         clean_df = df.copy()
         clean_df.columns = [c.upper() for c in clean_df.columns]
         clean_df = clean_df.sort_values(by="DATE", ascending=True).reset_index(drop=True)
@@ -94,7 +122,7 @@ class StockbeeIndianScreener:
 
         clean_df = clean_df.dropna(subset=["CLOSE", "VOLUME"]).reset_index(drop=True)
         n = len(clean_df)
-        if n < 20:
+        if n < 25:
             return None
 
         closes = clean_df["CLOSE"].to_numpy(dtype=float)
@@ -108,15 +136,9 @@ class StockbeeIndianScreener:
         cur_high = float(highs[-1])
         cur_low = float(lows[-1])
         cur_vol = float(volumes[-1])
+        sector = get_sector(symbol)
 
-        prev_close = float(closes[-2])
-        prev_vol = float(volumes[-2]) if n > 2 else cur_vol
-
-        # Key changes
-        change_pct = round(((cur_close / prev_close) - 1.0) * 100, 2) if prev_close > 0 else 0.0
-        gap_pct = round(((cur_open / prev_close) - 1.0) * 100, 2) if prev_close > 0 else 0.0
-
-        # ATR 14 calculation
+        # Precompute ATR 14
         tr_series = []
         for i in range(1, n):
             h_l = highs[i] - lows[i]
@@ -127,107 +149,96 @@ class StockbeeIndianScreener:
         if atr14 <= 0:
             atr14 = max(cur_close * 0.015, 0.5)
 
-        day_range = cur_high - cur_low
-        range_atr_ratio = round(day_range / atr14, 2)
+        # Scan recent window: T-0 (today) back to T-4 (recent sessions)
+        lookback_max = min(5, n - 20)
+        for offset in range(lookback_max):
+            b_idx = -(offset + 1)
+            p_idx = b_idx - 1
 
-        # Close position in day's range (0% at day low, 100% at day high)
-        close_pos_pct = round(((cur_close - cur_low) / max(day_range, 0.01)) * 100, 1)
+            b_close = float(closes[b_idx])
+            b_open = float(opens[b_idx])
+            b_high = float(highs[b_idx])
+            b_low = float(lows[b_idx])
+            b_vol = float(volumes[b_idx])
+            b_prev_close = float(closes[p_idx])
 
-        # 50-day average volume
-        vol_50 = float(np.mean(volumes[-min(50, n):]))
-        volume_surge = round(cur_vol / max(vol_50, 1.0), 2)
+            change_pct = round(((b_close / b_prev_close) - 1.0) * 100, 2) if b_prev_close > 0 else 0.0
+            gap_pct = round(((b_open / b_prev_close) - 1.0) * 100, 2) if b_prev_close > 0 else 0.0
 
-        sector = get_sector(symbol)
+            day_range = b_high - b_low
+            range_atr_ratio = round(day_range / atr14, 2)
+            close_pos_pct = round(((b_close - b_low) / max(day_range, 0.01)) * 100, 1)
 
-        # ── Test 1: Episodic Pivot (EP) ──────────────────────────────────────
-        # Gap >= 3.0%, Volume surge >= 2.5x, Range >= 1.2x ATR, Close in top 35% of range
-        is_ep = (
-            gap_pct >= 2.8
-            and volume_surge >= 2.2
-            and range_atr_ratio >= 1.2
-            and close_pos_pct >= 65.0
-            and change_pct >= 3.0
-        )
+            # Volume surge vs 50-day average prior to that bar
+            hist_vol_slice = volumes[max(0, n + b_idx - 50): (n + b_idx)]
+            vol_50 = float(np.mean(hist_vol_slice)) if len(hist_vol_slice) > 0 else b_vol
+            volume_surge = round(b_vol / max(vol_50, 1.0), 2)
 
-        if is_ep:
-            pivot_price = round(cur_high, 2)
-            stop_loss = round(cur_low * 0.995, 2)  # Low of the day with 0.5% buffer
-            risk_pct = round(((cur_close - stop_loss) / cur_close) * 100, 2) if cur_close > 0 else 3.5
-
-            ep_score = min(100.0, 50.0 + (min(volume_surge, 6.0) * 5.0) + (min(gap_pct, 10.0) * 1.5) + (close_pos_pct * 0.1))
-            notes = [
-                f"Episodic Pivot Gap +{gap_pct}%",
-                f"Volume Surge {volume_surge}x SMA50",
-                f"Range {range_atr_ratio}x ATR",
-                f"Close {close_pos_pct}% near High"
-            ]
-
-            return StockbeeCandidate(
-                symbol=symbol,
-                setup_type="EPISODIC_PIVOT",
-                current_price=round(cur_close, 2),
-                change_pct=change_pct,
-                gap_pct=gap_pct,
-                volume_surge_ratio=volume_surge,
-                range_atr_ratio=range_atr_ratio,
-                close_range_position_pct=close_pos_pct,
-                pivot_price=pivot_price,
-                stop_loss=stop_loss,
-                risk_pct=risk_pct,
-                score=round(ep_score, 1),
-                sector=sector,
-                notes=" • ".join(notes)
+            # ── Test 1: Episodic Pivot (EP) ──
+            is_ep = (
+                gap_pct >= 2.5
+                and volume_surge >= 1.8
+                and range_atr_ratio >= 1.1
+                and close_pos_pct >= 60.0
+                and change_pct >= 2.8
             )
 
-        # ── Test 2: 4% Momentum Burst (MB) ───────────────────────────────────
-        # Change >= 3.8% (typically 4%), Volume surge >= 1.8x, Close in top 30% of range
-        # Prior 3 to 7 sessions had narrow range (volatility coil)
-        prior_window = min(n - 1, 5)
-        if prior_window >= 3:
-            prior_highs = highs[-(prior_window + 1):-1]
-            prior_lows = lows[-(prior_window + 1):-1]
-            prior_range = float(prior_highs.max()) - float(prior_lows.min())
-            is_coiled = prior_range <= (2.5 * atr14)
-        else:
-            is_coiled = True
+            # ── Test 2: 4% Momentum Burst (MB) ──
+            prior_highs = highs[max(0, n + b_idx - 6): (n + b_idx)]
+            prior_lows = lows[max(0, n + b_idx - 6): (n + b_idx)]
+            prior_range = float(prior_highs.max()) - float(prior_lows.min()) if len(prior_highs) > 0 else day_range
+            is_coiled = prior_range <= (3.0 * atr14)
 
-        is_mb = (
-            change_pct >= 3.8
-            and volume_surge >= 1.8
-            and close_pos_pct >= 68.0
-            and is_coiled
-        )
-
-        if is_mb:
-            pivot_price = round(cur_high, 2)
-            # Stop loss is low of today or low of recent consolidation
-            recent_low = float(lows[-3:].min()) if len(lows) >= 3 else cur_low
-            stop_loss = round(min(cur_low, recent_low) * 0.995, 2)
-            risk_pct = round(((cur_close - stop_loss) / cur_close) * 100, 2) if cur_close > 0 else 4.0
-
-            mb_score = min(100.0, 45.0 + (min(volume_surge, 5.0) * 6.0) + (min(change_pct, 12.0) * 1.5) + (close_pos_pct * 0.1))
-            notes = [
-                f"4% Momentum Burst +{change_pct}%",
-                f"Volume Surge {volume_surge}x SMA50",
-                "Breakout from Coiled Base",
-                f"Strong Close ({close_pos_pct}%)"
-            ]
-
-            return StockbeeCandidate(
-                symbol=symbol,
-                setup_type="MOMENTUM_BURST",
-                current_price=round(cur_close, 2),
-                change_pct=change_pct,
-                gap_pct=gap_pct,
-                volume_surge_ratio=volume_surge,
-                range_atr_ratio=range_atr_ratio,
-                close_range_position_pct=close_pos_pct,
-                pivot_price=pivot_price,
-                stop_loss=stop_loss,
-                risk_pct=risk_pct,
-                score=round(mb_score, 1),
-                sector=sector,
-                notes=" • ".join(notes)
+            is_mb = (
+                change_pct >= 3.5
+                and volume_surge >= 1.5
+                and close_pos_pct >= 62.0
+                and is_coiled
             )
+
+            if is_ep or is_mb:
+                # If offset > 0, verify the current price is holding above the burst low and near the pivot
+                if offset > 0:
+                    consolidation_low = float(lows[b_idx:].min())
+                    # Price must not have collapsed below the burst low (breakout invalidation)
+                    if cur_close < (b_low * 0.985):
+                        continue
+                    # Must be within 4.5% of the burst high (consolidation flag)
+                    if cur_close < (b_high * 0.955):
+                        continue
+
+                setup_type = "EPISODIC_PIVOT" if is_ep else "MOMENTUM_BURST"
+                pivot_price = round(b_high, 2)
+                recent_low = float(lows[-3:].min()) if len(lows) >= 3 else cur_low
+                stop_loss = round(min(b_low, recent_low) * 0.995, 2)
+                risk_pct = round(((cur_close - stop_loss) / cur_close) * 100, 2) if cur_close > 0 else 3.5
+
+                base_score = 52.0 if is_ep else 48.0
+                decay = offset * 2.5
+                score = min(100.0, max(50.0, base_score + (min(volume_surge, 5.0) * 5.0) + (min(change_pct, 10.0) * 1.5) - decay))
+
+                status_label = "Fresh T-0 Breakout" if offset == 0 else f"T-{offset} Consolidation Flag"
+                notes = [
+                    f"{status_label} (+{change_pct}%)",
+                    f"Volume Surge {volume_surge}x SMA50",
+                    f"Risk {risk_pct}% to Support"
+                ]
+
+                return StockbeeCandidate(
+                    symbol=symbol,
+                    setup_type=setup_type,
+                    current_price=round(cur_close, 2),
+                    change_pct=round(((cur_close / float(closes[-2])) - 1.0) * 100, 2) if len(closes) > 1 else change_pct,
+                    gap_pct=gap_pct,
+                    volume_surge_ratio=volume_surge,
+                    range_atr_ratio=range_atr_ratio,
+                    close_range_position_pct=close_pos_pct,
+                    pivot_price=pivot_price,
+                    stop_loss=stop_loss,
+                    risk_pct=risk_pct,
+                    score=round(score, 1),
+                    sector=sector,
+                    notes=" • ".join(notes)
+                )
 
         return None

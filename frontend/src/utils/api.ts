@@ -7706,14 +7706,14 @@ export interface ExposureCoachData {
 export const fetchVCPScreener = (forceRefresh = false) =>
   apiFetch<{ screener: string; count: number; candidates: VCPCandidate[] }>(
     `/market-intel/screeners/vcp?force_refresh=${forceRefresh}`,
-    {},
+    { signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined },
     { screener: 'Minervini VCP', count: 0, candidates: [] }
   );
 
 export const fetchStockbeeScreener = (forceRefresh = false) =>
   apiFetch<{ screener: string; count: number; candidates: StockbeeCandidate[] }>(
     `/market-intel/screeners/stockbee?force_refresh=${forceRefresh}`,
-    {},
+    { signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined },
     { screener: 'Stockbee Momentum', count: 0, candidates: [] }
   );
 
@@ -7850,13 +7850,17 @@ export interface PairTradingReport {
 }
 
 export const fetchPairTradingSignals = (forceRefresh = false) =>
-  apiFetch<PairTradingReport>(`/market-intel/pairs${forceRefresh ? '?force_refresh=true' : ''}`, {}, {
-    as_of_date: new Date().toISOString().split('T')[0],
-    pairs_evaluated_count: 5,
-    cointegrated_pairs_count: 4,
-    active_signals_count: 2,
-    pairs: []
-  });
+  apiFetch<PairTradingReport>(
+    `/market-intel/pairs${forceRefresh ? '?force_refresh=true' : ''}`,
+    { signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined },
+    {
+      as_of_date: new Date().toISOString().split('T')[0],
+      pairs_evaluated_count: 5,
+      cointegrated_pairs_count: 4,
+      active_signals_count: 2,
+      pairs: []
+    }
+  );
 
 export interface PairBasketExecutePayload {
   pair_id: string;
@@ -7924,13 +7928,17 @@ export interface ExhaustionScanReport {
 }
 
 export const fetchExhaustionReversals = (forceRefresh = false) =>
-  apiFetch<ExhaustionScanReport>(`/market-intel/exhaustion-reversals${forceRefresh ? '?force_refresh=true' : ''}`, {}, {
-    as_of_date: new Date().toISOString().split('T')[0],
-    total_scanned: 25,
-    climax_tops_count: 2,
-    washout_bottoms_count: 1,
-    candidates: []
-  });
+  apiFetch<ExhaustionScanReport>(
+    `/market-intel/exhaustion-reversals${forceRefresh ? '?force_refresh=true' : ''}`,
+    { signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined },
+    {
+      as_of_date: new Date().toISOString().split('T')[0],
+      total_scanned: 25,
+      climax_tops_count: 2,
+      washout_bottoms_count: 1,
+      candidates: []
+    }
+  );
 
 // ── Phase 6: 2026 Dalal Street Trading Costs & Event Calendar ──────────────
 export interface BrokerCostDetail {

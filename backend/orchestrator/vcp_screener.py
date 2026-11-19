@@ -9,6 +9,8 @@ consolidation bases with contracting volatility and volume dry-up near pivot poi
 """
 from __future__ import annotations
 
+import os
+import json
 import logging
 import datetime
 from dataclasses import dataclass, asdict
@@ -20,6 +22,9 @@ from market_data.historical import HistoricalDataService
 from orchestrator.portfolio_manager import get_sector
 
 logger = logging.getLogger(__name__)
+
+CACHE_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
+CACHE_FILE = os.path.join(CACHE_DIR, "vcp_screener_cache.json")
 
 @dataclass
 class Contraction:
@@ -51,9 +56,27 @@ class VCPCandidate:
 class IndianVCPScreener:
     def __init__(self, data_service: Optional[HistoricalDataService] = None):
         self.data_service = data_service or HistoricalDataService()
-        self._cached_results: List[VCPCandidate] = []
-        self._last_scan_time: float = 0.0
+        self._cached_results: List[VCPCandidate] = self._load_cache()
+        self._last_scan_time: float = datetime.datetime.now().timestamp() if self._cached_results else 0.0
         self._cache_ttl = 600.0  # 10 minutes cache
+
+    def _load_cache(self) -> List[VCPCandidate]:
+        if os.path.exists(CACHE_FILE):
+            try:
+                with open(CACHE_FILE, "r") as f:
+                    raw = json.load(f)
+                    return [VCPCandidate(**c) for c in raw]
+            except Exception as e:
+                logger.warning(f"Failed to read VCP screener cache: {e}")
+        return []
+
+    def _save_cache(self, candidates: List[VCPCandidate]) -> None:
+        try:
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            with open(CACHE_FILE, "w") as f:
+                json.dump([asdict(c) for c in candidates], f, indent=2)
+        except Exception as e:
+            logger.error(f"Failed to persist VCP screener cache: {e}")
 
     async def scan_universe(
         self,
@@ -88,8 +111,14 @@ class IndianVCPScreener:
 
         # Sort by score descending (highest quality VCP first)
         candidates.sort(key=lambda c: (c.valid_vcp, c.score), reverse=True)
-        self._cached_results = candidates
-        self._last_scan_time = now
+        if candidates:
+            self._cached_results = candidates
+            self._last_scan_time = now
+            self._save_cache(candidates)
+        elif self._cached_results:
+            # Keep previous valid cache if transient network failure yielded 0
+            candidates = self._cached_results
+
         return candidates
 
     def evaluate_symbol(self, symbol: str, df: pd.DataFrame) -> Optional[VCPCandidate]:

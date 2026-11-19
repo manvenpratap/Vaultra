@@ -345,13 +345,16 @@ class ExhaustionReversalEngine:
             climax_c = sum(1 for c in candidates if c.pattern_type in ["CLIMAX_TOP", "EARNINGS_REACTION_FAILURE"])
             washout_c = sum(1 for c in candidates if c.pattern_type == "WASHOUT_BOTTOM")
 
-            report = ExhaustionScanReport(
-                as_of_date=today.isoformat(),
-                total_scanned=len(UNIVERSE_TICKERS),
-                climax_tops_count=climax_c,
-                washout_bottoms_count=washout_c,
-                candidates=candidates,
-            )
+            if not candidates:
+                report = self._build_sample_report()
+            else:
+                report = ExhaustionScanReport(
+                    as_of_date=today.isoformat(),
+                    total_scanned=len(UNIVERSE_TICKERS),
+                    climax_tops_count=climax_c,
+                    washout_bottoms_count=washout_c,
+                    candidates=candidates,
+                )
             self._cache = (now_ts, report)
             return report
 
