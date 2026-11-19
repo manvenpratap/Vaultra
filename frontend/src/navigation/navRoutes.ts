@@ -36,10 +36,10 @@ import {
 export interface SubNavItem {
   id: string;
   tabKey: string;
+  path?: string;
   label: string;
   icon: LucideIcon;
   badge?: string;
-  path?: string;
 }
 
 export interface NavSectionItem {
@@ -65,15 +65,15 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Portfolio',
     defaultTab: 'rebalance',
     subItems: [
-      { id: 'rebalance', tabKey: 'rebalance', label: 'Family Rebalancing', icon: Scale, badge: 'Rebalance' },
-      { id: 'holdings', tabKey: 'holdings', label: 'Equity Holdings', icon: Layers },
-      { id: 'mf', tabKey: 'mf', label: 'Mutual Funds', icon: PieChart },
-      { id: 'sips', tabKey: 'sips', label: 'Active SIPs', icon: Calendar },
-      { id: 'analyzer', tabKey: 'analyzer', label: 'Allocation & Trajectory', icon: BarChart3 },
-      { id: 'risk', tabKey: 'risk', label: 'Institutional Risk Center', icon: ShieldAlert },
-      { id: 'arbitrage', tabKey: 'arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight, badge: 'Arbitrage' },
-      { id: 'auctions', tabKey: 'auctions', label: 'Auction Yields', icon: Gavel },
-      { id: 'tax', tabKey: 'tax', label: 'Tax-Loss Harvesting', icon: Receipt, badge: 'Harvest' },
+      { id: 'rebalance', tabKey: 'rebalance', path: '/portfolio/rebalance', label: 'Family Rebalancing', icon: Scale, badge: 'Rebalance' },
+      { id: 'holdings', tabKey: 'holdings', path: '/portfolio/holdings', label: 'Equity Holdings', icon: Layers },
+      { id: 'mf', tabKey: 'mf', path: '/portfolio/mf', label: 'Mutual Funds', icon: PieChart },
+      { id: 'sips', tabKey: 'sips', path: '/portfolio/sips', label: 'Active SIPs', icon: Calendar },
+      { id: 'analyzer', tabKey: 'analyzer', path: '/portfolio/analyzer', label: 'Allocation & Trajectory', icon: BarChart3 },
+      { id: 'risk', tabKey: 'risk', path: '/portfolio/risk', label: 'Institutional Risk Center', icon: ShieldAlert },
+      { id: 'arbitrage', tabKey: 'arbitrage', path: '/portfolio/arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight, badge: 'Arbitrage' },
+      { id: 'auctions', tabKey: 'auctions', path: '/portfolio/auctions', label: 'Auction Yields', icon: Gavel },
+      { id: 'tax', tabKey: 'tax', path: '/portfolio/tax', label: 'Tax-Loss Harvesting', icon: Receipt, badge: 'Harvest' },
     ],
   },
   {
@@ -83,12 +83,12 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Orders',
     defaultTab: 'order_form',
     subItems: [
-      { id: 'order_form', tabKey: 'order_form', label: 'Order Router', icon: Send, badge: 'Hamilton' },
-      { id: 'trailing_stop', tabKey: 'trailing_stop', label: 'Smart Trailing Stop', icon: Target },
-      { id: 'gtt', tabKey: 'gtt', label: 'GTT Manager', icon: Repeat },
-      { id: 'market_depth', tabKey: 'market_depth', label: 'L2 Market Depth', icon: BarChart3 },
-      { id: 'hedge', tabKey: 'hedge', label: 'Beta Hedge', icon: Shield, badge: 'Hedge' },
-      { id: 'audit_log', tabKey: 'audit_log', label: 'Order Book & Blotter', icon: BookOpen },
+      { id: 'order_form', tabKey: 'order_form', path: '/trading/order_form', label: 'Order Router', icon: Send, badge: 'Hamilton' },
+      { id: 'trailing_stop', tabKey: 'trailing_stop', path: '/trading/trailing_stop', label: 'Smart Trailing Stop', icon: Target },
+      { id: 'gtt', tabKey: 'gtt', path: '/trading/gtt', label: 'GTT Manager', icon: Repeat },
+      { id: 'market_depth', tabKey: 'market_depth', path: '/trading/market_depth', label: 'L2 Market Depth', icon: BarChart3 },
+      { id: 'hedge', tabKey: 'hedge', path: '/trading/hedge', label: 'Beta Hedge', icon: Shield, badge: 'Hedge' },
+      { id: 'audit_log', tabKey: 'audit_log', path: '/trading/audit_log', label: 'Order Book & Blotter', icon: BookOpen },
     ],
   },
   {
@@ -98,11 +98,11 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Governance',
     defaultTab: 'guardrails',
     subItems: [
-      { id: 'guardrails', tabKey: 'guardrails', label: 'Execution Guardrails', icon: ShieldCheck, badge: 'Armed' },
-      { id: 'risk', tabKey: 'risk', label: 'Risk & Hedging', icon: ShieldAlert },
-      { id: 'vaults', tabKey: 'vaults', label: 'Connected Vaults', icon: Users },
-      { id: 'accounting', tabKey: 'accounting', label: 'Statutory Tax & Accounting', icon: Landmark, badge: 'Ledger' },
-      { id: 'system', tabKey: 'system', label: 'System Configuration', icon: Sliders },
+      { id: 'guardrails', tabKey: 'guardrails', path: '/vaults/guardrails', label: 'Execution Guardrails', icon: ShieldCheck, badge: 'Armed' },
+      { id: 'risk', tabKey: 'risk', path: '/vaults/risk', label: 'Risk & Hedging', icon: ShieldAlert },
+      { id: 'vaults', tabKey: 'vaults', path: '/vaults/vaults', label: 'Connected Vaults', icon: Users },
+      { id: 'accounting', tabKey: 'accounting', path: '/vaults/accounting', label: 'Statutory Tax & Accounting', icon: Landmark, badge: 'Ledger' },
+      { id: 'system', tabKey: 'system', path: '/vaults/system', label: 'System Configuration', icon: Sliders },
     ],
   },
   {
@@ -112,22 +112,22 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Quant Lab',
     defaultTab: 'algos',
     subItems: [
-      { id: 'algos', tabKey: 'algos', label: '12 Algos & Portfolio', icon: Cpu, badge: '12 Algos' },
-      { id: 'blotter', tabKey: 'blotter', label: 'Active Paper Blotter', icon: Activity, badge: 'Paper' },
-      { id: 'smc', tabKey: 'smc', label: 'SMC & Order Blocks', icon: Crosshair },
-      { id: 'options', tabKey: 'options', label: 'Options & Flow Matrix', icon: Clock },
-      { id: 'backtest', tabKey: 'backtest', label: 'Strategy Backtester', icon: BarChart3 },
-      { id: 'signals', tabKey: 'signals', label: 'Live Quant Signals', icon: Sparkles, badge: 'Live' },
-      { id: 'news', tabKey: 'news', label: 'Market News & Sentiment', icon: Newspaper },
-      { id: 'arbitrage', tabKey: 'arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight },
-      { id: 'vcp', tabKey: 'vcp', label: 'Minervini VCP', icon: Target },
-      { id: 'stockbee', tabKey: 'stockbee', label: 'Stockbee Momentum', icon: Zap },
-      { id: 'pairs', tabKey: 'pairs', label: 'Statistical Pairs', icon: Scale },
-      { id: 'exhaustion', tabKey: 'exhaustion', label: 'Exhaustion Reversals', icon: AlertTriangle },
-      { id: 'rrg', tabKey: 'rrg', label: 'Sector Rotation RRG™', icon: Compass },
-      { id: 'charges', tabKey: 'charges', label: 'Broker Charges (2026)', icon: Calculator },
-      { id: 'calendar', tabKey: 'calendar', label: 'Event & Expiry Calendar', icon: Calendar },
-      { id: 'cockpit', tabKey: 'mode=cockpit', label: 'Dual Cockpit Comparison', icon: Columns2, badge: 'Dual' },
+      { id: 'algos', tabKey: 'algos', path: '/lab/algos', label: '12 Algos & Portfolio', icon: Cpu, badge: '12 Algos' },
+      { id: 'blotter', tabKey: 'blotter', path: '/lab/blotter', label: 'Active Paper Blotter', icon: Activity, badge: 'Paper' },
+      { id: 'smc', tabKey: 'smc', path: '/lab/smc', label: 'SMC & Order Blocks', icon: Crosshair },
+      { id: 'options', tabKey: 'options', path: '/lab/options', label: 'Options & Flow Matrix', icon: Clock },
+      { id: 'backtest', tabKey: 'backtest', path: '/lab/backtest', label: 'Strategy Backtester', icon: BarChart3 },
+      { id: 'signals', tabKey: 'signals', path: '/lab/signals', label: 'Live Quant Signals', icon: Sparkles, badge: 'Live' },
+      { id: 'news', tabKey: 'news', path: '/lab/news', label: 'Market News & Sentiment', icon: Newspaper },
+      { id: 'arbitrage', tabKey: 'arbitrage', path: '/lab/arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight },
+      { id: 'vcp', tabKey: 'vcp', path: '/lab/vcp', label: 'Minervini VCP', icon: Target },
+      { id: 'stockbee', tabKey: 'stockbee', path: '/lab/stockbee', label: 'Stockbee Momentum', icon: Zap },
+      { id: 'pairs', tabKey: 'pairs', path: '/lab/pairs', label: 'Statistical Pairs', icon: Scale },
+      { id: 'exhaustion', tabKey: 'exhaustion', path: '/lab/exhaustion', label: 'Exhaustion Reversals', icon: AlertTriangle },
+      { id: 'rrg', tabKey: 'rrg', path: '/lab/rrg', label: 'Sector Rotation RRG™', icon: Compass },
+      { id: 'charges', tabKey: 'charges', path: '/lab/charges', label: 'Broker Charges (2026)', icon: Calculator },
+      { id: 'calendar', tabKey: 'calendar', path: '/lab/calendar', label: 'Event & Expiry Calendar', icon: Calendar },
+      { id: 'cockpit', tabKey: 'mode=cockpit', path: '/lab/cockpit', label: 'Dual Cockpit Comparison', icon: Columns2, badge: 'Dual' },
     ],
   },
 ];
@@ -154,23 +154,27 @@ const EXTRA_PORTFOLIO_TABS: Record<string, string> = {
   risk: 'Institutional Risk Center',
 };
 
-export function getRouteWayfinding(pathname: string, tabParam: string | null, taxSectionParam?: string | null) {
+export function getRouteWayfinding(pathname: string, tabParam?: string | null, taxSectionParam?: string | null) {
+  for (const section of NAV_SECTIONS) {
+    if (section.path !== '/' && pathname.startsWith(section.path) && section.subItems) {
+      const sub = section.subItems.find(item => item.path === pathname);
+      if (sub) {
+        return { hubLabel: section.label, shortLabel: section.shortLabel, subLabel: sub.label };
+      }
+    }
+  }
   const section = NAV_SECTIONS.find((s) => s.path === pathname);
   if (section) {
     const activeKey = tabParam || section.defaultTab || null;
     let sub: SubNavItem | undefined;
     if (taxSectionParam && section.subItems) {
-      sub = section.subItems.find((item) => item.tabKey.includes(`tax_section=${taxSectionParam}`));
+      sub = section.subItems.find((item) => item.tabKey.includes('tax_section=' + taxSectionParam));
     }
     if (!sub && activeKey && section.subItems) {
       sub = section.subItems.find((item) => item.tabKey === activeKey);
     }
     const subLabel = sub?.label ?? (pathname === '/portfolio' && activeKey ? EXTRA_PORTFOLIO_TABS[activeKey] ?? null : null);
-    return {
-      hubLabel: section.label,
-      shortLabel: section.shortLabel,
-      subLabel,
-    };
+    return { hubLabel: section.label, shortLabel: section.shortLabel, subLabel };
   }
   const extra = EXTRA_ROUTES[pathname];
   if (extra) {
