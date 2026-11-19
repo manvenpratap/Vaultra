@@ -704,7 +704,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                       <td className="mono">
                         ₹{Number(pos.entry_price || 0).toFixed(2)}
                       </td>
-                      <td className="mono" style={{ color: '#f8fafc', fontWeight: 600 }}>
+                      <td className="mono" style={{ fontWeight: 600 }}>
                         ₹{Number(pos.current_price || 0).toFixed(2)}
                       </td>
                       <td className="mono" style={{ fontWeight: 800 }}>

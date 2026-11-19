@@ -74,10 +74,19 @@
   max-width: 190px;
 }
 
-[data-theme="light"] .scope-quick-select {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.15);
-  color: #0f172a;
+[data-theme="light"] .scope-quick-select,
+[data-theme="financial"] .scope-quick-select,
+[data-theme="swiss"] .scope-quick-select {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.2) !important;
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .scope-quick-select:focus,
+[data-theme="financial"] .scope-quick-select:focus,
+[data-theme="swiss"] .scope-quick-select:focus {
+  border-color: var(--color-accent, #2563eb) !important;
+  outline: none;
 }
 
 @media (max-width: 768px) {
