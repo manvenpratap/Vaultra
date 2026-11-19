@@ -14,16 +14,50 @@ import { InvestmentProfileWizard } from './components/InvestmentProfileWizard';
 import { NoInternetBanner } from './components/common/StateView';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
-// Route-level code-splitting to minimize initial bundle size
+// Layout components (thin wrappers, not lazy)
+import { QuantLabLayout } from './layouts/QuantLabLayout';
+import { PortfolioLayout } from './layouts/PortfolioLayout';
+import { TradingLayout } from './layouts/TradingLayout';
+import { VaultsLayout } from './layouts/VaultsLayout';
+
+// Route-level code-splitting — each tool is a separate chunk
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
-const Trading = lazy(() => import('./pages/Trading').then(m => ({ default: m.Trading })));
+
+// Portfolio routes
+const PortfolioIndex = lazy(() => import('./pages/PortfolioIndex').then(m => ({ default: m.PortfolioIndex })));
 const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
-const QuantLab = lazy(() => import('./pages/QuantLab').then(m => ({ default: m.QuantLab })));
-const VaultsManagement = lazy(() => import('./pages/VaultsManagement').then(m => ({ default: m.VaultsManagement })));
+
+// Trading routes (monolithic — same component for all dock tabs)
+const TradingIndex = lazy(() => import('./pages/TradingIndex').then(m => ({ default: m.TradingIndex })));
+const Trading = lazy(() => import('./pages/Trading').then(m => ({ default: m.Trading })));
+
+// Vaults routes
+const VaultsIndex = lazy(() => import('./pages/VaultsIndex').then(m => ({ default: m.VaultsIndex })));
+
+// Quant Lab routes
+const QuantLabIndex = lazy(() => import('./pages/QuantLabIndex').then(m => ({ default: m.QuantLabIndex })));
+const CockpitView = lazy(() => import('./pages/CockpitView').then(m => ({ default: m.CockpitView })));
+const AlgoMarketplace = lazy(() => import('./components/AlgoMarketplace').then(m => ({ default: m.AlgoMarketplace })));
+const SMCScanner = lazy(() => import('./components/SMCScanner').then(m => ({ default: m.SMCScanner })));
+const OptionsMatrix = lazy(() => import('./components/OptionsMatrix').then(m => ({ default: m.OptionsMatrix })));
+const Backtest = lazy(() => import('./pages/Backtest').then(m => ({ default: m.Backtest })));
+const AICommand = lazy(() => import('./pages/AICommand').then(m => ({ default: m.AICommand })));
+const MarketNewsFeed = lazy(() => import('./components/MarketNewsFeed').then(m => ({ default: m.MarketNewsFeed })));
+const ArbitrageSpreadScanner = lazy(() => import('./components/ArbitrageSpreadScanner').then(m => ({ default: m.ArbitrageSpreadScanner })));
+const AlphaScreeners = lazy(() => import('./components/AlphaScreeners').then(m => ({ default: m.AlphaScreeners })));
+const SectorRotationRRG = lazy(() => import('./components/SectorRotationRRG').then(m => ({ default: m.SectorRotationRRG })));
+const BrokerChargesComparison = lazy(() => import('./components/BrokerChargesComparison').then(m => ({ default: m.BrokerChargesComparison })));
+const EventCalendarWidget = lazy(() => import('./components/EventCalendarWidget').then(m => ({ default: m.EventCalendarWidget })));
+
+// Vaults tool routes
+const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
+const RiskCenter = lazy(() => import('./pages/RiskCenter').then(m => ({ default: m.RiskCenter })));
+const Accounts = lazy(() => import('./pages/Accounts').then(m => ({ default: m.Accounts })));
+const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
 
 import './index.css';
 import { MobileTabBar } from './components/MobileTabBar';
-import { MobileSubTabBar } from './components/MobileSubTabBar';
+import { MobileBreadcrumbBack } from './components/MobileBreadcrumbBack';
 import { QuickTradeDrawer } from './components/QuickTradeDrawer';
 import { CommandPalette } from './components/CommandPalette';
 
@@ -46,7 +80,7 @@ function AppInner() {
           <NoInternetBanner />
           <SessionMonitorBanner />
           <Header />
-          <MobileSubTabBar />
+          <MobileBreadcrumbBack />
           <ErrorBoundary>
             <Suspense fallback={
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '320px', color: 'var(--text-muted)' }}>
@@ -54,23 +88,75 @@ function AppInner() {
               </div>
             }>
               <Routes>
-                {/* ── 5 Consolidated Core Hubs ── */}
+                {/* ── Dashboard (no sub-items) ── */}
                 <Route path="/" element={<Dashboard />} />
-                <Route path="/portfolio" element={<Portfolio />} />
-                <Route path="/trading" element={<Trading />} />
-                <Route path="/lab" element={<QuantLab />} />
-                <Route path="/quant" element={<QuantLab />} />
-                <Route path="/vaults" element={<VaultsManagement />} />
-                <Route path="/reports" element={<Portfolio defaultTab="tax" />} />
+
+                {/* ── Portfolio & Rebalancing ── */}
+                <Route path="/portfolio" element={<PortfolioLayout />}>
+                  <Route index element={<PortfolioIndex />} />
+                  <Route path="rebalance" element={<Portfolio defaultTab="rebalance" />} />
+                  <Route path="holdings" element={<Portfolio defaultTab="holdings" />} />
+                  <Route path="mf" element={<Portfolio defaultTab="mf" />} />
+                  <Route path="sips" element={<Portfolio defaultTab="sips" />} />
+                  <Route path="analyzer" element={<Portfolio defaultTab="analyzer" />} />
+                  <Route path="risk" element={<Portfolio defaultTab="risk" />} />
+                  <Route path="arbitrage" element={<Portfolio defaultTab="arbitrage" />} />
+                  <Route path="auctions" element={<Portfolio defaultTab="auctions" />} />
+                  <Route path="tax" element={<Portfolio defaultTab="tax" />} />
+                </Route>
+
+                {/* ── Multi-Vault Order Flow (monolithic Trading) ── */}
+                <Route path="/trading" element={<TradingLayout />}>
+                  <Route index element={<TradingIndex />} />
+                  <Route path="order_form" element={<Trading />} />
+                  <Route path="trailing_stop" element={<Trading />} />
+                  <Route path="gtt" element={<Trading />} />
+                  <Route path="market_depth" element={<Trading />} />
+                  <Route path="hedge" element={<Trading />} />
+                  <Route path="audit_log" element={<Trading />} />
+                </Route>
+
+                {/* ── Risk Governance & Vaults ── */}
+                <Route path="/vaults" element={<VaultsLayout />}>
+                  <Route index element={<VaultsIndex />} />
+                  <Route path="guardrails" element={<Settings mode="guardrails" embedded />} />
+                  <Route path="risk" element={<RiskCenter embedded />} />
+                  <Route path="vaults" element={<Accounts embedded />} />
+                  <Route path="accounting" element={<Reports embedded defaultTab="harvesting" />} />
+                  <Route path="system" element={<Settings mode="system" embedded />} />
+                </Route>
+
+                {/* ── Quant Lab & Alpha Engine ── */}
+                <Route path="/lab" element={<QuantLabLayout />}>
+                  <Route index element={<QuantLabIndex />} />
+                  <Route path="algos" element={<AlgoMarketplace embedded />} />
+                  <Route path="blotter" element={<AlgoMarketplace embedded initialSection="blotter" />} />
+                  <Route path="smc" element={<SMCScanner />} />
+                  <Route path="options" element={<OptionsMatrix />} />
+                  <Route path="backtest" element={<Backtest embedded />} />
+                  <Route path="signals" element={<AICommand />} />
+                  <Route path="news" element={<MarketNewsFeed />} />
+                  <Route path="arbitrage" element={<ArbitrageSpreadScanner />} />
+                  <Route path="vcp" element={<AlphaScreeners initialTab="vcp" />} />
+                  <Route path="stockbee" element={<AlphaScreeners initialTab="stockbee" />} />
+                  <Route path="pairs" element={<AlphaScreeners initialTab="pairs" />} />
+                  <Route path="exhaustion" element={<AlphaScreeners initialTab="exhaustion" />} />
+                  <Route path="rrg" element={<SectorRotationRRG />} />
+                  <Route path="charges" element={<BrokerChargesComparison />} />
+                  <Route path="calendar" element={<EventCalendarWidget />} />
+                  <Route path="cockpit" element={<CockpitView />} />
+                </Route>
 
                 {/* ── Legacy Backward-Compatible Redirects ── */}
-                <Route path="/accounts" element={<Navigate to="/vaults?tab=vaults" replace />} />
-                <Route path="/settings" element={<Navigate to="/vaults?tab=guardrails" replace />} />
-                <Route path="/backtest" element={<Navigate to="/lab?tab=backtest" replace />} />
-                <Route path="/ai" element={<Navigate to="/lab?tab=signals" replace />} />
-                <Route path="/risk" element={<Navigate to="/vaults?tab=risk" replace />} />
-                <Route path="/algos" element={<Navigate to="/lab?tab=algos" replace />} />
-                <Route path="/marketplace" element={<Navigate to="/lab?tab=algos" replace />} />
+                <Route path="/accounts" element={<Navigate to="/vaults/vaults" replace />} />
+                <Route path="/settings" element={<Navigate to="/vaults/guardrails" replace />} />
+                <Route path="/backtest" element={<Navigate to="/lab/backtest" replace />} />
+                <Route path="/ai" element={<Navigate to="/lab/signals" replace />} />
+                <Route path="/risk" element={<Navigate to="/vaults/risk" replace />} />
+                <Route path="/algos" element={<Navigate to="/lab/algos" replace />} />
+                <Route path="/marketplace" element={<Navigate to="/lab/algos" replace />} />
+                <Route path="/reports" element={<Navigate to="/portfolio/tax" replace />} />
+                <Route path="/quant" element={<Navigate to="/lab" replace />} />
 
                 {/* ── Wildcard Catch-All ── */}
                 <Route path="*" element={<Navigate to="/" replace />} />

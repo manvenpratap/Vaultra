@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { OrderForm } from '../components/OrderForm';
 import { TrailingStopPanel } from '../components/TrailingStopPanel';
@@ -135,7 +135,9 @@ export function Trading() {
 
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const urlTab = searchParams.get('tab') as DockTab | null;
   const urlSymbol = searchParams.get('symbol');
   const rawSide = (searchParams.get('side') || '').toUpperCase();
@@ -147,6 +149,10 @@ export function Trading() {
 
   // Dock Active Tab
   const [activeDockTab, setActiveDockTab] = useState<DockTab>(() => {
+    const pathTab = location.pathname.replace('/trading/', '') as DockTab;
+    if (['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge', 'audit_log'].includes(pathTab)) {
+      return pathTab;
+    }
     if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge'].includes(urlTab)) {
       return urlTab;
     }
@@ -154,21 +160,24 @@ export function Trading() {
   });
 
   useEffect(() => {
-    if (urlTab === 'audit_log' || (urlTab as any) === 'orders') {
+    const pathTab = location.pathname.replace('/trading/', '') as DockTab;
+    const effectiveTab = (['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge', 'audit_log'].includes(pathTab) ? pathTab : urlTab);
+
+    if (effectiveTab === 'audit_log' || (effectiveTab as any) === 'orders') {
       setActiveLowerTab('audit_log');
       setMobileTab('order');
       const el = document.getElementById('terminal-positions-and-orders');
       if (el) el.scrollIntoView({ behavior: 'smooth' });
-    } else if ((urlTab as any) === 'positions') {
+    } else if ((effectiveTab as any) === 'positions') {
       setActiveLowerTab('positions');
       setMobileTab('order');
       const el = document.getElementById('terminal-positions-and-orders');
       if (el) el.scrollIntoView({ behavior: 'smooth' });
-    } else if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge'].includes(urlTab)) {
-      setActiveDockTab(urlTab);
+    } else if (effectiveTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge'].includes(effectiveTab)) {
+      setActiveDockTab(effectiveTab);
       setMobileTab('order');
     }
-  }, [urlTab]);
+  }, [urlTab, location.pathname]);
 
   useEffect(() => {
     if (urlSymbol) {
@@ -178,11 +187,7 @@ export function Trading() {
 
   const handleDockTabChange = (t: DockTab) => {
     setActiveDockTab(t);
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      next.set('tab', t);
-      return next;
-    }, { replace: true });
+    navigate(`/trading/${t}${location.search}`, { replace: true });
   };
   const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
   const [showPanicModal, setShowPanicModal] = useState(false);

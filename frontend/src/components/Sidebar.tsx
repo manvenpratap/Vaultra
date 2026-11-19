@@ -8,7 +8,7 @@ import {
   ChevronDown,
   Sparkles,
 } from 'lucide-react';
-import { NAV_SECTIONS } from '../navigation/navRoutes';
+import { NAV_SECTIONS, SubNavItem } from '../navigation/navRoutes';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import { useCommandPalette } from '../context/CommandPaletteContext';
@@ -138,9 +138,13 @@ export function Sidebar() {
   useEffect(() => {
     const currentPath = location.pathname;
     if (currentPath !== '/') {
-      setExpandedSections({
-        [currentPath]: true
-      });
+      const matchedParent = primaryNav.find(p => p.path !== '/' && (currentPath === p.path || currentPath.startsWith(p.path + '/')));
+      if (matchedParent) {
+        setExpandedSections(prev => ({
+          ...prev,
+          [matchedParent.path]: true
+        }));
+      }
     }
     closeSidebar();
   }, [location.pathname]);
@@ -156,15 +160,17 @@ export function Sidebar() {
     }));
   };
 
-  const handleSubItemClick = (path: string, tabKey: string) => {
+  const handleSubItemClick = (path: string, sub: SubNavItem) => {
     closeSidebar();
     setHoveredPath(null);
-    if (tabKey.includes('?')) {
-      navigate(`${path}${tabKey}`, { viewTransition: true });
-    } else if (tabKey.includes('&') || tabKey.includes('=')) {
-      navigate(`${path}?${tabKey}`, { viewTransition: true });
+    if (sub.path) {
+      navigate(sub.path, { viewTransition: true });
+    } else if (sub.tabKey.includes('?')) {
+      navigate(`${path}${sub.tabKey}`, { viewTransition: true });
+    } else if (sub.tabKey.includes('&') || sub.tabKey.includes('=')) {
+      navigate(`${path}?${sub.tabKey}`, { viewTransition: true });
     } else {
-      navigate(`${path}?tab=${encodeURIComponent(tabKey)}`, { viewTransition: true });
+      navigate(`${path}?tab=${encodeURIComponent(sub.tabKey)}`, { viewTransition: true });
     }
   };
 
@@ -242,7 +248,7 @@ export function Sidebar() {
 
             {primaryNav.map((item) => {
               const { path, icon: Icon, label, subItems, defaultTab } = item;
-              const isParentActive = location.pathname === path;
+              const isParentActive = location.pathname === path || (path !== '/' && location.pathname.startsWith(path + '/'));
               const isExpanded = !!expandedSections[path];
               const hasSubItems = subItems && subItems.length > 0;
               const currentTab = searchParams.get('tab') || defaultTab;
@@ -256,9 +262,10 @@ export function Sidebar() {
                 >
                   <div className="nav-item-row">
                     <NavLink
-                      to={defaultTab ? `${path}?tab=${defaultTab}` : path}
+                      to={path}
+                      end={path === '/'}
                       viewTransition
-                      className={({ isActive }) => `nav-item ${isActive ? 'active' : ''} ${hasSubItems ? 'has-subitems' : ''}`}
+                      className={({ isActive }) => `nav-item ${isActive || (isParentActive && !hasSubItems) ? 'active' : ''} ${hasSubItems ? 'has-subitems' : ''}`}
                       data-tooltip={label}
                       onClick={() => {
                         if (!isExpanded && hasSubItems) {
@@ -290,17 +297,19 @@ export function Sidebar() {
                     <div className="sidebar-sub-nav-list anim-slide-down">
                       {subItems.map((sub) => {
                         const SubIcon = sub.icon;
-                        const isSubActive = isParentActive && (
-                          (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
-                          (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
-                        );
+                        const isSubActive = sub.path 
+                          ? location.pathname === sub.path 
+                          : isParentActive && (
+                              (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
+                              (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
+                            );
 
                         return (
                           <button
                             key={sub.id}
                             type="button"
                             className={`sub-nav-item ${isSubActive ? 'active' : ''}`}
-                            onClick={() => handleSubItemClick(path, sub.tabKey)}
+                            onClick={() => handleSubItemClick(path, sub)}
                             title={sub.label}
                           >
                             <span className="sub-nav-pip" />
@@ -325,16 +334,18 @@ export function Sidebar() {
                       <div className="flyout-list">
                         {subItems.map((sub) => {
                           const SubIcon = sub.icon;
-                          const isSubActive = isParentActive && (
-                            (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
-                            (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
-                          );
+                          const isSubActive = sub.path 
+                            ? location.pathname === sub.path 
+                            : isParentActive && (
+                                (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
+                                (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
+                              );
                           return (
                             <button
                               key={sub.id}
                               type="button"
                               className={`flyout-item ${isSubActive ? 'active' : ''}`}
-                              onClick={() => handleSubItemClick(path, sub.tabKey)}
+                              onClick={() => handleSubItemClick(path, sub)}
                             >
                               <SubIcon size={13} className="flyout-item-icon" />
                               <span className="flyout-item-label">{sub.label}</span>

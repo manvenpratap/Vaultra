@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { PortfolioTable } from '../components/PortfolioTable';
 import '../components/PortfolioTable.css';
 import { useQuickTrade } from '../context/QuickTradeContext';
@@ -68,7 +68,10 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const [mfLoading, setMfLoading] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const urlTab = searchParams.get('tab');
+  const isDedicatedRoute = Boolean(defaultTab) || (location.pathname !== '/portfolio' && location.pathname.startsWith('/portfolio/'));
 
   const [trajectoryData, setTrajectoryData] = useState<any>(null);
   const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
@@ -78,7 +81,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'risk' | 'rebalance' | 'auctions' | 'arbitrage' | 'tax';
 
   const [activeTab, setActiveTab] = useState<PortfolioTab>(() => {
+    if (defaultTab) return defaultTab;
     if (typeof window !== 'undefined') {
+      const pathSegment = window.location.pathname.replace('/portfolio/', '') as PortfolioTab;
+      if (['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions', 'arbitrage', 'tax'].includes(pathSegment)) {
+        return pathSegment === 'funds' ? 'mf' : pathSegment;
+      }
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
       if (search.get('tax_section') || window.location.pathname === '/reports') {
@@ -104,10 +112,11 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
         }
       }
     }
-    return defaultTab || 'rebalance';
+    return 'rebalance';
   });
 
   const [isDetailedCollapsed, setIsDetailedCollapsed] = useState<boolean>(() => {
+    if (isDedicatedRoute) return false;
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
@@ -125,6 +134,17 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   });
 
   useEffect(() => {
+    if (defaultTab) {
+      setActiveTab(defaultTab);
+      setIsDetailedCollapsed(false);
+      return;
+    }
+    const pathSegment = location.pathname.replace('/portfolio/', '') as PortfolioTab;
+    if (['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions', 'arbitrage', 'tax'].includes(pathSegment)) {
+      setActiveTab(pathSegment === 'funds' ? 'mf' : pathSegment);
+      setIsDetailedCollapsed(false);
+      return;
+    }
     if (urlTab === 'positions' || urlTab === 'open_orders') {
       window.location.href = '/trading';
       return;
@@ -143,7 +163,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
       setActiveTab(urlTab as PortfolioTab);
       setIsDetailedCollapsed(false);
     }
-  }, [urlTab, searchParams]);
+  }, [defaultTab, location.pathname, urlTab, searchParams]);
 
   useEffect(() => {
     fetchRiskTrajectory(selectedAccountId || 'ALL')
@@ -228,7 +248,11 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const handleSwitchTabAndScroll = useCallback((tab: PortfolioTab) => {
     setIsDetailedCollapsed(false);
     setActiveTab(tab);
-    setSearchParams({ tab });
+    if (isDedicatedRoute) {
+      navigate(`/portfolio/${tab}`, { replace: true });
+    } else {
+      setSearchParams({ tab });
+    }
     if (typeof window !== 'undefined') {
       setTimeout(() => {
         const el = document.getElementById('portfolio-tabs-section');
@@ -245,7 +269,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
         }
       }, 50);
     }
-  }, [setSearchParams]);
+  }, [isDedicatedRoute, navigate, setSearchParams]);
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
   const [expandedMfId, setExpandedMfId] = useState<string | null>(null);
   const [expandedSipId, setExpandedSipId] = useState<string | null>(null);
@@ -699,13 +723,15 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   return (
     <main className="portfolio-page-shell overflow-x-hidden w-full max-w-full">
       {/* Sleek Scope Ribbon */}
-      <ScopeIndicatorBanner />
+      {!isDedicatedRoute && <ScopeIndicatorBanner />}
 
-      {/* ──────────────────────────────────────────────────────────────────
-          PORTFOLIO & WEALTH HERO
-          Clean, dignified workstation header with Section Help
-          ────────────────────────────────────────────────────────────────── */}
-      <section className="portfolio-hero-section v-hero-section">
+      {!isDedicatedRoute && (
+        <>
+          {/* ──────────────────────────────────────────────────────────────────
+              PORTFOLIO & WEALTH HERO
+              Clean, dignified workstation header with Section Help
+              ────────────────────────────────────────────────────────────────── */}
+          <section className="portfolio-hero-section v-hero-section">
         <div className="portfolio-hero-ambient-glow" />
         <div className="portfolio-hero-container v-hero-container">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
@@ -1129,8 +1155,10 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
         </div>
         )}
       </section>
+      </>
+      )}
 
-      {!isDetailedCollapsed && (
+      {(!isDetailedCollapsed || isDedicatedRoute) && (
         <>
           {/* Tab 1: Equity Holdings */}
       {activeTab === 'holdings' && (
