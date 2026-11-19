@@ -39,6 +39,7 @@ export interface SubNavItem {
   label: string;
   icon: LucideIcon;
   badge?: string;
+  path?: string;
 }
 
 export interface NavSectionItem {
