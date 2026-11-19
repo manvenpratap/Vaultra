@@ -1,60 +1,110 @@
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
-import { Shield, Activity, Crosshair, Clock, BarChart2, Compass } from 'lucide-react';
+import { Shield, Activity, Crosshair, Clock, BarChart2, Compass, Columns2 } from 'lucide-react';
 import './QuantLab.css';
 
 const TOOL_DESCRIPTIONS: Record<string, string> = {
-  algos: '12 index algo strategies across NIFTY & SENSEX with multi-broker execution.',
-  blotter: 'Synthetic paper trading blotter for strategy validation without exchange margin.',
-  smc: 'Smart Money Concept scanner detecting institutional order blocks & liquidity sweeps.',
-  options: 'Real-time options flow matrix with OI buildup, PCR, and max pain analysis.',
-  backtest: 'Multi-timeframe backtesting engine with walk-forward optimization.',
-  signals: 'AI-powered quantitative signals radar with live alerts.',
-  news: 'Aggregated market news feed with sentiment scoring.',
-  arbitrage: 'Cross-vault spread scanner for index & equity arbitrage opportunities.',
-  vcp: 'Minervini Volatility Contraction Pattern scanner for breakout setups.',
-  stockbee: 'Momentum breakout scanner following the Stockbee methodology.',
-  pairs: 'Statistical pairs trading scanner with cointegration analysis.',
-  exhaustion: 'Exhaustion reversal signals for mean-reversion entries.',
-  rrg: 'Relative Rotation Graph for sector rotation and momentum analysis.',
-  charges: 'Broker charges comparison calculator for 2026 fee structures.',
-  calendar: 'F&O expiry calendar with event tracking and earnings dates.',
-  cockpit: 'Dual-pane comparison cockpit with SMC Radar & Option Clock side-by-side.',
+  algos: 'Execute 12 automated algorithmic strategies across NIFTY and SENSEX with multi-broker sizing and real-time execution telemetry.',
+  blotter: 'Live synthetic paper trading engine with intraday MTM tracking to validate strategies without exchange margin locks.',
+  smc: 'Institutional Smart Money Concept scanner tracking order blocks, liquidity sweeps, fair value gaps (FVG), and market structure shifts.',
+  options: 'Radial option clock and open interest matrix visualizing call/put buildup, max pain levels, PCR trends, and implied volatility skews.',
+  backtest: 'Multi-timeframe backtesting engine with walk-forward parameter optimization, max drawdown analysis, and slippage simulation.',
+  signals: 'Live AI quantitative signals radar detecting multi-timeframe trend breakouts, volatility contractions, and momentum surges.',
+  news: 'Curated institutional market news and macro headlines with algorithmic sentiment scoring and market impact ratings.',
+  arbitrage: 'Cross-vault arbitrage scanner identifying price discrepancies between spot, futures, and synthetic options across brokers.',
+  vcp: 'Mark Minervini Volatility Contraction Pattern scanner scanning NSE stocks for progressive supply dry-ups before explosive breakouts.',
+  stockbee: 'Stockbee momentum scanner identifying 4% gainers with volume bursts and episodic pivots for swing trading momentum.',
+  pairs: 'Statistical arbitrage scanner analyzing cointegration and Z-scores across correlated stock pairs for mean-reversion trades.',
+  exhaustion: 'Counter-trend reversal radar scanning extreme RSI divergences and volume exhaustion for high-probability pivot entries.',
+  rrg: 'Relative Rotation Graph (RRG) visualizing sector rotation phases (Leading, Weakening, Lagging, Improving) against Nifty 50.',
+  charges: 'SEBI, STT, exchange, and GST broker charges comparison calculator for 2026 fee structures across major discount brokers.',
+  calendar: 'F&O weekly and monthly expiry calendar with RBI policy meetings, corporate earnings announcements, and macroeconomic releases.',
+  cockpit: 'High-speed dual-pane comparison cockpit displaying the SMC Radar and Option Clock side-by-side on a synchronized timeline.',
 };
 
 export function QuantLabIndex() {
   const labSection = NAV_SECTIONS.find(s => s.path === '/lab');
   const subItems = labSection?.subItems || [];
+
   return (
     <div className="quant-lab-index">
+      {/* ── Hero Section ── */}
       <section className="quant-lab-hero-section v-hero-section">
         <div className="quant-lab-hero-ambient-glow" />
         <div className="quant-lab-hero-container v-hero-container">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="quant-lab-hero-title v-hero-title" style={{ margin: 0 }}>Quant Lab &amp; Strategy Studio</h1>
+          <div className="v-hero-eyebrow">
+            <span className="cockpit-live-beacon" />
+            <span>QUANTITATIVE RESEARCH &amp; ALGORITHMIC ALPHA</span>
           </div>
+
+          <h1 className="quant-lab-hero-title v-hero-title">
+            Quant Lab &amp; Strategy Studio
+          </h1>
+
+          <p className="v-hero-description">
+            The algorithmic engine of Vaultra. Research, backtest, and deploy systematic trading models across Indian equities and index derivatives. Monitor real-time Smart Money liquidity order blocks, analyze radial option open interest buildup, execute synthetic paper simulations without margin risk, and track relative sector rotation.
+          </p>
+
           <div className="quant-lab-hero-actions v-hero-actions">
-            <Link to="/lab/algos" className="quant-lab-btn-hero-primary"><Shield size={15} /> 12-Algo Portfolio</Link>
-            <Link to="/lab/blotter" className="quant-lab-btn-hero-secondary"><Activity size={15} /> Paper Blotter</Link>
-            <Link to="/lab/smc" className="quant-lab-btn-hero-secondary"><Crosshair size={15} /> SMC Order Blocks</Link>
-            <Link to="/lab/options" className="quant-lab-btn-hero-secondary"><Clock size={15} /> Option Clock</Link>
-            <Link to="/lab/backtest" className="quant-lab-btn-hero-secondary"><BarChart2 size={15} /> Backtest Engine</Link>
-            <Link to="/lab/rrg" className="quant-lab-btn-hero-secondary"><Compass size={15} /> Sector RRG Radar</Link>
+            <Link to="/lab/algos" className="quant-lab-btn-hero-primary">
+              <Shield size={14} /> 12-Algo Portfolio
+            </Link>
+            <Link to="/lab/blotter" className="quant-lab-btn-hero-secondary">
+              <Activity size={14} /> Paper Blotter
+            </Link>
+            <Link to="/lab/smc" className="quant-lab-btn-hero-secondary">
+              <Crosshair size={14} /> SMC Order Blocks
+            </Link>
+            <Link to="/lab/options" className="quant-lab-btn-hero-secondary">
+              <Clock size={14} /> Option Clock
+            </Link>
+            <Link to="/lab/backtest" className="quant-lab-btn-hero-secondary">
+              <BarChart2 size={14} /> Backtest Engine
+            </Link>
+            <Link to="/lab/rrg" className="quant-lab-btn-hero-secondary">
+              <Compass size={14} /> Sector RRG
+            </Link>
+            <Link to="/lab/cockpit" className="quant-lab-btn-hero-secondary">
+              <Columns2 size={14} /> Dual Cockpit
+            </Link>
           </div>
+
           <div className="quant-lab-hero-telemetry-bar v-hero-telemetry-bar">
-            <div className="quant-lab-telemetry-item v-hero-telemetry-item"><span className="quant-lab-telemetry-label">Active Strategy Models</span><span className="quant-lab-telemetry-value">12 Index Algos (Nifty + Sensex)</span></div>
-            <div className="quant-lab-telemetry-item v-hero-telemetry-item"><span className="quant-lab-telemetry-label">Capital Recycling Ratio</span><span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>~3.3x Daily Margin Reuse</span></div>
-            <div className="quant-lab-telemetry-item v-hero-telemetry-item"><span className="quant-lab-telemetry-label">Execution Posture</span><span className="quant-lab-telemetry-value">Paper &amp; Live Multi-Broker</span></div>
-            <div className="quant-lab-telemetry-item v-hero-telemetry-item"><span className="quant-lab-telemetry-label">Session Schedule</span><span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-amber)' }}>09:20 Entry · 15:15 Exit</span></div>
+            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
+              <span className="quant-lab-telemetry-label">Active Strategy Models</span>
+              <span className="quant-lab-telemetry-value">12 Index Algos (Nifty + Sensex)</span>
+            </div>
+            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
+              <span className="quant-lab-telemetry-label">Capital Recycling Ratio</span>
+              <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>~3.3x Daily Margin Reuse</span>
+            </div>
+            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
+              <span className="quant-lab-telemetry-label">Execution Posture</span>
+              <span className="quant-lab-telemetry-value">Paper &amp; Live Multi-Broker</span>
+            </div>
+            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
+              <span className="quant-lab-telemetry-label">Session Schedule</span>
+              <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-amber)' }}>09:20 Entry · 15:15 Exit</span>
+            </div>
           </div>
         </div>
       </section>
+
+      {/* ── Tool Arsenal Grid ── */}
       <div className="quant-lab-tools-grid">
-        {subItems.map(item => { const Icon = item.icon; return (
-          <Link key={item.id} to={item.path || `/lab/${item.id}`} className="quant-lab-tool-card">
-            <div className="tool-card-header"><Icon size={18} className="tool-card-icon" /><span className="tool-card-label">{item.label}</span>{item.badge && <span className="tool-card-badge mono">{item.badge}</span>}</div>
-            <p className="tool-card-desc">{TOOL_DESCRIPTIONS[item.id] || ''}</p>
-          </Link>); })}
+        {subItems.map(item => {
+          const Icon = item.icon;
+          return (
+            <Link key={item.id} to={item.path || `/lab/${item.id}`} className="quant-lab-tool-card">
+              <div className="tool-card-header">
+                <Icon size={18} className="tool-card-icon" />
+                <span className="tool-card-label">{item.label}</span>
+                {item.badge && <span className="tool-card-badge mono">{item.badge}</span>}
+              </div>
+              <p className="tool-card-desc">{TOOL_DESCRIPTIONS[item.id] || ''}</p>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

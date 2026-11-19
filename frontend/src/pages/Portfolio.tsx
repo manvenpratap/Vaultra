@@ -1326,12 +1326,15 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                       {mfSortCol === 'pnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
                     </div>
                   </th>
+                  <th scope="col" className="right-align" style={{ minWidth: '95px' }}>
+                    <span>Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {filteredMfHoldings.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="empty-state">
+                    <td colSpan={9} className="empty-state">
                       {mfFilter ? `No mutual fund schemes match "${mfFilter}".` : `No Mutual Fund positions found for ${selectedAccountLabel}.`}
                     </td>
                   </tr>
@@ -1401,16 +1404,21 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                             {formatCurrency(acctValue)}
                           </td>
 
-                          {/* 8. Unrealized P&L & Expand Toggle */}
-                          <td className="right-align">
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
-                              <span className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12px' }}>
-                                {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
-                              </span>
-                              <span className="vault-toggle-pill">
-                                {isCollapsed ? 'Expand' : 'Collapse'}
-                              </span>
+                          {/* 8. Unrealized P&L */}
+                          <td className="mono right-align">
+                            <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12.5px' }}>
+                              {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)}
                             </div>
+                            <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
+                              {formatPercent(acctPnlPct)}
+                            </div>
+                          </td>
+
+                          {/* 9. Actions / Expand Toggle */}
+                          <td className="right-align" style={{ minWidth: '95px' }}>
+                            <span className="vault-toggle-pill">
+                              {isCollapsed ? 'Expand' : 'Collapse'}
+                            </span>
                           </td>
                         </tr>
 
@@ -1444,13 +1452,21 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                               <td className="mono right-align">{formatCurrency(mf.average_nav || (mf as any).averageNav)}</td>
                               <td className="mono right-align">{formatCurrency(mf.last_nav || (mf as any).lastNav)}</td>
                               <td className="mono right-align">{formatCurrency(inv)}</td>
-                              <td className="mono right-align" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
-                              <td className={`mono right-align ${getPnlClass(pnl)}`} style={{ fontWeight: '700' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
-                                  <span>{formatCurrency(pnl)} ({formatPercent(pnlPct)})</span>
+                              <td className="mono right-align bold" style={{ color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
+                              <td className="mono right-align">
+                                <div className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12.5px' }}>
+                                  {pnl > 0 ? '+' : ''}{formatCurrency(pnl)}
+                                </div>
+                                <div className={`mono ${getPnlClass(pnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
+                                  {formatPercent(pnlPct)}
+                                </div>
+                              </td>
+                              <td className="right-align" style={{ minWidth: '95px' }}>
+                                <div className="table-actions-cell" style={{ justifyContent: 'flex-end' }}>
                                   <button 
+                                    type="button"
                                     className="btn-secondary" 
-                                    style={{ padding: '2px 8px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
+                                    style={{ padding: '3px 10px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
                                     onClick={() => {
                                       setMfForm(prev => ({ ...prev, symbol: mf.fund_name || mf.fundName || '', accountId: mf.account_id || selectedAccountId }));
                                       setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.fund_name || mf.fundName, accountId: mf.account_id || selectedAccountId });
@@ -1470,11 +1486,17 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                             <td colSpan={5} style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right' }}>
                               Vault Subtotal ({items.length} {items.length === 1 ? 'Scheme' : 'Schemes'})
                             </td>
-                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px' }}>{formatCurrency(acctInvested)}</td>
-                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--text-primary)' }}>{formatCurrency(acctValue)}</td>
-                            <td className={`mono right-align ${getPnlClass(acctPnl)}`} style={{ fontWeight: 700, fontSize: '12px' }}>
-                              {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                            <td className="mono right-align bold" style={{ fontSize: '12px' }}>{formatCurrency(acctInvested)}</td>
+                            <td className="mono right-align bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>{formatCurrency(acctValue)}</td>
+                            <td className="mono right-align">
+                              <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12px' }}>
+                                {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)}
+                              </div>
+                              <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '10.5px', opacity: 0.9 }}>
+                                {formatPercent(acctPnlPct)}
+                              </div>
                             </td>
+                            <td style={{ minWidth: '95px' }}></td>
                           </tr>
                         )}
                       </React.Fragment>

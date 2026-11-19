@@ -306,23 +306,23 @@ function WealthConeSparkline() {
 
 function VennOverlapPreview() {
   return (
-    <svg viewBox="0 0 220 50" style={{ width: '100%', height: '42px', overflow: 'visible' }}>
+    <svg viewBox="0 0 240 54" style={{ width: '100%', height: '46px', overflow: 'visible' }}>
       <defs>
         <radialGradient id="vennGradA" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="rgba(59, 130, 246, 0.4)" />
-          <stop offset="100%" stopColor="rgba(59, 130, 246, 0.05)" />
+          <stop offset="0%" stopColor="rgba(59, 130, 246, 0.35)" />
+          <stop offset="100%" stopColor="rgba(59, 130, 246, 0.08)" />
         </radialGradient>
         <radialGradient id="vennGradB" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="rgba(0, 245, 212, 0.4)" />
-          <stop offset="100%" stopColor="rgba(0, 245, 212, 0.05)" />
+          <stop offset="0%" stopColor="rgba(0, 245, 212, 0.35)" />
+          <stop offset="100%" stopColor="rgba(0, 245, 212, 0.08)" />
         </radialGradient>
       </defs>
-      <circle cx="85" cy="25" r="22" fill="url(#vennGradA)" stroke="rgba(59, 130, 246, 0.6)" strokeWidth="1.5" />
-      <circle cx="135" cy="25" r="22" fill="url(#vennGradB)" stroke="rgba(0, 245, 212, 0.6)" strokeWidth="1.5" />
-      <ellipse cx="110" cy="25" rx="8" ry="14" fill="rgba(245, 158, 11, 0.3)" stroke="var(--accent-amber)" strokeWidth="1.5" />
-      <text x="110" y="28" textAnchor="middle" fill="#fff" fontSize="8" fontFamily="var(--font-mono, monospace)" fontWeight="700">100%</text>
-      <text x="50" y="28" textAnchor="middle" fill="var(--text-muted)" fontSize="8">UTI 500</text>
-      <text x="175" y="28" textAnchor="middle" fill="var(--text-muted)" fontSize="8">NIPPON 50</text>
+      <circle cx="80" cy="27" r="22" fill="url(#vennGradA)" stroke="rgba(59, 130, 246, 0.7)" strokeWidth="1.5" />
+      <circle cx="140" cy="27" r="22" fill="url(#vennGradB)" stroke="rgba(0, 245, 212, 0.7)" strokeWidth="1.5" />
+      <ellipse cx="110" cy="27" rx="10" ry="16" fill="rgba(245, 158, 11, 0.25)" stroke="var(--accent-amber)" strokeWidth="1.5" />
+      <text x="110" y="30" textAnchor="middle" fill="var(--text-primary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="800">42%</text>
+      <text x="40" y="30" textAnchor="middle" fill="var(--text-secondary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="600">UTI 500</text>
+      <text x="180" y="30" textAnchor="middle" fill="var(--text-secondary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="600">NIPPON 50</text>
     </svg>
   );
 }
