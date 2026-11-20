@@ -518,14 +518,14 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   }, []);
 
   const [mfFilter, setMfFilter] = useState('');
-  const [mfSortCol, setMfSortCol] = useState<'fundName' | 'units' | 'invested' | 'currentValue' | 'pnl'>('currentValue');
+  const [mfSortCol, setMfSortCol] = useState<'fundName' | 'folio' | 'units' | 'avgNav' | 'lastNav' | 'invested' | 'currentValue' | 'pnl'>('currentValue');
   const [mfSortAsc, setMfSortAsc] = useState(false);
   const [mfCollapsedGroups, setMfCollapsedGroups] = useState<Set<string>>(new Set());
   const [hasInitMfCollapse, setHasInitMfCollapse] = useState(false);
 
   // ── SIPs Search, Sorting & Collapsible State ────────────────────────────────
   const [sipsFilter, setSipsFilter] = useState('');
-  const [sipsSortCol, setSipsSortCol] = useState<'fundName' | 'amount' | 'date' | 'installments' | 'status'>('amount');
+  const [sipsSortCol, setSipsSortCol] = useState<'fundName' | 'amount' | 'frequency' | 'date' | 'installments' | 'status' | 'account'>('amount');
   const [sipsSortAsc, setSipsSortAsc] = useState(false);
   const [sipsCollapsedGroups, setSipsCollapsedGroups] = useState<Set<string>>(new Set());
   const [hasInitSipsCollapse, setHasInitSipsCollapse] = useState(false);
@@ -564,6 +564,16 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
           const nameA = (a.fund_name || a.fundName || '').toLowerCase();
           const nameB = (b.fund_name || b.fundName || '').toLowerCase();
           return mfSortAsc ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
+        } else if (mfSortCol === 'folio') {
+          const fA = (a.folio || (a as any).folio_number || (a as any).folioNumber || '').toLowerCase();
+          const fB = (b.folio || (b as any).folio_number || (b as any).folioNumber || '').toLowerCase();
+          return mfSortAsc ? fA.localeCompare(fB) : fB.localeCompare(fA);
+        } else if (mfSortCol === 'avgNav') {
+          valA = a.average_nav || (a as any).averageNav || (a as any).avgNav || 0;
+          valB = b.average_nav || (b as any).averageNav || (b as any).avgNav || 0;
+        } else if (mfSortCol === 'lastNav') {
+          valA = a.last_nav || (a as any).lastNav || (a as any).nav || 0;
+          valB = b.last_nav || (b as any).lastNav || (b as any).nav || 0;
         } else if (mfSortCol === 'units') {
           valA = a.quantity || 0;
           valB = b.quantity || 0;
@@ -613,12 +623,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
     }
   };
 
-  const handleMfSort = (col: 'fundName' | 'units' | 'invested' | 'currentValue' | 'pnl') => {
+  const handleMfSort = (col: 'fundName' | 'folio' | 'units' | 'avgNav' | 'lastNav' | 'invested' | 'currentValue' | 'pnl') => {
     if (mfSortCol === col) {
       setMfSortAsc(!mfSortAsc);
     } else {
       setMfSortCol(col);
-      setMfSortAsc(col === 'fundName');
+      setMfSortAsc(col === 'fundName' || col === 'folio');
     }
   };
 
@@ -648,6 +658,14 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
           const nameA = (a.fund_name || a.fundName || '').toLowerCase();
           const nameB = (b.fund_name || b.fundName || '').toLowerCase();
           return sipsSortAsc ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
+        } else if (sipsSortCol === 'frequency') {
+          const fA = (a.frequency || '').toLowerCase();
+          const fB = (b.frequency || '').toLowerCase();
+          return sipsSortAsc ? fA.localeCompare(fB) : fB.localeCompare(fA);
+        } else if (sipsSortCol === 'account') {
+          const accA = (a.account_id || (a as any).accountId || '').toLowerCase();
+          const accB = (b.account_id || (b as any).accountId || '').toLowerCase();
+          return sipsSortAsc ? accA.localeCompare(accB) : accB.localeCompare(accA);
         } else if (sipsSortCol === 'date') {
           const dateA = a.next_trigger_date || a.nextTriggerDate || '';
           const dateB = b.next_trigger_date || b.nextTriggerDate || '';
@@ -700,12 +718,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
     }
   };
 
-  const handleSipsSort = (col: 'fundName' | 'amount' | 'date' | 'installments' | 'status') => {
+  const handleSipsSort = (col: 'fundName' | 'amount' | 'frequency' | 'date' | 'installments' | 'status' | 'account') => {
     if (sipsSortCol === col) {
       setSipsSortAsc(!sipsSortAsc);
     } else {
       setSipsSortCol(col);
-      setSipsSortAsc(col === 'fundName');
+      setSipsSortAsc(col === 'fundName' || col === 'frequency' || col === 'status' || col === 'account');
     }
   };
 
@@ -1299,15 +1317,30 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                       {mfSortCol === 'fundName' && <ArrowUpDown size={11} className="sort-icon-active" />}
                     </div>
                   </th>
-                  <th>Folio No.</th>
+                  <th onClick={() => handleMfSort('folio')} className="sortable">
+                    <div className="th-content">
+                      <span>Folio No.</span>
+                      {mfSortCol === 'folio' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                   <th onClick={() => handleMfSort('units')} className="sortable right-align">
                     <div className="th-content right-align">
                       <span>Units</span>
                       {mfSortCol === 'units' && <ArrowUpDown size={11} className="sort-icon-active" />}
                     </div>
                   </th>
-                  <th className="right-align">Avg NAV</th>
-                  <th className="right-align">Current NAV</th>
+                  <th onClick={() => handleMfSort('avgNav')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Avg NAV</span>
+                      {mfSortCol === 'avgNav' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleMfSort('lastNav')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Current NAV</span>
+                      {mfSortCol === 'lastNav' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                   <th onClick={() => handleMfSort('invested')} className="sortable right-align">
                     <div className="th-content right-align">
                       <span>Invested</span>
@@ -1795,7 +1828,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                       {sipsSortCol === 'amount' && <ArrowUpDown size={11} className="sort-icon-active" />}
                     </div>
                   </th>
-                  <th>Frequency</th>
+                  <th onClick={() => handleSipsSort('frequency')} className="sortable">
+                    <div className="th-content">
+                      <span>Frequency</span>
+                      {sipsSortCol === 'frequency' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                   <th onClick={() => handleSipsSort('date')} className="sortable">
                     <div className="th-content">
                       <span>Next Trigger Date</span>
@@ -1814,7 +1852,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                       {sipsSortCol === 'status' && <ArrowUpDown size={11} className="sort-icon-active" />}
                     </div>
                   </th>
-                  <th>Account Vault &amp; Actions</th>
+                  <th onClick={() => handleSipsSort('account')} className="sortable">
+                    <div className="th-content">
+                      <span>Account Vault &amp; Actions</span>
+                      {sipsSortCol === 'account' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                 </tr>
               </thead>
               <tbody>

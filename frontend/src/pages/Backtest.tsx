@@ -18,7 +18,7 @@ import {
   Play, Sparkles, ArrowRight,
   Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical,
   TrendingUp, ShieldCheck, Cpu, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search,
-  ChevronDown, ChevronUp
+  ChevronDown, ChevronUp, ArrowUpDown
 } from 'lucide-react';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
@@ -73,6 +73,70 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   const [inferredData, setInferredData] = useState<InferredStrategyResponse | null>(null);
   const [noiseFilterEnabled, setNoiseFilterEnabled] = useState(true);
   const [showInferredLeaderboard, setShowInferredLeaderboard] = useState(false);
+
+  // Inferred Leaderboard Sorting
+  const [leadSortCol, setLeadSortCol] = useState<'rank' | 'strategy' | 'category' | 'score' | 'prob' | 'calmar' | 'sharpe' | 'winRate' | 'trades' | 'wfe'>('rank');
+  const [leadSortAsc, setLeadSortAsc] = useState<boolean>(true);
+
+  const handleLeadSort = (col: typeof leadSortCol) => {
+    if (leadSortCol === col) setLeadSortAsc(prev => !prev);
+    else {
+      setLeadSortCol(col);
+      setLeadSortAsc(col === 'rank' || col === 'strategy' || col === 'category');
+    }
+  };
+
+  const sortedLeaderboard = useMemo(() => {
+    if (!inferredData?.leaderboard) return [];
+    return [...inferredData.leaderboard].sort((a, b) => {
+      let valA: any = 0;
+      let valB: any = 0;
+      switch (leadSortCol) {
+        case 'rank':
+          valA = a.rank;
+          valB = b.rank;
+          break;
+        case 'strategy':
+          valA = a.strategy_name.toLowerCase();
+          valB = b.strategy_name.toLowerCase();
+          return leadSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'category':
+          valA = a.category.toLowerCase();
+          valB = b.category.toLowerCase();
+          return leadSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'score':
+          valA = a.inference_score;
+          valB = b.inference_score;
+          break;
+        case 'prob':
+          valA = a.probability_of_profit;
+          valB = b.probability_of_profit;
+          break;
+        case 'calmar':
+          valA = a.calmar_ratio;
+          valB = b.calmar_ratio;
+          break;
+        case 'sharpe':
+          valA = a.sharpe_ratio;
+          valB = b.sharpe_ratio;
+          break;
+        case 'winRate':
+          valA = a.win_rate;
+          valB = b.win_rate;
+          break;
+        case 'trades':
+          valA = a.total_trades;
+          valB = b.total_trades;
+          break;
+        case 'wfe':
+        default:
+          valA = a.wfe_ratio;
+          valB = b.wfe_ratio;
+          break;
+      }
+      return leadSortAsc ? valA - valB : valB - valA;
+    });
+  }, [inferredData?.leaderboard, leadSortCol, leadSortAsc]);
 
   // Fetch universe backtest results & background status
   const fetchUniverseData = async () => {
@@ -1127,21 +1191,71 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
               <table className="inferred-leaderboard-table">
                 <thead>
                   <tr>
-                    <th>Rank</th>
-                    <th>Strategy</th>
-                    <th>Category</th>
-                    <th>Inference Score</th>
-                    <th>Prob. of Profit</th>
-                    <th>Calmar</th>
-                    <th>Sharpe</th>
-                    <th>Win Rate</th>
-                    <th>Trades</th>
-                    <th>WFE Robustness</th>
+                    <th onClick={() => handleLeadSort('rank')} className="sortable">
+                      <div className="th-content">
+                        <span>Rank</span>
+                        {leadSortCol === 'rank' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('strategy')} className="sortable">
+                      <div className="th-content">
+                        <span>Strategy</span>
+                        {leadSortCol === 'strategy' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('category')} className="sortable">
+                      <div className="th-content">
+                        <span>Category</span>
+                        {leadSortCol === 'category' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('score')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>Inference Score</span>
+                        {leadSortCol === 'score' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('prob')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>Prob. of Profit</span>
+                        {leadSortCol === 'prob' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('calmar')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>Calmar</span>
+                        {leadSortCol === 'calmar' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('sharpe')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>Sharpe</span>
+                        {leadSortCol === 'sharpe' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('winRate')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>Win Rate</span>
+                        {leadSortCol === 'winRate' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('trades')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>Trades</span>
+                        {leadSortCol === 'trades' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleLeadSort('wfe')} className="sortable">
+                      <div className="th-content">
+                        <span>WFE Robustness</span>
+                        {leadSortCol === 'wfe' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
                     <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {inferredData.leaderboard.map((item) => (
+                  {sortedLeaderboard.map((item) => (
                     <tr key={item.strategy_id} className={item.rank === 1 ? 'champion-row' : ''}>
                       <td>
                         <span className={`rank-pill ${item.rank === 1 ? 'rank-gold' : ''}`}>

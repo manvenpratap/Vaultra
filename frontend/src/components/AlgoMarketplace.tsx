@@ -22,7 +22,8 @@ import {
   RefreshCw,
   AlertOctagon,
   ShieldCheck,
-  HelpCircle
+  HelpCircle,
+  ArrowUpDown
 } from 'lucide-react';
 import { SectionHelpModal } from './common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
@@ -283,6 +284,85 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   const [deployStatus, setDeployStatus] = useState<'IDLE' | 'DEPLOYING' | 'DEPLOYED'>('IDLE');
   const [showPeakInfo, setShowPeakInfo] = useState<boolean>(false);
 
+  // Paper Positions Sorting
+  const [paperSortCol, setPaperSortCol] = useState<'strategy' | 'symbol' | 'account' | 'side' | 'qty' | 'avgPrice' | 'ltp' | 'pnl' | 'status'>('pnl');
+  const [paperSortAsc, setPaperSortAsc] = useState<boolean>(false);
+
+  const handlePaperSort = (col: typeof paperSortCol) => {
+    if (paperSortCol === col) {
+      setPaperSortAsc(prev => !prev);
+    } else {
+      setPaperSortCol(col);
+      setPaperSortAsc(col === 'strategy' || col === 'symbol' || col === 'account');
+    }
+  };
+
+  const sortedPaperPositions = useMemo(() => {
+    if (!paperPositionsData?.positions) return [];
+    return [...paperPositionsData.positions].sort((a: any, b: any) => {
+      let valA = 0;
+      let valB = 0;
+      switch (paperSortCol) {
+        case 'strategy': {
+          const strA = (a.strategy_name || a.strategy_code || '').toLowerCase();
+          const strB = (b.strategy_name || b.strategy_code || '').toLowerCase();
+          return paperSortAsc ? strA.localeCompare(strB) : strB.localeCompare(strA);
+        }
+        case 'symbol': {
+          const sA = (a.symbol || '').toLowerCase();
+          const sB = (b.symbol || '').toLowerCase();
+          return paperSortAsc ? sA.localeCompare(sB) : sB.localeCompare(a.symbol || '');
+        }
+        case 'account': {
+          const accA = (a.label || a.account_id || '').toLowerCase();
+          const accB = (b.label || b.account_id || '').toLowerCase();
+          return paperSortAsc ? accA.localeCompare(accB) : accB.localeCompare(accA);
+        }
+        case 'side': {
+          const sideA = (a.tx_type || '').toLowerCase();
+          const sideB = (b.tx_type || '').toLowerCase();
+          return paperSortAsc ? sideA.localeCompare(sideB) : sideB.localeCompare(sideA);
+        }
+        case 'status': {
+          const stA = (a.status || '').toLowerCase();
+          const stB = (b.status || '').toLowerCase();
+          return paperSortAsc ? stA.localeCompare(stB) : stB.localeCompare(stA);
+        }
+        case 'qty':
+          valA = Number(a.qty || a.lots || 0);
+          valB = Number(b.qty || b.lots || 0);
+          break;
+        case 'avgPrice':
+          valA = Number(a.entry_price || 0);
+          valB = Number(b.entry_price || 0);
+          break;
+        case 'ltp':
+          valA = Number(a.current_price || 0);
+          valB = Number(b.current_price || 0);
+          break;
+        case 'pnl':
+        default:
+          valA = Number(a.pnl || 0);
+          valB = Number(b.pnl || 0);
+          break;
+      }
+      return paperSortAsc ? valA - valB : valB - valA;
+    });
+  }, [paperPositionsData?.positions, paperSortCol, paperSortAsc]);
+
+  // Strategy Directory Sorting
+  const [strategySortCol, setStrategySortCol] = useState<'code' | 'name' | 'index' | 'session' | 'type' | 'lots' | 'margin' | 'winRate' | 'rr' | 'profit' | 'maxDD'>('profit');
+  const [strategySortAsc, setStrategySortAsc] = useState<boolean>(false);
+
+  const handleStrategySort = (col: typeof strategySortCol) => {
+    if (strategySortCol === col) {
+      setStrategySortAsc(prev => !prev);
+    } else {
+      setStrategySortCol(col);
+      setStrategySortAsc(col === 'code' || col === 'name' || col === 'index' || col === 'type');
+    }
+  };
+
   // Scheduler Status Polling
   const fetchSchedulerStatus = async () => {
     try {
@@ -437,6 +517,61 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   const configKey = `${selectedStyle}_${currentTier}`;
   const config = algoData.configurations[configKey] || algoData.configurations['Balanced_5L'];
   const slipData = config.slip[slippage] || config.slip['0%'];
+
+  const sortedSlipStrategies = useMemo(() => {
+    if (!slipData?.strategies) return [];
+    return [...slipData.strategies].sort((a, b) => {
+      const cardA = algoData.strategyCards.find(c => c.code === a.code);
+      const cardB = algoData.strategyCards.find(c => c.code === b.code);
+      let valA: any = 0;
+      let valB: any = 0;
+      switch (strategySortCol) {
+        case 'code':
+          return strategySortAsc ? a.code.localeCompare(b.code) : b.code.localeCompare(a.code);
+        case 'name':
+          valA = (cardA?.name || a.code).toLowerCase();
+          valB = (cardB?.name || b.code).toLowerCase();
+          return strategySortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'index':
+          valA = (cardA?.index || '').toLowerCase();
+          valB = (cardB?.index || '').toLowerCase();
+          return strategySortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'session':
+          valA = (cardA?.day || '').toLowerCase();
+          valB = (cardB?.day || '').toLowerCase();
+          return strategySortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'type':
+          valA = (cardA?.type || '').toLowerCase();
+          valB = (cardB?.type || '').toLowerCase();
+          return strategySortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'lots':
+          valA = a.lots;
+          valB = b.lots;
+          break;
+        case 'margin':
+          valA = (cardA?.marginPerLot || 0) * a.lots;
+          valB = (cardB?.marginPerLot || 0) * b.lots;
+          break;
+        case 'winRate':
+          valA = a.winRate;
+          valB = b.winRate;
+          break;
+        case 'rr':
+          valA = a.rr;
+          valB = b.rr;
+          break;
+        case 'profit':
+          valA = a.profit;
+          valB = b.profit;
+          break;
+        case 'maxDD':
+          valA = a.maxDD;
+          valB = b.maxDD;
+          break;
+      }
+      return strategySortAsc ? valA - valB : valB - valA;
+    });
+  }, [slipData?.strategies, strategySortCol, strategySortAsc]);
 
   // Formatter helpers
   const formatInr = (val: number) => {
@@ -663,19 +798,64 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             <table className="paper-positions-table">
               <thead>
                 <tr>
-                  <th>Strategy</th>
-                  <th>Derivative Contract</th>
-                  <th>Target Account</th>
-                  <th>Side</th>
-                  <th>Lots / Qty</th>
-                  <th>Avg Fill Price</th>
-                  <th>Live LTP</th>
-                  <th>Unrealized MTM</th>
-                  <th>Status</th>
+                  <th onClick={() => handlePaperSort('strategy')} className="sortable">
+                    <div className="th-content">
+                      <span>Strategy</span>
+                      {paperSortCol === 'strategy' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handlePaperSort('symbol')} className="sortable">
+                    <div className="th-content">
+                      <span>Derivative Contract</span>
+                      {paperSortCol === 'symbol' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handlePaperSort('account')} className="sortable">
+                    <div className="th-content">
+                      <span>Target Account</span>
+                      {paperSortCol === 'account' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handlePaperSort('side')} className="sortable">
+                    <div className="th-content">
+                      <span>Side</span>
+                      {paperSortCol === 'side' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handlePaperSort('qty')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Lots / Qty</span>
+                      {paperSortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handlePaperSort('avgPrice')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Avg Fill Price</span>
+                      {paperSortCol === 'avgPrice' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handlePaperSort('ltp')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Live LTP</span>
+                      {paperSortCol === 'ltp' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handlePaperSort('pnl')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Unrealized MTM</span>
+                      {paperSortCol === 'pnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handlePaperSort('status')} className="sortable">
+                    <div className="th-content">
+                      <span>Status</span>
+                      {paperSortCol === 'status' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {paperPositionsData.positions.map((pos: any, idx: number) => {
+                {sortedPaperPositions.map((pos: any, idx: number) => {
                   const isProfit = (pos.pnl || 0) >= 0;
                   return (
                     <tr key={pos.position_id || idx}>
@@ -1196,21 +1376,76 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               <table className="algo-matrix-table">
                 <thead>
                   <tr>
-                    <th>CODE</th>
-                    <th>STRATEGY NAME</th>
-                    <th>INDEX</th>
-                    <th>SESSION</th>
-                    <th>TYPE</th>
-                    <th>LOTS</th>
-                    <th>MARGIN</th>
-                    <th>WIN RATE</th>
-                    <th>R : R</th>
-                    <th>PROFIT (34MO)</th>
-                    <th>MAX DD</th>
+                    <th onClick={() => handleStrategySort('code')} className="sortable">
+                      <div className="th-content">
+                        <span>CODE</span>
+                        {strategySortCol === 'code' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('name')} className="sortable">
+                      <div className="th-content">
+                        <span>STRATEGY NAME</span>
+                        {strategySortCol === 'name' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('index')} className="sortable">
+                      <div className="th-content">
+                        <span>INDEX</span>
+                        {strategySortCol === 'index' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('session')} className="sortable">
+                      <div className="th-content">
+                        <span>SESSION</span>
+                        {strategySortCol === 'session' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('type')} className="sortable">
+                      <div className="th-content">
+                        <span>TYPE</span>
+                        {strategySortCol === 'type' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('lots')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>LOTS</span>
+                        {strategySortCol === 'lots' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('margin')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>MARGIN</span>
+                        {strategySortCol === 'margin' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('winRate')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>WIN RATE</span>
+                        {strategySortCol === 'winRate' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('rr')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>R : R</span>
+                        {strategySortCol === 'rr' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('profit')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>PROFIT (34MO)</span>
+                        {strategySortCol === 'profit' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
+                    <th onClick={() => handleStrategySort('maxDD')} className="sortable right-align">
+                      <div className="th-content right-align">
+                        <span>MAX DD</span>
+                        {strategySortCol === 'maxDD' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                      </div>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {slipData.strategies.map(s => {
+                  {sortedSlipStrategies.map(s => {
                     const card = algoData.strategyCards.find(c => c.code === s.code);
                     return (
                       <tr key={s.code} onClick={() => card && setSelectedStrategyModal(card)} className="clickable-row">

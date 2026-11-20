@@ -2541,11 +2541,33 @@ th {
 
 th.sortable {
   cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 th.sortable:hover {
-  color: var(--color-accent);
-  background: var(--bg-surface);
+  color: var(--color-accent, var(--accent-cyan, #00f2fe));
+  background: var(--bg-surface-elevated, var(--bg-surface));
+}
+
+.th-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.th-content.right-align {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.th-content.center {
+  justify-content: center;
+  width: 100%;
+}
+
+.sort-icon-active {
+  color: var(--color-accent, var(--accent-cyan, #00f2fe));
+  flex-shrink: 0;
 }
 
 th .sort-icon {

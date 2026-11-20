@@ -28,7 +28,8 @@ import {
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
   TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X,
   Layers, BookOpen, Clock,
-  Edit3, Search, RefreshCw, Shield
+  Edit3, Search, RefreshCw, Shield,
+  ArrowUpDown
 } from 'lucide-react';
 import './TradingTerminal.css';
 
@@ -278,11 +279,108 @@ export function Trading() {
     return list;
   }, [activeExecutionLogs, orderBookSubView, orderBookAccountFilter, orderBookSearch, openOrdersList, executedOrdersList, failedOrdersList]);
 
+  // ── Blotter & Positions Sorting ──
+  const [orderSortCol, setOrderSortCol] = useState<'time' | 'id' | 'symbol' | 'side' | 'qty' | 'price' | 'value' | 'status' | 'account'>('time');
+  const [orderSortAsc, setOrderSortAsc] = useState<boolean>(false);
+
+  const handleOrderSort = (col: typeof orderSortCol) => {
+    if (orderSortCol === col) setOrderSortAsc(prev => !prev);
+    else {
+      setOrderSortCol(col);
+      setOrderSortAsc(col === 'symbol' || col === 'id' || col === 'account');
+    }
+  };
+
+  const [posSortCol, setPosSortCol] = useState<'symbol' | 'qty' | 'price' | 'pnl'>('pnl');
+  const [posSortAsc, setPosSortAsc] = useState<boolean>(false);
+
+  const handlePosSort = (col: typeof posSortCol) => {
+    if (posSortCol === col) setPosSortAsc(prev => !prev);
+    else {
+      setPosSortCol(col);
+      setPosSortAsc(col === 'symbol');
+    }
+  };
+
+  const sortedOrders = useMemo(() => {
+    return [...displayedOrders].sort((a, b) => {
+      let valA: any = 0;
+      let valB: any = 0;
+      switch (orderSortCol) {
+        case 'time':
+          valA = a.time || '';
+          valB = b.time || '';
+          return orderSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'id':
+          valA = a.id || '';
+          valB = b.id || '';
+          return orderSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'symbol':
+          valA = (a.symbol || '').toLowerCase();
+          valB = (b.symbol || '').toLowerCase();
+          return orderSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'side':
+          valA = a.txType || '';
+          valB = b.txType || '';
+          return orderSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'status':
+          valA = a.status || '';
+          valB = b.status || '';
+          return orderSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'account':
+          valA = (a.accountId || '').toLowerCase();
+          valB = (b.accountId || '').toLowerCase();
+          return orderSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'qty':
+          valA = Number(a.qty || 0);
+          valB = Number(b.qty || 0);
+          break;
+        case 'price':
+          valA = Number(a.avgPrice || a.price || 0);
+          valB = Number(b.avgPrice || b.price || 0);
+          break;
+        case 'value':
+        default:
+          valA = Number(a.qty || 0) * Number(a.avgPrice || a.price || 0);
+          valB = Number(b.qty || 0) * Number(b.avgPrice || b.price || 0);
+          break;
+      }
+      return orderSortAsc ? valA - valB : valB - valA;
+    });
+  }, [displayedOrders, orderSortCol, orderSortAsc]);
+
+  const sortedPositions = useMemo(() => {
+    return [...activePositions].sort((a, b) => {
+      let valA: any = 0;
+      let valB: any = 0;
+      switch (posSortCol) {
+        case 'symbol':
+          valA = (a.symbol || '').toLowerCase();
+          valB = (b.symbol || '').toLowerCase();
+          return posSortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        case 'qty':
+          valA = Number(a.qty || a.total_qty || 0);
+          valB = Number(b.qty || b.total_qty || 0);
+          break;
+        case 'price':
+          valA = Number(a.currentPrice || a.current_price || 0);
+          valB = Number(b.currentPrice || b.current_price || 0);
+          break;
+        case 'pnl':
+        default:
+          valA = Number(a.pnl || a.total_pnl || 0);
+          valB = Number(b.pnl || b.total_pnl || 0);
+          break;
+      }
+      return posSortAsc ? valA - valB : valB - valA;
+    });
+  }, [activePositions, posSortCol, posSortAsc]);
+
   // Pagination for order blotter & open positions
-  const orderPagination = useTablePagination(displayedOrders, 10);
+  const orderPagination = useTablePagination(sortedOrders, 10);
   const paginatedOrders = orderPagination.paginatedItems;
 
-  const positionsPagination = useTablePagination(activePositions, 10);
+  const positionsPagination = useTablePagination(sortedPositions, 10);
   const paginatedPositions = positionsPagination.paginatedItems;
 
   // Executed summary metrics
@@ -932,38 +1030,113 @@ export function Trading() {
             <table className="terminal-positions-table">
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Order ID</th>
-                  <th>Instrument</th>
-                  <th>Side</th>
+                  <th onClick={() => handleOrderSort('time')} className="sortable">
+                    <div className="th-content">
+                      <span>Time</span>
+                      {orderSortCol === 'time' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleOrderSort('id')} className="sortable">
+                    <div className="th-content">
+                      <span>Order ID</span>
+                      {orderSortCol === 'id' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleOrderSort('symbol')} className="sortable">
+                    <div className="th-content">
+                      <span>Instrument</span>
+                      {orderSortCol === 'symbol' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleOrderSort('side')} className="sortable">
+                    <div className="th-content">
+                      <span>Side</span>
+                      {orderSortCol === 'side' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                   {orderBookSubView === 'executed' ? (
                     <>
-                      <th className="right-align">Executed Qty</th>
-                      <th className="right-align">Avg Fill Price</th>
-                      <th className="right-align">Trade Value</th>
+                      <th onClick={() => handleOrderSort('qty')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Executed Qty</span>
+                          {orderSortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleOrderSort('price')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Avg Fill Price</span>
+                          {orderSortCol === 'price' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleOrderSort('value')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Trade Value</span>
+                          {orderSortCol === 'value' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
                     </>
                   ) : orderBookSubView === 'open' ? (
                     <>
-                      <th className="right-align">Pending Qty</th>
-                      <th className="right-align">Limit Price</th>
+                      <th onClick={() => handleOrderSort('qty')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Pending Qty</span>
+                          {orderSortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleOrderSort('price')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Limit Price</span>
+                          {orderSortCol === 'price' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
                       <th className="right-align">Trigger Price</th>
                       <th>Order Type</th>
                     </>
                   ) : orderBookSubView === 'failed' ? (
                     <>
-                      <th className="right-align">Attempted Qty</th>
-                      <th className="right-align">Price &amp; Type</th>
+                      <th onClick={() => handleOrderSort('qty')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Attempted Qty</span>
+                          {orderSortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleOrderSort('price')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Price &amp; Type</span>
+                          {orderSortCol === 'price' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
                       <th>Reason / Explanation</th>
                     </>
                   ) : (
                     <>
-                      <th className="right-align">Qty (Filled / Total)</th>
-                      <th className="right-align">Price / Avg</th>
+                      <th onClick={() => handleOrderSort('qty')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Qty (Filled / Total)</span>
+                          {orderSortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleOrderSort('price')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Price / Avg</span>
+                          {orderSortCol === 'price' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
                       <th>Type &amp; Product</th>
                     </>
                   )}
-                  <th>Status</th>
-                  <th>Account Vault</th>
+                  <th onClick={() => handleOrderSort('status')} className="sortable">
+                    <div className="th-content">
+                      <span>Status</span>
+                      {orderSortCol === 'status' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleOrderSort('account')} className="sortable">
+                    <div className="th-content">
+                      <span>Account Vault</span>
+                      {orderSortCol === 'account' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                   {(orderBookSubView === 'open' || orderBookSubView === 'all') && (
                     <th className="right-align">Actions</th>
                   )}
@@ -1437,10 +1610,30 @@ export function Trading() {
                 <table className="terminal-positions-table">
                   <thead>
                     <tr>
-                      <th>Instrument</th>
-                      <th>Qty &amp; Product</th>
-                      <th className="right-align">Avg / LTP</th>
-                      <th className="right-align">Unrealized P&amp;L</th>
+                      <th onClick={() => handlePosSort('symbol')} className="sortable">
+                        <div className="th-content">
+                          <span>Instrument</span>
+                          {posSortCol === 'symbol' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handlePosSort('qty')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Qty &amp; Product</span>
+                          {posSortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handlePosSort('price')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Avg / LTP</span>
+                          {posSortCol === 'price' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handlePosSort('pnl')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Unrealized P&amp;L</span>
+                          {posSortCol === 'pnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
                       <th className="right-align">Action</th>
                     </tr>
                   </thead>

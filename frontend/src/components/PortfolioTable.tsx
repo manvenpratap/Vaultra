@@ -396,6 +396,17 @@ export function PortfolioTable({
             valA = valInvA > 0 ? (pnlA / valInvA) * 100 : 0;
             valB = valInvB > 0 ? (pnlB / valInvB) * 100 : 0;
             break;
+          case 'conviction': {
+            const getConvScore = (sym: string) => {
+              const r = recCache[sym];
+              if (!r) return 0;
+              const weights: Record<string, number> = { STRONG_BUY: 5, BUY: 4, NEUTRAL: 3, SELL: 2, STRONG_SELL: 1 };
+              return (weights[r.action] || 2) * 1000 + (r.confidence || 0);
+            };
+            valA = getConvScore(a.symbol);
+            valB = getConvScore(b.symbol);
+            break;
+          }
           default:
             valA = valCurA;
             valB = valCurB;
@@ -486,6 +497,17 @@ export function PortfolioTable({
           valA = a.pnlPct;
           valB = b.pnlPct;
           break;
+        case 'conviction': {
+          const getConvScore = (sym: string) => {
+            const r = recCache[sym];
+            if (!r) return 0;
+            const weights: Record<string, number> = { STRONG_BUY: 5, BUY: 4, NEUTRAL: 3, SELL: 2, STRONG_SELL: 1 };
+            return (weights[r.action] || 2) * 1000 + (r.confidence || 0);
+          };
+          valA = getConvScore(a.symbol);
+          valB = getConvScore(b.symbol);
+          break;
+        }
         default:
           valA = a.currentValue;
           valB = b.currentValue;
@@ -791,10 +813,17 @@ export function PortfolioTable({
                 </div>
               </th>
               {isHoldings && (
-                <th scope="col" style={{ minWidth: '115px' }}>
+                <th 
+                  scope="col" 
+                  aria-sort={sortCol === 'conviction' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                  onClick={() => handleSort('conviction')}
+                  className="sortable"
+                  style={{ minWidth: '115px' }}
+                >
                   <div className="th-content">
                     <Sparkles size={11} color="var(--accent-cyan)" />
                     <span>AI Conviction</span>
+                    {sortCol === 'conviction' && <ArrowUpDown size={11} className="sort-icon-active" />}
                   </div>
                 </th>
               )}
