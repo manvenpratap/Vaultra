@@ -678,7 +678,7 @@ class PortfolioManager:
     def _client_matches_account(client: Any, target_account_id: Optional[str]) -> bool:
         if not target_account_id or target_account_id == 'ALL':
             return True
-        target = str(target_account_id).strip().lower()
+        target = target_account_id.strip().lower()
         c_acc = str(getattr(client, 'account_id', '') or '').strip().lower()
         c_user = str(getattr(client, 'user_id', '') or getattr(client, 'userId', '') or '').strip().lower()
         return (
