@@ -273,8 +273,8 @@
 
 /* Table Section */
 .banking-table-wrapper {
-  background: var(--bg-surface, #111827);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   overflow-x: auto;
 }
@@ -284,25 +284,27 @@
   border-collapse: collapse;
   font-size: 12px;
   text-align: left;
+  background: var(--bg-card);
 }
 
 .banking-table th {
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.02);
-  color: var(--text-secondary, #94a3b8);
+  background: var(--bg-section);
+  color: var(--text-muted);
   font-weight: 600;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
 
 .banking-table td {
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
   vertical-align: middle;
 }
 
-.banking-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
+.banking-table tbody tr:hover td {
+  background: var(--color-accent-soft);
 }
 
 .row-violation {

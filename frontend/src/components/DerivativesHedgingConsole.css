@@ -809,8 +809,8 @@
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  background: rgba(255, 255, 255, 0.02);
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--bg-section);
+  border-bottom: 1px solid var(--border-subtle);
   text-align: left;
 }
 
@@ -823,12 +823,13 @@
 
 .dc-matrix-row td {
   padding: 12px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
   vertical-align: middle;
 }
 
-.dc-matrix-row:hover {
-  background: rgba(255, 255, 255, 0.02);
+.dc-matrix-row:hover td {
+  background: var(--color-accent-soft);
 }
 
 .dc-pos-sym {
@@ -953,7 +954,8 @@
   padding: 10px;
   font-size: 11px;
   color: var(--text-secondary);
-  border-bottom: 1px solid var(--glass-border-bright, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-section);
 }
 
 .dc-oi-table .sub-th th {
@@ -964,7 +966,8 @@
 
 .dc-oi-row td {
   padding: 9px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
 }
 
 .dc-oi-row.atm-row {

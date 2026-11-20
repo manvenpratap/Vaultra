@@ -309,8 +309,8 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
             style={{
               width: '100%',
               maxWidth: '560px',
-              background: 'var(--color-paper)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '12px',
               padding: '24px'
             }}
@@ -345,7 +345,7 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
               </div>
             ) : execPlan ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '6px' }}>
                   <div>
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Arbitrage Type</span>
                     <div className="mono bold">{execPlan.arbitrage_type}</div>
@@ -377,7 +377,8 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           padding: '8px 12px',
-                          background: 'rgba(255, 255, 255, 0.02)',
+                          background: 'var(--bg-surface)',
+                          border: '1px solid var(--border-subtle)',
                           borderRadius: '6px',
                           fontSize: '12px'
                         }}

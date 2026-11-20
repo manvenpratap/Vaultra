@@ -330,11 +330,10 @@
 }
 
 /* Table */
-.table-responsive {
-  overflow-x: auto;
+.tcs-tds-container .table-responsive {
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
 }
 
 .tcs-tds-table {
@@ -342,17 +341,18 @@
   border-collapse: collapse;
   font-size: 13px;
   text-align: left;
+  background: var(--bg-card);
 }
 
 .tcs-tds-table th {
   padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.03);
-  color: #94a3b8;
-  font-weight: 500;
+  background: var(--bg-section);
+  color: var(--text-muted);
+  font-weight: 600;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .tcs-tds-table td {

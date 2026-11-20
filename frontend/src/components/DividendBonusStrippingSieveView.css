@@ -245,8 +245,8 @@
 
 /* Table */
 .stripping-table-wrapper {
-  background: var(--surface-card, #111827);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   overflow-x: auto;
 }
@@ -256,27 +256,29 @@
   border-collapse: collapse;
   text-align: left;
   font-size: 12px;
+  background: var(--bg-card);
 }
 
 .stripping-table th {
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text-muted, #94a3b8);
+  background: var(--bg-section);
+  color: var(--text-muted);
   font-weight: 600;
   padding: 10px 12px;
   font-size: 11px;
   letter-spacing: 0.04em;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
 
 .stripping-table td {
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
   vertical-align: middle;
 }
 
-.stripping-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
+.stripping-table tbody tr:hover td {
+  background: var(--color-accent-soft);
 }
 
 .stripping-table tbody tr.row-disallowed {

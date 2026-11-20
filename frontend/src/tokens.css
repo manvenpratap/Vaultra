@@ -68,6 +68,9 @@
   --color-muted:         var(--text-muted);
   --color-rule:          var(--border-color);
   --color-rule-subtle:   var(--border-subtle);
+  --surface-card:        var(--bg-card);
+  --surface-card-hover:  var(--bg-card-hover);
+  --surface-bg:          var(--bg-primary);
 
   /* Elevation, Surface & Motion */
   --glass-blur:          24px;
@@ -227,6 +230,9 @@
   --color-muted:         #4B5563;
   --color-rule:          #E5E7EB;
   --color-rule-subtle:   #E5E7EB;
+  --surface-card:        var(--bg-card);
+  --surface-card-hover:  var(--bg-card-hover);
+  --surface-bg:          var(--bg-primary);
 
   /* Zero Gradients or Shadows */
   --glass-blur:          0px;
@@ -318,6 +324,9 @@
 
   --color-paper-3:       #121929;
   --color-shade:         #010204;
+  --surface-card:        var(--bg-card);
+  --surface-card-hover:  var(--bg-card-hover);
+  --surface-bg:          var(--bg-primary);
 
   --glass-blur:          0px;
   --glass-saturate:      100%;
@@ -396,6 +405,9 @@
 
   --color-paper-3:       #1c1c1e;
   --color-shade:         #000000;
+  --surface-card:        var(--bg-card);
+  --surface-card-hover:  var(--bg-card-hover);
+  --surface-bg:          var(--bg-primary);
 
   --glass-blur:          24px;
   --glass-saturate:      190%;
@@ -532,6 +544,9 @@
   --color-paper-2:       #f8fafc;
   --color-paper-3:       #e2e8f0;
   --color-shade:         rgba(15, 23, 42, 0.05);
+  --surface-card:        var(--bg-card);
+  --surface-card-hover:  var(--bg-card-hover);
+  --surface-bg:          var(--bg-primary);
 
   --glass-blur:          12px;
   --glass-saturate:      140%;
@@ -638,6 +653,9 @@
   --color-ink-2:         #4B5563;
   --color-muted:         #6B7280;
   --color-rule:          #E5E7EB;
+  --surface-card:        var(--bg-card);
+  --surface-card-hover:  var(--bg-card-hover);
+  --surface-bg:          var(--bg-primary);
 
   /* Geometry & Shadows: 4px crisp ledger profile */
   --glass-blur:          0px;
