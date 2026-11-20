@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Clock, Activity, Layers, TrendingUp,
-  RefreshCw, AlertCircle, Zap, Gauge
+  RefreshCw, AlertCircle, Zap, Gauge, Rotate3d
 } from 'lucide-react';
 import { 
   fetchOptionClock, 
@@ -12,9 +12,10 @@ import {
 } from '../utils/api';
 import { formatCurrency, formatNumber } from '../utils/formatters';
 import { useQuickTrade } from '../context/QuickTradeContext';
+import { VolatilitySurface3D } from './common/VolatilitySurface3D';
 import './OptionsMatrix.css';
 
-type MatrixSubView = 'clock' | 'apex' | 'chain' | 'carry' | 'rsi';
+type MatrixSubView = 'clock' | 'apex' | 'chain' | 'carry' | 'rsi' | 'volsurf';
 
 function polarToCartesian(centerX: number, centerY: number, radius: number, angleInDegrees: number) {
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
@@ -96,6 +97,11 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       } else if (activeView === 'rsi') {
         const res = await fetchRSIMatrix();
         setRsiData(res);
+      } else if (activeView === 'volsurf') {
+        if (!chainData) {
+          const res = await fetchDerivativesOIAnalysis(underlying);
+          setChainData(res);
+        }
       }
       setLastRefreshed(new Date().toLocaleTimeString('en-IN', { hour12: false }));
     } catch (err: any) {
@@ -193,6 +199,14 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               <Gauge size={12} />
               <span>RSI</span>
             </button>
+            <button
+              className={`om-cockpit-tab ${activeView === 'volsurf' ? 'active' : ''}`}
+              onClick={() => setActiveView('volsurf')}
+              title="3D Volatility Surface & Skew Landscape"
+            >
+              <Rotate3d size={12} />
+              <span>Vol 3D</span>
+            </button>
           </div>
 
           <div className="om-cockpit-controls">
@@ -284,6 +298,14 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
             >
               <Gauge size={14} />
               <span>Multi-Timeframe RSI Radar</span>
+            </button>
+
+            <button
+              className={`om-tab-btn ${activeView === 'volsurf' ? 'active' : ''}`}
+              onClick={() => setActiveView('volsurf')}
+            >
+              <Rotate3d size={14} />
+              <span>3D Volatility Surface &amp; Skew</span>
             </button>
           </div>
         </>
@@ -1070,6 +1092,17 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* SUB-VIEW 6: 3D VOLATILITY SURFACE & SKEW LANDSCAPE */}
+      {activeView === 'volsurf' && (
+        <div className="om-view-content" style={{ padding: '0 4px' }}>
+          <VolatilitySurface3D 
+            underlying={underlying} 
+            spotPrice={underlying === 'BANKNIFTY' ? 51400 : (underlying === 'FINNIFTY' ? 23800 : 24180)} 
+            chainData={chainData} 
+          />
         </div>
       )}
     </div>

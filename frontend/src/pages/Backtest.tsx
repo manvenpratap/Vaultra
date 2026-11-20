@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
+import { useMorphPolyline } from '../hooks/useMorphPolyline';
+import { MonteCarloFiberRibbon } from '../components/common/MonteCarloFiberRibbon';
 import './Backtest.css';
 
 export interface BacktestProps {
@@ -559,6 +561,14 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
       initialCap
     };
   }, [equityCurve, benchmarkCurve, result?.initial_capital, chartScaleMode]);
+
+  // Continuous Curve FLIP Elastic Morphing
+  const morphedStratPts = useMorphPolyline(mainChartData?.stratPts || '');
+  const morphedBmPts = useMorphPolyline(mainChartData?.bmPts || '');
+  const morphedDdPts = useMorphPolyline(mainChartData?.ddPts || '');
+  const morphedStratArea = morphedStratPts ? `0,270 ${morphedStratPts} 1000,270` : '';
+  const morphedBmArea = morphedBmPts ? `0,270 ${morphedBmPts} 1000,270` : '';
+  const morphedDdArea = morphedDdPts ? `0,10 ${morphedDdPts} 1000,10` : '';
 
   const scrollToWorkspace = () => {
     const el = document.getElementById('backtest-workspace');
@@ -1798,7 +1808,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                       {/* Benchmark Area & Polyline */}
                       <polygon
                         fill="url(#bmAreaGrad)"
-                        points={mainChartData.bmArea}
+                        points={morphedBmArea || mainChartData.bmArea}
                       />
                       <polyline
                         fill="none"
@@ -1806,19 +1816,19 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                         strokeWidth="2"
                         strokeDasharray="3 2"
                         opacity="0.85"
-                        points={mainChartData.bmPts}
+                        points={morphedBmPts || mainChartData.bmPts}
                       />
 
                       {/* Strategy Area & Polyline */}
                       <polygon
                         fill="url(#stratAreaGrad)"
-                        points={mainChartData.stratArea}
+                        points={morphedStratArea || mainChartData.stratArea}
                       />
                       <polyline
                         fill="none"
                         stroke="var(--accent-amber)"
                         strokeWidth="3"
-                        points={mainChartData.stratPts}
+                        points={morphedStratPts || mainChartData.stratPts}
                       />
 
                       {/* Hover Tracking Crosshair & Dots */}
@@ -1901,12 +1911,12 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                       <line x1="0" y1="42" x2="1000" y2="42" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
 
                       {/* Underwater Area & Line */}
-                      <polygon fill="url(#underwaterGrad)" points={mainChartData.ddArea} />
+                      <polygon fill="url(#underwaterGrad)" points={morphedDdArea || mainChartData.ddArea} />
                       <polyline
                         fill="none"
                         stroke="#ff4d4f"
                         strokeWidth="1.8"
-                        points={mainChartData.ddPts}
+                        points={morphedDdPts || mainChartData.ddPts}
                       />
 
                       {/* Crosshair indicator */}
@@ -2012,37 +2022,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                 </div>
               </div>
 
-              {/* Sample Simulated Paths Visualizer */}
-              {monteCarlo.sample_paths?.length > 0 && (
-                <div>
-                  <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', color: 'var(--text-primary)' }}>
-                    Sample Simulated Random Equity Trajectories (10 Resampled Runs)
-                  </h4>
-                  <div style={{ width: '100%', height: '220px', background: 'rgba(0,0,0,0.2)', borderRadius: '8px', padding: '12px', boxSizing: 'border-box' }}>
-                    <svg width="100%" height="100%" viewBox="0 0 1000 200" preserveAspectRatio="none">
-                      {monteCarlo.sample_paths.map((path: number[], pIdx: number) => {
-                        const minP = Math.min(...path) * 0.95;
-                        const maxP = Math.max(...path) * 1.05;
-                        const rangeP = maxP - minP || 1;
-                        const pts = path.map((val, idx) => {
-                          const x = (idx / (path.length - 1)) * 1000;
-                          const y = 200 - (((val - minP) / rangeP) * 200);
-                          return `${x},${y}`;
-                        }).join(' ');
-                        return (
-                          <polyline
-                            key={pIdx}
-                            fill="none"
-                            stroke={pIdx === 0 ? 'var(--accent-cyan)' : 'rgba(255, 171, 0, 0.35)'}
-                            strokeWidth={pIdx === 0 ? "2" : "1"}
-                            points={pts}
-                          />
-                        );
-                      })}
-                    </svg>
-                  </div>
-                </div>
-              )}
+              {/* 1,000-Path Monte Carlo Volumetric Fiber Ribbon */}
+              <div>
+                <h4 style={{ margin: '0 0 6px 0', fontSize: '14px', color: 'var(--text-primary)' }}>
+                  1,000-Path Volumetric Monte Carlo Fiber Plume &amp; Dispersion Horizon
+                </h4>
+                <MonteCarloFiberRibbon
+                  data={monteCarlo}
+                  initialCapital={result?.initial_capital || 1000000}
+                />
+              </div>
             </div>
           )}
 
