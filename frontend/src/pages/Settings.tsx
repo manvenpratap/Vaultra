@@ -25,7 +25,8 @@ import {
   ShieldAlert,
   Volume2,
   VolumeX,
-  BellRing
+  BellRing,
+  Battery
 } from 'lucide-react';
 import { 
   getSoundSettings, 
@@ -36,6 +37,11 @@ import {
   playMicroTickSound,
   SoundSettings 
 } from '../utils/soundService';
+import { 
+  useMotionBudget, 
+  getBatterySaverOverride, 
+  setBatterySaverOverride 
+} from '../utils/motionBudget';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useProfile } from '../context/ProfileContext';
@@ -118,6 +124,17 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
     if (partial.enabled !== undefined || partial.microTicks !== undefined || partial.volume !== undefined) {
       if (next.enabled) playMicroTickSound();
     }
+  };
+
+  // Hardware Motion Budget & Battery-Aware Throttler
+  const motionBudget = useMotionBudget();
+  const [isBatterySaverManual, setIsBatterySaverManual] = useState<boolean>(() => getBatterySaverOverride());
+
+  const handleToggleBatterySaver = (val: boolean) => {
+    setIsBatterySaverManual(val);
+    setBatterySaverOverride(val);
+    playMicroTickSound();
+    showToast(val ? 'Battery-Saver animation mode enabled (30 FPS)' : 'Ultra-Fluid animation mode restored (60+ FPS)');
   };
 
   const showToast = (msg: string) => {
@@ -989,6 +1006,68 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Motion Budget & Battery-Aware Animation Governor Card */}
+          <div>
+            <div className="settings-section-header">
+              <div>
+                <div className="settings-section-badge">
+                  <Battery size={13} /> Hardware Frame Governor
+                </div>
+                <h2 className="settings-section-title">Motion Budget &amp; Battery Governor</h2>
+                <p className="settings-section-desc">
+                  Dynamically modulates canvas particle physics, 3D orbit speeds, and frame rates to preserve mobile battery and enforce accessibility standards.
+                </p>
+              </div>
+            </div>
+
+            <div className="settings-gateway-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Battery size={20} color={motionBudget.isBatteryLow ? 'var(--accent-amber)' : 'var(--accent-cyan)'} />
+                  <div>
+                    <div className="bold" style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
+                      Battery-Saver Animation Mode
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      {motionBudget.isBatteryLow
+                        ? 'Throttled (30 FPS max · Particles paused to preserve battery)'
+                        : 'Ultra-Fluid (60–120 FPS hardware accelerated)'}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    Target: <strong style={{ color: motionBudget.isBatteryLow ? 'var(--accent-amber)' : 'var(--profit-green)' }}>{motionBudget.targetFps} FPS</strong>
+                  </span>
+                  <AppleSwitch
+                    checked={isBatterySaverManual}
+                    onChange={(checked) => handleToggleBatterySaver(checked)}
+                    ariaLabel="Toggle Battery Saver Motion Mode"
+                  />
+                </div>
+              </div>
+
+              {/* Status Ribbon */}
+              <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px dashed var(--border-subtle)', display: 'flex', gap: '16px', fontSize: '11.5px', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
+                <span>
+                  Reduced Motion: <strong className="mono" style={{ color: motionBudget.prefersReducedMotion ? 'var(--accent-amber)' : 'var(--profit-green)' }}>{motionBudget.prefersReducedMotion ? 'ENFORCED (System)' : 'STANDARD'}</strong>
+                </span>
+                <span>
+                  3D Orbiting: <strong className="mono" style={{ color: motionBudget.allow3DOrbit ? 'var(--profit-green)' : 'var(--text-muted)' }}>{motionBudget.allow3DOrbit ? 'ENABLED' : 'STATIC'}</strong>
+                </span>
+                <span>
+                  Kinetic Particles: <strong className="mono" style={{ color: motionBudget.allowParticles ? 'var(--profit-green)' : 'var(--text-muted)' }}>{motionBudget.allowParticles ? 'ACTIVE' : 'PAUSED'}</strong>
+                </span>
+                {motionBudget.batteryLevelPct !== null && (
+                  <span>
+                    Device Charge: <strong className="mono">{motionBudget.batteryLevelPct}% {motionBudget.isCharging ? '(Charging)' : ''}</strong>
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 

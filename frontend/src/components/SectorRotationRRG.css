@@ -300,3 +300,20 @@
 .badge-quadrant.improving { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
 .badge-quadrant.weakening { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
 .badge-quadrant.lagging { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+/* ── Kinetic Comet Trail Animation ── */
+.rrg-comet-pulse {
+  animation: rrg-comet-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes rrg-comet-ping {
+  0% { r: 8px; opacity: 0.85; }
+  100% { r: 18px; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rrg-comet-pulse {
+    animation: none !important;
+  }
+}

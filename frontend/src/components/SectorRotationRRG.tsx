@@ -3,6 +3,7 @@ import {
   Compass, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, 
   Activity, ShieldAlert, BarChart2
 } from 'lucide-react';
+import { playMicroTickSound } from '../utils/soundService';
 import './SectorRotationRRG.css';
 
 interface RRGTrailPoint {
@@ -347,20 +348,36 @@ export function SectorRotationRRG() {
               return (
                 <g 
                   key={sec.key} 
-                  onMouseEnter={() => setHoveredSector(sec)}
+                  onMouseEnter={() => {
+                    setHoveredSector(sec);
+                    playMicroTickSound();
+                  }}
                   onMouseLeave={() => setHoveredSector(null)}
                   style={{ cursor: 'pointer' }}
                 >
-                  {/* Trail Polyline */}
+                  {/* Trail Polyline with Kinetic Comet Styling */}
                   {tailCoords.length > 1 && (
-                    <polyline
-                      points={pointsStr}
-                      fill="none"
-                      stroke={color}
-                      strokeWidth={isHovered ? 2.5 : 1.2}
-                      strokeOpacity={isHovered ? 0.9 : 0.4}
-                      strokeDasharray={isHovered ? 'none' : '2 2'}
-                    />
+                    <>
+                      <polyline
+                        points={pointsStr}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth={isHovered ? 3.5 : 1.8}
+                        strokeOpacity={isHovered ? 0.95 : 0.45}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      {isHovered && (
+                        <polyline
+                          points={pointsStr}
+                          fill="none"
+                          stroke="#ffffff"
+                          strokeWidth={1.2}
+                          strokeOpacity={0.8}
+                          strokeLinecap="round"
+                        />
+                      )}
+                    </>
                   )}
 
                   {/* Historical trail dots */}
@@ -369,20 +386,32 @@ export function SectorRotationRRG() {
                       key={idx}
                       cx={tp.x}
                       cy={tp.y}
-                      r={isHovered ? 3 : 2}
+                      r={isHovered ? 3.5 : 2}
                       fill={color}
                       opacity={0.3 + (idx / tailCoords.length) * 0.4}
                     />
                   ))}
 
-                  {/* Current Active Head Node */}
+                  {/* Current Active Head Node with Radiant Pulse Ring */}
+                  {isHovered && (
+                    <circle
+                      cx={curX}
+                      cy={curY}
+                      r={14}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={1.5}
+                      strokeOpacity={0.6}
+                      className="rrg-comet-pulse"
+                    />
+                  )}
                   <circle
                     cx={curX}
                     cy={curY}
                     r={isHovered ? 8 : 6}
                     fill={color}
                     stroke="#ffffff"
-                    strokeWidth={isHovered ? 2 : 1}
+                    strokeWidth={isHovered ? 2.5 : 1.5}
                   />
 
                   {/* Label */}
