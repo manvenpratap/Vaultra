@@ -4636,9 +4636,47 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertTrue(res["has_weekly_sip"])
 
 
+class TestSIPFundNameResolution(unittest.TestCase):
+    def test_resolve_isin_to_fund_name(self):
+        from orchestrator.portfolio_manager import resolve_mf_name_and_symbol
+        # 1. When raw_name is an ISIN and in known map
+        name, sym = resolve_mf_name_and_symbol("INF846K01EW2", "")
+        self.assertEqual(name, "Parag Parikh Flexi Cap Fund - Direct Growth")
+        self.assertEqual(sym, "INF846K01EW2")
 
+        # 2. When raw_name is already a human name and raw_symbol is ISIN
+        name, sym = resolve_mf_name_and_symbol("Parag Parikh Flexi Cap Fund - Direct Plan - Growth", "INF846K01EW2")
+        self.assertEqual(name, "Parag Parikh Flexi Cap Fund - Direct Plan - Growth")
+        self.assertEqual(sym, "INF846K01EW2")
 
+        # 3. When raw_name is an ISIN and raw_symbol is the human name (swapped input)
+        name, sym = resolve_mf_name_and_symbol("INF846K01EW2", "Parag Parikh Flexi Cap Fund")
+        self.assertEqual(name, "Parag Parikh Flexi Cap Fund")
+        self.assertEqual(sym, "INF846K01EW2")
 
+        # 4. When dynamic extra_map is supplied
+        custom_map = {"INF999K01999": "Custom Alpha Multi-Asset Fund - Direct Growth"}
+        name, sym = resolve_mf_name_and_symbol("INF999K01999", "", extra_map=custom_map)
+        self.assertEqual(name, "Custom Alpha Multi-Asset Fund - Direct Growth")
+        self.assertEqual(sym, "INF999K01999")
+
+    def test_zerodha_sips_parsing(self):
+        from brokers.base import SIPItem
+        # Test SIPItem construction with tradingsymbol
+        item = SIPItem(
+            sip_id="SIP123",
+            fund_name="Parag Parikh Flexi Cap Fund - Direct Plan - Growth",
+            installment_amount=5000.0,
+            frequency="MONTHLY",
+            next_trigger_date="2026-12-05",
+            status="ACTIVE",
+            completed_installments=12,
+            broker="ZERODHA",
+            account_id="ACC1",
+            tradingsymbol="INF846K01EW2"
+        )
+        self.assertEqual(item.fund_name, "Parag Parikh Flexi Cap Fund - Direct Plan - Growth")
+        self.assertEqual(item.tradingsymbol, "INF846K01EW2")
 
 
 if __name__ == "__main__":

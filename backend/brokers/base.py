@@ -84,6 +84,7 @@ class SIPItem:
     completed_installments: int
     broker: str
     account_id: str
+    tradingsymbol: str = ""
 
     @classmethod
     def from_dict(cls, data: dict) -> SIPItem:

@@ -239,3 +239,112 @@ export const formatVariance = (
   };
 };
 
+export interface SipFundDisplay {
+  displayName: string;
+  displaySymbol: string;
+  showSymbolTag: boolean;
+}
+
+// Fallback lookup of popular mutual fund ISINs in India
+export const KNOWN_MF_ISIN_MAP: Record<string, string> = {
+  'INF846K01EW2': 'Parag Parikh Flexi Cap Fund - Direct Growth',
+  'INF579M01AN2': 'Parag Parikh Flexi Cap Fund - Direct Growth',
+  'INF579M01018': 'Parag Parikh Flexi Cap Fund - Regular Growth',
+  'INF579M01AO0': 'Parag Parikh Tax Saver Fund - Direct Growth',
+  'INF769K01EZ5': 'Mirae Asset Large & Midcap Fund - Direct Growth',
+  'INF769K01EY8': 'Mirae Asset Large & Midcap Fund - Regular Growth',
+  'INF769K01100': 'Mirae Asset Large Cap Fund - Direct Growth',
+  'INF767K01011': 'Mirae Asset Large Cap Fund - Direct Growth',
+  'INF767K01037': 'Mirae Asset ELSS Tax Saver Fund - Direct Growth',
+  'INF200K01048': 'SBI Bluechip Fund - Direct Growth',
+  'INF200K01UK8': 'SBI Bluechip Fund - Direct Growth',
+  'INF200K01VR0': 'SBI Small Cap Fund - Direct Growth',
+  'INF204K01W68': 'Nippon India Small Cap Fund - Direct Growth',
+  'INF204K01L04': 'Nippon India Small Cap Fund - Direct Growth',
+  'INF204K01851': 'Nippon India Small Cap Fund - Direct Growth',
+  'INF109K012R0': 'ICICI Prudential Bluechip Fund - Direct Growth',
+  'INF109K01BN2': 'ICICI Prudential Bluechip Fund - Direct Growth',
+  'INF209K01164': 'Aditya Birla Sun Life Frontline Equity Fund - Direct Growth',
+  'INF209K01157': 'Aditya Birla Sun Life Frontline Equity Fund - Direct Growth',
+  'INF179K01965': 'HDFC Mid-Cap Opportunities Fund - Regular Growth',
+  'INF179K01974': 'HDFC Mid-Cap Opportunities Fund - Direct Growth',
+  'INF179K01CY1': 'HDFC Mid-Cap Opportunities Fund - Direct Growth',
+  'INF179K01CN4': 'HDFC Small Cap Fund - Direct Growth',
+  'INF179K01234': 'HDFC Flexi Cap Fund - Direct Growth',
+  'INF966L01018': 'Quant ELSS Tax Saver Fund - Direct Growth',
+  'INF209K01UN8': 'Quant Small Cap Fund - Direct Growth',
+  'INF209K01UM0': 'Quant Mid Cap Fund - Direct Growth',
+  'INF209K01UL2': 'Quant Flexi Cap Fund - Direct Growth',
+  'INF846K01133': 'Axis Small Cap Fund - Direct Growth',
+  'INF846K01018': 'Axis Bluechip Fund - Direct Growth',
+  'INF846K01208': 'Axis Midcap Fund - Direct Growth',
+  'INF846K01111': 'Axis Long Term Equity Fund - Direct Growth',
+  'INF174K01LS2': 'Kotak Emerging Equity Fund - Direct Growth',
+  'INF174K01LK9': 'Kotak Small Cap Fund - Direct Growth',
+  'INF174K01LG7': 'Kotak Flexicap Fund - Direct Growth',
+  'INF789F01AU9': 'UTI Nifty 50 Index Fund - Direct Growth',
+  'INF277K01584': 'Tata Digital India Fund - Direct Growth',
+  'INF277K01626': 'Tata Small Cap Fund - Direct Growth',
+  'INF740K01021': 'DSP Midcap Fund - Direct Growth',
+  'INF247L01644': 'Motilal Oswal Midcap Fund - Direct Growth',
+};
+
+/**
+ * Resolves a clean human-readable scheme name and symbol for a SIP,
+ * preventing identical ISIN codes from showing twice when fund_name is an ISIN.
+ */
+export const resolveSipFundDisplay = (
+  sip: { fund_name?: string; fundName?: string; tradingsymbol?: string; symbol?: string },
+  mfHoldings?: Array<{ fund_name?: string; fundName?: string; tradingsymbol?: string; symbol?: string; isin?: string }>
+): SipFundDisplay => {
+  const rawFund = (sip.fund_name || sip.fundName || '').trim();
+  const rawSym = (sip.tradingsymbol || sip.symbol || '').trim();
+
+  let fundName = rawFund;
+  let symbol = rawSym;
+
+  const isFundAnIsin = /^INF[0-9A-Z]{9}$/i.test(fundName);
+  const isSymAnIsin = /^INF[0-9A-Z]{9}$/i.test(symbol);
+
+  // If fundName is an ISIN but symbol has a human name, swap them
+  if (isFundAnIsin && symbol && !isSymAnIsin) {
+    fundName = symbol;
+    symbol = rawFund;
+  } else if (isFundAnIsin || !fundName || fundName === symbol) {
+    const isinToMatch = (isFundAnIsin ? fundName : symbol).toUpperCase();
+    if (isinToMatch) {
+      // 1. Check in user's MF holdings
+      if (mfHoldings && mfHoldings.length > 0) {
+        const found = mfHoldings.find(h => {
+          const hSym = (h.tradingsymbol || h.symbol || h.isin || '').toUpperCase();
+          return hSym === isinToMatch;
+        });
+        const hName = (found?.fund_name || found?.fundName || '').trim();
+        if (hName && !/^INF[0-9A-Z]{9}$/i.test(hName)) {
+          fundName = hName;
+          symbol = isinToMatch;
+        }
+      }
+
+      // 2. Fallback to known ISIN dictionary
+      if ((!fundName || /^INF[0-9A-Z]{9}$/i.test(fundName)) && KNOWN_MF_ISIN_MAP[isinToMatch]) {
+        fundName = KNOWN_MF_ISIN_MAP[isinToMatch];
+        symbol = isinToMatch;
+      }
+    }
+  }
+
+  if (!symbol && fundName && !/^INF[0-9A-Z]{9}$/i.test(fundName)) {
+    symbol = fundName.split(' - ')[0] || '';
+  }
+
+  // Never show the symbol badge if it is identical to the scheme display name
+  const showSymbolTag = Boolean(symbol && symbol.toUpperCase() !== fundName.toUpperCase());
+
+  return {
+    displayName: fundName || symbol || 'Mutual Fund SIP',
+    displaySymbol: symbol,
+    showSymbolTag,
+  };
+};
+

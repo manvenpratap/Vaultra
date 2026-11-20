@@ -372,9 +372,16 @@ class ZerodhaClient(BrokerClient):
             sip_items = []
             for s in raw_sips:
                 logger.debug(f"get_sips raw record: {s}")
+                # In Kite mf_sips, 'fund' contains the human-readable scheme name,
+                # while 'tradingsymbol' contains the scheme ISIN code (e.g. INF846K01EW2).
+                fund_name = str(s.get("fund") or s.get("fund_name") or s.get("scheme_name") or s.get("name") or "").strip()
+                tradingsymbol = str(s.get("tradingsymbol") or s.get("symbol") or s.get("isin") or "").strip()
+                if not fund_name and tradingsymbol:
+                    fund_name = tradingsymbol
+
                 sip_items.append(SIPItem(
                     sip_id=str(s.get("sip_id", s.get("id", ""))),
-                    fund_name=s.get("tradingsymbol") or s.get("fund", "Mutual Fund SIP"),
+                    fund_name=fund_name or "Mutual Fund SIP",
                     # Kite API field is 'instalment_amount' (single l)
                     installment_amount=float(s.get("instalment_amount") or s.get("amount", 0.0)),
                     frequency=str(s.get("frequency", "MONTHLY")).upper(),
@@ -383,7 +390,8 @@ class ZerodhaClient(BrokerClient):
                     status=str(s.get("status", "ACTIVE")).upper(),
                     completed_installments=int(s.get("completed_instalments") or s.get("completed_installments") or 0),
                     broker=self.broker_name,
-                    account_id=self.account_id
+                    account_id=self.account_id,
+                    tradingsymbol=tradingsymbol
                 ))
             return sip_items
         except Exception as e:

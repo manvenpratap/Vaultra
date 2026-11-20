@@ -552,24 +552,55 @@ MF_ISIN_MAP = {
     "INF247L01644": "Motilal Oswal Midcap Fund - Direct Growth",
     "INF247L01651": "Motilal Oswal Large and Midcap Fund - Direct Growth",
     "INF247L01669": "Motilal Oswal Nasdaq 100 FoF - Direct Growth",
+    "INF846K01EW2": "Parag Parikh Flexi Cap Fund - Direct Growth",
+    "INF769K01EZ5": "Mirae Asset Large & Midcap Fund - Direct Growth",
+    "INF769K01EY8": "Mirae Asset Large & Midcap Fund - Regular Growth",
+    "INF769K01100": "Mirae Asset Large Cap Fund - Direct Growth",
+    "INF200K01048": "SBI Bluechip Fund - Direct Growth",
+    "INF204K01W68": "Nippon India Small Cap Fund - Direct Growth",
+    "INF204K01L04": "Nippon India Small Cap Fund - Direct Growth",
+    "INF109K012R0": "ICICI Prudential Bluechip Fund - Direct Growth",
+    "INF209K01164": "Aditya Birla Sun Life Frontline Equity Fund - Direct Growth",
+    "INF179K01965": "HDFC Mid-Cap Opportunities Fund - Regular Growth",
+    "INF179K01974": "HDFC Mid-Cap Opportunities Fund - Direct Growth",
+    "INF966L01018": "Quant ELSS Tax Saver Fund - Direct Growth",
+    "INF205K01NT8": "Legacy ELSS Fund - Direct Growth",
+    "INF846K01111": "Axis Long Term Equity Fund - Direct Growth",
 }
 
-def resolve_mf_name_and_symbol(raw_name: str, raw_symbol: str = "") -> Tuple[str, str]:
+def resolve_mf_name_and_symbol(
+    raw_name: str, 
+    raw_symbol: str = "", 
+    extra_map: Optional[Dict[str, str]] = None
+) -> Tuple[str, str]:
     """Resolve clean human-readable Mutual Fund name and symbol/ISIN code."""
     name = (raw_name or "").strip()
     sym = (raw_symbol or "").strip()
 
-    if name.startswith("INF") and name in MF_ISIN_MAP:
-        sym = name
-        name = MF_ISIN_MAP[name]
-    elif sym.startswith("INF") and sym in MF_ISIN_MAP:
+    lookup = dict(MF_ISIN_MAP)
+    if extra_map:
+        lookup.update(extra_map)
+
+    # If raw_name is an ISIN but raw_symbol is a human-readable scheme name, swap them
+    if name.startswith("INF") and sym and not sym.startswith("INF"):
+        name, sym = sym, name
+
+    # Resolve human name from ISIN if name is an ISIN
+    if name.startswith("INF") and name in lookup:
+        sym = sym or name
+        name = lookup[name]
+    elif sym.startswith("INF") and sym in lookup:
         if not name or name.startswith("INF"):
-            name = MF_ISIN_MAP[sym]
+            name = lookup[sym]
     elif not name:
         name = sym or "Mutual Fund Scheme"
 
     if not sym:
         sym = name.split(" - ")[0] if " - " in name else name
+
+    # If name still equals sym and is an ISIN code, check lookup again
+    if name == sym and name.startswith("INF") and name in lookup:
+        name = lookup[name]
 
     return name, sym
 
@@ -831,6 +862,18 @@ class PortfolioManager:
             if account_id and account_id != 'ALL':
                 clients = [c for c in clients if self._client_matches_account(c, account_id)]
 
+            # Pre-build dynamic lookup from MF holdings across accounts
+            mf_lookup: Dict[str, str] = dict(MF_ISIN_MAP)
+            try:
+                mf_holdings = await self.get_consolidated_mf_holdings(account_id)
+                for h in (mf_holdings or []):
+                    h_sym = str(h.get("tradingsymbol") or h.get("symbol") or h.get("isin") or "").strip()
+                    h_name = str(h.get("fund_name") or h.get("fundName") or "").strip()
+                    if h_sym and h_name and not h_name.startswith("INF"):
+                        mf_lookup[h_sym] = h_name
+            except Exception as e:
+                logger.debug(f"Could not build MF holdings lookup: {e}")
+
             tasks = [client.get_sips() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
             
@@ -840,7 +883,11 @@ class PortfolioManager:
                     logger.error(f"Error fetching SIPs from broker client: {account_sips}")
                     continue
                 for s in (account_sips or []):
-                    clean_name, clean_sym = resolve_mf_name_and_symbol(s.fund_name, "")
+                    clean_name, clean_sym = resolve_mf_name_and_symbol(
+                        s.fund_name, 
+                        getattr(s, "tradingsymbol", ""),
+                        extra_map=mf_lookup
+                    )
                     sip_list.append({
                         "sip_id": s.sip_id,
                         "fund_name": clean_name,

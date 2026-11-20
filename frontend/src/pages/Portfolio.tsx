@@ -34,7 +34,7 @@ import {
   updateWeights
 } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
-import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
+import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent, resolveSipFundDisplay } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { 
@@ -636,13 +636,18 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const filteredSips = useMemo(() => {
     if (!sipsFilter.trim()) return sips;
     const term = sipsFilter.toLowerCase().trim();
-    return sips.filter(s => 
-      (s.fund_name || s.fundName || '').toLowerCase().includes(term) ||
-      (s.tradingsymbol || s.symbol || '').toLowerCase().includes(term) ||
-      (s.sip_id || (s as any).sipId || '').toLowerCase().includes(term) ||
-      (s.broker || '').toLowerCase().includes(term)
-    );
-  }, [sips, sipsFilter]);
+    return sips.filter(s => {
+      const fundDisplay = resolveSipFundDisplay(s, mfHoldings);
+      return (
+        fundDisplay.displayName.toLowerCase().includes(term) ||
+        fundDisplay.displaySymbol.toLowerCase().includes(term) ||
+        (s.fund_name || s.fundName || '').toLowerCase().includes(term) ||
+        (s.tradingsymbol || s.symbol || '').toLowerCase().includes(term) ||
+        (s.sip_id || (s as any).sipId || '').toLowerCase().includes(term) ||
+        (s.broker || '').toLowerCase().includes(term)
+      );
+    });
+  }, [sips, sipsFilter, mfHoldings]);
 
   const sipsByAccount = useMemo(() => {
     const grouped = filteredSips.reduce((acc: Record<string, SIPItem[]>, s) => {
@@ -655,8 +660,8 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
     Object.keys(grouped).forEach(accId => {
       grouped[accId].sort((a, b) => {
         if (sipsSortCol === 'fundName') {
-          const nameA = (a.fund_name || a.fundName || '').toLowerCase();
-          const nameB = (b.fund_name || b.fundName || '').toLowerCase();
+          const nameA = resolveSipFundDisplay(a, mfHoldings).displayName.toLowerCase();
+          const nameB = resolveSipFundDisplay(b, mfHoldings).displayName.toLowerCase();
           return sipsSortAsc ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
         } else if (sipsSortCol === 'frequency') {
           const fA = (a.frequency || '').toLowerCase();
@@ -1941,7 +1946,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                         {/* SIP Item Rows (Visible when expanded) */}
                         {!isCollapsed && items.map((sip, i) => {
                           const amt = sip.installment_amount || sip.installmentAmount || 0;
-                          const fund = sip.fund_name || sip.fundName;
+                          const fundDisplay = resolveSipFundDisplay(sip, mfHoldings);
                           const date = sip.next_trigger_date || sip.nextTriggerDate;
                           const inst = sip.completed_installments || sip.completedInstallments || 0;
 
@@ -1949,11 +1954,11 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                             <tr key={sip.sip_id || i}>
                               <td>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                  <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fund}</strong>
+                                  <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fundDisplay.displayName}</strong>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    {(sip.tradingsymbol || sip.symbol) && (
+                                    {fundDisplay.showSymbolTag && (
                                       <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
-                                        {sip.tradingsymbol || sip.symbol}
+                                        {fundDisplay.displaySymbol}
                                       </span>
                                     )}
                                     <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {sip.sip_id}</span>
@@ -2093,7 +2098,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                       <div className="mobile-cards-list">
                         {items.map((sip, i) => {
                           const amt = sip.installment_amount || sip.installmentAmount || 0;
-                          const fund = sip.fund_name || sip.fundName;
+                          const fundDisplay = resolveSipFundDisplay(sip, mfHoldings);
                           const date = sip.next_trigger_date || sip.nextTriggerDate;
                           const inst = sip.completed_installments || sip.completedInstallments || 0;
                           const cardKey = `sip-${sip.sip_id || (sip as any).sipId || i}`;
@@ -2108,10 +2113,16 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                               <div className="mobile-card-main-row">
                                 <div className="mobile-card-left">
                                   <div className="mobile-card-title-line">
-                                    <span className="mobile-card-symbol">{fund}</span>
+                                    <span className="mobile-card-symbol">{fundDisplay.displayName}</span>
                                     <span className="mobile-card-tag sip">SIP</span>
                                   </div>
                                   <div className="mobile-card-sub-line">
+                                    {fundDisplay.showSymbolTag && (
+                                      <>
+                                        <span className="mono" style={{ color: 'var(--accent-amber)', fontSize: '11px' }}>{fundDisplay.displaySymbol}</span>
+                                        <span className="dot-sep">·</span>
+                                      </>
+                                    )}
                                     <span>{sip.frequency || 'MONTHLY'}</span>
                                     <span className="dot-sep">·</span>
                                     <span className="mono" style={{ color: 'var(--accent-cyan)' }}>Next: {date || '-'}</span>

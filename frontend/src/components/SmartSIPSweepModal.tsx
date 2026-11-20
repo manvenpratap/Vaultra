@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { Account, SIPItem } from '../types';
 import { BrokerLogo } from './BrokerLogo';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, resolveSipFundDisplay } from '../utils/formatters';
 import { executeSmartSIPSweep } from '../utils/api';
 import './SmartSIPSweepModal.css';
 
@@ -183,8 +183,9 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
     setExecutionError(null);
     try {
       const sipId = sip.sip_id || (sip as any).sipId || 'SIP-UNKNOWN';
-      const fundSymbol = sip.tradingsymbol || (sip as any).symbol || 'MF-SCHEME';
-      const fundName = sip.fund_name || (sip as any).fundName || fundSymbol;
+      const fundDisplay = resolveSipFundDisplay(sip);
+      const fundSymbol = fundDisplay.displaySymbol || sip.tradingsymbol || (sip as any).symbol || 'MF-SCHEME';
+      const fundName = fundDisplay.displayName;
       const accId = sip.account_id || (sip as any).accountId || 'ALL';
 
       const res = await executeSmartSIPSweep({
@@ -216,7 +217,8 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
 
   if (!isOpen || !sip) return null;
 
-  const fundName = sip.fund_name || (sip as any).fundName || 'Mutual Fund Scheme';
+  const fundDisplay = resolveSipFundDisplay(sip);
+  const fundName = fundDisplay.displayName;
   const sipId = sip.sip_id || (sip as any).sipId || 'N/A';
   const brokerName = sip.broker || 'ZERODHA';
 
