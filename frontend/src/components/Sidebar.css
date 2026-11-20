@@ -1248,6 +1248,17 @@
   scrollbar-width: thin;
 }
 
+/* Invisible hover bridge to prevent cursor gap dropouts */
+.sidebar-flyout-popover::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: -12px;
+  width: 14px;
+  background: transparent;
+}
+
 .flyout-header {
   display: flex;
   align-items: center;
