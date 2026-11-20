@@ -3,15 +3,14 @@ import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Bell, 
   Zap, 
-  Menu,
-  ChevronRight,
-  ChevronDown,
-  QrCode,
-  AlertTriangle,
-  Activity,
-  ArrowUpRight,
-  Clock,
-  X
+  Menu, 
+  ChevronRight, 
+  ChevronDown, 
+  QrCode, 
+  Activity, 
+  ArrowUpRight, 
+  Clock, 
+  X 
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
 import { MobileConnectModal } from './MobileConnectModal';
@@ -240,13 +239,24 @@ export function Header() {
                         <div className="pulse-card-body">
                           <div className="pulse-metric-row">
                             <span className="pulse-metric-name">Distribution Days:</span>
-                            <span className="pulse-metric-val mono">{regime.d25_count} DD (D-25)</span>
+                            <span className="pulse-metric-val mono">{regime.d25_count} of 25 (D-25)</span>
                           </div>
                           <div className="pulse-metric-row">
                             <span className="pulse-metric-name">Exposure Cap:</span>
                             <span className="pulse-metric-val mono">{regime.exposure_ceiling_pct}%</span>
                           </div>
                           <p className="pulse-card-subtext">{regime.posture_label}</p>
+                          <button 
+                            type="button" 
+                            className="pulse-link-btn"
+                            onClick={() => {
+                              setIsMarketOpen(false);
+                              navigate('/lab/signals');
+                            }}
+                          >
+                            <span>Market Signals</span>
+                            <ArrowUpRight size={12} />
+                          </button>
                         </div>
                       ) : (
                         <p className="pulse-card-subtext">Awaiting market telemetry...</p>
@@ -275,7 +285,24 @@ export function Header() {
                               {fiiFlow.fii_cash_5d_net_cr >= 0 ? '+' : '-'}₹{Math.abs(fiiFlow.fii_cash_5d_net_cr).toLocaleString()} Cr
                             </span>
                           </div>
-                          <p className="pulse-card-subtext">{fiiFlow.smart_money_bias || fiiFlow.summary_text}</p>
+                          <p className="pulse-card-subtext">
+                            {fiiFlow.smart_money_bias === 'ACCUMULATION' 
+                              ? 'Institutional Accumulation' 
+                              : fiiFlow.smart_money_bias === 'DISTRIBUTION'
+                              ? 'Institutional Distribution'
+                              : (fiiFlow.smart_money_bias || fiiFlow.summary_text)}
+                          </p>
+                          <button 
+                            type="button" 
+                            className="pulse-link-btn"
+                            onClick={() => {
+                              setIsMarketOpen(false);
+                              navigate('/lab/options');
+                            }}
+                          >
+                            <span>Options Matrix</span>
+                            <ArrowUpRight size={12} />
+                          </button>
                         </div>
                       ) : (
                         <p className="pulse-card-subtext">Awaiting FII flow data...</p>
@@ -287,7 +314,7 @@ export function Header() {
                       <div className="pulse-card-header">
                         <span className="pulse-card-title">Market Breadth</span>
                         {breadth && (
-                          <span className="pulse-badge" style={{ color: breadth.breadth_health_score >= 60 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                          <span className={`pulse-badge ${breadth.breadth_health_score >= 60 ? 'pulse-badge-green' : breadth.breadth_health_score >= 40 ? 'pulse-badge-amber' : 'pulse-badge-red'}`}>
                             {breadth.breadth_health_score}/100
                           </span>
                         )}
@@ -302,6 +329,9 @@ export function Header() {
                             <span className="pulse-metric-name">&gt; 200 DMA:</span>
                             <span className="pulse-metric-val mono">{breadth.pct_above_200dma}%</span>
                           </div>
+                          <p className="pulse-card-subtext">
+                            {breadth.breadth_health_score >= 60 ? 'Broad participation across NSE indices.' : 'Selective breadth; caution recommended.'}
+                          </p>
                           <button 
                             type="button" 
                             className="pulse-link-btn"
@@ -331,22 +361,39 @@ export function Header() {
                       </div>
                       <div className="pulse-card-body">
                         {hasExpiryShift && calendar?.active_expiry_shifts && calendar.active_expiry_shifts.length > 0 ? (
-                          <p className="pulse-shift-warning-text">
-                            <AlertTriangle size={12} className="text-amber" />
-                            <span>
-                              {calendar.active_expiry_shifts[0].affected_index.split(' ')[0]} ➔ {(() => {
-                                try {
-                                  const d = new Date(calendar.active_expiry_shifts[0].shifted_to_date);
-                                  if (!isNaN(d.getTime())) {
-                                    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-                                  }
-                                } catch {}
-                                return calendar.active_expiry_shifts[0].shifted_to_date.slice(5);
-                              })()}
-                            </span>
-                          </p>
+                          <>
+                            <div className="pulse-metric-row">
+                              <span className="pulse-metric-name">Affected F&amp;O:</span>
+                              <span className="pulse-metric-val mono">{calendar.active_expiry_shifts[0].affected_index.split(' ')[0]}</span>
+                            </div>
+                            <div className="pulse-metric-row">
+                              <span className="pulse-metric-name">Shifted Expiry:</span>
+                              <span className="pulse-metric-val mono" style={{ color: 'var(--accent-amber, #f59e0b)' }}>
+                                {(() => {
+                                  try {
+                                    const d = new Date(calendar.active_expiry_shifts[0].shifted_to_date);
+                                    if (!isNaN(d.getTime())) {
+                                      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+                                    }
+                                  } catch {}
+                                  return calendar.active_expiry_shifts[0].shifted_to_date.slice(5);
+                                })()} (Shifted)
+                              </span>
+                            </div>
+                            <p className="pulse-card-subtext">Pre-closure 1 session early due to holiday.</p>
+                          </>
                         ) : (
-                          <p className="pulse-card-subtext">Regular contract expiry schedule active.</p>
+                          <>
+                            <div className="pulse-metric-row">
+                              <span className="pulse-metric-name">Weekly Index:</span>
+                              <span className="pulse-metric-val mono">NIFTY &amp; BANKNIFTY</span>
+                            </div>
+                            <div className="pulse-metric-row">
+                              <span className="pulse-metric-name">Cycle Status:</span>
+                              <span className="pulse-metric-val mono" style={{ color: 'var(--profit-green, #30d158)' }}>On Schedule</span>
+                            </div>
+                            <p className="pulse-card-subtext">Regular contract expiry schedule active.</p>
+                          </>
                         )}
                         <button 
                           type="button" 
