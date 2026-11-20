@@ -59,27 +59,27 @@
 }
 
 .posture-full_offense {
-  background: rgba(16, 185, 129, 0.15);
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  color: #10b981;
+  background: color-mix(in srgb, var(--profit-green, #10b981) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profit-green, #10b981) 35%, transparent);
+  color: var(--profit-green, #10b981);
 }
 
 .posture-moderate {
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: #f59e0b;
+  background: color-mix(in srgb, var(--accent-amber, #f59e0b) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber, #f59e0b) 35%, transparent);
+  color: var(--accent-amber, #f59e0b);
 }
 
 .posture-expeditionary {
-  background: rgba(6, 182, 212, 0.15);
-  border: 1px solid rgba(6, 182, 212, 0.4);
-  color: #06b6d4;
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #06b6d4) 35%, transparent);
+  color: var(--accent-cyan, #06b6d4);
 }
 
 .posture-defensive {
-  background: rgba(244, 63, 94, 0.15);
-  border: 1px solid rgba(244, 63, 94, 0.4);
-  color: #f43f5e;
+  background: color-mix(in srgb, var(--loss-red, #f43f5e) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--loss-red, #f43f5e) 35%, transparent);
+  color: var(--loss-red, #f43f5e);
 }
 
 .exposure-live-pulse {
@@ -270,14 +270,29 @@
   border-radius: 4px;
 }
 
-.badge-safe {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+.exposure-status-badge.badge-safe {
+  background: color-mix(in srgb, var(--profit-green, #10b981) 12%, transparent);
+  color: var(--profit-green, #10b981);
 }
 
-.badge-halted {
-  background: rgba(244, 63, 94, 0.2);
-  color: #f43f5e;
+.exposure-status-badge.badge-halted {
+  background: color-mix(in srgb, var(--loss-red, #f43f5e) 14%, transparent);
+  color: var(--loss-red, #f43f5e);
+}
+
+[data-theme="light"] .exposure-status-badge.badge-safe {
+  color: #059669;
+  background: #ecfdf5;
+}
+
+[data-theme="swiss"] .exposure-status-badge.badge-safe {
+  color: #047857;
+  background: #f0fdf4;
+}
+
+[data-theme="financial"] .exposure-status-badge.badge-safe {
+  color: #047857;
+  background: #ecfdf5;
 }
 
 .exposure-vault-stats {

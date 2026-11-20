@@ -7,7 +7,7 @@
   --rep-surface-hover:            var(--color-paper-3);
   --rep-border:                   var(--border-color);
   --rep-border-subtle:            var(--border-subtle);
-  --rep-text-shade:               var(--color-shade);
+  --rep-text-shade:               var(--color-accent-ink, #ffffff);
   --rep-focus:                    var(--color-focus);
   --rep-accent:                   var(--color-accent);
   --rep-accent-hi:                var(--color-accent-hi);
@@ -515,6 +515,39 @@
   color: #2563eb;
   border-color: rgba(37, 99, 235, 0.25);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="financial"] .reports-tab-item {
+  color: var(--fin-text-sec, #374151);
+}
+
+[data-theme="financial"] .reports-tab-item:hover:not(.active) {
+  background: #F3F4F6;
+  color: #111827;
+}
+
+[data-theme="financial"] .reports-tab-item.active {
+  background: #FFFFFF;
+  color: #047857;
+  border-color: #D1D5DB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="swiss"] .reports-tab-item {
+  color: var(--swiss-text, #4B5563);
+  border-radius: 0;
+}
+
+[data-theme="swiss"] .reports-tab-item:hover:not(.active) {
+  background: var(--swiss-paper, #F5F1E8);
+  color: var(--swiss-black, #000000);
+}
+
+[data-theme="swiss"] .reports-tab-item.active {
+  background: var(--swiss-black, #000000);
+  color: var(--swiss-white, #FFFFFF);
+  border-color: var(--swiss-black, #000000);
+  box-shadow: none;
 }
 
 [data-theme="light"] .reports-context-banner {
@@ -1576,8 +1609,9 @@
 }
 
 .filter-btn-primary {
+  background-color: var(--rep-accent);
   background: var(--rep-accent);
-  color: var(--rep-text-shade);
+  color: var(--color-accent-ink, #ffffff) !important;
 }
 
 .filter-btn-primary:hover:not(:disabled) {
@@ -1766,6 +1800,19 @@
   color: var(--rep-amber);
 }
 
+[data-theme="light"] .tax-stat-badge.deadline,
+[data-theme="financial"] .tax-stat-badge.deadline {
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+}
+
+[data-theme="swiss"] .tax-stat-badge.deadline {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-tan, #925d36) !important;
+  border: 1px solid var(--swiss-tan, #925d36) !important;
+  border-radius: 0 !important;
+}
+
 .context-banner-count {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -1775,6 +1822,20 @@
   background: var(--rep-amber-soft);
   color: var(--rep-amber);
   border: 1px solid var(--rep-amber-soft);
+}
+
+[data-theme="light"] .context-banner-count,
+[data-theme="financial"] .context-banner-count {
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+  border-color: #FCD34D !important;
+}
+
+[data-theme="swiss"] .context-banner-count {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-tan, #925d36) !important;
+  border: 1px solid var(--swiss-tan, #925d36) !important;
+  border-radius: 0 !important;
 }
 
 /* ── Telemetry KPI Metric Strip (Zero Nested Cards) ── */

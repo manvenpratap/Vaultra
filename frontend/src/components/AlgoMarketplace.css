@@ -247,7 +247,7 @@
 
 .algo-control-sub {
   font-size: 11px;
-  color: #10b981;
+  color: var(--profit-green, #10b981);
 }
 
 .algo-preset-pills, .algo-slip-toggle {
@@ -426,9 +426,9 @@
 .algo-efficiency-badge {
   padding: 6px 14px;
   border-radius: 6px;
-  background: rgba(14, 165, 233, 0.12);
-  border: 1px solid rgba(14, 165, 233, 0.3);
-  color: #38bdf8;
+  background: var(--color-accent-soft, rgba(14, 165, 233, 0.12));
+  border: 1px solid var(--border-color, rgba(14, 165, 233, 0.3));
+  color: var(--color-accent, #38bdf8);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -476,8 +476,8 @@
   letter-spacing: 0.06em;
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(14, 165, 233, 0.2);
-  color: #38bdf8;
+  background: var(--color-accent-soft, rgba(14, 165, 233, 0.2));
+  color: var(--color-accent, #38bdf8);
 }
 
 .day-progress-bar-bg {
@@ -560,11 +560,11 @@
 }
 
 .pnl-cell.pos {
-  color: #10b981;
+  color: var(--profit-green, #10b981);
 }
 
 .pnl-cell.neg {
-  color: #f43f5e;
+  color: var(--loss-red, #f43f5e);
 }
 
 .empty-cell {
@@ -2224,6 +2224,20 @@
   color: #94a3b8;
 }
 
+[data-theme="light"] .blotter-active-count-badge.idle,
+[data-theme="financial"] .blotter-active-count-badge.idle {
+  background: var(--color-surface-subtle, #f1f5f9) !important;
+  border: 1px solid var(--color-border-subtle, #cbd5e1) !important;
+  color: var(--color-text-muted, #4b5563) !important;
+}
+
+[data-theme="light"] .blotter-active-count-badge:not(.idle),
+[data-theme="financial"] .blotter-active-count-badge:not(.idle) {
+  background: color-mix(in srgb, var(--profit-green) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profit-green) 30%, transparent);
+  color: var(--profit-green);
+}
+
 .algo-blotter-layout {
   display: flex;
   flex-direction: column;
@@ -2988,6 +3002,51 @@
   background: #059669 !important;
   border-color: #059669 !important;
   color: #FFFFFF !important;
+}
+
+[data-theme="light"] .algo-efficiency-badge,
+[data-theme="financial"] .algo-efficiency-badge {
+  background: rgba(37, 99, 235, 0.08) !important;
+  border-color: rgba(37, 99, 235, 0.25) !important;
+  color: #1d4ed8 !important;
+}
+
+[data-theme="swiss"] .algo-efficiency-badge {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border-color: var(--swiss-black, #000000) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="light"] .peak-tag,
+[data-theme="financial"] .peak-tag {
+  background: rgba(37, 99, 235, 0.08) !important;
+  color: #1d4ed8 !important;
+}
+
+[data-theme="swiss"] .peak-tag {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-black, #000000) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="light"] .algo-control-sub,
+[data-theme="financial"] .algo-control-sub {
+  color: #047857 !important;
+}
+
+[data-theme="swiss"] .algo-control-sub {
+  color: #15803d !important;
+}
+
+[data-theme="light"] .pnl-cell.pos,
+[data-theme="financial"] .pnl-cell.pos {
+  color: #047857 !important;
+}
+
+[data-theme="swiss"] .pnl-cell.pos {
+  color: #15803d !important;
 }
 
 

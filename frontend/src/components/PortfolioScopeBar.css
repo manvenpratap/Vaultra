@@ -324,6 +324,85 @@
   background: #e2e8f0;
 }
 
+/* ── Financial Dashboard Theme Adaptations ───────────────────────────── */
+[data-theme="financial"] .scope-pill-switch {
+  background: #F3F4F6 !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 4px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  padding: 2px !important;
+}
+
+[data-theme="financial"] .scope-pill-switch:hover {
+  border-color: #CBD5E1 !important;
+}
+
+[data-theme="financial"] .scope-btn {
+  color: #374151 !important;
+  font-weight: 600 !important;
+  border-radius: 3px !important;
+}
+
+[data-theme="financial"] .scope-btn:hover {
+  color: #111827 !important;
+  background: #E5E7EB !important;
+}
+
+[data-theme="financial"] .scope-btn.active.consolidated,
+[data-theme="financial"] .scope-btn.active.individual {
+  background: #FFFFFF !important;
+  color: #059669 !important;
+  border: 1px solid #059669 !important;
+  border-radius: 3px !important;
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.15) !important;
+}
+
+[data-theme="financial"] .scope-badge-count {
+  background: #ECFDF5 !important;
+  color: #047857 !important;
+  border: 1px solid #A7F3D0 !important;
+  border-radius: 3px !important;
+}
+
+[data-theme="financial"] .scope-btn.mini::after {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 4px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="financial"] .account-dropdown-menu {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 4px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="financial"] .account-dropdown-header {
+  border-bottom: 1px solid #E5E7EB !important;
+  color: #1F2937 !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="financial"] .account-option-item:hover {
+  background: #F9FAFB !important;
+}
+
+[data-theme="financial"] .account-option-item.selected {
+  background: #ECFDF5 !important;
+  border-left: 2px solid #059669 !important;
+}
+
+[data-theme="financial"] .account-option-name {
+  color: #111827 !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="financial"] .account-option-sub {
+  color: #4B5563 !important;
+}
+
 [data-theme="light"] .scope-btn.active.consolidated {
   background: #ffffff;
   color: #1d4ed8;

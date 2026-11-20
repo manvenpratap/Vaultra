@@ -157,8 +157,9 @@
   padding: 0 16px;
   height: var(--control-height, 34px);
   border-radius: var(--control-radius, 6px);
+  background-color: var(--color-accent, #6366f1);
   background: var(--btn-primary-bg, var(--color-accent));
-  color: var(--color-accent-ink);
+  color: var(--color-accent-ink, #ffffff) !important;
   font-family: var(--font-body, sans-serif);
   font-size: 12px;
   font-weight: 700;

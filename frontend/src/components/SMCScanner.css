@@ -830,10 +830,10 @@
   to { transform: rotate(360deg); }
 }
 
-.text-emerald { color: var(--accent-emerald, #10b981) !important; }
-.text-rose { color: var(--accent-rose, #f43f5e) !important; }
-.text-amber { color: var(--accent-amber, #f59e0b) !important; }
-.text-muted { color: var(--text-muted, #64748b) !important; }
+.smc-scanner .text-emerald { color: var(--profit-green, #10b981); }
+.smc-scanner .text-rose { color: var(--loss-red, #f43f5e); }
+.smc-scanner .text-amber { color: var(--accent-amber, #f59e0b); }
+.smc-scanner .text-muted { color: var(--text-muted, #64748b); }
 .font-mono { font-family: var(--font-mono, monospace); }
 .font-bold { font-weight: 700; }
 .text-right { text-align: right; }

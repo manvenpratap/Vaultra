@@ -34,6 +34,7 @@
   --text-muted:          #94a3b8;
 
   /* Accents & Semantic Financial Signals */
+  --accent:              #6366f1;
   --color-accent:        #6366f1;
   --color-accent-ink:    #ffffff;
   --color-accent-hi:     #818cf8;
@@ -66,8 +67,13 @@
   --color-ink:           var(--text-primary);
   --color-ink-2:         var(--text-secondary);
   --color-muted:         var(--text-muted);
+  --color-text-primary:  var(--text-primary);
+  --color-text-secondary:var(--text-secondary);
+  --color-text-muted:    var(--text-muted);
   --color-rule:          var(--border-color);
   --color-rule-subtle:   var(--border-subtle);
+  --color-border:        var(--border-color);
+  --color-surface-elevated: var(--surface-card);
   --surface-card:        var(--bg-card);
   --surface-card-hover:  var(--bg-card-hover);
   --surface-bg:          var(--bg-primary);
@@ -167,7 +173,7 @@
   --swiss-white:         #FFFFFF;
   --swiss-paper:         #F5F1E8; /* alternate section bands */
   --swiss-grey:          #808080; /* dividers and disabled states only, never text */
-  --swiss-tan:           #B38B6D; /* sparing accent rules and hovers, never text */
+  --swiss-tan:           #925d36; /* architectural warm umber, >= 5.5:1 WCAG AA text & rules */
   --swiss-text:          #4B5563; /* secondary text */
   --swiss-rule:          #E5E7EB; /* 1px section dividers */
 
@@ -203,12 +209,12 @@
   --color-accent-hi:     #1F2937;
   --color-accent-soft:   rgba(0, 0, 0, 0.05);
   --color-accent-deep:   #000000;
-  --color-accent-2:      #B38B6D;
-  --color-accent-2-soft: rgba(179, 139, 109, 0.15);
+  --color-accent-2:      #925d36;
+  --color-accent-2-soft: rgba(146, 93, 54, 0.15);
   --color-focus:         #000000;
 
   --accent-cyan:         #000000;
-  --accent-amber:        #B38B6D;
+  --accent-amber:        #925d36;
   --accent-lime:         #15803d;
   --accent-violet:       #000000;
   --accent-blue:         #1d4ed8;
@@ -518,6 +524,7 @@
   --text-secondary:      #334155;
   --text-muted:          #475569;
 
+  --accent:              #2563eb;
   --color-accent:        #2563eb;
   --color-accent-ink:    #ffffff;
   --color-accent-hi:     #1d4ed8;
@@ -589,12 +596,12 @@
   --fin-green:           #059669;
   --fin-red:             #DC2626;
   --fin-blue:            #2563EB;
-  --fin-amber:           #F59E0B;
+  --fin-amber:           #b45309; /* Accessible warm amber >= 5.0:1 on white */
   --fin-rule:            #E5E7EB;
   --fin-tint:            #F9FAFB;
   --fin-subtotal:        #F3F4F6;
-  --fin-text-sec:        #4B5563;
-  --fin-text-muted:      #6B7280;
+  --fin-text-sec:        #374151; /* 8.5:1 AAA on white */
+  --fin-text-muted:      #4B5563; /* 7.0:1 AAA on white */
 
   /* Surfaces & Backgrounds */
   --bg-primary:          #FFFFFF;
@@ -618,10 +625,11 @@
 
   /* High-Contrast WCAG AA Typography (#1F2937 on #FFFFFF = 7.0:1 AAA) */
   --text-primary:        #1F2937;
-  --text-secondary:      #4B5563;
-  --text-muted:          #6B7280;
+  --text-secondary:      #374151;
+  --text-muted:          #4B5563;
 
   /* Accents & Focus */
+  --accent:              #059669;
   --color-accent:        #059669;
   --color-accent-ink:    #FFFFFF;
   --color-accent-hi:     #047857;
@@ -632,7 +640,7 @@
   --color-focus:         #1F2937;
 
   --accent-cyan:         #2563EB;
-  --accent-amber:        #F59E0B;
+  --accent-amber:        #b45309;
   --accent-lime:         #059669;
   --accent-violet:       #4F46E5;
   --accent-blue:         #2563EB;
@@ -874,7 +882,7 @@
 [data-theme="swiss"] .valuation-growth-card:hover,
 [data-theme="swiss"] .risk-gauge-container:hover,
 [data-theme="swiss"] .dashboard-vault-row-card:hover {
-  border-top-color: var(--swiss-tan, #B38B6D) !important;
+  border-top-color: var(--swiss-tan, #925d36) !important;
   box-shadow: none !important;
   transform: none !important;
 }

@@ -58,10 +58,10 @@
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: var(--color-accent-soft, rgba(99, 102, 241, 0.1));
+  border: 1px solid var(--border-color, rgba(99, 102, 241, 0.25));
   border-radius: 9999px;
-  color: #38bdf8;
+  color: var(--color-accent, #6366f1);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -70,9 +70,8 @@
 }
 
 .mf-help-trigger-btn:hover {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #7dd3fc;
+  background: var(--color-accent, #6366f1);
+  color: var(--color-accent-ink, #ffffff);
 }
 
 /* KPI Strip */

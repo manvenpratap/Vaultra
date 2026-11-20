@@ -610,11 +610,11 @@
   to { transform: rotate(360deg); }
 }
 
-/* Utility text classes */
-.text-rose { color: #f43f5e !important; }
-.text-amber { color: #fbbf24 !important; }
-.text-emerald { color: #10b981 !important; }
-.text-cyan { color: #38bdf8 !important; }
+/* Modal-scoped utility text classes */
+.direct-conflict-modal .text-rose { color: var(--loss-red, #f43f5e); }
+.direct-conflict-modal .text-amber { color: var(--accent-amber, #fbbf24); }
+.direct-conflict-modal .text-emerald { color: var(--profit-green, #10b981); }
+.direct-conflict-modal .text-cyan { color: var(--accent-cyan, #38bdf8); }
 
 /* ── Folio Tax-Loss & Gain Transition Sieve ── */
 .tax-sieve-container {

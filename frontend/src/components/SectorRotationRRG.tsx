@@ -147,11 +147,11 @@ export function SectorRotationRRG() {
 
   const getQuadrantColor = (quad: string) => {
     switch (quad) {
-      case 'LEADING': return '#10b981';
-      case 'IMPROVING': return '#3b82f6';
-      case 'WEAKENING': return '#f59e0b';
-      case 'LAGGING': return '#ef4444';
-      default: return '#94a3b8';
+      case 'LEADING': return 'var(--profit-green, #10b981)';
+      case 'IMPROVING': return 'var(--color-accent, #3b82f6)';
+      case 'WEAKENING': return 'var(--accent-amber, #f59e0b)';
+      case 'LAGGING': return 'var(--loss-red, #ef4444)';
+      default: return 'var(--text-muted, #94a3b8)';
     }
   };
 
@@ -215,11 +215,11 @@ export function SectorRotationRRG() {
           <div className="rrg-tilt-meter-wrap">
             <div className="rrg-tilt-val">
               <span style={{ 
-                color: (rotationData?.cyclical_vs_defensive_tilt || 0) > 0 ? '#10b981' : (rotationData?.cyclical_vs_defensive_tilt || 0) < 0 ? '#f59e0b' : '#94a3b8' 
+                color: (rotationData?.cyclical_vs_defensive_tilt || 0) > 0 ? 'var(--profit-green)' : (rotationData?.cyclical_vs_defensive_tilt || 0) < 0 ? 'var(--accent-amber)' : 'var(--text-muted)' 
               }}>
                 {rotationData?.tilt_label.replace('_', ' ')}
               </span>
-              <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                 ({rotationData?.cyclical_vs_defensive_tilt && rotationData.cyclical_vs_defensive_tilt > 0 ? '+' : ''}{rotationData?.cyclical_vs_defensive_tilt})
               </span>
             </div>
@@ -243,10 +243,10 @@ export function SectorRotationRRG() {
             <BarChart2 size={14} className="text-emerald" />
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: (breadthData?.breadth_health_score || 0) >= 60 ? '#10b981' : '#f59e0b' }}>
+            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: (breadthData?.breadth_health_score || 0) >= 60 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
               {breadthData?.breadth_health_score || 0}/100
             </span>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#38bdf8' }}>
+            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-accent)' }}>
               {breadthData?.status}
             </span>
           </div>
@@ -262,10 +262,10 @@ export function SectorRotationRRG() {
             <ShieldAlert size={14} className="text-amber" />
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: (valuationData?.froth_score || 0) >= 70 ? '#ef4444' : (valuationData?.froth_score || 0) >= 50 ? '#f59e0b' : '#10b981' }}>
+            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: (valuationData?.froth_score || 0) >= 70 ? 'var(--loss-red)' : (valuationData?.froth_score || 0) >= 50 ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
               {valuationData?.froth_score || 0}/100
             </span>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8' }}>
+            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>
               {valuationData?.market_phase.replace('_', ' ')}
             </span>
           </div>
@@ -466,7 +466,7 @@ export function SectorRotationRRG() {
             {rotationData?.sectors.filter(s => s.quadrant === 'LEADING').map(s => (
               <div key={s.key} className="rrg-sector-item">
                 <span style={{ fontWeight: 600 }}>{s.label}</span>
-                <span style={{ color: '#10b981', fontWeight: 700 }}>{s.rs_ratio}</span>
+                <span style={{ color: 'var(--profit-green)', fontWeight: 700 }}>{s.rs_ratio}</span>
               </div>
             ))}
           </div>
@@ -480,7 +480,7 @@ export function SectorRotationRRG() {
             {rotationData?.sectors.filter(s => s.quadrant === 'IMPROVING').map(s => (
               <div key={s.key} className="rrg-sector-item">
                 <span style={{ fontWeight: 600 }}>{s.label}</span>
-                <span style={{ color: '#3b82f6', fontWeight: 700 }}>{s.rs_ratio}</span>
+                <span style={{ color: 'var(--color-accent)', fontWeight: 700 }}>{s.rs_ratio}</span>
               </div>
             ))}
           </div>
@@ -494,7 +494,7 @@ export function SectorRotationRRG() {
             {rotationData?.sectors.filter(s => s.quadrant === 'WEAKENING').map(s => (
               <div key={s.key} className="rrg-sector-item">
                 <span style={{ fontWeight: 600 }}>{s.label}</span>
-                <span style={{ color: '#f59e0b', fontWeight: 700 }}>{s.rs_ratio}</span>
+                <span style={{ color: 'var(--accent-amber)', fontWeight: 700 }}>{s.rs_ratio}</span>
               </div>
             ))}
           </div>
@@ -508,7 +508,7 @@ export function SectorRotationRRG() {
             {rotationData?.sectors.filter(s => s.quadrant === 'LAGGING').map(s => (
               <div key={s.key} className="rrg-sector-item">
                 <span style={{ fontWeight: 600 }}>{s.label}</span>
-                <span style={{ color: '#ef4444', fontWeight: 700 }}>{s.rs_ratio}</span>
+                <span style={{ color: 'var(--loss-red)', fontWeight: 700 }}>{s.rs_ratio}</span>
               </div>
             ))}
           </div>
@@ -537,24 +537,24 @@ export function SectorRotationRRG() {
               <tr key={sec.key}>
                 <td>
                   <strong>{sec.label}</strong>
-                  <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{sec.ticker}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{sec.ticker}</div>
                 </td>
                 <td>
-                  <span style={{ textTransform: 'capitalize', color: '#94a3b8' }}>{sec.group}</span>
+                  <span style={{ textTransform: 'capitalize', color: 'var(--text-secondary)' }}>{sec.group}</span>
                 </td>
                 <td>
                   <span className={`badge-quadrant ${sec.quadrant.toLowerCase()}`}>{sec.quadrant}</span>
                 </td>
                 <td>₹{sec.current_price.toLocaleString('en-IN')}</td>
-                <td style={{ color: sec.change_pct >= 0 ? '#10b981' : '#ef4444', fontWeight: 600 }}>
+                <td style={{ color: sec.change_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 600 }}>
                   {sec.change_pct >= 0 ? '+' : ''}{sec.change_pct}%
                 </td>
                 <td><strong>{sec.rs_ratio}</strong></td>
                 <td><strong>{sec.rs_momentum}</strong></td>
-                <td style={{ color: sec.dma50_distance_pct >= 0 ? '#10b981' : '#ef4444' }}>
+                <td style={{ color: sec.dma50_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                   {sec.dma50_distance_pct >= 0 ? '+' : ''}{sec.dma50_distance_pct}%
                 </td>
-                <td style={{ color: sec.dma200_distance_pct >= 0 ? '#10b981' : '#ef4444' }}>
+                <td style={{ color: sec.dma200_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                   {sec.dma200_distance_pct >= 0 ? '+' : ''}{sec.dma200_distance_pct}%
                 </td>
                 <td>{sec.weeks_in_quadrant} weeks</td>

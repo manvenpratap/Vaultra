@@ -150,15 +150,16 @@
   height: var(--control-height, 34px);
   padding: 0 16px;
   border-radius: var(--control-radius, 6px);
-  background: linear-gradient(135deg, var(--accent-cyan, #01f4ff) 0%, #00b4d8 100%);
-  color: #020617;
+  background-color: var(--color-accent, #6366f1);
+  background: var(--btn-primary-bg, linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-deep) 100%));
+  color: var(--color-accent-ink, #ffffff) !important;
   font-family: var(--font-body, sans-serif);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
-  box-shadow: 0 2px 8px rgba(1, 244, 255, 0.2);
-  border: none;
+  box-shadow: var(--btn-primary-shadow, 0 2px 8px rgba(0, 0, 0, 0.2));
+  border: var(--btn-primary-border, none);
   cursor: pointer;
 }
 

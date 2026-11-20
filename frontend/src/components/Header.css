@@ -624,6 +624,9 @@
   font-size: 12px;
   font-weight: 700;
   border-radius: var(--control-radius, 8px);
+  background-color: var(--color-accent, #2563eb);
+  background: var(--btn-primary-bg, var(--color-accent));
+  color: var(--color-accent-ink, #ffffff) !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -632,6 +635,11 @@
   white-space: nowrap;
   outline: none;
   transition: transform var(--dur-micro, 120ms) ease, box-shadow var(--dur-short, 200ms) ease, filter 0.15s ease;
+}
+
+.header-quicktrade-btn span,
+.header-quicktrade-btn .quicktrade-text {
+  color: var(--color-accent-ink, #ffffff) !important;
 }
 
 .header-quicktrade-btn:active {

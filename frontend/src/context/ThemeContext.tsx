@@ -213,6 +213,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (meta) {
       meta.setAttribute('content', scheme);
     }
+    ALL_THEMES.forEach(t => document.documentElement.classList.remove(`theme-${t.id}`));
+    document.documentElement.classList.add(`theme-${themeMode}`);
   };
 
   const setTheme = (newTheme: ThemeMode) => {

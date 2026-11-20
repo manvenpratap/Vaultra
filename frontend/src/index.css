@@ -1469,8 +1469,9 @@ button.btn-primary {
   height: var(--control-height, 34px);
   padding: 0 16px;
   border-radius: var(--control-radius, 6px);
-  background: var(--btn-primary-bg, var(--accent-cyan));
-  color: var(--color-accent-ink);
+  background-color: var(--color-accent, #6366f1);
+  background: var(--btn-primary-bg, var(--color-accent));
+  color: var(--color-accent-ink, #ffffff);
   font-family: var(--font-body, inherit);
   font-size: 12px;
   font-weight: 700;
@@ -2243,8 +2244,9 @@ button.btn-secondary {
    ========================================================================== */
 
 .btn-primary {
-  background: var(--btn-primary-bg, var(--accent-cyan));
-  color: var(--color-accent-ink);
+  background-color: var(--color-accent, #6366f1);
+  background: var(--btn-primary-bg, var(--color-accent));
+  color: var(--color-accent-ink, #ffffff);
   font-weight: 700;
   font-family: var(--font-body);
   font-size: 13px;
@@ -3075,8 +3077,8 @@ table[data-density="comfortable"] td {
 [data-theme="swiss"] .badge-warning,
 [data-theme="swiss"] .badge-amber {
   background: var(--swiss-white, #FFFFFF) !important;
-  color: var(--swiss-tan, #B38B6D) !important;
-  border: 1px solid var(--swiss-tan, #B38B6D) !important;
+  color: var(--swiss-tan, #925d36) !important;
+  border: 1px solid var(--swiss-tan, #925d36) !important;
   border-radius: 0 !important;
 }
 
@@ -3246,6 +3248,7 @@ input[type="radio"] {
 .text-secondary{ color: var(--text-secondary) !important; }
 .text-primary  { color: var(--text-primary) !important; }
 .text-accent   { color: var(--accent-cyan) !important; }
+.text-cyan     { color: var(--accent-cyan) !important; }
 .text-amber    { color: var(--accent-amber) !important; }
 .text-profit,
 .text-emerald,
@@ -3253,6 +3256,45 @@ input[type="radio"] {
 .text-loss,
 .text-rose,
 .text-red      { color: var(--loss-red) !important; }
+
+/* Light, Swiss & Financial Theme Accessibility Contrast Overrides */
+[data-theme="light"] .text-amber,
+[data-theme="financial"] .text-amber {
+  color: #b45309 !important;
+}
+[data-theme="swiss"] .text-amber {
+  color: #925d36 !important;
+}
+[data-theme="light"] .text-cyan,
+[data-theme="financial"] .text-cyan {
+  color: #1d4ed8 !important;
+}
+[data-theme="swiss"] .text-cyan {
+  color: #000000 !important;
+}
+[data-theme="light"] .text-emerald,
+[data-theme="light"] .text-green,
+[data-theme="financial"] .text-emerald,
+[data-theme="financial"] .text-green {
+  color: #047857 !important;
+}
+[data-theme="swiss"] .text-emerald,
+[data-theme="swiss"] .text-green {
+  color: #15803d !important;
+}
+[data-theme="light"] .text-rose,
+[data-theme="light"] .text-loss,
+[data-theme="light"] .text-red,
+[data-theme="financial"] .text-rose,
+[data-theme="financial"] .text-loss,
+[data-theme="financial"] .text-red {
+  color: #b91c1c !important;
+}
+[data-theme="swiss"] .text-rose,
+[data-theme="swiss"] .text-loss,
+[data-theme="swiss"] .text-red {
+  color: #b91c1c !important;
+}
 
 .font-mono   { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .font-display{ font-family: var(--font-display); }

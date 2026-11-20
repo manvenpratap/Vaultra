@@ -233,10 +233,10 @@
   gap: 6px;
 }
 
-.rrg-group-title.leading { color: #10b981; }
-.rrg-group-title.improving { color: #3b82f6; }
-.rrg-group-title.weakening { color: #f59e0b; }
-.rrg-group-title.lagging { color: #ef4444; }
+.rrg-group-title.leading { color: var(--profit-green, #10b981); }
+.rrg-group-title.improving { color: var(--color-accent, #3b82f6); }
+.rrg-group-title.weakening { color: var(--accent-amber, #f59e0b); }
+.rrg-group-title.lagging { color: var(--loss-red, #ef4444); }
 
 .rrg-sector-item {
   display: flex;
@@ -271,17 +271,32 @@
 
 .rrg-table th {
   padding: 10px 12px;
-  color: var(--color-text-secondary, #94a3b8);
+  color: var(--text-secondary, var(--color-muted, #94a3b8));
   font-weight: 600;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   font-size: 0.75rem;
   text-transform: uppercase;
 }
 
 .rrg-table td {
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  color: var(--color-text-primary, #f1f5f9);
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.04));
+  color: var(--text-primary, #f1f5f9);
+}
+
+[data-theme="light"] .rrg-table th {
+  color: #475569;
+  border-bottom-color: #e2e8f0;
+}
+
+[data-theme="swiss"] .rrg-table th {
+  color: #4B5563;
+  border-bottom-color: #e5e7eb;
+}
+
+[data-theme="financial"] .rrg-table th {
+  color: #374151;
+  border-bottom-color: #e5e7eb;
 }
 
 .rrg-table tr:hover td {
@@ -300,6 +315,231 @@
 .badge-quadrant.improving { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
 .badge-quadrant.weakening { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
 .badge-quadrant.lagging { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+/* ── Light Theme Adaptations ─────────────────────────────────────────── */
+[data-theme="light"] .rrg-header-bar,
+[data-theme="light"] .rrg-telemetry-card,
+[data-theme="light"] .rrg-chart-box,
+[data-theme="light"] .rrg-quadrant-group-card,
+[data-theme="light"] .rrg-table-wrapper {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .rrg-main-title {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .rrg-subtitle,
+[data-theme="light"] .rrg-card-title,
+[data-theme="light"] .rrg-card-desc {
+  color: #475569 !important;
+}
+
+[data-theme="light"] .rrg-badge {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+[data-theme="light"] .rrg-refresh-btn {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .rrg-refresh-btn:hover {
+  background: #f1f5f9;
+}
+
+[data-theme="light"] .rrg-chip {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .rrg-chip.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+[data-theme="light"] .rrg-svg-canvas {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .rrg-sector-item {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme="light"] .rrg-sector-item:hover {
+  background: #f1f5f9;
+}
+
+[data-theme="light"] .rrg-table td {
+  color: #0f172a;
+  border-bottom-color: #f1f5f9;
+}
+
+[data-theme="light"] .badge-quadrant.leading { background: #ecfdf5; color: #047857; }
+[data-theme="light"] .badge-quadrant.improving { background: #eff6ff; color: #1d4ed8; }
+[data-theme="light"] .badge-quadrant.weakening { background: #fffbeb; color: #b45309; }
+[data-theme="light"] .badge-quadrant.lagging { background: #fef2f2; color: #b91c1c; }
+
+/* ── Swiss Theme Adaptations ─────────────────────────────────────────── */
+[data-theme="swiss"] .rrg-header-bar,
+[data-theme="swiss"] .rrg-telemetry-card,
+[data-theme="swiss"] .rrg-chart-box,
+[data-theme="swiss"] .rrg-quadrant-group-card,
+[data-theme="swiss"] .rrg-table-wrapper {
+  background: var(--swiss-white, #ffffff) !important;
+  border-color: var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .rrg-main-title {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .rrg-subtitle,
+[data-theme="swiss"] .rrg-card-title,
+[data-theme="swiss"] .rrg-card-desc {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .rrg-badge {
+  background: var(--swiss-paper, #F5F1E8);
+  color: var(--swiss-black, #000000);
+  border: 1px solid var(--swiss-rule, #E5E7EB);
+  border-radius: 0;
+}
+
+[data-theme="swiss"] .rrg-refresh-btn {
+  background: var(--swiss-white, #FFFFFF);
+  color: var(--swiss-black, #000000);
+  border: 1px solid var(--swiss-black, #000000);
+  border-radius: 0;
+}
+
+[data-theme="swiss"] .rrg-refresh-btn:hover {
+  background: var(--swiss-paper, #F5F1E8);
+}
+
+[data-theme="swiss"] .rrg-chip {
+  background: var(--swiss-paper, #F5F1E8);
+  color: var(--swiss-text, #4B5563);
+  border: 1px solid var(--swiss-rule, #E5E7EB);
+  border-radius: 0;
+}
+
+[data-theme="swiss"] .rrg-chip.active {
+  background: var(--swiss-black, #000000);
+  color: var(--swiss-white, #FFFFFF);
+  border-color: var(--swiss-black, #000000);
+}
+
+[data-theme="swiss"] .rrg-svg-canvas {
+  background: #ffffff;
+  border-color: var(--swiss-rule, #E5E7EB);
+  border-radius: 0;
+}
+
+[data-theme="swiss"] .rrg-sector-item {
+  background: var(--swiss-paper, #F5F1E8);
+  border-color: var(--swiss-rule, #E5E7EB);
+  color: var(--swiss-black, #000000);
+  border-radius: 0;
+}
+
+[data-theme="swiss"] .rrg-table td {
+  color: var(--swiss-black, #000000);
+  border-bottom-color: var(--swiss-rule, #E5E7EB);
+}
+
+[data-theme="swiss"] .badge-quadrant { border-radius: 0; border: 1px solid; }
+[data-theme="swiss"] .badge-quadrant.leading { background: #f0fdf4; color: #047857; border-color: #047857; }
+[data-theme="swiss"] .badge-quadrant.improving { background: #eff6ff; color: #1d4ed8; border-color: #1d4ed8; }
+[data-theme="swiss"] .badge-quadrant.weakening { background: #fffbeb; color: #925d36; border-color: #925d36; }
+[data-theme="swiss"] .badge-quadrant.lagging { background: #fef2f2; color: #b91c1c; border-color: #b91c1c; }
+
+/* ── Financial Theme Adaptations ─────────────────────────────────────── */
+[data-theme="financial"] .rrg-header-bar,
+[data-theme="financial"] .rrg-telemetry-card,
+[data-theme="financial"] .rrg-chart-box,
+[data-theme="financial"] .rrg-quadrant-group-card,
+[data-theme="financial"] .rrg-table-wrapper {
+  background: #ffffff !important;
+  border-color: #e5e7eb !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="financial"] .rrg-main-title {
+  color: #111827 !important;
+}
+
+[data-theme="financial"] .rrg-subtitle,
+[data-theme="financial"] .rrg-card-title,
+[data-theme="financial"] .rrg-card-desc {
+  color: #374151 !important;
+}
+
+[data-theme="financial"] .rrg-badge {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+[data-theme="financial"] .rrg-refresh-btn {
+  background: #ffffff;
+  color: #111827;
+  border-color: #d1d5db;
+}
+
+[data-theme="financial"] .rrg-refresh-btn:hover {
+  background: #f9fafb;
+}
+
+[data-theme="financial"] .rrg-chip {
+  background: #f3f4f6;
+  color: #374151;
+  border-color: #e5e7eb;
+}
+
+[data-theme="financial"] .rrg-chip.active {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+[data-theme="financial"] .rrg-svg-canvas {
+  background: #f9fafb;
+  border-color: #e5e7eb;
+}
+
+[data-theme="financial"] .rrg-sector-item {
+  background: #f9fafb;
+  border-color: #f3f4f6;
+  color: #111827;
+}
+
+[data-theme="financial"] .rrg-sector-item:hover {
+  background: #f3f4f6;
+}
+
+[data-theme="financial"] .rrg-table td {
+  color: #111827;
+  border-bottom-color: #f3f4f6;
+}
+
+[data-theme="financial"] .badge-quadrant.leading { background: #ecfdf5; color: #047857; }
+[data-theme="financial"] .badge-quadrant.improving { background: #eff6ff; color: #1d4ed8; }
+[data-theme="financial"] .badge-quadrant.weakening { background: #fffbeb; color: #b45309; }
+[data-theme="financial"] .badge-quadrant.lagging { background: #fef2f2; color: #b91c1c; }
 
 /* ── Kinetic Comet Trail Animation ── */
 .rrg-comet-pulse {

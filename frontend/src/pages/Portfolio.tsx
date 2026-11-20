@@ -1797,12 +1797,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
               {/* Action Modals */}
               <button 
                 type="button"
-                className="btn-secondary" 
-                style={{ padding: '5px 12px', fontSize: '11px', color: '#fbbf24', borderColor: 'rgba(251, 191, 36, 0.4)', background: 'rgba(251, 191, 36, 0.08)', fontWeight: 600 }} 
+                className="btn-secondary sip-sweep-btn" 
+                style={{ padding: '5px 12px', fontSize: '11px', color: 'var(--accent-amber)', borderColor: 'color-mix(in srgb, var(--accent-amber) 40%, transparent)', background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)', fontWeight: 600 }} 
                 onClick={() => handleOpenSweepModal()}
                 title="Smart SIP Sweep: Pause high-cost active funds and reallocate into low-expense index ETFs"
               >
-                <Sparkles size={13} color="#fbbf24" /> Smart SIP Sweep
+                <Sparkles size={13} color="var(--accent-amber)" /> Smart SIP Sweep
               </button>
               <button 
                 className="btn-primary" 

@@ -998,8 +998,9 @@
 }
 
 .om-trade-active-btn {
+  background-color: #10b981;
   background: linear-gradient(135deg, var(--accent-emerald, #10b981), var(--accent-cyan, #06b6d4));
-  color: #000;
+  color: #020617;
   border: none;
   border-radius: 8px;
   padding: 10px 18px;
@@ -1012,6 +1013,19 @@
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
   transition: transform 0.15s, opacity 0.15s;
+}
+
+[data-theme="swiss"] .om-trade-active-btn {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="financial"] .om-trade-active-btn {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border-radius: 4px !important;
 }
 
 .om-trade-active-btn:hover {
