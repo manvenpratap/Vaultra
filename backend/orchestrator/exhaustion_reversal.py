@@ -197,6 +197,8 @@ class ExhaustionReversalEngine:
             candidates=sample_candidates,
         )
 
+    _build_sample_report = _generate_synthetic_setups
+
     async def scan_exhaustion_reversals(self, force_refresh: bool = False) -> ExhaustionScanReport:
         """
         Scan NSE universe for parabolic climax tops and capitulation washout bottoms.
@@ -346,7 +348,7 @@ class ExhaustionReversalEngine:
             washout_c = sum(1 for c in candidates if c.pattern_type == "WASHOUT_BOTTOM")
 
             if not candidates:
-                report = self._build_sample_report()
+                report = self._generate_synthetic_setups()
             else:
                 report = ExhaustionScanReport(
                     as_of_date=today.isoformat(),
