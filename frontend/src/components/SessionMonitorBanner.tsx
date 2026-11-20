@@ -168,7 +168,7 @@ export function SessionMonitorBanner() {
   const ipSession = isIpError ? health.ip_error_sessions![0] : null;
 
   const lostLabels = health.lost_sessions
-    .map(s => `${s.label} (${s.broker.toUpperCase()} - ${s.user_id})`)
+    .map(s => `${s.label} · ${s.broker.toUpperCase()} (${s.user_id})`)
     .join(', ');
 
   // ─────────────────────────────────────────────────────────────
@@ -185,15 +185,21 @@ export function SessionMonitorBanner() {
           <div
             className="banner-min-trigger"
             onClick={() => handleToggleMinimize(false)}
-            title="Click to expand details"
+            title="Click to view IP whitelist details"
           >
-            <Globe size={14} color="#ffb703" className="pulse-amber" style={{ flexShrink: 0 }} />
-            <span className="banner-min-label">
-              STATIC IP MISMATCH:
-            </span>
-            <span className="banner-min-text">
-              Broadband IP changed to <strong style={{ color: 'var(--accent-cyan)' }}>{pubIp}</strong> ({ipSession.label} · {ipSession.user_id})
-            </span>
+            <div className="banner-min-pill">
+              <Globe size={12} className="pulse-amber" />
+              <span>IP MISMATCH</span>
+            </div>
+            <div className="banner-min-text">
+              <span className="banner-min-count">
+                Broadband IP: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{pubIp}</strong>
+              </span>
+              <span className="banner-min-sep">·</span>
+              <span className="banner-min-target mono">
+                {ipSession.label} · {ipSession.broker.toUpperCase()} ({ipSession.user_id})
+              </span>
+            </div>
           </div>
 
           <div className="banner-min-actions">
@@ -202,7 +208,7 @@ export function SessionMonitorBanner() {
               onClick={() => handleCopyIp(pubIp)}
               title="Copy public IP"
             >
-              {copiedIp ? <CheckCircle2 size={11} color="#00e676" /> : <Copy size={11} />}
+              {copiedIp ? <CheckCircle2 size={12} color="var(--profit-green)" /> : <Copy size={12} />}
               <span>{copiedIp ? 'Copied' : 'Copy IP'}</span>
             </button>
 
@@ -211,7 +217,7 @@ export function SessionMonitorBanner() {
               onClick={() => window.open(devUrl, '_blank', 'noopener,noreferrer')}
               title="Open Upstox Developer Portal"
             >
-              <ExternalLink size={11} />
+              <ExternalLink size={12} />
               <span>Whitelist</span>
             </button>
 
@@ -219,6 +225,7 @@ export function SessionMonitorBanner() {
               className="banner-btn-control"
               onClick={() => handleToggleMinimize(false)}
               title="Expand Notification"
+              aria-label="Expand Notification"
             >
               <ChevronDown size={13} />
             </button>
@@ -227,8 +234,9 @@ export function SessionMonitorBanner() {
               className="banner-btn-close"
               onClick={() => setDismissed(true)}
               title="Dismiss Alert"
+              aria-label="Dismiss Alert"
             >
-              <X size={14} />
+              <X size={13} />
             </button>
           </div>
         </div>
@@ -240,7 +248,7 @@ export function SessionMonitorBanner() {
       <div className="session-monitor-banner banner-ip is-expanded">
         <div className="banner-exp-main">
           <div className="banner-icon-bubble">
-            <Globe size={18} color="#ffb703" className="pulse-amber" />
+            <Globe size={18} color="var(--accent-amber)" />
           </div>
           <div className="banner-exp-text">
             <div className="banner-exp-title">
@@ -348,28 +356,23 @@ export function SessionMonitorBanner() {
         <div
           className="banner-min-trigger"
           onClick={() => handleToggleMinimize(false)}
-          title="Click to expand details"
+          title="Click to view session loss details"
         >
-          <ShieldAlert size={14} color="#ff1744" className="pulse-red" style={{ flexShrink: 0 }} />
-          <span className="banner-min-label">
-            SESSION LOSS:
-          </span>
-          <span className="banner-min-text">
-            {health.lost_sessions_count} Account{health.lost_sessions_count > 1 ? 's' : ''} Disconnected ({lostLabels})
-          </span>
+          <div className="banner-min-pill">
+            <ShieldAlert size={12} className="pulse-red" />
+            <span>SESSION OFFLINE</span>
+          </div>
+          <div className="banner-min-text">
+            <span className="banner-min-count">
+              {health.lost_sessions_count} {health.lost_sessions_count > 1 ? 'Accounts' : 'Account'} Disconnected
+            </span>
+            <span className="banner-min-sep">·</span>
+            <span className="banner-min-target mono">
+              {lostLabels}
+            </span>
+          </div>
           {retryCount >= MAX_RETRIES && (
-            <span 
-              className="mono bold" 
-              style={{ 
-                fontSize: '10px', 
-                color: '#ffb703', 
-                background: 'rgba(255, 183, 3, 0.15)', 
-                border: '1px solid rgba(255, 183, 3, 0.35)', 
-                padding: '1px 5px', 
-                borderRadius: '3px',
-                flexShrink: 0
-              }}
-            >
+            <span className="banner-min-retry-tag mono">
               Max Retries (3/3)
             </span>
           )}
@@ -378,25 +381,26 @@ export function SessionMonitorBanner() {
         <div className="banner-min-actions">
           <button
             className="banner-btn-reconnect"
-            style={{ padding: '3px 8px', fontSize: '11px', height: '24px' }}
             onClick={handleReconnectAll}
             disabled={reconnecting || retryCount >= MAX_RETRIES}
           >
-            <RefreshCw size={11} className={reconnecting ? 'spin' : ''} />
-            <span>{reconnecting ? '...' : 'Reconnect'}</span>
+            <RefreshCw size={12} className={reconnecting ? 'spin' : ''} />
+            <span>{reconnecting ? 'Connecting…' : 'Reconnect'}</span>
           </button>
 
           <button
             className="banner-btn-secondary"
             onClick={() => navigate('/vaults?tab=vaults')}
           >
-            Manage <ArrowRight size={11} />
+            <span>Manage</span>
+            <ArrowRight size={12} />
           </button>
 
           <button
             className="banner-btn-control"
             onClick={() => handleToggleMinimize(false)}
             title="Expand Notification"
+            aria-label="Expand Notification"
           >
             <ChevronDown size={13} />
           </button>
@@ -405,8 +409,9 @@ export function SessionMonitorBanner() {
             className="banner-btn-close"
             onClick={() => setDismissed(true)}
             title="Dismiss Alert"
+            aria-label="Dismiss Alert"
           >
-            <X size={14} />
+            <X size={13} />
           </button>
         </div>
       </div>
@@ -418,7 +423,7 @@ export function SessionMonitorBanner() {
     <div className="session-monitor-banner banner-lost is-expanded">
       <div className="banner-exp-main">
         <div className="banner-icon-bubble">
-          <ShieldAlert size={18} color="#ff1744" className="pulse-red" />
+          <ShieldAlert size={18} color="var(--loss-red)" />
         </div>
         <div className="banner-exp-text">
           <div className="banner-exp-title">
