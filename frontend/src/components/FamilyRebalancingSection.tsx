@@ -93,10 +93,24 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
   const [rebalancePlan, setRebalancePlan] = useState<any | null>(null);
   const [isRebalanceModalOpen, setIsRebalanceModalOpen] = useState(false);
 
+  // Defensive normalization: if target weights are passed as 0.0 to 1.0 fraction scale (sum <= 1.5), convert to percentage points (0 to 100)
+  const effectiveTargetWeights = useMemo(() => {
+    const values = Object.values(targetWeights);
+    const sum = values.reduce((a, b) => a + (Number(b) || 0), 0);
+    if (sum > 0 && sum <= 1.5) {
+      const scaled: Record<string, number> = {};
+      Object.entries(targetWeights).forEach(([id, val]) => {
+        scaled[id] = Math.round((Number(val) || 0) * 1000) / 10;
+      });
+      return scaled;
+    }
+    return targetWeights;
+  }, [targetWeights]);
+
   const handleOpenRebalancePlan = async () => {
     setIsGeneratingPlan(true);
     try {
-      const plan = await generateRebalancePlan('ALL', 'TACTICAL', targetWeights);
+      const plan = await generateRebalancePlan('ALL', 'TACTICAL', effectiveTargetWeights);
       setRebalancePlan(plan);
       setIsRebalanceModalOpen(true);
     } catch (err: any) {
@@ -118,7 +132,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
     let trim = 0;
     accounts.forEach(acc => {
       const currentPct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
-      const targetPct = targetWeights[acc.id] ?? currentPct;
+      const targetPct = effectiveTargetWeights[acc.id] ?? currentPct;
       const currentVal = acc.holdingsValue || 0;
       const targetVal = (targetPct / 100) * totalHoldingsValue;
       const delta = targetVal - currentVal;
@@ -126,7 +140,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
       else trim += Math.abs(delta);
     });
     return { totalInflowCapital: inflow, totalTrimCapital: trim };
-  }, [accounts, targetWeights, totalHoldingsValue]);
+  }, [accounts, effectiveTargetWeights, totalHoldingsValue]);
 
   // Comprehensive Spectra Slices and Alluvial Flow Calculation
   const spectraSlices = useMemo(() => {
@@ -141,7 +155,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
       const sliceBg = ACCOUNT_SLICE_COLORS[i % ACCOUNT_SLICE_COLORS.length];
       const gradient = ACCOUNT_GRADIENTS[i % ACCOUNT_GRADIENTS.length];
       const currentPct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
-      const targetPct = targetWeights[acc.id] ?? currentPct;
+      const targetPct = effectiveTargetWeights[acc.id] ?? currentPct;
       const currentVal = acc.holdingsValue || 0;
       const targetVal = (targetPct / 100) * totalHoldingsValue;
       const capitalDelta = targetVal - currentVal;
@@ -198,11 +212,11 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
     });
 
     return { slices: computed, maxAbsDrift: Math.max(maxAbsDrift, 8) };
-  }, [accounts, targetWeights, totalHoldingsValue, totalTargetSum]);
+  }, [accounts, effectiveTargetWeights, totalHoldingsValue, totalTargetSum]);
 
   // Micro-nudge stepper (+/- 0.5% or 1%)
   const handleNudge = (accId: string, delta: number) => {
-    const curTgt = targetWeights[accId] ?? (accounts.find(a => a.id === accId)?.holdingsAllocationPct || 0);
+    const curTgt = effectiveTargetWeights[accId] ?? (accounts.find(a => a.id === accId)?.holdingsAllocationPct || 0);
     const updated = Math.max(0, Math.min(100, Number((curTgt + delta).toFixed(1))));
     onTargetWeightChange(accId, updated);
   };
@@ -736,7 +750,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
           <MultiVaultOrbit
             accounts={accounts}
             totalHoldingsValue={totalHoldingsValue}
-            targetWeights={targetWeights}
+            targetWeights={effectiveTargetWeights}
           />
         )}
 
@@ -776,14 +790,14 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                     min="0.0"
                     max="100.0"
                     step="0.5"
-                    value={targetWeights[inspectedAccount.id] ?? (inspectedAccount.holdingsAllocationPct || 0)}
+                    value={effectiveTargetWeights[inspectedAccount.id] ?? (inspectedAccount.holdingsAllocationPct || 0)}
                     onChange={e => onTargetWeightChange(inspectedAccount.id, parseFloat(e.target.value))}
                     className="hud-range-slider"
                     style={{ accentColor: ACCOUNT_PALETTE[accounts.findIndex(a => a.id === inspectedAccount.id) % ACCOUNT_PALETTE.length] }}
                     aria-label={`Target percentage slider for ${inspectedAccount.label}`}
                   />
                   <span className="hud-slider-val mono">
-                    {(targetWeights[inspectedAccount.id] ?? (inspectedAccount.holdingsAllocationPct || 0)).toFixed(1)}%
+                    {(effectiveTargetWeights[inspectedAccount.id] ?? (inspectedAccount.holdingsAllocationPct || 0)).toFixed(1)}%
                   </span>
                 </div>
                 <button type="button" className="hud-nudge-btn" onClick={() => handleNudge(inspectedAccount.id, +0.5)}>+0.5%</button>
@@ -803,7 +817,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
             <div className="hud-metrics-grid">
               {(() => {
                 const curPct = inspectedAccount.holdingsAllocationPct !== undefined ? inspectedAccount.holdingsAllocationPct : 0;
-                const tgtPct = targetWeights[inspectedAccount.id] ?? curPct;
+                const tgtPct = effectiveTargetWeights[inspectedAccount.id] ?? curPct;
                 const curVal = inspectedAccount.holdingsValue || 0;
                 const tgtVal = (tgtPct / 100) * totalHoldingsValue;
                 const delta = tgtVal - curVal;
@@ -854,7 +868,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
           {accounts.map((acc, i) => {
             const color = ACCOUNT_PALETTE[i % ACCOUNT_PALETTE.length];
             const currentPct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
-            const targetPct = targetWeights[acc.id] ?? currentPct;
+            const targetPct = effectiveTargetWeights[acc.id] ?? currentPct;
             const isHovered = hoveredAccountId === acc.id;
             const isPinned = pinnedAccountId === acc.id;
 
@@ -895,7 +909,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
             {accounts.map((acc, i) => {
               const color = ACCOUNT_PALETTE[i % ACCOUNT_PALETTE.length];
               const currentPct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
-              const targetPct = targetWeights[acc.id] ?? currentPct;
+              const targetPct = effectiveTargetWeights[acc.id] ?? currentPct;
               const drift = Number((targetPct - currentPct).toFixed(1));
               const isOver = drift < -0.5;
               const isUnder = drift > 0.5;

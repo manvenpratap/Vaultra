@@ -174,8 +174,29 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   useEffect(() => {
     if (accounts.length > 0) {
       const initial: Record<string, number> = {};
+      let sum = 0;
       accounts.forEach(acc => {
-        initial[acc.id] = (acc as any).allocationWeight !== undefined ? (acc as any).allocationWeight : ((acc as any).allocation_weight ?? 0);
+        const raw = (acc as any).allocationWeight !== undefined 
+          ? (acc as any).allocationWeight 
+          : ((acc as any).allocation_weight ?? 0);
+        sum += Number(raw) || 0;
+      });
+
+      // If backend weights are expressed as decimal fractions (0.0 to 1.0), convert to percentage points (0 to 100)
+      const isFractionRange = sum > 0 && sum <= 1.5;
+
+      accounts.forEach(acc => {
+        const raw = (acc as any).allocationWeight !== undefined 
+          ? (acc as any).allocationWeight 
+          : ((acc as any).allocation_weight ?? 0);
+        const cur = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
+        let tgt: number;
+        if (raw !== undefined && raw !== null && raw > 0) {
+          tgt = isFractionRange ? Number(raw) * 100 : (Number(raw) <= 1.0 ? Number(raw) * 100 : Number(raw));
+        } else {
+          tgt = accounts.length ? 100 / accounts.length : cur;
+        }
+        initial[acc.id] = Math.round(tgt * 10) / 10;
       });
       setTargetWeights(initial);
     }
@@ -185,7 +206,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
     return Object.values(targetWeights).reduce((a, b) => a + (Number(b) || 0), 0);
   }, [targetWeights]);
 
-  const isTargetSumValid = Math.abs(totalTargetSum - 100) < 0.01;
+  const isTargetSumValid = Math.abs(totalTargetSum - 100) < 0.5;
 
   const handleTargetWeightChange = (accId: string, val: number) => {
     setTargetWeights(prev => ({ ...prev, [accId]: val }));
@@ -226,7 +247,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
     }
     try {
       setIsSavingTargets(true);
-      await updateWeights(targetWeights);
+      // Normalize to 0.0 - 1.0 range for backend API (/accounts/weights expects 0.0 to 1.0)
+      const normalizedMap: Record<string, number> = {};
+      Object.entries(targetWeights).forEach(([id, val]) => {
+        normalizedMap[id] = val > 1.0 ? Number((val / 100).toFixed(4)) : Number(val);
+      });
+      await updateWeights(normalizedMap);
       showSuccess({
         title: 'Target Allocations Saved',
         badge: 'REBALANCE // COMMITTED',

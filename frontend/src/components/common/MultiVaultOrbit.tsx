@@ -40,11 +40,25 @@ export const MultiVaultOrbit: React.FC<MultiVaultOrbitProps> = ({
   const [hoveredVaultId, setHoveredVaultId] = useState<string | null>(null);
   const [isRotating, setIsRotating] = useState<boolean>(true);
 
+  // Defensive normalization: if weights are passed in 0.0 - 1.0 range (sum <= 1.5), scale to 0 - 100%
+  const effectiveTargetWeights = useMemo(() => {
+    const values = Object.values(targetWeights);
+    const sum = values.reduce((a, b) => a + (Number(b) || 0), 0);
+    if (sum > 0 && sum <= 1.5) {
+      const scaled: Record<string, number> = {};
+      Object.entries(targetWeights).forEach(([id, val]) => {
+        scaled[id] = Math.round((Number(val) || 0) * 1000) / 10;
+      });
+      return scaled;
+    }
+    return targetWeights;
+  }, [targetWeights]);
+
   // Construct Planet Models
   const planets: OrbitingPlanet[] = useMemo(() => {
     return accounts.map((acc, idx) => {
       const currentPct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
-      const targetPct = targetWeights[acc.id] ?? currentPct;
+      const targetPct = effectiveTargetWeights[acc.id] ?? currentPct;
       const currentVal = acc.holdingsValue || 0;
       const targetVal = totalHoldingsValue * (targetPct / 100);
       const driftPct = currentPct - targetPct;
@@ -75,7 +89,7 @@ export const MultiVaultOrbit: React.FC<MultiVaultOrbitProps> = ({
         speed,
       };
     });
-  }, [accounts, totalHoldingsValue, targetWeights]);
+  }, [accounts, totalHoldingsValue, effectiveTargetWeights]);
 
   // Live state tracking angles
   const anglesRef = useRef<Record<string, number>>({});
