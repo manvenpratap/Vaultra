@@ -1,0 +1,131 @@
+/* ── Kinetic Capital Sankey Flow Styles ── */
+.sankey-flow-container {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card, 12px);
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+  margin-top: 14px;
+}
+
+.sankey-flow-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sankey-flow-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sankey-flow-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.sankey-flow-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sankey-flow-viewport {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  background: linear-gradient(180deg, rgba(6, 12, 24, 0.7) 0%, rgba(3, 8, 16, 0.9) 100%);
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.sankey-flow-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sankey-flow-hud {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(10, 16, 28, 0.94);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  border-radius: 8px;
+  padding: 10px 14px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.sankey-flow-hud-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.sankey-flow-hud-grid {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px 14px;
+  font-size: 11px;
+}
+
+.sankey-flow-hud-lbl {
+  color: var(--text-muted);
+}
+
+.sankey-flow-hud-val {
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: right;
+}
+
+.sankey-flow-legend {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  display: flex;
+  gap: 12px;
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+/* Theme adaptations */
+[data-theme="swiss"] .sankey-flow-viewport {
+  background: #ffffff;
+  border-radius: 0;
+}
+
+[data-theme="bloomberg"] .sankey-flow-viewport {
+  background: #000000;
+  border-color: #ff9900;
+}
+
+[data-theme="bloomberg"] .sankey-flow-hud {
+  border-color: #ff9900;
+  background: #000000;
+}
+
+[data-theme="light"] .sankey-flow-viewport,
+[data-theme="financial"] .sankey-flow-viewport {
+  background: #f8fafc;
+}

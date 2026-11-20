@@ -14,11 +14,13 @@ import {
   Grid,
   Wallet,
   CheckCircle2,
-  ArrowUpRight
+  ArrowUpRight,
+  GitCommit
 } from 'lucide-react';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { fetchWealthDashboard } from '../utils/api';
 import { BrokerLogo } from './BrokerLogo';
+import { CapitalSankeyFlow } from './common/CapitalSankeyFlow';
 import './FamilyWealthAnalyzer.css';
 
 interface FamilyWealthAnalyzerProps {
@@ -34,7 +36,7 @@ export function FamilyWealthAnalyzer({
   onSwitchToRebalance,
   onSwitchToAllocationEditor
 }: FamilyWealthAnalyzerProps) {
-  const [activeSection, setActiveSection] = useState<'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings'>('overview');
+  const [activeSection, setActiveSection] = useState<'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey'>('overview');
   const [donutViewMode, setDonutViewMode] = useState<'orbit' | 'matrix'>('orbit');
   const [hoveredSlice, setHoveredSlice] = useState<'stocks' | 'mf' | 'cash' | null>(null);
   const [wealthDashboardData, setWealthDashboardData] = useState<any>(null);
@@ -174,6 +176,12 @@ export function FamilyWealthAnalyzer({
           onClick={() => setActiveSection('holdings')}
         >
           <TrendingUp size={14} /> Top Family Holdings ({topHoldings.length})
+        </button>
+        <button 
+          className={`fa-nav-pill ${activeSection === 'sankey' ? 'active' : ''}`}
+          onClick={() => setActiveSection('sankey')}
+        >
+          <GitCommit size={14} /> Kinetic Capital Flow
         </button>
       </div>
 
@@ -971,6 +979,11 @@ export function FamilyWealthAnalyzer({
             })}
           </div>
         </div>
+      )}
+
+      {/* ── Section 6: Kinetic Capital Sankey Flow ── */}
+      {activeSection === 'sankey' && (
+        <CapitalSankeyFlow analyzerData={analyzerData} totalWealth={totalValue} />
       )}
     </div>
   );

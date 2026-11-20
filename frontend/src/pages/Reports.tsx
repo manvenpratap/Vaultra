@@ -55,6 +55,7 @@ import { SectionHelpModal, SectionHelpButton } from '../components/common/Sectio
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { Schedule112ATaxExporterView } from '../components/Schedule112ATaxExporterView';
 import { AisTaxReconciliationView } from '../components/AisTaxReconciliationView';
+import { TaxLossCascade } from '../components/common/TaxLossCascade';
 import './Reports.css';
 
 export interface ReportsProps {
@@ -2902,6 +2903,9 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
 
               return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                  {/* ── Section 70/74 Tax-Harvesting Loss Cascade Matrix ──────────────── */}
+                  <TaxLossCascade summary={summary} opportunities={allOpportunities} />
+
                   {/* ── 1. Regulatory Context Banner & Primary Header ──────────────── */}
                   <div className="reports-context-banner">
                     <div className="context-banner-left">

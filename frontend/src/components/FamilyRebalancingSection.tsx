@@ -13,13 +13,15 @@ import {
   ArrowLeftRight,
   Sparkles,
   Lock,
-  Loader2
+  Loader2,
+  Orbit
 } from 'lucide-react';
 import { Account } from '../types';
 import { BrokerLogo } from './BrokerLogo';
 import { formatCurrency } from '../utils/formatters';
 import { generateRebalancePlan } from '../utils/api';
 import { RebalanceExecutionModal } from './RebalanceExecutionModal';
+import { MultiVaultOrbit } from './common/MultiVaultOrbit';
 import './FamilyRebalancingSection.css';
 
 export const ACCOUNT_PALETTE = [
@@ -84,7 +86,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
   onSaveTargets,
   onRebalanceComplete
 }) => {
-  const [spectraView, setSpectraView] = useState<'flow' | 'divergence' | 'comparative'>('flow');
+  const [spectraView, setSpectraView] = useState<'flow' | 'divergence' | 'comparative' | 'orbit'>('flow');
   const [hoveredAccountId, setHoveredAccountId] = useState<string | null>(null);
   const [pinnedAccountId, setPinnedAccountId] = useState<string | null>(null);
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
@@ -351,6 +353,15 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
               >
                 <Layers size={13} />
                 <span>Comparative</span>
+              </button>
+              <button
+                type="button"
+                className={`spectra-view-btn ${spectraView === 'orbit' ? 'active' : ''}`}
+                onClick={() => setSpectraView('orbit')}
+                title="Gravitational Drift Orbit: Planetary solar-system drift visualization"
+              >
+                <Orbit size={13} />
+                <span>Gravitational Orbit</span>
               </button>
             </div>
 
@@ -718,6 +729,15 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
               })}
             </div>
           </div>
+        )}
+
+        {/* ── View 4: Multi-Vault Gravitational Drift Orbit ── */}
+        {spectraView === 'orbit' && (
+          <MultiVaultOrbit
+            accounts={accounts}
+            totalHoldingsValue={totalHoldingsValue}
+            targetWeights={targetWeights}
+          />
         )}
 
         {/* ── Interactive Telemetry Inspector HUD Chip ── */}
