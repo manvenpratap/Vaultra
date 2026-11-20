@@ -1005,4 +1005,72 @@
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
+/* ── Dynamic Market Regime Horizon Aurora ── */
+.header-horizon-aurora {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  border-radius: var(--radius-card, 14px) var(--radius-card, 14px) 0 0;
+  pointer-events: none;
+  z-index: 100;
+  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 0.85;
+}
+
+.header-horizon-aurora.regime-confirmed_uptrend {
+  background: linear-gradient(90deg, transparent 5%, var(--profit-green, #10b981) 35%, var(--accent-cyan, #00f2fe) 65%, transparent 95%);
+  box-shadow: 0 0 14px rgba(0, 242, 254, 0.5), 0 0 4px rgba(16, 185, 129, 0.4);
+  animation: aurora-breathe 4s ease-in-out infinite alternate;
+}
+
+.header-horizon-aurora.regime-uptrend_under_pressure {
+  background: linear-gradient(90deg, transparent 5%, var(--accent-amber, #f59e0b) 40%, var(--accent-amber, #f59e0b) 60%, transparent 95%);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+  animation: aurora-breathe 2.8s ease-in-out infinite alternate;
+}
+
+.header-horizon-aurora.regime-rally_attempt {
+  background: linear-gradient(90deg, transparent 5%, var(--accent-cyan, #00f2fe) 40%, var(--accent-amber, #f59e0b) 60%, transparent 95%);
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.4);
+  animation: aurora-breathe 3.5s ease-in-out infinite alternate;
+}
+
+.header-horizon-aurora.regime-market_in_correction {
+  background: linear-gradient(90deg, transparent 5%, var(--loss-red, #ef4444) 40%, var(--loss-red, #ef4444) 60%, transparent 95%);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.55);
+  animation: aurora-breathe 1.8s ease-in-out infinite alternate;
+}
+
+.header-horizon-aurora.regime-default {
+  background: linear-gradient(90deg, transparent 15%, var(--border-color, rgba(255, 255, 255, 0.15)) 50%, transparent 85%);
+  opacity: 0.4;
+}
+
+@keyframes aurora-breathe {
+  0% { opacity: 0.45; filter: blur(0px); }
+  100% { opacity: 0.95; filter: blur(0.8px); }
+}
+
+/* Theme adaptations */
+[data-theme="swiss"] .header-horizon-aurora {
+  border-radius: 0;
+  box-shadow: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+[data-theme="bloomberg"] .header-horizon-aurora {
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, #ff9900 30%, #ff9900 70%, transparent) !important;
+  box-shadow: 0 0 10px rgba(255, 153, 0, 0.6) !important;
+}
+
+[data-theme="financial"] .header-horizon-aurora,
+[data-theme="light"] .header-horizon-aurora {
+  box-shadow: 0 1px 4px rgba(30, 58, 138, 0.15);
+  opacity: 0.75;
+}
+
 

@@ -3750,3 +3750,102 @@ input[type="radio"] {
     transform: none !important;
   }
 }
+
+/* ── Live Tick Heat Dissipation & Shimmer ── */
+.tick-shimmer-up,
+.tick-shimmer-down {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 4px;
+  transition: background-color 0.8s cubic-bezier(0.16, 1, 0.3, 1), color 0.4s ease;
+  will-change: background-color, transform;
+}
+
+.tick-shimmer-up {
+  background-color: rgba(16, 185, 129, 0.22);
+  color: var(--profit-green, #10b981) !important;
+  animation: tick-heat-dissipate-up 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.tick-shimmer-down {
+  background-color: rgba(239, 68, 68, 0.22);
+  color: var(--loss-red, #ef4444) !important;
+  animation: tick-heat-dissipate-down 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tick-heat-dissipate-up {
+  0% {
+    background-color: rgba(16, 185, 129, 0.35);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+    transform: translateY(-0.5px);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tick-heat-dissipate-down {
+  0% {
+    background-color: rgba(239, 68, 68, 0.35);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+    transform: translateY(0.5px);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+    transform: translateY(0);
+  }
+}
+
+/* Theme adaptations for tick shimmer */
+[data-theme="swiss"] .tick-shimmer-up {
+  background-color: #000 !important;
+  color: #fff !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+[data-theme="swiss"] .tick-shimmer-down {
+  background-color: #000 !important;
+  color: #fff !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+[data-theme="bloomberg"] .tick-shimmer-up {
+  background-color: rgba(0, 255, 102, 0.28) !important;
+  color: #00ff66 !important;
+  text-shadow: 0 0 6px #00ff66;
+  border-radius: 0;
+}
+
+[data-theme="bloomberg"] .tick-shimmer-down {
+  background-color: rgba(255, 51, 51, 0.28) !important;
+  color: #ff3333 !important;
+  text-shadow: 0 0 6px #ff3333;
+  border-radius: 0;
+}
+
+[data-theme="light"] .tick-shimmer-up,
+[data-theme="financial"] .tick-shimmer-up {
+  background-color: rgba(16, 185, 129, 0.15);
+  box-shadow: none;
+}
+
+[data-theme="light"] .tick-shimmer-down,
+[data-theme="financial"] .tick-shimmer-down {
+  background-color: rgba(239, 68, 68, 0.15);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick-shimmer-up,
+  .tick-shimmer-down {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -131,6 +131,13 @@ export function Header() {
   return (
     <>
       <header className="header">
+        {/* Dynamic Market Regime Horizon Aurora */}
+        <div 
+          className={`header-horizon-aurora ${regime ? `regime-${regime.regime_state.toLowerCase()}` : 'regime-default'}`} 
+          title={regime ? `Market Regime: ${regime.posture_label} (${regime.d25_count} DD)` : 'Market Regime Horizon'}
+          aria-hidden="true"
+        />
+
         {/* Left Section: Mobile Menu + Calm Wayfinding Breadcrumb */}
         <div className="header-left">
           <button 

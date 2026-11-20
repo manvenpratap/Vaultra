@@ -22,8 +22,20 @@ import {
   Sparkles,
   Key,
   KeyRound,
-  ShieldAlert
+  ShieldAlert,
+  Volume2,
+  VolumeX,
+  BellRing
 } from 'lucide-react';
+import { 
+  getSoundSettings, 
+  saveSoundSettings, 
+  playOrderFillSound, 
+  playOrderDispatchedSound, 
+  playRiskAlertSound, 
+  playMicroTickSound,
+  SoundSettings 
+} from '../utils/soundService';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useProfile } from '../context/ProfileContext';
@@ -96,6 +108,17 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
   const [defaultTablesCollapsed, setDefaultTablesCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('multitrader_tables_collapsed_default') !== 'false';
   });
+
+  // Acoustic Feedback & Sensory Engine State
+  const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => getSoundSettings());
+
+  const handleUpdateSound = (partial: Partial<SoundSettings>) => {
+    const next = saveSoundSettings(partial);
+    setSoundSettings(next);
+    if (partial.enabled !== undefined || partial.microTicks !== undefined || partial.volume !== undefined) {
+      if (next.enabled) playMicroTickSound();
+    }
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -839,6 +862,133 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
             </div>
             <div className="settings-themes-wrapper">
               <ThemeSwitcher />
+            </div>
+          </div>
+
+          {/* Sensory & Acoustic Haptics Engine Card */}
+          <div>
+            <div className="settings-section-header">
+              <div>
+                <div className="settings-section-badge">
+                  <Volume2 size={13} /> Institutional Sensory &amp; Haptics
+                </div>
+                <h2 className="settings-section-title">Acoustic Feedback Engine</h2>
+                <p className="settings-section-desc">
+                  Synthesize zero-latency harmonic feedback (Web Audio API) for order fills, router dispatches, and risk alerts.
+                </p>
+              </div>
+            </div>
+
+            <div className="settings-gateway-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', paddingBottom: '16px', borderBottom: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  {soundSettings.enabled ? <Volume2 size={20} color="var(--accent-cyan)" /> : <VolumeX size={20} color="var(--text-muted)" />}
+                  <div>
+                    <div className="bold" style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
+                      Master Acoustic Feedback
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      {soundSettings.enabled ? 'Active · Algorithmic sound synthesis enabled' : 'Muted · Silent institutional mode'}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  {soundSettings.enabled && (
+                    <button
+                      type="button"
+                      className="btn-settings-ghost"
+                      style={{ fontSize: '11.5px', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                      onClick={() => playOrderFillSound()}
+                      title="Play sample harmonic chime"
+                    >
+                      <BellRing size={12} /> Test Chime
+                    </button>
+                  )}
+                  <AppleSwitch
+                    checked={soundSettings.enabled}
+                    onChange={(checked) => handleUpdateSound({ enabled: checked })}
+                    ariaLabel="Toggle Acoustic Feedback"
+                  />
+                </div>
+              </div>
+
+              {/* Sub-settings visible when enabled */}
+              {soundSettings.enabled && (
+                <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  {/* Volume Slider */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
+                    <div>
+                      <span className="bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Output Volume</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block' }}>Master acoustic gain level</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <input
+                        type="range"
+                        min="0.05"
+                        max="1.0"
+                        step="0.05"
+                        value={soundSettings.volume}
+                        onChange={(e) => handleUpdateSound({ volume: parseFloat(e.target.value) })}
+                        style={{ accentColor: 'var(--accent-cyan)', width: '130px', cursor: 'pointer' }}
+                      />
+                      <span className="mono bold" style={{ fontSize: '12px', minWidth: '36px', textAlign: 'right' }}>
+                        {Math.round(soundSettings.volume * 100)}%
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Individual Event Toggles */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', paddingTop: '10px', borderTop: '1px dashed var(--border-subtle)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                      <div>
+                        <div style={{ fontSize: '12px', fontWeight: 600 }}>Order Fills &amp; MTM</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Harmonic 523Hz chime</div>
+                      </div>
+                      <AppleSwitch
+                        checked={soundSettings.orderFills}
+                        onChange={(val) => { handleUpdateSound({ orderFills: val }); if (val) playOrderFillSound(); }}
+                        ariaLabel="Order Fills Audio"
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                      <div>
+                        <div style={{ fontSize: '12px', fontWeight: 600 }}>Order Dispatched</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>High-velocity ping</div>
+                      </div>
+                      <AppleSwitch
+                        checked={soundSettings.orderDispatched}
+                        onChange={(val) => { handleUpdateSound({ orderDispatched: val }); if (val) playOrderDispatchedSound(); }}
+                        ariaLabel="Order Dispatched Audio"
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                      <div>
+                        <div style={{ fontSize: '12px', fontWeight: 600 }}>Risk &amp; Margin Alerts</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Dual-tone caution interval</div>
+                      </div>
+                      <AppleSwitch
+                        checked={soundSettings.riskAlerts}
+                        onChange={(val) => { handleUpdateSound({ riskAlerts: val }); if (val) playRiskAlertSound(); }}
+                        ariaLabel="Risk Alerts Audio"
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                      <div>
+                        <div style={{ fontSize: '12px', fontWeight: 600 }}>UI Haptic Micro-Ticks</div>
+                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Sub-bass mechanical click</div>
+                      </div>
+                      <AppleSwitch
+                        checked={soundSettings.microTicks}
+                        onChange={(val) => { handleUpdateSound({ microTicks: val }); if (val) playMicroTickSound(); }}
+                        ariaLabel="UI Haptic Micro-Ticks"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

@@ -23,6 +23,8 @@ import { usePortfolioScope, filterByExecutionFilter, isPaperRecord } from '../co
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { MobileExecutionBottomSheet, MobileExecSheetTab } from '../components/MobileExecutionBottomSheet';
+import { playKillSwitchSound, playRiskAlertSound } from '../utils/soundService';
+import { ShimmerPrice } from '../components/common/ShimmerPrice';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
@@ -483,6 +485,7 @@ export function Trading() {
       setExecutionLogs(prev => prev.map(o => o.id === orderId ? { ...o, status: 'CANCELLED', message: 'Order cancelled by user' } : o));
       loadPositionsData();
     } catch (err: any) {
+      playRiskAlertSound();
       setPanicToast({
         msg: `Failed to cancel order ${orderId}: ${err?.message || err}`,
         type: 'warning'
@@ -546,6 +549,7 @@ export function Trading() {
       setPreFlightInstruction(null);
       loadPositionsData();
     } catch (err: any) {
+      playRiskAlertSound();
       setPanicToast({
         msg: `Order modification failed: ${err?.message || err}`,
         type: 'warning'
@@ -650,6 +654,7 @@ export function Trading() {
         await handleCancelAllOrders();
       }
     } catch (err: any) {
+      playRiskAlertSound();
       setPanicToast({
         msg: `Action failed: ${err?.message || err}`,
         type: 'error'
@@ -661,6 +666,7 @@ export function Trading() {
   };
 
   const handleCancelAllOrders = async () => {
+    playKillSwitchSound();
     setIsCancellingAll(true);
     try {
       const res = await cancelAllOrders();
@@ -700,6 +706,7 @@ export function Trading() {
         ...prev
       ]);
     } catch (err: any) {
+      playRiskAlertSound();
       setPanicToast({
         msg: `Failed to cancel orders: ${err?.message || err}`,
         type: 'error'
@@ -1996,7 +2003,7 @@ export function Trading() {
                 <div className="trading-radar-body">
                   <div className="trading-radar-hero-price">
                     <div>
-                      <div className="trading-radar-ltp">{formatCurrency(currentLtp)}</div>
+                      <div className="trading-radar-ltp"><ShimmerPrice value={currentLtp} /></div>
                       <div className={`mono ${isUp ? 'profit' : 'loss'}`} style={{ fontSize: '12px', fontWeight: 700, marginTop: '2px' }}>
                         {isUp ? '+' : ''}{formatPercent(changePct)} Today
                       </div>
@@ -2198,7 +2205,7 @@ export function Trading() {
           </div>
 
           <div className="acb-price-block">
-            <span className="acb-ltp mono">{formatCurrency(currentLtp)}</span>
+            <span className="acb-ltp mono"><ShimmerPrice value={currentLtp} /></span>
             <span className={`acb-change mono ${isUp ? 'profit' : 'loss'}`}>
               {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
               {formatPercent(changePct)}

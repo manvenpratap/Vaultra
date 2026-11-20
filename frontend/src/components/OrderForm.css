@@ -2210,3 +2210,48 @@
   color: var(--accent-cyan);
   border-color: rgba(0, 245, 212, 0.3);
 }
+
+/* ── Optical Multi-Broker Laser Routing Beam ── */
+.laser-routing-beam-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.laser-routing-beam-pulse {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan, #00f2fe), #ffffff);
+  box-shadow: 0 0 12px var(--accent-cyan, #00f2fe);
+  animation: laser-stream 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes laser-stream {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+[data-theme="bloomberg"] .laser-routing-beam-pulse {
+  background: linear-gradient(90deg, transparent, #ff9900, #ffcc00);
+  box-shadow: 0 0 10px #ff9900;
+}
+
+[data-theme="swiss"] .laser-routing-beam-pulse {
+  background: #000000;
+  box-shadow: none;
+}
+
+[data-theme="financial"] .laser-routing-beam-pulse,
+[data-theme="light"] .laser-routing-beam-pulse {
+  background: linear-gradient(90deg, transparent, #1e3a8a, #3b82f6);
+  box-shadow: 0 0 8px rgba(30, 58, 138, 0.4);
+}

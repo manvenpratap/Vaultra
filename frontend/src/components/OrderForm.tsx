@@ -21,6 +21,7 @@ import { BrokerLogo } from './BrokerLogo';
 import { SmartOrderRouterStrip } from './SmartOrderRouterStrip';
 import { SORAuditLogDrawer } from './SORAuditLogDrawer';
 import { BrokerChargesComparison } from './BrokerChargesComparison';
+import { playOrderFillSound, playOrderDispatchedSound, playRiskAlertSound } from '../utils/soundService';
 import './OrderForm.css';
 
 export interface OrderFormProps {
@@ -349,6 +350,7 @@ export function OrderForm({
 
     setPendingPreFlight(null);
     setLoading(true);
+    playOrderDispatchedSound();
     const req: OrderRequest = {
       symbol: symbol.toUpperCase(),
       quantity: Number(qty),
@@ -390,6 +392,7 @@ export function OrderForm({
       };
 
       // State 10: Open Celebratory Success Modal
+      playOrderFillSound();
       setSuccessModalData({
         orderId: executionRecord.id,
         symbol: symbol.toUpperCase(),
@@ -413,6 +416,7 @@ export function OrderForm({
         onOrderExecuted(executionRecord);
       }
     } catch (err: any) {
+      playRiskAlertSound();
       const errMsg = err?.message || '';
       // State 8: Detect broker session expiration or read-only token and auto-preserve draft
       if (errMsg.includes('401') || errMsg.toLowerCase().includes('session') || errMsg.toLowerCase().includes('token') || errMsg.toLowerCase().includes('unauthorized') || errMsg.toLowerCase().includes('read only')) {
@@ -581,6 +585,13 @@ export function OrderForm({
 
   return (
     <div className={`order-form-container action-${txType.toLowerCase()}`}>
+      {/* ── Optical Multi-Broker Laser Routing Beam ── */}
+      {loading && (
+        <div className="laser-routing-beam-track" aria-hidden="true">
+          <div className="laser-routing-beam-pulse" />
+        </div>
+      )}
+
       {/* ── Top Header Toolbar: Unified Symbol Command & Buy/Sell Segmented Switcher ── */}
       <div className="order-header-toolbar">
         <div className="oht-left">

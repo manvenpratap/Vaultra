@@ -13,6 +13,7 @@ import { BrokerLogo } from './BrokerLogo';
 import { useAppModal } from '../context/AppModalContext';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from './common/TablePagination';
+import { ShimmerPrice } from './common/ShimmerPrice';
 import './PortfolioTable.css';
 
 interface PortfolioTableProps {
@@ -1004,7 +1005,7 @@ export function PortfolioTable({
                                 {/* LTP with Per-Share Spread */}
                                 <td className="mono right-align">
                                   <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                                    {formatCurrency(itemCur)}
+                                    <ShimmerPrice value={itemCur} />
                                   </div>
                                   <div className={`mono ${getPnlClass(spread)}`} style={{ fontSize: '11px' }}>
                                     {spread > 0 ? '+' : ''}{formatCurrency(spread)} / sh
@@ -1217,7 +1218,7 @@ export function PortfolioTable({
                       {/* LTP */}
                       <td className="mono right-align">
                         <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                          {formatCurrency(group.currentPrice)}
+                          <ShimmerPrice value={group.currentPrice} />
                         </div>
                       </td>
 
@@ -1319,7 +1320,7 @@ export function PortfolioTable({
                             </div>
                           </td>
                           <td className="mono right-align">{itemQty} @ {formatCurrency(itemAvg)}</td>
-                          <td className="mono right-align">{formatCurrency(itemCur)}</td>
+                          <td className="mono right-align"><ShimmerPrice value={itemCur} /></td>
                           <td className="mono right-align">{formatCurrency(itemCurVal)}</td>
                           <td className="mono right-align" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                             {itemWeightInHolding.toFixed(0)}%
@@ -1443,7 +1444,7 @@ export function PortfolioTable({
                                     <div className="mobile-card-sub-line">
                                       <span className="mono">{itemQty} <span className="sub-at">@</span> {formatCurrency(itemAvg)}</span>
                                       <span className="dot-sep">·</span>
-                                      <span className="mono ltp-val">LTP {formatCurrency(itemCur)}</span>
+                                      <span className="mono ltp-val">LTP <ShimmerPrice value={itemCur} /></span>
                                     </div>
                                   </div>
 
@@ -1592,7 +1593,7 @@ export function PortfolioTable({
                     <div className="mobile-card-sub-line">
                       <span className="mono">{group.qty} <span className="sub-at">@</span> {formatCurrency(group.avgPrice)}</span>
                       <span className="dot-sep">·</span>
-                      <span className="mono ltp-val">LTP {formatCurrency(group.currentPrice)}</span>
+                      <span className="mono ltp-val">LTP <ShimmerPrice value={group.currentPrice} /></span>
                     </div>
                   </div>
 
