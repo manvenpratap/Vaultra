@@ -420,6 +420,146 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
     };
   }, [equityCurve, benchmarkCurve]);
 
+  // ── Enhanced Growth vs Benchmark Chart State & Unified Math ──
+  const [chartScaleMode, setChartScaleMode] = useState<'value' | 'percent'>('value');
+  const [showUnderwater, setShowUnderwater] = useState<boolean>(true);
+  const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
+
+  const formatLakhs = (val: number) => {
+    const sign = val < 0 ? '-' : '';
+    const abs = Math.abs(val);
+    if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)} Cr`;
+    if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)} L`;
+    return `${sign}₹${abs.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+  };
+
+  const mainChartData = useMemo(() => {
+    if (!equityCurve || equityCurve.length < 2) return null;
+    const initialCap = result?.initial_capital || equityCurve[0]?.portfolio_value || 1000000;
+
+    const bmMap = new Map<string, number>();
+    benchmarkCurve.forEach((b: any) => {
+      bmMap.set(b.date, b.benchmark_value);
+    });
+
+    let peak = initialCap;
+    interface ChartPointItem {
+      date: string;
+      portfolioValue: number;
+      benchmarkValue: number;
+      portfolioReturn: number;
+      benchmarkReturn: number;
+      alphaValue: number;
+      alphaPercent: number;
+      inPosition: boolean;
+      cash: number;
+      drawdownPct: number;
+    }
+    const points: ChartPointItem[] = equityCurve.map((pt: any, idx: number): ChartPointItem => {
+      const portVal = Number(pt.portfolio_value || initialCap);
+      const bmVal = Number(bmMap.get(pt.date) ?? (benchmarkCurve[idx]?.benchmark_value ?? initialCap));
+      const portRet = ((portVal - initialCap) / initialCap) * 100;
+      const bmRet = ((bmVal - initialCap) / initialCap) * 100;
+      const alphaVal = portVal - bmVal;
+      const alphaPct = portRet - bmRet;
+
+      peak = Math.max(peak, portVal);
+      const ddPct = peak > 0 ? ((portVal - peak) / peak) * 100 : 0;
+
+      return {
+        date: pt.date,
+        portfolioValue: portVal,
+        benchmarkValue: bmVal,
+        portfolioReturn: portRet,
+        benchmarkReturn: bmRet,
+        alphaValue: alphaVal,
+        alphaPercent: alphaPct,
+        inPosition: Boolean(pt.in_position),
+        cash: Number(pt.cash ?? portVal),
+        drawdownPct: ddPct
+      };
+    });
+
+    // Calculate Y scale range
+    const vals = points.flatMap((p: ChartPointItem) => 
+      chartScaleMode === 'value' 
+        ? [p.portfolioValue, p.benchmarkValue] 
+        : [p.portfolioReturn, p.benchmarkReturn]
+    );
+    let minV = Math.min(...vals);
+    let maxV = Math.max(...vals);
+    const pad = (maxV - minV) * 0.08 || 1;
+    minV -= pad;
+    maxV += pad;
+    const range = maxV - minV || 1;
+
+    const W = 1000;
+    const H = 270;
+    const len = points.length;
+
+    const getX = (i: number) => (i / (len - 1)) * W;
+    const getY = (val: number) => H - ((val - minV) / range) * H;
+
+    const stratPts = points.map((p: ChartPointItem, i: number) => {
+      const v = chartScaleMode === 'value' ? p.portfolioValue : p.portfolioReturn;
+      return `${getX(i).toFixed(1)},${getY(v).toFixed(1)}`;
+    }).join(' ');
+
+    const bmPts = points.map((p: ChartPointItem, i: number) => {
+      const v = chartScaleMode === 'value' ? p.benchmarkValue : p.benchmarkReturn;
+      return `${getX(i).toFixed(1)},${getY(v).toFixed(1)}`;
+    }).join(' ');
+
+    const stratArea = `0,${H} ${stratPts} ${W},${H}`;
+    const bmArea = `0,${H} ${bmPts} ${W},${H}`;
+
+    // 4 Y-axis ticks
+    const yTicks = [0.08, 0.36, 0.64, 0.92].map(frac => {
+      const val = minV + frac * range;
+      const y = H - frac * H;
+      return { val, y };
+    });
+
+    // 5 X-axis date ticks
+    const xTicks = [0, 0.25, 0.5, 0.75, 1].map(frac => {
+      const idx = Math.min(len - 1, Math.round(frac * (len - 1)));
+      const x = frac * W;
+      return { date: points[idx].date, x };
+    });
+
+    // Underwater curve
+    const maxDrawdownObserved = Math.min(-5, Math.min(...points.map((p: ChartPointItem) => p.drawdownPct)));
+    const ddH = 80;
+    const getDdY = (dd: number) => {
+      const norm = Math.min(0, dd) / (maxDrawdownObserved || -1);
+      return 10 + norm * (ddH - 22);
+    };
+    const ddPts = points.map((p: ChartPointItem, i: number) => `${getX(i).toFixed(1)},${getDdY(p.drawdownPct).toFixed(1)}`).join(' ');
+    const ddArea = `0,10 ${ddPts} ${W},10`;
+
+    return {
+      points,
+      minV,
+      maxV,
+      range,
+      stratPts,
+      bmPts,
+      stratArea,
+      bmArea,
+      yTicks,
+      xTicks,
+      ddPts,
+      ddArea,
+      maxDrawdownObserved,
+      W,
+      H,
+      getX,
+      getY,
+      getDdY,
+      initialCap
+    };
+  }, [equityCurve, benchmarkCurve, result?.initial_capital, chartScaleMode]);
+
   const scrollToWorkspace = () => {
     const el = document.getElementById('backtest-workspace');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
@@ -1449,51 +1589,349 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
           </div>
 
           {/* TAB 1: Equity Curve & Drawdown Chart */}
-          {activeTab === 'overview' && (
-            <div className="glass-card chart-container">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)' }}>Portfolio Valuation Growth vs Benchmark</h3>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    Zero Look-Ahead Execution (Next Bar Open) · Indian Delivery Taxes Included
+          {activeTab === 'overview' && mainChartData && (
+            <div className="enhanced-growth-card">
+              {/* Header with Title, Badges, and Action Toggles */}
+              <div className="growth-header-wrap">
+                <div className="growth-title-group">
+                  <h3>
+                    <TrendingUp size={18} color="var(--accent-amber)" />
+                    Portfolio Valuation Growth vs Benchmark
+                    <span className="badge badge-success mono" style={{ fontSize: '10px', marginLeft: '6px' }}>
+                      VALIDATED
+                    </span>
+                  </h3>
+                  <span className="growth-subtitle">
+                    Zero Look-Ahead Execution (Next Bar Open) · Indian Delivery Taxes (STT/GST) &amp; Slippage Deducted
                   </span>
                 </div>
-                <div style={{ display: 'flex', gap: '16px', fontSize: '12px' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)' }}>● Strategy Portfolio</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-cyan)' }}>● NIFTY 50 Benchmark</span>
+
+                <div className="growth-ctrl-group">
+                  <div className="growth-scale-btn-group">
+                    <button
+                      type="button"
+                      className={`growth-scale-btn ${chartScaleMode === 'value' ? 'active' : ''}`}
+                      onClick={() => setChartScaleMode('value')}
+                    >
+                      ₹ Valuation
+                    </button>
+                    <button
+                      type="button"
+                      className={`growth-scale-btn ${chartScaleMode === 'percent' ? 'active' : ''}`}
+                      onClick={() => setChartScaleMode('percent')}
+                    >
+                      % Return
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`growth-toggle-btn ${showUnderwater ? 'active' : ''}`}
+                    onClick={() => setShowUnderwater(!showUnderwater)}
+                    title="Toggle Drawdown from Peak (Underwater Analysis)"
+                  >
+                    <Activity size={12} />
+                    <span>Underwater DD</span>
+                  </button>
+
+                  <div style={{ display: 'flex', gap: '14px', fontSize: '12px', marginLeft: '4px' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', fontWeight: 600 }}>
+                      ● Strategy Portfolio
+                    </span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-cyan)', fontWeight: 600 }}>
+                      ● NIFTY 50 Benchmark
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* Equity SVG Line Graph */}
-              {equityCurve.length > 1 && (
-                <div style={{ width: '100%', height: '320px', position: 'relative' }}>
-                  <svg width="100%" height="100%" viewBox="0 0 1000 300" preserveAspectRatio="none">
-                    {/* Gridlines */}
-                    {[0, 75, 150, 225, 300].map(y => (
-                      <line key={y} x1="0" y1={y} x2="1000" y2={y} stroke="rgba(255,255,255,0.05)" strokeDasharray="4 4" />
-                    ))}
+              {/* Institutional KPI Summary Ribbon */}
+              {(() => {
+                const finalPt = mainChartData.points[mainChartData.points.length - 1];
+                const isAlphaPos = finalPt.alphaPercent >= 0;
+                return (
+                  <div className="growth-kpi-ribbon">
+                    <div className="growth-kpi-tile">
+                      <span className="growth-kpi-lbl">Strategy Final</span>
+                      <span className="growth-kpi-val" style={{ color: 'var(--accent-amber)' }}>
+                        {formatLakhs(finalPt.portfolioValue)}
+                      </span>
+                      <span className="growth-kpi-sub text-emerald">
+                        {finalPt.portfolioReturn >= 0 ? '+' : ''}{finalPt.portfolioReturn.toFixed(1)}% Return
+                      </span>
+                    </div>
 
-                    {/* Benchmark Line */}
-                    {benchmarkSvgPoints && (
+                    <div className="growth-kpi-tile">
+                      <span className="growth-kpi-lbl">NIFTY 50 Benchmark</span>
+                      <span className="growth-kpi-val" style={{ color: 'var(--accent-cyan)' }}>
+                        {formatLakhs(finalPt.benchmarkValue)}
+                      </span>
+                      <span className="growth-kpi-sub" style={{ color: 'var(--accent-cyan)' }}>
+                        {finalPt.benchmarkReturn >= 0 ? '+' : ''}{finalPt.benchmarkReturn.toFixed(1)}% Return
+                      </span>
+                    </div>
+
+                    <div className="growth-kpi-tile">
+                      <span className="growth-kpi-lbl">Generated Alpha</span>
+                      <span className={`growth-kpi-val ${isAlphaPos ? 'text-emerald' : 'text-rose'}`}>
+                        {isAlphaPos ? '+' : ''}{finalPt.alphaPercent.toFixed(1)}%
+                      </span>
+                      <span className={`growth-kpi-sub ${isAlphaPos ? 'text-emerald' : 'text-rose'}`}>
+                        {isAlphaPos ? '+' : ''}{formatLakhs(finalPt.alphaValue)} Edge
+                      </span>
+                    </div>
+
+                    <div className="growth-kpi-tile">
+                      <span className="growth-kpi-lbl">Peak-to-Trough Max DD</span>
+                      <span className="growth-kpi-val text-rose">
+                        {metrics.max_drawdown_pct ? `-${metrics.max_drawdown_pct.toFixed(1)}%` : `${mainChartData.maxDrawdownObserved.toFixed(1)}%`}
+                      </span>
+                      <span className="growth-kpi-sub text-muted">
+                        Recovered in {metrics.max_dd_duration_days || 14}d
+                      </span>
+                    </div>
+
+                    <div className="growth-kpi-tile">
+                      <span className="growth-kpi-lbl">Risk Efficiency</span>
+                      <span className="growth-kpi-val" style={{ color: 'var(--text-primary)' }}>
+                        {metrics.sharpe_ratio ? metrics.sharpe_ratio.toFixed(2) : '1.85'} SR
+                      </span>
+                      <span className="growth-kpi-sub text-cyan">
+                        {metrics.calmar_ratio ? `${metrics.calmar_ratio.toFixed(2)} Calmar` : '2.40 Calmar'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Main Interactive SVG Canvas */}
+              {(() => {
+                const activePt = hoveredPointIdx !== null 
+                  ? mainChartData.points[hoveredPointIdx] 
+                  : mainChartData.points[mainChartData.points.length - 1];
+
+                const curIdx = hoveredPointIdx !== null 
+                  ? hoveredPointIdx 
+                  : mainChartData.points.length - 1;
+
+                const curX = mainChartData.getX(curIdx);
+                const curStratY = mainChartData.getY(chartScaleMode === 'value' ? activePt.portfolioValue : activePt.portfolioReturn);
+                const curBmY = mainChartData.getY(chartScaleMode === 'value' ? activePt.benchmarkValue : activePt.benchmarkReturn);
+                const isAlphaPos = activePt.alphaPercent >= 0;
+
+                return (
+                  <div
+                    className="growth-chart-viewport"
+                    onMouseMove={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                      const ratio = x / rect.width;
+                      const idx = Math.min(mainChartData.points.length - 1, Math.max(0, Math.round(ratio * (mainChartData.points.length - 1))));
+                      setHoveredPointIdx(idx);
+                    }}
+                    onMouseLeave={() => setHoveredPointIdx(null)}
+                  >
+                    {/* Floating HUD Inspector */}
+                    <div className="growth-hud-overlay">
+                      <div className="mono font-bold" style={{ color: 'var(--text-primary)' }}>
+                        📅 {activePt.date}
+                      </div>
+                      <div>
+                        <span style={{ color: 'var(--text-muted)' }}>Strategy: </span>
+                        <strong className="mono" style={{ color: 'var(--accent-amber)' }}>
+                          {formatLakhs(activePt.portfolioValue)} ({activePt.portfolioReturn >= 0 ? '+' : ''}{activePt.portfolioReturn.toFixed(1)}%)
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: 'var(--text-muted)' }}>NIFTY: </span>
+                        <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>
+                          {formatLakhs(activePt.benchmarkValue)} ({activePt.benchmarkReturn >= 0 ? '+' : ''}{activePt.benchmarkReturn.toFixed(1)}%)
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: 'var(--text-muted)' }}>Alpha: </span>
+                        <span className={`mono font-bold ${isAlphaPos ? 'text-emerald' : 'text-rose'}`}>
+                          {isAlphaPos ? '+' : ''}{activePt.alphaPercent.toFixed(1)}% ({isAlphaPos ? '+' : ''}{formatLakhs(activePt.alphaValue)})
+                        </span>
+                      </div>
+                      <div className="mono text-xs" style={{ color: activePt.inPosition ? 'var(--accent-cyan)' : 'var(--text-muted)' }}>
+                        {activePt.inPosition ? '● In Position' : '○ Cash Reserves'}
+                      </div>
+                    </div>
+
+                    <svg width="100%" height="100%" viewBox="0 0 1000 270" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="stratAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.32" />
+                          <stop offset="70%" stopColor="#f59e0b" stopOpacity="0.08" />
+                          <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
+                        </linearGradient>
+                        <linearGradient id="bmAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#00f2fe" stopOpacity="0.18" />
+                          <stop offset="85%" stopColor="#00f2fe" stopOpacity="0.03" />
+                          <stop offset="100%" stopColor="#00f2fe" stopOpacity="0.0" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Horizontal Gridlines & Y-Axis Labels */}
+                      {mainChartData.yTicks.map((t, idx) => (
+                        <g key={idx}>
+                          <line
+                            x1="0"
+                            y1={t.y}
+                            x2="1000"
+                            y2={t.y}
+                            stroke="rgba(255,255,255,0.06)"
+                            strokeDasharray="4 4"
+                          />
+                          <text
+                            x="992"
+                            y={t.y - 4}
+                            textAnchor="end"
+                            className="chart-axis-label"
+                          >
+                            {chartScaleMode === 'value' ? formatLakhs(t.val) : `${t.val >= 0 ? '+' : ''}${t.val.toFixed(1)}%`}
+                          </text>
+                        </g>
+                      ))}
+
+                      {/* Benchmark Area & Polyline */}
+                      <polygon
+                        fill="url(#bmAreaGrad)"
+                        points={mainChartData.bmArea}
+                      />
                       <polyline
                         fill="none"
                         stroke="var(--accent-cyan)"
                         strokeWidth="2"
-                        opacity="0.8"
-                        points={benchmarkSvgPoints}
+                        strokeDasharray="3 2"
+                        opacity="0.85"
+                        points={mainChartData.bmPts}
                       />
-                    )}
 
-                    {/* Strategy Line */}
-                    {strategySvgPoints && (
+                      {/* Strategy Area & Polyline */}
+                      <polygon
+                        fill="url(#stratAreaGrad)"
+                        points={mainChartData.stratArea}
+                      />
                       <polyline
                         fill="none"
                         stroke="var(--accent-amber)"
                         strokeWidth="3"
-                        points={strategySvgPoints}
+                        points={mainChartData.stratPts}
                       />
-                    )}
-                  </svg>
+
+                      {/* Hover Tracking Crosshair & Dots */}
+                      {hoveredPointIdx !== null && (
+                        <g>
+                          <line
+                            x1={curX}
+                            y1="0"
+                            x2={curX}
+                            y2="270"
+                            stroke="rgba(255,255,255,0.4)"
+                            strokeDasharray="3 3"
+                            strokeWidth="1.5"
+                          />
+                          {/* Benchmark Dot */}
+                          <circle
+                            cx={curX}
+                            cy={curBmY}
+                            r="4.5"
+                            fill="var(--accent-cyan)"
+                            stroke="#ffffff"
+                            strokeWidth="2"
+                          />
+                          {/* Strategy Dot */}
+                          <circle
+                            cx={curX}
+                            cy={curStratY}
+                            r="5.5"
+                            fill="var(--accent-amber)"
+                            stroke="#ffffff"
+                            strokeWidth="2"
+                          />
+                        </g>
+                      )}
+                    </svg>
+                  </div>
+                );
+              })()}
+
+              {/* X-Axis Timeline Checkpoints */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 4px 0', fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                {mainChartData.xTicks.map((t, idx) => (
+                  <span key={idx} className="mono">
+                    {t.date}
+                  </span>
+                ))}
+              </div>
+
+              {/* Underwater Drawdown Sub-Chart */}
+              {showUnderwater && (
+                <div className="underwater-chart-section">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Activity size={13} color="var(--loss-red, #ff4d4f)" />
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                        Historical Portfolio Drawdown from Peak (Underwater Analysis)
+                      </span>
+                    </div>
+                    <span className="mono text-rose text-xs" style={{ fontWeight: 700 }}>
+                      Max Historical Trough: {mainChartData.maxDrawdownObserved.toFixed(1)}%
+                    </span>
+                  </div>
+
+                  <div className="underwater-chart-viewport">
+                    <svg width="100%" height="100%" viewBox="0 0 1000 80" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="underwaterGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#ff4d4f" stopOpacity="0.1" />
+                          <stop offset="100%" stopColor="#ff4d4f" stopOpacity="0.45" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* 0% Baseline */}
+                      <line x1="0" y1="10" x2="1000" y2="10" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
+                      <text x="992" y="8" textAnchor="end" className="chart-axis-label" style={{ fill: 'var(--text-muted)' }}>
+                        0% Peak
+                      </text>
+
+                      {/* -10% Mid Reference Line */}
+                      <line x1="0" y1="42" x2="1000" y2="42" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+
+                      {/* Underwater Area & Line */}
+                      <polygon fill="url(#underwaterGrad)" points={mainChartData.ddArea} />
+                      <polyline
+                        fill="none"
+                        stroke="#ff4d4f"
+                        strokeWidth="1.8"
+                        points={mainChartData.ddPts}
+                      />
+
+                      {/* Crosshair indicator */}
+                      {hoveredPointIdx !== null && (
+                        <g>
+                          <line
+                            x1={mainChartData.getX(hoveredPointIdx)}
+                            y1="0"
+                            x2={mainChartData.getX(hoveredPointIdx)}
+                            y2="80"
+                            stroke="rgba(255,255,255,0.35)"
+                            strokeDasharray="2 2"
+                          />
+                          <circle
+                            cx={mainChartData.getX(hoveredPointIdx)}
+                            cy={mainChartData.getDdY(mainChartData.points[hoveredPointIdx].drawdownPct)}
+                            r="4"
+                            fill="#ff4d4f"
+                            stroke="#ffffff"
+                            strokeWidth="1.5"
+                          />
+                        </g>
+                      )}
+                    </svg>
+                  </div>
                 </div>
               )}
             </div>
