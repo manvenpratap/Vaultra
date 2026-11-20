@@ -312,7 +312,7 @@ class AIEngine:
         recent_vol = float(volume.iloc[-5:].mean())
         vol_ratio = round(recent_vol / (avg_vol_50 + 1e-9), 2)
         # OBV trend (last 20 days direction)
-        obv = (volume * np.where(close.diff() > 0, 1, -1)).cumsum()
+        obv = (volume * np.where((close.diff() > 0).to_numpy(), 1, -1)).cumsum()
         obv_slope = float(np.polyfit(range(min(20, n)), obv.iloc[-min(20, n):].values, 1)[0]) if n >= 10 else 0
 
         # ─── 7. 52-Week Range ────────────────────────────────────────────
