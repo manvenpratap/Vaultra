@@ -444,6 +444,32 @@
   margin-bottom: 6px;
 }
 
+.bento-metric-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bento-metric-details-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transform: translateX(4px);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.bento-interactive-card:hover .bento-metric-details-cue {
+  opacity: 1;
+  transform: translateX(0);
+}
+
 .bento-metric-tag {
   font-family: var(--font-mono, monospace);
   font-size: 9.5px;

@@ -56,7 +56,6 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
           height: '100%',
           boxSizing: 'border-box'
         }}
-        title="Click to view detailed Risk Factor Matrix"
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '14px' }}>
           <div>

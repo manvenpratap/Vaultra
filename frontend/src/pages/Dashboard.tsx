@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  Wallet, 
-  Percent, 
-  ShieldCheck, 
-  Plus, 
-  ArrowUpRight, 
-  ArrowDownRight, 
-  ChevronDown, 
-  ChevronUp, 
+import {
+  Wallet,
+  Percent,
+  ShieldCheck,
+  Plus,
+  ArrowUpRight,
+  ArrowDownRight,
+  ChevronDown,
+  ChevronUp,
   Layers,
   ArrowRight,
   TrendingUp,
@@ -42,7 +42,6 @@ interface ClickableCardProps {
   onClick: () => void;
   className?: string;
   accentColor?: string;
-  hint?: string;
 }
 
 function ClickableCard({ children, onClick, className = '', accentColor = 'var(--accent-amber)' }: ClickableCardProps) {
@@ -68,29 +67,28 @@ function ClickableCard({ children, onClick, className = '', accentColor = 'var(-
   );
 }
 
-function PanoramicVaultRow({ 
-  account, 
-  margin, 
-  onClick 
-}: { 
-  account: Account; 
-  margin?: any; 
-  onClick: () => void; 
+function PanoramicVaultRow({
+  account,
+  margin,
+  onClick
+}: {
+  account: Account;
+  margin?: any;
+  onClick: () => void;
 }) {
   const isZerodha = account.broker.toUpperCase() === 'ZERODHA';
   const isConnected = account.status === 'connected';
   const initial = account.label ? account.label.charAt(0).toUpperCase() : 'A';
-  const avatarGradient = isZerodha 
-    ? 'linear-gradient(135deg, #0052cc, #00d4ff)' 
+  const avatarGradient = isZerodha
+    ? 'linear-gradient(135deg, #0052cc, #00d4ff)'
     : 'linear-gradient(135deg, #7928ca, #ff0080)';
-  
+
   const allocPct = account.holdingsAllocationPct !== undefined ? account.holdingsAllocationPct : (account.allocationWeight * 100);
 
   return (
-    <div 
+    <div
       className={`dashboard-vault-row-card ${isZerodha ? 'stat-card-cyan' : 'stat-card-purple'}`}
       onClick={onClick}
-      title={`Click to inspect ${account.label}'s portfolio breakdown and live orders`}
     >
       {/* 1. Identity Segment */}
       <div className="vault-row-identity">
@@ -105,8 +103,8 @@ function PanoramicVaultRow({
           <div className="vault-row-sub">
             <span className="mono">{account.userId || account.id}</span>
             <span>•</span>
-            <span style={{ 
-              color: isConnected ? 'var(--profit-green)' : 'var(--loss-red)', 
+            <span style={{
+              color: isConnected ? 'var(--profit-green)' : 'var(--loss-red)',
               fontWeight: 600,
               textTransform: 'capitalize',
               display: 'inline-flex',
@@ -145,10 +143,10 @@ function PanoramicVaultRow({
           </span>
         </div>
         <div className="vault-row-alloc-bar-bg">
-          <div 
+          <div
             className="vault-row-alloc-bar-fill"
-            style={{ 
-              width: `${Math.min(100, Math.max(0, allocPct))}%`, 
+            style={{
+              width: `${Math.min(100, Math.max(0, allocPct))}%`,
               background: isZerodha ? 'var(--zerodha-gradient)' : 'var(--upstox-gradient)'
             }}
           />
@@ -187,7 +185,7 @@ export function Dashboard() {
   const [trajectoryHistory, setTrajectoryHistory] = useState<any[]>([]);
 
   const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
-  const tickerSymbols = dynamicSymbols.length > 0 
+  const tickerSymbols = dynamicSymbols.length > 0
     ? Array.from(new Set(['NIFTY 50', 'BANKNIFTY', ...dynamicSymbols.slice(0, 6)]))
     : ['NIFTY 50', 'BANKNIFTY'];
 
@@ -289,7 +287,7 @@ export function Dashboard() {
             <Link to="/vaults" className="dashboard-btn-hero-primary">
               <Layers size={16} /> Manage Vault Allocations
             </Link>
-            <button 
+            <button
               className="dashboard-btn-hero-secondary"
               onClick={() => setShowReturnModal(true)}
             >
@@ -367,9 +365,9 @@ export function Dashboard() {
               }}
               className="pnl-chart-clickable"
             >
-              <PnLChart 
-                data={chartData} 
-                labels={chartLabels} 
+              <PnLChart
+                data={chartData}
+                labels={chartLabels}
                 history={trajectoryHistory}
                 summary={summary}
                 onOpenDetails={() => openDrawer('pnl_chart')}
@@ -390,12 +388,16 @@ export function Dashboard() {
               className="bento-interactive-card stat-card-amber"
               accentColor="var(--accent-amber)"
               onClick={() => openDrawer('asset_value')}
-              hint="Click to see asset class breakdown and top holdings"
             >
               <div className="bento-metric-top">
                 <span className="bento-metric-tag">Total Asset Value</span>
-                <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', color: 'var(--accent-amber)' }}>
-                  <Wallet size={15} />
+                <div className="bento-metric-action-group">
+                  <span className="bento-metric-details-cue" style={{ color: 'var(--accent-amber)' }}>
+                    Details <ArrowUpRight size={11} aria-hidden="true" />
+                  </span>
+                  <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', color: 'var(--accent-amber)' }}>
+                    <Wallet size={15} />
+                  </div>
                 </div>
               </div>
               <div className="bento-metric-val">
@@ -413,12 +415,16 @@ export function Dashboard() {
               className="bento-interactive-card stat-card-emerald"
               accentColor={isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)'}
               onClick={() => openDrawer('pnl')}
-              hint="Click to see P&L breakdown by asset class"
             >
               <div className="bento-metric-top">
                 <span className="bento-metric-tag">Net Realized / Unrealized</span>
-                <div className="bento-metric-icon-box" style={{ background: isPnlPositive ? 'color-mix(in srgb, var(--profit-green) 15%, transparent)' : 'color-mix(in srgb, var(--loss-red) 15%, transparent)', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                  {isPnlPositive ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+                <div className="bento-metric-action-group">
+                  <span className="bento-metric-details-cue" style={{ color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    Details <ArrowUpRight size={11} aria-hidden="true" />
+                  </span>
+                  <div className="bento-metric-icon-box" style={{ background: isPnlPositive ? 'color-mix(in srgb, var(--profit-green) 15%, transparent)' : 'color-mix(in srgb, var(--loss-red) 15%, transparent)', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {isPnlPositive ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+                  </div>
                 </div>
               </div>
               <div className={`bento-metric-val ${getPnlClass(summary?.totalPnl)}`}>
@@ -436,12 +442,16 @@ export function Dashboard() {
               className="bento-interactive-card stat-card-purple"
               accentColor="var(--accent-violet)"
               onClick={() => openDrawer('return_pct')}
-              hint="Click to see return analysis by asset class"
             >
               <div className="bento-metric-top">
                 <span className="bento-metric-tag">Aggregated Return</span>
-                <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)', color: 'var(--accent-violet)' }}>
-                  <Percent size={15} />
+                <div className="bento-metric-action-group">
+                  <span className="bento-metric-details-cue" style={{ color: 'var(--accent-violet)' }}>
+                    Details <ArrowUpRight size={11} aria-hidden="true" />
+                  </span>
+                  <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)', color: 'var(--accent-violet)' }}>
+                    <Percent size={15} />
+                  </div>
                 </div>
               </div>
               <div className={`bento-metric-val ${getPnlClass(aggregatedReturnPct)}`}>
@@ -459,12 +469,16 @@ export function Dashboard() {
               className="bento-interactive-card stat-card-cyan"
               accentColor="var(--accent-cyan)"
               onClick={() => openDrawer('active_vaults')}
-              hint="Click to see all connected accounts and margin details"
             >
               <div className="bento-metric-top">
                 <span className="bento-metric-tag">Active Family Vaults</span>
-                <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', color: 'var(--accent-cyan)' }}>
-                  <ShieldCheck size={15} />
+                <div className="bento-metric-action-group">
+                  <span className="bento-metric-details-cue" style={{ color: 'var(--accent-cyan)' }}>
+                    Details <ArrowUpRight size={11} aria-hidden="true" />
+                  </span>
+                  <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', color: 'var(--accent-cyan)' }}>
+                    <ShieldCheck size={15} />
+                  </div>
                 </div>
               </div>
               <div className="bento-metric-val" style={{ color: 'var(--accent-cyan)' }}>
