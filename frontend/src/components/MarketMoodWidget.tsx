@@ -48,6 +48,9 @@ export function MarketMoodWidget() {
     return () => clearInterval(interval);
   }, [loadData]);
 
+  const score = Number(moodData?.market_mood_score ?? 50);
+  const animScore = useAnimatedCounter(score, 750);
+
   if (loading && !moodData) {
     return (
       <div className="market-mood-loading">
@@ -69,8 +72,6 @@ export function MarketMoodWidget() {
     );
   }
 
-  const score = Number(moodData.market_mood_score ?? 50);
-  const animScore = useAnimatedCounter(score, 750);
   const displayScore = Math.round(animScore);
   const isGreed = animScore >= 50;
   const sentiment = (moodData.sentiment || 'NEUTRAL').replace(/_/g, ' ');

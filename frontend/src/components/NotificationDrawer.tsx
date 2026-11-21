@@ -239,6 +239,17 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
     }, 220);
   }, [isClosing, onClose]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleSmoothClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, handleSmoothClose]);
+
   if (!shouldRender) return null;
 
   return (
