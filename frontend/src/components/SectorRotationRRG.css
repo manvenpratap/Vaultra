@@ -552,8 +552,46 @@
   100% { r: 18px; opacity: 0; }
 }
 
+.rrg-trail-polyline {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: rrgTrailDraw 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes rrgTrailDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.rrg-axis-line {
+  stroke-dasharray: 800;
+  stroke-dashoffset: 800;
+  animation: rrgAxisDraw 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes rrgAxisDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.rrg-sector-node {
+  animation: rrgNodePop 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transform-origin: center;
+}
+
+@keyframes rrgNodePop {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rrg-comet-pulse {
+  .rrg-comet-pulse,
+  .rrg-trail-polyline,
+  .rrg-axis-line,
+  .rrg-sector-node {
     animation: none !important;
   }
 }

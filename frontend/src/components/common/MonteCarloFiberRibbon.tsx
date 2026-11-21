@@ -32,6 +32,7 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<'ribbon' | 'quantiles'>('ribbon');
   const [hoverStep, setHoverStep] = useState<number | null>(null);
+  const [animProgress, setAnimProgress] = useState<number>(0);
   const [hoverStats, setHoverStats] = useState<{
     step: number;
     p95Val: number;
@@ -123,6 +124,25 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
     return { minVal: min, maxVal: max };
   }, [stepQuantiles, initialCapital]);
 
+  // Fan-out entry animation progress
+  useEffect(() => {
+    let start: number | null = null;
+    let raf: number;
+    const duration = 700; // 700ms kinetic fan-out
+
+    const step = (ts: number) => {
+      if (!start) start = ts;
+      const elapsed = ts - start;
+      const p = Math.min(1, elapsed / duration);
+      setAnimProgress(1 - Math.pow(1 - p, 3));
+      if (p < 1) {
+        raf = requestAnimationFrame(step);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [simulationPaths]);
+
   // Canvas render pass
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -145,6 +165,7 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
     const range = maxVal - minVal || 1;
     const getX = (t: number) => (t / (stepsCount - 1)) * W;
     const getY = (val: number) => H - 15 - ((val - minVal) / range) * (H - 30);
+    const activeSteps = Math.max(2, Math.floor(stepsCount * Math.max(0.05, animProgress)));
 
     // Initial Capital Break-Even Line
     const beY = getY(initialCapital);
@@ -176,7 +197,7 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
 
         ctx.beginPath();
         ctx.moveTo(getX(0), getY(path[0]));
-        for (let t = 1; t < stepsCount; t++) {
+        for (let t = 1; t < activeSteps; t++) {
           ctx.lineTo(getX(t), getY(path[t]));
         }
         ctx.stroke();
@@ -188,10 +209,10 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
       ctx.fillStyle = 'rgba(0, 242, 254, 0.08)';
       ctx.beginPath();
       ctx.moveTo(getX(0), getY(stepQuantiles[0].p95));
-      for (let t = 1; t < stepsCount; t++) {
+      for (let t = 1; t < activeSteps; t++) {
         ctx.lineTo(getX(t), getY(stepQuantiles[t].p95));
       }
-      for (let t = stepsCount - 1; t >= 0; t--) {
+      for (let t = activeSteps - 1; t >= 0; t--) {
         ctx.lineTo(getX(t), getY(stepQuantiles[t].p5));
       }
       ctx.closePath();
@@ -207,7 +228,7 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
     ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.moveTo(getX(0), getY(stepQuantiles[0].p95));
-    for (let t = 1; t < stepsCount; t++) {
+    for (let t = 1; t < activeSteps; t++) {
       ctx.lineTo(getX(t), getY(stepQuantiles[t].p95));
     }
     ctx.stroke();
@@ -221,7 +242,7 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
     ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.moveTo(getX(0), getY(stepQuantiles[0].p50));
-    for (let t = 1; t < stepsCount; t++) {
+    for (let t = 1; t < activeSteps; t++) {
       ctx.lineTo(getX(t), getY(stepQuantiles[t].p50));
     }
     ctx.stroke();
@@ -235,7 +256,7 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
     ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.moveTo(getX(0), getY(stepQuantiles[0].p5));
-    for (let t = 1; t < stepsCount; t++) {
+    for (let t = 1; t < activeSteps; t++) {
       ctx.lineTo(getX(t), getY(stepQuantiles[t].p5));
     }
     ctx.stroke();

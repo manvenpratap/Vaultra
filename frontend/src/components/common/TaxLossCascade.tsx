@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ShieldCheck, ArrowRight } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
+import { useAnimatedCounter } from '../../hooks/useAnimatedCounter';
 import { playMicroTickSound, playOrderFillSound } from '../../utils/soundService';
 import './TaxLossCascade.css';
 
@@ -65,6 +66,9 @@ export const TaxLossCascade: React.FC<TaxLossCascadeProps> = ({
   const netLtcgTax = postLtcg * 0.125;
   const netTaxLiability = netStcgTax + netLtcgTax;
   const instantTaxSaved = Math.max(0, grossTaxLiability - netTaxLiability);
+
+  const animTaxSaved = useAnimatedCounter(instantTaxSaved, 380);
+  const animNetTax = useAnimatedCounter(netTaxLiability, 380);
 
   // Toggle single lot
   const handleToggleLot = (id: string) => {
@@ -200,7 +204,7 @@ export const TaxLossCascade: React.FC<TaxLossCascadeProps> = ({
             Instant Statutory Tax Saved
           </span>
           <div className="tax-savings-num mono">
-            {formatCurrency(instantTaxSaved)}
+            {formatCurrency(Math.round(animTaxSaved))}
           </div>
         </div>
 
@@ -215,7 +219,7 @@ export const TaxLossCascade: React.FC<TaxLossCascadeProps> = ({
           <div>
             <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Post-Harvest Net Due: </span>
             <strong className="mono" style={{ color: 'var(--profit-green)', marginLeft: '4px' }}>
-              {formatCurrency(netTaxLiability)}
+              {formatCurrency(Math.round(animNetTax))}
             </strong>
           </div>
         </div>

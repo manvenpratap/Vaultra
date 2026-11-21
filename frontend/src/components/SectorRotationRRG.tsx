@@ -323,8 +323,8 @@ export function SectorRotationRRG() {
             </text>
 
             {/* Axes & Center Crosshairs */}
-            <line x1="40" y1="250" x2="660" y2="250" stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
-            <line x1="350" y1="40" x2="350" y2="460" stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+            <line x1="40" y1="250" x2="660" y2="250" className="rrg-axis-line" stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+            <line x1="350" y1="40" x2="350" y2="460" className="rrg-axis-line" stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
 
             {/* Axis Tick Labels */}
             <text x="350" y="480" textAnchor="middle" fill="#64748b" fontSize="11">
@@ -335,7 +335,7 @@ export function SectorRotationRRG() {
             </text>
 
             {/* Tails & Nodes for filtered sectors */}
-            {filteredSectors.map(sec => {
+            {filteredSectors.map((sec, sIdx) => {
               const curX = mapX(sec.rs_ratio);
               const curY = mapY(sec.rs_momentum);
               const color = getQuadrantColor(sec.quadrant);
@@ -361,11 +361,13 @@ export function SectorRotationRRG() {
                       <polyline
                         points={pointsStr}
                         fill="none"
+                        className="rrg-trail-polyline"
                         stroke={color}
                         strokeWidth={isHovered ? 3.5 : 1.8}
                         strokeOpacity={isHovered ? 0.95 : 0.45}
                         strokeLinecap="round"
                         strokeLinejoin="round"
+                        style={{ animationDelay: `${sIdx * 45}ms` }}
                       />
                       {isHovered && (
                         <polyline
