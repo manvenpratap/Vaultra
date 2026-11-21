@@ -209,11 +209,7 @@ export function Dashboard() {
           setTrajectoryHistory(trajRes.history);
           const labels = trajRes.history.map((h: any) => {
             if (!h.date) return `M${h.month}`;
-            try {
-              return new Date(h.date).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
-            } catch {
-              return `M${h.month}`;
-            }
+            return h.date;
           });
           const vals = trajRes.history.map((h: any) => h.total);
           setTrajectoryLabels(labels);
@@ -255,7 +251,7 @@ export function Dashboard() {
     for (let i = 0; i <= 24; i++) {
       const d = new Date(today);
       d.setMonth(today.getMonth() - (24 - i));
-      labels.push(d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }));
+      labels.push(d.toISOString());
     }
     return labels;
   }, [trajectoryLabels, summary?.totalValue]);

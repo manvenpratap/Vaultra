@@ -54,6 +54,24 @@ interface PnLChartProps {
   onOpenDetails?: () => void;
 }
 
+/**
+ * Safely parse date representations, properly handling ISO strings, standard date strings,
+ * and 2-digit year formats (e.g. "Jun 26" -> June 2026, preventing V8 from interpreting
+ * the 2-digit year as day-of-month and defaulting to year 2001).
+ */
+export function parseDateSafe(dStr: string | null | undefined): Date | null {
+  if (!dStr) return null;
+  const trimmed = dStr.trim();
+  // Match "MMM YY" or "MMM 'YY" (e.g. "Jun 26", "Jun '26", "Sep 25")
+  const match = trimmed.match(/^([A-Za-z]{3})\s+['’]?(\d{2})$/);
+  if (match) {
+    const yr = 2000 + parseInt(match[2], 10);
+    return new Date(`${match[1]} 01, ${yr}`);
+  }
+  const d = new Date(trimmed);
+  return isNaN(d.getTime()) ? null : d;
+}
+
 export function PnLChart({ data = [], labels = [], history = [], summary, onOpenDetails }: PnLChartProps) {
   const chartRef = useRef<ChartJS<"line">>(null);
   const { theme } = useTheme();
@@ -177,13 +195,13 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
 
     const formatDateStr = (dStr: string) => {
       if (!dStr) return '';
-      try {
-        const d = new Date(dStr);
-        if (isNaN(d.getTime())) return dStr;
+      const d = parseDateSafe(dStr);
+      if (!d) return dStr;
+      const hasExplicitDay = dStr.includes('-') || dStr.includes('/');
+      if (hasExplicitDay) {
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-      } catch {
-        return dStr;
       }
+      return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
     };
 
     return {
@@ -230,13 +248,9 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
   const chartLabels = useMemo(() => {
     return filteredPoints.map(p => {
       if (!p.date) return `M${p.month || ''}`;
-      try {
-        const d = new Date(p.date);
-        if (isNaN(d.getTime())) return p.date;
-        return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
-      } catch {
-        return p.date;
-      }
+      const d = parseDateSafe(p.date);
+      if (!d) return p.date;
+      return `${d.toLocaleDateString('en-US', { month: 'short' })} '${d.toLocaleDateString('en-US', { year: '2-digit' })}`;
     });
   }, [filteredPoints]);
 
@@ -406,13 +420,13 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
             const idx = items[0].dataIndex;
             const pt = filteredPoints[idx];
             if (!pt) return items[0].label;
-            try {
-              const d = new Date(pt.date);
-              if (isNaN(d.getTime())) return pt.date;
+            const d = parseDateSafe(pt.date);
+            if (!d) return pt.date;
+            const hasExplicitDay = pt.date.includes('-') || pt.date.includes('/');
+            if (hasExplicitDay) {
               return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            } catch {
-              return pt.date;
             }
+            return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
           },
           label: function(context: any) {
             let label = context.dataset.label || '';
@@ -472,13 +486,13 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
 
   const formatDateDisplay = useCallback((dateStr: string) => {
     if (!dateStr) return '';
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
+    const d = parseDateSafe(dateStr);
+    if (!d) return dateStr;
+    const hasExplicitDay = dateStr.includes('-') || dateStr.includes('/');
+    if (hasExplicitDay) {
       return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    } catch {
-      return dateStr;
     }
+    return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   }, []);
 
   return (
