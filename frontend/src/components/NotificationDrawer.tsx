@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   X, 
@@ -214,10 +214,35 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
     return notifications.filter(n => n.category === activeTab);
   }, [notifications, activeTab]);
 
-  if (!isOpen) return null;
+  const [shouldRender, setShouldRender] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setShouldRender(true);
+      setIsClosing(false);
+    } else if (shouldRender) {
+      setIsClosing(true);
+      const timer = setTimeout(() => {
+        setShouldRender(false);
+        setIsClosing(false);
+      }, 240);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, shouldRender]);
+
+  const handleSmoothClose = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    setTimeout(() => {
+      onClose();
+    }, 220);
+  }, [isClosing, onClose]);
+
+  if (!shouldRender) return null;
 
   return (
-    <div className="notif-drawer-overlay" onClick={onClose}>
+    <div className={`notif-drawer-overlay ${isClosing ? 'is-closing' : ''}`} onClick={handleSmoothClose}>
       <aside 
         className="notif-drawer" 
         onClick={e => e.stopPropagation()} 
@@ -259,7 +284,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
             <button 
               type="button" 
               className="notif-close-btn" 
-              onClick={onClose}
+              onClick={handleSmoothClose}
               aria-label="Close notifications"
             >
               <X size={16} />
@@ -292,12 +317,15 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
               <p>No active alerts or critical notifications in this category.</p>
             </div>
           ) : (
-            filteredNotifications.map(n => (
+            filteredNotifications.map((n, idx) => (
               <article 
                 key={n.id} 
                 className={`notif-card ${!n.isRead ? 'unread' : ''}`}
                 onClick={() => handleNotificationClick(n)}
-                style={{ cursor: n.actionRoute ? 'pointer' : 'default' }}
+                style={{ 
+                  cursor: n.actionRoute ? 'pointer' : 'default',
+                  ['--card-index' as any]: idx
+                }}
               >
                 <div className="notif-icon-col">
                   <div className={`notif-icon-wrap ${n.severity}`}>

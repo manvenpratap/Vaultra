@@ -138,7 +138,7 @@ function PanoramicVaultRow({
           </span>
           <div className="vault-row-margin-meter">
             <div className="vault-margin-track">
-              <div 
+              <div
                 className={`vault-margin-fill ${utilPct > 80 ? 'critical' : utilPct > 50 ? 'warning' : 'safe'}`}
                 style={{ width: `${Math.min(100, utilPct)}%` }}
               />
@@ -351,9 +351,9 @@ export function Dashboard() {
           </div>
 
           {/* Executive Visual Asset Allocation Spectrum */}
-          <div 
-            className="cockpit-spectrum-card" 
-            onClick={() => openDrawer('asset_value')} 
+          <div
+            className="cockpit-spectrum-card"
+            onClick={() => openDrawer('asset_value')}
             style={{ cursor: 'pointer' }}
             role="button"
             tabIndex={0}
@@ -659,8 +659,8 @@ export function Dashboard() {
                     const isConn = acc.status === 'connected';
                     const isKite = acc.broker.toUpperCase() === 'ZERODHA';
                     return (
-                      <div 
-                        key={acc.id} 
+                      <div
+                        key={acc.id}
                         className={`bento-vault-node ${isConn ? 'live' : 'idle'} ${isKite ? 'kite' : 'upstox'}`}
                         title={`${acc.label} (${acc.broker}) · ${isConn ? 'Live Connected' : 'Disconnected'}`}
                       >

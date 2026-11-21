@@ -621,8 +621,40 @@
   border-radius: 9px;
   border: none;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
   min-height: 44px;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.preflight-confirm-btn:active {
+  transform: scale(0.97);
+}
+
+.preflight-confirm-btn.is-holding {
+  transform: scale(0.98);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.preflight-hold-fill-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.38));
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+}
+
+.preflight-btn-label-wrap {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .preflight-confirm-btn.place.buy {

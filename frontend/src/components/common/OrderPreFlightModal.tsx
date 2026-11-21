@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   ShieldCheck, 
@@ -109,6 +109,51 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
   onConfirm,
   onCancel
 }) => {
+  const [holdProgress, setHoldProgress] = useState<number>(0);
+  const [isHolding, setIsHolding] = useState<boolean>(false);
+  const holdRafRef = useRef<number | null>(null);
+  const holdStartRef = useRef<number>(0);
+  const HOLD_DURATION = 1000; // 1s hold threshold for institutional safety
+
+  const cancelHold = useCallback(() => {
+    if (holdRafRef.current) {
+      cancelAnimationFrame(holdRafRef.current);
+      holdRafRef.current = null;
+    }
+    setIsHolding(false);
+    setHoldProgress(0);
+  }, []);
+
+  const startHold = useCallback(() => {
+    if (isSubmitting) return;
+    setIsHolding(true);
+    holdStartRef.current = performance.now();
+
+    const loop = (time: number) => {
+      const elapsed = time - holdStartRef.current;
+      const progress = Math.min(100, (elapsed / HOLD_DURATION) * 100);
+      setHoldProgress(progress);
+
+      if (progress >= 100) {
+        setIsHolding(false);
+        setHoldProgress(100);
+        holdRafRef.current = null;
+        onConfirm();
+      } else {
+        holdRafRef.current = requestAnimationFrame(loop);
+      }
+    };
+    holdRafRef.current = requestAnimationFrame(loop);
+  }, [isSubmitting, onConfirm]);
+
+  useEffect(() => {
+    return () => {
+      if (holdRafRef.current) {
+        cancelAnimationFrame(holdRafRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -570,26 +615,52 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
           
           <button 
             type="button" 
-            className={`btn-primary preflight-confirm-btn ${type.toLowerCase()} ${isBuy ? 'buy' : 'sell'}`} 
-            onClick={onConfirm}
+            className={`btn-primary preflight-confirm-btn ${type.toLowerCase()} ${isBuy ? 'buy' : 'sell'} ${isHolding ? 'is-holding' : ''}`} 
+            onMouseDown={startHold}
+            onMouseUp={cancelHold}
+            onMouseLeave={cancelHold}
+            onTouchStart={startHold}
+            onTouchEnd={cancelHold}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onConfirm();
+              }
+            }}
             disabled={isSubmitting}
+            title="Press and hold 1.0s to authorize execution, or press Enter"
           >
-            {isSubmitting ? (
-              <span>Transmitting to Broker Gateway…</span>
-            ) : (
-              <>
-                {type === 'PLACE' && <Zap size={15} />}
-                {type === 'MODIFY' && <Sliders size={15} />}
-                {type === 'CANCEL' && <Trash2 size={15} />}
-                {type === 'CANCEL_ALL' && <AlertOctagon size={15} />}
-                <span>
-                  {type === 'PLACE' && `Authorize & Transmit to ${instruction.allocations?.length || 1} Vault(s)`}
-                  {type === 'MODIFY' && 'Transmit Modification to Exchange'}
-                  {type === 'CANCEL' && 'Confirm & Revoke Order'}
-                  {type === 'CANCEL_ALL' && `Confirm Cancel All (${instruction.bulkOrders?.length || 0} Orders)`}
-                </span>
-              </>
-            )}
+            <span 
+              className="preflight-hold-fill-bar"
+              style={{
+                width: `${holdProgress}%`,
+                transition: isHolding ? 'none' : 'width 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
+              }}
+            />
+            <span className="preflight-btn-label-wrap">
+              {isSubmitting ? (
+                <span>Transmitting to Broker Gateway…</span>
+              ) : (
+                <>
+                  {type === 'PLACE' && <Zap size={15} />}
+                  {type === 'MODIFY' && <Sliders size={15} />}
+                  {type === 'CANCEL' && <Trash2 size={15} />}
+                  {type === 'CANCEL_ALL' && <AlertOctagon size={15} />}
+                  <span>
+                    {isHolding ? (
+                      `Hold to Confirm (${Math.max(0, Math.ceil((HOLD_DURATION * (1 - holdProgress / 100)) / 100) / 10).toFixed(1)}s)…`
+                    ) : (
+                      <>
+                        {type === 'PLACE' && `Hold to Authorize (${instruction.allocations?.length || 1} Vaults)`}
+                        {type === 'MODIFY' && 'Hold to Transmit Modification'}
+                        {type === 'CANCEL' && 'Hold to Revoke Order'}
+                        {type === 'CANCEL_ALL' && `Hold to Cancel All (${instruction.bulkOrders?.length || 0} Orders)`}
+                      </>
+                    )}
+                  </span>
+                </>
+              )}
+            </span>
           </button>
         </div>
       </div>

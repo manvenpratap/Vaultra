@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, 
@@ -159,12 +159,37 @@ export function QuickTradeDrawer({
     return calculateProRataSplit(qty, activeAccounts, effectivePrice);
   }, [qty, activeAccounts, effectivePrice]);
 
+  const [shouldRender, setShouldRender] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setShouldRender(true);
+      setIsClosing(false);
+    } else if (shouldRender) {
+      setIsClosing(true);
+      const timer = setTimeout(() => {
+        setShouldRender(false);
+        setIsClosing(false);
+      }, 240);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, shouldRender]);
+
+  const handleSmoothClose = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    setTimeout(() => {
+      onClose();
+    }, 220);
+  }, [isClosing, onClose]);
+
   // Global hotkeys: Escape to close, Cmd+Enter to dispatch
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        handleSmoothClose();
       } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
         const form = document.getElementById('order-router-form') as HTMLFormElement;
@@ -173,9 +198,9 @@ export function QuickTradeDrawer({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, handleSmoothClose]);
 
-  if (!isOpen) return null;
+  if (!shouldRender) return null;
 
   const executeOrder = async () => {
     if (!symbol || !qty || qty <= 0) return;
@@ -276,7 +301,7 @@ export function QuickTradeDrawer({
   };
 
   const drawerContent = (
-    <div className="drawer-overlay" onClick={onClose}>
+    <div className={`drawer-overlay ${isClosing ? 'is-closing' : ''}`} onClick={handleSmoothClose}>
       <div 
         className="quick-trade-drawer" 
         onClick={e => e.stopPropagation()} 
@@ -285,7 +310,7 @@ export function QuickTradeDrawer({
         aria-labelledby="order-router-modal-title"
       >
         {/* iOS sheet drag affordance */}
-        <div className="drawer-drag-handle-bar" onClick={onClose} role="button" tabIndex={0} aria-label="Dismiss order router" title="Tap to dismiss">
+        <div className="drawer-drag-handle-bar" onClick={handleSmoothClose} role="button" tabIndex={0} aria-label="Dismiss order router" title="Tap to dismiss">
           <span className="drawer-drag-pill" />
         </div>
 
@@ -310,7 +335,7 @@ export function QuickTradeDrawer({
           <button 
             type="button" 
             className="drawer-close-btn" 
-            onClick={onClose} 
+            onClick={handleSmoothClose} 
             title="Close order router (Esc)" 
             aria-label="Close modal"
           >
@@ -723,7 +748,7 @@ export function QuickTradeDrawer({
             <button
               type="button"
               className="drawer-cancel-btn"
-              onClick={onClose}
+              onClick={handleSmoothClose}
             >
               Cancel
             </button>

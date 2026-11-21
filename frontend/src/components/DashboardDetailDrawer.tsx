@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, Wallet, Percent, ShieldCheck,
@@ -49,7 +49,7 @@ function MiniBar({ pct, color = 'var(--accent-amber)' }: { pct: number; color?: 
 
 function StatRow({ label, value, sub, valueClass = '' }: { label: string; value: string; sub?: string; valueClass?: string }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+    <div className="stat-row-animate" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
       <div>
         <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</div>
         {sub && <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{sub}</div>}
@@ -691,20 +691,45 @@ export function DashboardDetailDrawer({
   const drawerRef = useRef<HTMLDivElement>(null);
 
   // Close on backdrop click
+  const [activeType, setActiveType] = useState<DrawerType | null>(type);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (type) {
+      setActiveType(type);
+      setIsClosing(false);
+    } else if (activeType) {
+      setIsClosing(true);
+      const timer = setTimeout(() => {
+        setActiveType(null);
+        setIsClosing(false);
+      }, 260);
+      return () => clearTimeout(timer);
+    }
+  }, [type, activeType]);
+
+  const handleSmoothClose = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    setTimeout(() => {
+      onClose();
+    }, 240);
+  }, [isClosing, onClose]);
+
   const handleBackdrop = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) onClose();
+    if (e.target === e.currentTarget) handleSmoothClose();
   };
 
   // Close on Escape
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') handleSmoothClose(); };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [onClose]);
+  }, [handleSmoothClose]);
 
-  if (!type) return null;
+  if (!activeType) return null;
 
-  const meta = DRAWER_META[type];
+  const meta = DRAWER_META[activeType];
 
   const drawerContent = (
     <div
@@ -714,7 +739,8 @@ export function DashboardDetailDrawer({
         background: 'rgba(0,0,0,0.55)',
         backdropFilter: 'blur(6px)',
         display: 'flex', justifyContent: 'flex-end',
-        animation: 'fadeIn 0.2s ease',
+        animation: isClosing ? 'fadeOut 0.24s cubic-bezier(0.16,1,0.3,1) forwards' : 'fadeIn 0.22s ease forwards',
+        pointerEvents: isClosing ? 'none' : 'auto',
       }}
     >
       <div
@@ -727,8 +753,9 @@ export function DashboardDetailDrawer({
           borderLeft: `1px solid ${meta.color}40`,
           display: 'flex',
           flexDirection: 'column',
-          animation: 'slideInRight 0.28s cubic-bezier(0.16,1,0.3,1)',
+          animation: isClosing ? 'slideOutRight 0.24s cubic-bezier(0.7,0,0.84,0) forwards' : 'slideInRight 0.28s cubic-bezier(0.16,1,0.3,1) forwards',
           boxShadow: `-20px 0 60px rgba(0,0,0,0.5)`,
+          willChange: 'transform, opacity',
         }}
       >
         {/* Header */}
@@ -736,12 +763,12 @@ export function DashboardDetailDrawer({
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ color: meta.color, padding: 8, background: `${meta.color}18`, borderRadius: 10 }}>{meta.icon}</div>
             <div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{type === 'account_detail' && selectedAccount ? selectedAccount.label : meta.title}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{activeType === 'account_detail' && selectedAccount ? selectedAccount.label : meta.title}</div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>LIVE DATA · VAULTRA ANALYTICS</div>
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleSmoothClose}
             aria-label="Close drawer"
             style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 8, padding: '8px', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center' }}
           >
@@ -752,17 +779,21 @@ export function DashboardDetailDrawer({
         {/* Scrollable content */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '0 24px 32px', scrollbarWidth: 'thin' }}>
           <style>{`
-            @keyframes slideInRight { from { transform: translateX(100%); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
-            @keyframes fadeIn       { from { opacity: 0 } to { opacity: 1 } }
+            @keyframes slideInRight  { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+            @keyframes slideOutRight { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+            @keyframes fadeIn        { from { opacity: 0; } to { opacity: 1; } }
+            @keyframes fadeOut       { from { opacity: 1; } to { opacity: 0; } }
+            .stat-row-animate        { animation: statRowSlide 0.26s cubic-bezier(0.16,1,0.3,1) backwards; }
+            @keyframes statRowSlide  { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
           `}</style>
 
-          {type === 'asset_value'    && <AssetValuePanel summary={summary} />}
-          {type === 'pnl'            && <PnLPanel summary={summary} />}
-          {type === 'return_pct'     && <ReturnPctPanel summary={summary} analyzerData={analyzerData} />}
-          {type === 'active_vaults'  && <ActiveVaultsPanel accounts={accounts} margins={margins} />}
-          {type === 'pnl_chart'      && <PnLChartPanel summary={summary} />}
-          {type === 'risk_gauge'     && <RiskGaugePanel analyzerData={analyzerData} />}
-          {type === 'account_detail' && selectedAccount && <AccountDetailPanel account={selectedAccount} margin={margins[selectedAccount.id] || margins[selectedAccount.userId]} />}
+          {activeType === 'asset_value'    && <AssetValuePanel summary={summary} />}
+          {activeType === 'pnl'            && <PnLPanel summary={summary} />}
+          {activeType === 'return_pct'     && <ReturnPctPanel summary={summary} analyzerData={analyzerData} />}
+          {activeType === 'active_vaults'  && <ActiveVaultsPanel accounts={accounts} margins={margins} />}
+          {activeType === 'pnl_chart'      && <PnLChartPanel summary={summary} />}
+          {activeType === 'risk_gauge'     && <RiskGaugePanel analyzerData={analyzerData} />}
+          {activeType === 'account_detail' && selectedAccount && <AccountDetailPanel account={selectedAccount} margin={margins[selectedAccount.id] || margins[selectedAccount.userId]} />}
         </div>
 
         {/* Footer */}

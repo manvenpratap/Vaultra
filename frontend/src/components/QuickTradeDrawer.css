@@ -162,6 +162,8 @@
   position: fixed;
   inset: 0;
   background: var(--otr-bg-overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   z-index: 1200;
   display: flex;
   justify-content: center;
@@ -170,6 +172,12 @@
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
+  animation: quickTradeOverlayFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.drawer-overlay.is-closing {
+  animation: quickTradeOverlayFadeOut 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  pointer-events: none;
 }
 
 .quick-trade-drawer {
@@ -185,6 +193,33 @@
   overflow: hidden;
   position: relative;
   box-sizing: border-box;
+  animation: quickTradeDrawerSpringIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.drawer-overlay.is-closing .quick-trade-drawer {
+  animation: quickTradeDrawerSpringOut 0.22s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+@keyframes quickTradeOverlayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes quickTradeOverlayFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes quickTradeDrawerSpringIn {
+  0% { transform: translateY(28px) scale(0.975); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes quickTradeDrawerSpringOut {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(20px) scale(0.98); opacity: 0; }
 }
 
 /* ── Modal Header ────────────────────────────────────────────────────────── */
