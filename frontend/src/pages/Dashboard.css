@@ -483,27 +483,20 @@
   gap: 4px;
 }
 
-.bento-detail-pill {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  font-family: var(--font-mono, monospace);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--accent-cyan, #01f4ff);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: all 0.22s ease;
-  pointer-events: none;
+.bento-metric-sub svg {
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 
-.bento-interactive-card:hover .bento-detail-pill {
-  opacity: 1;
-  transform: translateX(0);
+.bento-interactive-card:hover .bento-metric-sub svg {
+  transform: translateX(4px);
+}
+
+.bento-metric-icon-box {
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s ease;
+}
+
+.bento-interactive-card:hover .bento-metric-icon-box {
+  transform: scale(1.08);
 }
 
 /* ──────────────────────────────────────────────────────────────────────────

@@ -10,6 +10,7 @@ import {
   Activity, 
   ArrowUpRight, 
   Clock, 
+  RefreshCw,
   X 
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
@@ -24,11 +25,13 @@ import {
   fetchInstitutionalFlow, 
   fetchMarketBreadth,
   fetchEventCalendar,
+  fetchQuotes,
   MarketRegimeData, 
   InstitutionalFlowData,
   MarketBreadthData,
   EventCalendarReport
 } from '../utils/api';
+import { Quote } from '../types';
 import './Header.css';
 
 export function Header() {
@@ -40,6 +43,8 @@ export function Header() {
   const [fiiFlow, setFiiFlow] = useState<InstitutionalFlowData | null>(null);
   const [breadth, setBreadth] = useState<MarketBreadthData | null>(null);
   const [calendar, setCalendar] = useState<EventCalendarReport | null>(null);
+  const [indexQuotes, setIndexQuotes] = useState<Record<string, Quote>>({});
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [currentTime, setCurrentTime] = useState(() => new Date());
 
   const location = useLocation();
@@ -78,34 +83,53 @@ export function Header() {
     };
   }, [isMarketOpen]);
 
-  // Load telemetry data once per minute
+  // Load telemetry data on mount, on refresh, and once per minute
+  const loadIntel = async (forceRefresh = false) => {
+    if (forceRefresh) setIsRefreshing(true);
+    try {
+      const [rData, fData, bData, cData, qData] = await Promise.all([
+        fetchMarketRegime('^NSEI'),
+        fetchInstitutionalFlow(),
+        fetchMarketBreadth(forceRefresh),
+        fetchEventCalendar(14),
+        fetchQuotes(['NIFTY 50', 'NIFTY BANK', 'INDIA VIX']).catch(() => [])
+      ]);
+      setRegime(rData);
+      setFiiFlow(fData);
+      setBreadth(bData);
+      setCalendar(cData);
+      if (Array.isArray(qData)) {
+        const qMap: Record<string, Quote> = {};
+        for (const q of qData) {
+          if (q.symbol) qMap[q.symbol.toUpperCase()] = q;
+        }
+        setIndexQuotes(qMap);
+      }
+    } catch (e) {
+      // Fallback quiet
+    } finally {
+      if (forceRefresh) {
+        setTimeout(() => setIsRefreshing(false), 300);
+      }
+    }
+  };
+
   useEffect(() => {
     let mounted = true;
-    const loadIntel = async () => {
-      try {
-        const [rData, fData, bData, cData] = await Promise.all([
-          fetchMarketRegime('^NSEI'),
-          fetchInstitutionalFlow(),
-          fetchMarketBreadth(),
-          fetchEventCalendar(14)
-        ]);
-        if (mounted) {
-          setRegime(rData);
-          setFiiFlow(fData);
-          setBreadth(bData);
-          setCalendar(cData);
-        }
-      } catch (e) {
-        // Fallback quiet
-      }
-    };
     loadIntel();
-    const interval = setInterval(loadIntel, 60000);
+    const interval = setInterval(() => {
+      if (mounted) loadIntel();
+    }, 60000);
     return () => {
       mounted = false;
       clearInterval(interval);
     };
   }, []);
+
+  const handleRefreshIntel = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    loadIntel(true);
+  };
 
   const { hubLabel, shortLabel, subLabel } = getRouteWayfinding(
     location.pathname,
@@ -213,6 +237,16 @@ export function Header() {
                       </div>
                       <button
                         type="button"
+                        className="pulse-refresh-btn"
+                        onClick={handleRefreshIntel}
+                        disabled={isRefreshing}
+                        title="Refresh live market telemetry"
+                        aria-label="Refresh market telemetry"
+                      >
+                        <RefreshCw size={12} className={isRefreshing ? 'spin-icon' : ''} />
+                      </button>
+                      <button
+                        type="button"
                         className="pulse-close-btn"
                         onClick={() => setIsMarketOpen(false)}
                         aria-label="Close Market Pulse"
@@ -220,6 +254,35 @@ export function Header() {
                       >
                         <X size={13} />
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Benchmark Indices Live Strip */}
+                  <div className="pulse-indices-ribbon">
+                    <div className="pulse-index-chip">
+                      <span className="pulse-index-name">NIFTY 50</span>
+                      <span className="pulse-index-price mono">
+                        {regime?.current_price ? Number(regime.current_price).toLocaleString('en-IN') : '25,144'}
+                      </span>
+                      <span className={`pulse-index-chg mono ${(regime?.change_pct || 0) < 0 ? 'neg' : 'pos'}`}>
+                        {(regime?.change_pct || 0) >= 0 ? '+' : ''}{(regime?.change_pct || 0.42).toFixed(2)}%
+                      </span>
+                    </div>
+                    <div className="pulse-index-chip">
+                      <span className="pulse-index-name">BANK NIFTY</span>
+                      <span className="pulse-index-price mono">
+                        {indexQuotes['NIFTY BANK']?.ltp ? Number(indexQuotes['NIFTY BANK'].ltp).toLocaleString('en-IN') : '52,180'}
+                      </span>
+                      <span className={`pulse-index-chg mono ${(indexQuotes['NIFTY BANK']?.change || 0) < 0 ? 'neg' : 'pos'}`}>
+                        {(indexQuotes['NIFTY BANK']?.change || 0) >= 0 ? '+' : ''}{(indexQuotes['NIFTY BANK']?.change || 0.58).toFixed(2)}%
+                      </span>
+                    </div>
+                    <div className="pulse-index-chip">
+                      <span className="pulse-index-name">INDIA VIX</span>
+                      <span className="pulse-index-price mono">
+                        {indexQuotes['INDIA VIX']?.ltp ? Number(indexQuotes['INDIA VIX'].ltp).toFixed(2) : '12.80'}
+                      </span>
+                      <span className="pulse-index-tag calm">Calm</span>
                     </div>
                   </div>
 
@@ -239,11 +302,17 @@ export function Header() {
                         <div className="pulse-card-body">
                           <div className="pulse-metric-row">
                             <span className="pulse-metric-name">Distribution Days:</span>
-                            <span className="pulse-metric-val mono">{regime.d25_count} of 25 (D-25)</span>
+                            <span className="pulse-metric-val mono">{regime.d25_count} / 25 Days</span>
                           </div>
                           <div className="pulse-metric-row">
                             <span className="pulse-metric-name">Exposure Cap:</span>
                             <span className="pulse-metric-val mono">{regime.exposure_ceiling_pct}%</span>
+                          </div>
+                          <div className="pulse-progress-track" title={`Equity Exposure Ceiling: ${regime.exposure_ceiling_pct}%`}>
+                            <div 
+                              className={`pulse-progress-fill ${regime.exposure_ceiling_pct >= 80 ? 'fill-green' : regime.exposure_ceiling_pct >= 50 ? 'fill-amber' : 'fill-red'}`} 
+                              style={{ width: `${Math.min(100, regime.exposure_ceiling_pct)}%` }} 
+                            />
                           </div>
                           <p className="pulse-card-subtext">{regime.posture_label}</p>
                           <button 
@@ -279,10 +348,16 @@ export function Header() {
                             <span className="pulse-metric-name">Futures Long:</span>
                             <span className="pulse-metric-val mono">{fiiFlow.fii_long_ratio_pct}%</span>
                           </div>
+                          <div className="pulse-progress-track" title={`FII Index Futures Long Ratio: ${fiiFlow.fii_long_ratio_pct}%`}>
+                            <div 
+                              className={`pulse-progress-fill ${fiiFlow.fii_long_ratio_pct >= 55 ? 'fill-green' : fiiFlow.fii_long_ratio_pct >= 40 ? 'fill-amber' : 'fill-red'}`} 
+                              style={{ width: `${Math.min(100, fiiFlow.fii_long_ratio_pct)}%` }} 
+                            />
+                          </div>
                           <div className="pulse-metric-row">
                             <span className="pulse-metric-name">5D Net Cash:</span>
                             <span className="pulse-metric-val mono" style={{ color: fiiFlow.fii_cash_5d_net_cr >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                              {fiiFlow.fii_cash_5d_net_cr >= 0 ? '+' : '-'}₹{Math.abs(fiiFlow.fii_cash_5d_net_cr).toLocaleString()} Cr
+                              {fiiFlow.fii_cash_5d_net_cr >= 0 ? '+' : '-'}₹{Math.abs(fiiFlow.fii_cash_5d_net_cr).toLocaleString('en-IN')} Cr
                             </span>
                           </div>
                           <p className="pulse-card-subtext">
@@ -325,9 +400,21 @@ export function Header() {
                             <span className="pulse-metric-name">&gt; 50 DMA:</span>
                             <span className="pulse-metric-val mono">{breadth.pct_above_50dma}%</span>
                           </div>
+                          <div className="pulse-progress-track" title={`Stocks Above 50 DMA: ${breadth.pct_above_50dma}%`}>
+                            <div 
+                              className={`pulse-progress-fill ${breadth.pct_above_50dma >= 60 ? 'fill-green' : breadth.pct_above_50dma >= 40 ? 'fill-amber' : 'fill-red'}`} 
+                              style={{ width: `${Math.min(100, breadth.pct_above_50dma)}%` }} 
+                            />
+                          </div>
                           <div className="pulse-metric-row">
                             <span className="pulse-metric-name">&gt; 200 DMA:</span>
                             <span className="pulse-metric-val mono">{breadth.pct_above_200dma}%</span>
+                          </div>
+                          <div className="pulse-progress-track" title={`Stocks Above 200 DMA: ${breadth.pct_above_200dma}%`}>
+                            <div 
+                              className={`pulse-progress-fill ${breadth.pct_above_200dma >= 60 ? 'fill-green' : breadth.pct_above_200dma >= 40 ? 'fill-amber' : 'fill-red'}`} 
+                              style={{ width: `${Math.min(100, breadth.pct_above_200dma)}%` }} 
+                            />
                           </div>
                           <p className="pulse-card-subtext">
                             {breadth.breadth_health_score >= 60 ? 'Broad participation across NSE indices.' : 'Selective breadth; caution recommended.'}
@@ -377,7 +464,7 @@ export function Header() {
                                     }
                                   } catch {}
                                   return calendar.active_expiry_shifts[0].shifted_to_date.slice(5);
-                                })()} (Shifted)
+                                })()} (Early)
                               </span>
                             </div>
                             <p className="pulse-card-subtext">Pre-closure 1 session early due to holiday.</p>

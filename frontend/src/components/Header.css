@@ -270,8 +270,8 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 450px;
-  max-width: calc(100vw - 32px);
+  width: 500px;
+  max-width: calc(100vw - 28px);
   background: #0d131f !important;
   background-color: #0d131f !important;
   backdrop-filter: blur(32px) saturate(200%);
@@ -283,6 +283,7 @@
   z-index: 1000;
   transform-origin: top right;
   animation: pulsePopoverEnter 0.16s cubic-bezier(0.25, 1, 0.5, 1);
+  box-sizing: border-box;
 }
 
 @keyframes pulsePopoverEnter {
@@ -340,6 +341,100 @@
   border-radius: 5px;
   background: color-mix(in srgb, var(--text-primary, #ffffff) 4%, transparent);
   border: 1px solid color-mix(in srgb, var(--text-primary, #ffffff) 8%, transparent);
+}
+
+.pulse-refresh-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-primary, #ffffff) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary, #ffffff) 10%, transparent);
+  color: var(--text-muted, #a1a1a6);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+}
+
+.pulse-refresh-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent, #0a84ff) 15%, transparent);
+  color: var(--color-accent, #38bdf8);
+  border-color: color-mix(in srgb, var(--color-accent, #0a84ff) 30%, transparent);
+}
+
+.pulse-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spin-icon {
+  animation: pulseSpin 0.75s linear infinite;
+}
+
+@keyframes pulseSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Benchmark Indices Ribbon */
+.pulse-indices-ribbon {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  background: color-mix(in srgb, var(--text-primary, #ffffff) 3%, transparent);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+}
+
+.pulse-index-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pulse-index-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted, #a1a1a6);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.pulse-index-price {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary, #ffffff);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.pulse-index-chg {
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pulse-index-chg.pos {
+  color: var(--profit-green, #30d158);
+}
+
+.pulse-index-chg.neg {
+  color: var(--loss-red, #ff453a);
+}
+
+.pulse-index-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  display: inline-block;
+}
+
+.pulse-index-tag.calm {
+  color: #38bdf8;
 }
 
 .pulse-close-btn {
@@ -465,16 +560,51 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
 }
 
 .pulse-metric-name {
   color: var(--text-muted, #a1a1a6);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .pulse-metric-val {
   color: var(--text-primary, #ffffff);
   font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pulse-progress-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin: 3px 0 6px 0;
+}
+
+.pulse-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.pulse-progress-fill.fill-green {
+  background: var(--profit-green, #30d158);
+}
+
+.pulse-progress-fill.fill-amber {
+  background: var(--accent-amber, #f59e0b);
+}
+
+.pulse-progress-fill.fill-red {
+  background: var(--loss-red, #ff453a);
 }
 
 .pulse-card-subtext {
@@ -888,6 +1018,32 @@
   border-radius: 0 !important;
 }
 
+[data-theme="swiss"] .pulse-refresh-btn {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .pulse-indices-ribbon {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .pulse-index-price {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .pulse-progress-track {
+  background: var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .pulse-progress-fill {
+  border-radius: 0 !important;
+}
+
 /* ── Daylight & Light Theme Adaptations ───────────────────────────────────── */
 [data-theme="daylight"] .market-pulse-popover,
 .theme-light .market-pulse-popover,
@@ -956,6 +1112,37 @@
   color: #64748B !important;
 }
 
+[data-theme="daylight"] .pulse-refresh-btn,
+.theme-light .pulse-refresh-btn,
+[data-theme="light"] .pulse-refresh-btn,
+[data-theme="editorial"] .pulse-refresh-btn {
+  background: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #64748B !important;
+}
+
+[data-theme="daylight"] .pulse-indices-ribbon,
+.theme-light .pulse-indices-ribbon,
+[data-theme="light"] .pulse-indices-ribbon,
+[data-theme="editorial"] .pulse-indices-ribbon {
+  background: #F1F5F9 !important;
+  border-color: #E2E8F0 !important;
+}
+
+[data-theme="daylight"] .pulse-index-price,
+.theme-light .pulse-index-price,
+[data-theme="light"] .pulse-index-price,
+[data-theme="editorial"] .pulse-index-price {
+  color: #0F172A !important;
+}
+
+[data-theme="daylight"] .pulse-progress-track,
+.theme-light .pulse-progress-track,
+[data-theme="light"] .pulse-progress-track,
+[data-theme="editorial"] .pulse-progress-track {
+  background: rgba(15, 23, 42, 0.08) !important;
+}
+
 [data-theme="swiss"] .mobile-hamburger-btn {
   background: var(--swiss-paper, #F5F1E8) !important;
   border: 1px solid var(--swiss-rule, #E5E7EB) !important;
@@ -1013,6 +1200,25 @@
   background: #F1F5F9 !important;
   border: 1px solid #CBD5E1 !important;
   color: #64748B !important;
+}
+
+[data-theme="financial"] .pulse-refresh-btn {
+  background: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #64748B !important;
+}
+
+[data-theme="financial"] .pulse-indices-ribbon {
+  background: #F1F5F9 !important;
+  border-color: #E2E8F0 !important;
+}
+
+[data-theme="financial"] .pulse-index-price {
+  color: #0F172A !important;
+}
+
+[data-theme="financial"] .pulse-progress-track {
+  background: rgba(15, 23, 42, 0.08) !important;
 }
 
 [data-theme="financial"] .pulse-badge-amber {

@@ -9,7 +9,6 @@ import {
   ArrowDownRight, 
   ChevronDown, 
   ChevronUp, 
-  ExternalLink,
   Layers,
   ArrowRight,
   TrendingUp,
@@ -46,12 +45,12 @@ interface ClickableCardProps {
   hint?: string;
 }
 
-function ClickableCard({ children, onClick, className = '', accentColor = 'var(--accent-amber)', hint }: ClickableCardProps) {
+function ClickableCard({ children, onClick, className = '', accentColor = 'var(--accent-amber)' }: ClickableCardProps) {
   const [hovered, setHovered] = useState(false);
 
   return (
     <div
-      className={`glass-card ${className}`}
+      className={`glass-card bento-interactive-card ${className}`}
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -63,25 +62,8 @@ function ClickableCard({ children, onClick, className = '', accentColor = 'var(-
         boxShadow: hovered ? `0 12px 28px color-mix(in srgb, ${accentColor} 20%, transparent)` : undefined,
         borderColor: hovered ? accentColor : undefined,
       }}
-      title={hint || 'Click to view details'}
     >
       {children}
-      <div style={{
-        position: 'absolute',
-        top: '12px',
-        right: '12px',
-        fontSize: '10px',
-        fontWeight: 700,
-        color: hovered ? accentColor : 'var(--text-muted)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '3px',
-        opacity: hovered ? 1 : 0,
-        transition: 'all 0.18s ease',
-        pointerEvents: 'none',
-      }}>
-        <ExternalLink size={11} /> Details
-      </div>
     </div>
   );
 }
