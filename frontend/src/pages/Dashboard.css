@@ -977,3 +977,487 @@
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   EXECUTIVE VISUAL SPECTRUM & TACTICAL INSTRUMENTS
+   High-density visual telemetry for executive cockpits
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* 1. Hero Asset Deployment Spectrum */
+.cockpit-spectrum-card {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-card, 10px);
+  background: color-mix(in srgb, var(--bg-card, #0c101d) 70%, transparent);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.cockpit-spectrum-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cockpit-spectrum-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cockpit-spectrum-badge {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-amber, #fbbf24);
+  text-transform: uppercase;
+}
+
+.cockpit-spectrum-subtitle {
+  font-size: 11.5px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.cockpit-spectrum-chips {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.spectrum-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.spectrum-chip .chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.spectrum-chip.eq .chip-dot { background: var(--accent-amber, #fbbf24); box-shadow: 0 0 8px rgba(251, 191, 36, 0.4); }
+.spectrum-chip.mf .chip-dot { background: var(--profit-green, #10b981); box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); }
+.spectrum-chip.cash .chip-dot { background: var(--accent-cyan, #01f4ff); box-shadow: 0 0 8px rgba(1, 244, 255, 0.4); }
+
+.cockpit-spectrum-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  overflow: hidden;
+  gap: 2px;
+  padding: 1px;
+  box-sizing: border-box;
+}
+
+.cockpit-spectrum-segment {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease;
+}
+
+.cockpit-spectrum-segment:hover {
+  filter: brightness(1.2);
+}
+
+.cockpit-spectrum-segment.eq {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.cockpit-spectrum-segment.mf {
+  background: linear-gradient(90deg, #059669, #10b981);
+}
+
+.cockpit-spectrum-segment.cash {
+  background: linear-gradient(90deg, #0284c7, #01f4ff);
+}
+
+/* 2. Executive Tactical Telemetry Deck (4 Instruments) */
+.cockpit-tactical-deck {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.cockpit-tactical-card {
+  background: var(--bg-card, rgba(12, 16, 29, 0.9));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-card, 10px);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
+  box-sizing: border-box;
+}
+
+.cockpit-tactical-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.tactical-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tactical-tag {
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted, #64748b);
+  text-transform: uppercase;
+}
+
+.tactical-status-pill {
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tactical-status-pill.bullish {
+  background: color-mix(in srgb, var(--profit-green, #10b981) 15%, transparent);
+  color: var(--profit-green, #10b981);
+  border: 1px solid color-mix(in srgb, var(--profit-green, #10b981) 35%, transparent);
+}
+
+.tactical-status-pill.safe {
+  background: color-mix(in srgb, var(--accent-cyan, #01f4ff) 15%, transparent);
+  color: var(--accent-cyan, #01f4ff);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #01f4ff) 35%, transparent);
+}
+
+.tactical-status-pill.milestone {
+  background: color-mix(in srgb, var(--accent-amber, #fbbf24) 15%, transparent);
+  color: var(--accent-amber, #fbbf24);
+  border: 1px solid color-mix(in srgb, var(--accent-amber, #fbbf24) 35%, transparent);
+}
+
+.pulse-dot-green {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--profit-green, #10b981);
+  box-shadow: 0 0 6px var(--profit-green, #10b981);
+  animation: pulse-beacon 1.8s infinite ease-in-out;
+}
+
+@keyframes pulse-beacon {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.tactical-meter-step-track {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  height: 5px;
+}
+
+.tactical-meter-step-track .step-seg {
+  flex: 1;
+  height: 100%;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  transition: background 0.3s ease;
+}
+
+.tactical-meter-step-track .step-seg.done {
+  background: var(--profit-green, #10b981);
+  opacity: 0.65;
+}
+
+.tactical-meter-step-track .step-seg.active {
+  background: var(--profit-green, #10b981);
+  opacity: 1;
+  box-shadow: 0 0 6px var(--profit-green, #10b981);
+}
+
+.tactical-fii-track,
+.tactical-cushion-bar,
+.tactical-milestone-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+
+.tactical-fii-track .fii-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #34d399);
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+
+.tactical-cushion-bar .cushion-used {
+  height: 100%;
+  background: linear-gradient(90deg, #01f4ff, #38bdf8);
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+
+.tactical-milestone-track .milestone-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+
+.tactical-footer-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  color: var(--text-muted, #64748b);
+}
+
+/* 3. Bento Metric Cards Visual Strips & Telemetry */
+.bento-visual-bar-wrap {
+  margin: 6px 0 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bento-visual-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.bento-bar-seg {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.bento-bar-seg.eq { background: #fbbf24; }
+.bento-bar-seg.mf { background: #10b981; }
+.bento-bar-seg.cash { background: #01f4ff; }
+
+.bento-bar-seg.realized { background: #10b981; }
+.bento-bar-seg.unrealized { background: #38bdf8; }
+
+.bento-visual-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+}
+
+.bento-benchmark-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.bento-benchmark-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #c084fc);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.bento-benchmark-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 4px #ffffff;
+}
+
+.bento-alpha-pill {
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--profit-green) 15%, transparent);
+  color: var(--profit-green);
+  border: 1px solid color-mix(in srgb, var(--profit-green) 30%, transparent);
+}
+
+.bento-vault-nodes-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.bento-vault-node {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-secondary, #94a3b8);
+  transition: all 0.2s ease;
+}
+
+.bento-vault-node.live {
+  border-color: color-mix(in srgb, var(--profit-green) 35%, transparent);
+}
+
+.bento-vault-node.idle {
+  border-color: color-mix(in srgb, var(--loss-red) 35%, transparent);
+  opacity: 0.6;
+}
+
+.bento-node-beacon {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.bento-vault-node.live .bento-node-beacon {
+  background: var(--profit-green, #10b981);
+  box-shadow: 0 0 5px var(--profit-green, #10b981);
+}
+
+.bento-vault-node.idle .bento-node-beacon {
+  background: var(--loss-red, #f43f5e);
+}
+
+/* 4. Vault Rows Live Visual Enhancements */
+.vault-live-beacon {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--profit-green, #10b981);
+  border: 2px solid var(--bg-card, #0c101d);
+  box-shadow: 0 0 6px var(--profit-green, #10b981);
+}
+
+.vault-live-beacon.disconnected {
+  background: var(--loss-red, #f43f5e);
+  box-shadow: none;
+}
+
+.vault-row-margin-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.vault-margin-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.vault-margin-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.vault-margin-fill.safe { background: var(--profit-green, #10b981); }
+.vault-margin-fill.warning { background: var(--accent-amber, #fbbf24); }
+.vault-margin-fill.critical { background: var(--loss-red, #f43f5e); }
+
+.vault-margin-pct {
+  font-size: 9.5px;
+  color: var(--text-muted, #64748b);
+}
+
+/* Theme Adjustments */
+[data-theme="light"] .cockpit-spectrum-card,
+[data-theme="light"] .cockpit-tactical-card {
+  background: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+}
+
+[data-theme="light"] .cockpit-spectrum-bar-track,
+[data-theme="light"] .tactical-meter-step-track .step-seg,
+[data-theme="light"] .tactical-fii-track,
+[data-theme="light"] .tactical-cushion-bar,
+[data-theme="light"] .tactical-milestone-track,
+[data-theme="light"] .bento-visual-bar,
+[data-theme="light"] .bento-benchmark-track,
+[data-theme="light"] .vault-margin-track {
+  background: #E2E8F0 !important;
+}
+
+[data-theme="swiss"] .cockpit-spectrum-card,
+[data-theme="swiss"] .cockpit-tactical-card {
+  border-radius: 0 !important;
+  border-top: 2px solid #000000 !important;
+  border-right: 1px solid #E5E7EB !important;
+  border-bottom: 1px solid #E5E7EB !important;
+  border-left: 1px solid #E5E7EB !important;
+  background: #FFFFFF !important;
+}
+
+[data-theme="financial"] .cockpit-spectrum-card,
+[data-theme="financial"] .cockpit-tactical-card {
+  border-radius: 4px !important;
+  border: 1px solid #E5E7EB !important;
+  background: #FFFFFF !important;
+}
+
+/* Mobile responsive constraints */
+@media (max-width: 1024px) {
+  .cockpit-tactical-deck {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .cockpit-tactical-deck {
+    grid-template-columns: 1fr;
+  }
+  .cockpit-spectrum-chips {
+    gap: 8px;
+  }
+}
