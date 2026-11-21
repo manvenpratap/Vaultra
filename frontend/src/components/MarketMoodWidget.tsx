@@ -3,6 +3,7 @@ import {
   RefreshCw, AlertCircle, BarChart2
 } from 'lucide-react';
 import { fetchMarketMood, fetchDeliveryAccumulation, fetchFIIDIIFlow } from '../utils/api';
+import { useAnimatedCounter } from '../hooks/useAnimatedCounter';
 import { formatCurrency } from '../utils/formatters';
 import './MarketMoodWidget.css';
 
@@ -69,7 +70,9 @@ export function MarketMoodWidget() {
   }
 
   const score = Number(moodData.market_mood_score ?? 50);
-  const isGreed = score >= 50;
+  const animScore = useAnimatedCounter(score, 750);
+  const displayScore = Math.round(animScore);
+  const isGreed = animScore >= 50;
   const sentiment = (moodData.sentiment || 'NEUTRAL').replace(/_/g, ' ');
 
   return (
@@ -125,13 +128,13 @@ export function MarketMoodWidget() {
                 stroke="url(#moodArcGrad)"
                 strokeWidth="8"
                 strokeDasharray="141.4"
-                strokeDashoffset={141.4 - (score / 100) * 141.4}
+                strokeDashoffset={141.4 - (animScore / 100) * 141.4}
                 strokeLinecap="round"
-                style={{ transition: 'stroke-dashoffset 0.8s cubic-bezier(0.16, 1, 0.3, 1)' }}
+                style={{ transition: 'stroke-dashoffset 0.1s linear' }}
               />
               {/* Needle */}
               {(() => {
-                const rad = Math.PI * (1 - score / 100);
+                const rad = Math.PI * (1 - animScore / 100);
                 const nx = 60 + 36 * Math.cos(rad);
                 const ny = 62 - 36 * Math.sin(rad);
                 return (
@@ -152,7 +155,7 @@ export function MarketMoodWidget() {
               })()}
             </svg>
             <div className={`mood-score-number font-mono ${isGreed ? 'text-emerald' : 'text-rose'}`}>
-              {score}
+              {displayScore}
             </div>
           </div>
           <div className="mood-sentiment-text">

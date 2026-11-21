@@ -995,6 +995,12 @@
   flex-direction: column;
   gap: 10px;
   box-sizing: border-box;
+  animation: spectrumCardFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes spectrumCardFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .cockpit-spectrum-header {
@@ -1039,6 +1045,16 @@
   font-family: var(--font-mono, monospace);
   font-size: 11px;
   color: var(--text-secondary, #cbd5e1);
+  animation: spectrumChipReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.spectrum-chip.eq { animation-delay: 80ms; }
+.spectrum-chip.mf { animation-delay: 160ms; }
+.spectrum-chip.cash { animation-delay: 240ms; }
+
+@keyframes spectrumChipReveal {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .spectrum-chip .chip-dot {
@@ -1068,6 +1084,9 @@
   height: 100%;
   border-radius: 999px;
   transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease;
+  transform-origin: 0% 50%;
+  animation: spectrumSegReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  will-change: width, transform;
 }
 
 .cockpit-spectrum-segment:hover {
@@ -1076,14 +1095,22 @@
 
 .cockpit-spectrum-segment.eq {
   background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  animation-delay: 60ms;
 }
 
 .cockpit-spectrum-segment.mf {
   background: linear-gradient(90deg, #059669, #10b981);
+  animation-delay: 160ms;
 }
 
 .cockpit-spectrum-segment.cash {
   background: linear-gradient(90deg, #0284c7, #01f4ff);
+  animation-delay: 260ms;
+}
+
+@keyframes spectrumSegReveal {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
 }
 
 /* 2. Executive Tactical Telemetry Deck (4 Instruments) */
@@ -1399,12 +1426,29 @@
 .vault-margin-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.4s ease;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease, box-shadow 0.3s ease;
+  will-change: width;
 }
 
-.vault-margin-fill.safe { background: var(--profit-green, #10b981); }
-.vault-margin-fill.warning { background: var(--accent-amber, #fbbf24); }
-.vault-margin-fill.critical { background: var(--loss-red, #f43f5e); }
+.vault-margin-fill.safe {
+  background: var(--profit-green, #10b981);
+}
+
+.vault-margin-fill.warning {
+  background: var(--accent-amber, #fbbf24);
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.35);
+}
+
+.vault-margin-fill.critical {
+  background: var(--loss-red, #f43f5e);
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
+  animation: marginCriticalPulse 2s ease-in-out infinite alternate;
+}
+
+@keyframes marginCriticalPulse {
+  0% { opacity: 0.85; filter: drop-shadow(0 0 2px rgba(244, 63, 94, 0.4)); }
+  100% { opacity: 1; filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.85)); }
+}
 
 .vault-margin-pct {
   font-size: 9.5px;

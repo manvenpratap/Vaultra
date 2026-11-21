@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchPortfolioRiskScore } from '../utils/api';
+import { useAnimatedCounter } from '../hooks/useAnimatedCounter';
 import { ShieldAlert, CheckCircle2, ChevronRight, X } from 'lucide-react';
 import './RiskGauge.css';
 
@@ -35,8 +36,11 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
     leverage_margin: 2.5
   };
 
+  const animScore = useAnimatedCounter(normalizedScore, 750);
+  const displayScore = Math.round(animScore);
+
   // Cursor bead position riding on the semicircle arc (r = 85, center = (115, 115))
-  const angleRad = Math.PI - (normalizedScore / 100) * Math.PI;
+  const angleRad = Math.PI - (animScore / 100) * Math.PI;
   const beadX = 115 + 85 * Math.cos(angleRad);
   const beadY = 115 - 85 * Math.sin(angleRad);
 
@@ -120,8 +124,8 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
               strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray="267"
-              strokeDashoffset={267 - (normalizedScore / 100) * 267}
-              style={{ transition: 'stroke-dashoffset 0.8s ease-out' }}
+              strokeDashoffset={267 - (animScore / 100) * 267}
+              style={{ transition: 'stroke-dashoffset 0.1s linear' }}
             />
 
             {/* Glowing Cursor Bead Riding on Arc */}
@@ -132,7 +136,7 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
               fill={color}
               stroke="var(--bg-card)"
               strokeWidth="2.5"
-              style={{ filter: `drop-shadow(0 0 6px ${color})`, transition: 'all 0.8s ease-out' }}
+              style={{ filter: `drop-shadow(0 0 6px ${color})` }}
             />
           </svg>
 
@@ -149,7 +153,7 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
           }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '3px' }}>
               <span className="mono" style={{ fontSize: '32px', fontWeight: '900', color, lineHeight: 1 }}>
-                {normalizedScore}
+                {displayScore}
               </span>
               <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>
                 / 100
