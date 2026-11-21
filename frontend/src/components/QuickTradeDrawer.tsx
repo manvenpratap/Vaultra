@@ -5,7 +5,8 @@ import {
   Layers, Clock, Plus, Minus, AlertTriangle 
 } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
-import { placeOrder, fetchQuotes } from '../utils/api';
+import { placeOrder, fetchQuotes, fetchAmoStatus } from '../utils/api';
+import { getAmoWindowClientStatus, ClientAmoStatus } from '../utils/marketHours';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { getSpotIndexMapping, TRADABLE_DEFAULT_SYMBOL } from '../utils/indices';
@@ -47,6 +48,34 @@ export function QuickTradeDrawer({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [successModalData, setSuccessModalData] = useState<any | null>(null);
   const [marketPrice, setMarketPrice] = useState<number>(initialPrice || 0);
+  const initialAmoStatus = useMemo(() => getAmoWindowClientStatus('EQUITY'), []);
+  const [isAmo, setIsAmo] = useState<boolean>(initialAmoStatus.isAmoOpen);
+  const [amoStatus, setAmoStatus] = useState<ClientAmoStatus>(initialAmoStatus);
+
+  // Sync AMO window status from server and update client clock
+  useEffect(() => {
+    if (!isOpen) return;
+    const clientNow = getAmoWindowClientStatus('EQUITY');
+    setAmoStatus(clientNow);
+
+    fetchAmoStatus('EQUITY')
+      .then(res => {
+        if (res) {
+          setAmoStatus({
+            isAmoOpen: res.is_amo_open,
+            isWeekend: res.is_weekend,
+            currentIstTime: res.current_ist_time,
+            currentIstDate: res.current_ist_date,
+            statusText: res.status_text,
+            timingDescription: res.timing_description,
+            segment: res.segment,
+            windowStart: res.window_start,
+            windowEnd: res.window_end
+          });
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   const spotIndexInfo = useMemo(() => getSpotIndexMapping(symbol), [symbol]);
 
@@ -165,7 +194,9 @@ export function QuickTradeDrawer({
         orderType,
         product,
         price: orderType === 'LIMIT' ? price : 0,
-        accounts: selectedAccount === 'ALL' ? 'ALL' : [selectedAccount]
+        accounts: selectedAccount === 'ALL' ? 'ALL' : [selectedAccount],
+        variety: isAmo ? 'amo' : 'regular',
+        is_amo: isAmo
       });
       const brokerResponses = Array.isArray(resp?.responses) ? resp.responses : [];
       const firstSuccess = brokerResponses.find((r: any) => r.status && r.status !== 'REJECTED');
@@ -176,7 +207,7 @@ export function QuickTradeDrawer({
         setIsSubmitting(false);
         return;
       }
-      setStatusMsg(`Order dispatched successfully for ${qty} ${symbol}.`);
+      setStatusMsg(isAmo ? `AMO order queued successfully for ${qty} ${symbol}.` : `Order dispatched successfully for ${qty} ${symbol}.`);
       setSuccessModalData({
         orderId: firstSuccess?.order_id || `ORD-${Date.now().toString().slice(-6)}`,
         symbol,
@@ -216,6 +247,8 @@ export function QuickTradeDrawer({
         side: txType,
         orderType,
         product,
+        variety: isAmo ? 'amo' : 'regular',
+        is_amo: isAmo,
         price: orderType === 'LIMIT' ? price : undefined,
         quantity: qty,
         estTotalValue,
@@ -539,6 +572,47 @@ export function QuickTradeDrawer({
                 </div>
               </div>
             )}
+
+            {/* Execution Window / AMO Toggle */}
+            <div className="form-field">
+              <div className="amo-field-header">
+                <label className="field-label" htmlFor="order-execution-window" style={{ marginBottom: 0 }}>
+                  Execution window
+                </label>
+                <div className={`amo-status-badge ${amoStatus.isAmoOpen ? 'open' : 'closed'}`} title={amoStatus.timingDescription}>
+                  <span className="amo-pulse-dot" />
+                  <span className="amo-badge-text">
+                    {amoStatus.isAmoOpen ? (amoStatus.isWeekend ? 'Weekend AMO' : 'AMO Active') : 'Live Market'}
+                  </span>
+                </div>
+              </div>
+              <div className="segmented-btn-group" id="order-execution-window" role="radiogroup">
+                <button
+                  type="button"
+                  className={`seg-btn ${!isAmo ? 'active' : ''}`}
+                  onClick={() => setIsAmo(false)}
+                  role="radio"
+                  aria-checked={!isAmo}
+                >
+                  Regular
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn amo-toggle-btn ${isAmo ? 'active' : ''}`}
+                  onClick={() => setIsAmo(true)}
+                  role="radio"
+                  aria-checked={isAmo}
+                >
+                  AMO (After Market)
+                </button>
+              </div>
+              {isAmo && (
+                <div className="amo-timing-banner">
+                  <Clock size={13} style={{ flexShrink: 0 }} />
+                  <span>{amoStatus.timingDescription}</span>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Right Column: Multi-Account Split & Execution */}
@@ -627,7 +701,9 @@ export function QuickTradeDrawer({
               </div>
               <div className="dtb-item">
                 <span className="dtb-label">Route</span>
-                <span className={`dtb-badge ${txType.toLowerCase()}`}>{txType} · {product}</span>
+                <span className={`dtb-badge ${txType.toLowerCase()}`}>
+                  {txType} · {product} {isAmo ? '· AMO' : ''}
+                </span>
               </div>
             </div>
           </div>
@@ -661,6 +737,8 @@ export function QuickTradeDrawer({
                 <span>Dispatching orders…</span>
               ) : spotIndexInfo ? (
                 <span>Non-Tradable Index · Switch to Future/ETF</span>
+              ) : isAmo ? (
+                <span>Queue AMO {txType.toLowerCase()} order ({qty} {symbol})</span>
               ) : (
                 <span>Dispatch {txType.toLowerCase()} order ({qty} {symbol})</span>
               )}

@@ -1,4 +1,4 @@
-import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, MarginInfo, Quote, SIPItem, OpenOrder } from '../types';
+import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, MarginInfo, Quote, SIPItem, OpenOrder, AmoStatusResponse } from '../types';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 export type { Account };
 
@@ -587,6 +587,9 @@ export const placeOrder = (order: OrderRequest) => apiFetch<{ status: string, me
   method: 'POST',
   body: JSON.stringify(order)
 });
+
+export const fetchAmoStatus = (segment: string = 'EQUITY') =>
+  apiFetch<AmoStatusResponse>(`/orders/amo-status?segment=${encodeURIComponent(segment)}`);
 
 export const analyzeSmartRoute = (payload: {
   symbol: string;

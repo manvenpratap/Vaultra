@@ -55,3 +55,64 @@ def is_market_open() -> bool:
     market_end = now_ist.replace(hour=15, minute=30, second=0, microsecond=0)
 
     return market_start <= now_ist <= market_end
+
+
+def is_amo_window(segment: str = "EQUITY", now_ist: datetime.datetime | None = None) -> bool:
+    """
+    Returns True if current time is within Indian exchange AMO (After Market Order) window.
+    Equity AMO (NSE/BSE):
+      - Weekdays: 15:45 PM to 08:57 AM next morning
+      - Weekends (Saturday & Sunday): 24 hours
+    F&O AMO (NSE/BSE Derivatives):
+      - Weekdays: 15:45 PM to 09:10 AM next morning
+      - Weekends: 24 hours
+    """
+    if now_ist is None:
+        now_ist = datetime.datetime.now(ZoneInfo("Asia/Kolkata"))
+
+    # Weekends (Saturday=5, Sunday=6) are fully open for AMO
+    if now_ist.weekday() in (5, 6):
+        return True
+
+    seg = (segment or "EQUITY").upper()
+    cutoff_h, cutoff_m = (9, 10) if seg in ("FO", "NFO", "BFO", "DERIVATIVES") else (8, 57)
+    cutoff = datetime.time(cutoff_h, cutoff_m)
+    open_time = datetime.time(15, 45)
+    t = now_ist.time()
+
+    return t >= open_time or t < cutoff
+
+
+def get_amo_window_status(segment: str = "EQUITY") -> dict:
+    """
+    Returns structured AMO status, timings, and explanatory metadata for exchange and broker routing.
+    """
+    now_ist = datetime.datetime.now(ZoneInfo("Asia/Kolkata"))
+    is_open = is_amo_window(segment, now_ist=now_ist)
+    is_weekend = now_ist.weekday() in (5, 6)
+
+    seg_upper = (segment or "EQUITY").upper()
+    is_fo = seg_upper in ("FO", "NFO", "BFO", "DERIVATIVES")
+    close_time_str = "09:10 AM" if is_fo else "08:57 AM"
+
+    if is_weekend:
+        timing_desc = f"Weekend 24h Window (Executes Monday at {close_time_str} IST)"
+        status_text = "Weekend AMO Active"
+    elif is_open:
+        timing_desc = f"Overnight Window (15:45 - {close_time_str} IST)"
+        status_text = "AMO Window Active"
+    else:
+        timing_desc = f"Live Market Active (AMO opens at 15:45 IST, closes {close_time_str} IST)"
+        status_text = "Live Market Hours"
+
+    return {
+        "is_amo_open": is_open,
+        "is_weekend": is_weekend,
+        "current_ist_time": now_ist.strftime("%H:%M:%S IST"),
+        "current_ist_date": now_ist.strftime("%Y-%m-%d"),
+        "status_text": status_text,
+        "timing_description": timing_desc,
+        "segment": seg_upper,
+        "window_start": "15:45 IST",
+        "window_end": f"{close_time_str} IST"
+    }

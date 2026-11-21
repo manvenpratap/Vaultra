@@ -601,7 +601,10 @@ class SmartOrderRouter:
         price: float = 0.0,
         trigger_price: float = 0.0,
         autoslice: bool = False,
-        strategy_preference: str = "BEST_EXECUTION"
+        strategy_preference: str = "BEST_EXECUTION",
+        variety: str = "regular",
+        is_amo: bool = False,
+        **kwargs
     ) -> Dict[str, Any]:
         """Dispatches an order via SOR best-execution decision and logs an audit record."""
         routing_analysis = await self.analyze_routing(
@@ -633,7 +636,10 @@ class SmartOrderRouter:
                         accounts=[acc_id],
                         price=price,
                         trigger_price=trigger_price,
-                        autoslice=autoslice
+                        autoslice=autoslice,
+                        variety=variety,
+                        is_amo=is_amo,
+                        **kwargs
                     )
                 )
 

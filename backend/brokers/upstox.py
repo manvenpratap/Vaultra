@@ -613,6 +613,16 @@ class UpstoxClient(BrokerClient):
         **kwargs
     ) -> OrderResponse:
         token = self.clean_token
+        # Check if token is Read-Only / Extended Analytics Token
+        meta = self.token_metadata
+        if meta.get("is_read_only"):
+            logger.warning(f"Upstox live order blocked on {self.account_id}: Token is an Analytics/Extended Token (read-only)")
+            return OrderResponse(
+                order_id="",
+                status="REJECTED",
+                message="Upstox rejected: The connected account is using a 1-Year Analytics Token (Read-Only). Placing live orders requires a daily Interactive Trading Token generated via Upstox OAuth login."
+            )
+
         if not self.is_authenticated or not token:
             return OrderResponse(
                 order_id="",
@@ -638,25 +648,20 @@ class UpstoxClient(BrokerClient):
         if not instrument_token:
             instrument_token = self.resolve_instrument_token(symbol, exchange=exchange)
 
+        # Normalize AMO configuration across brokers
+        is_amo = bool(kwargs.get("is_amo", False) or str(kwargs.get("variety", "")).strip().lower() == "amo")
+
         # Handle Mock Mode
         if token == "mock_upstox_token" or (DEV_MODE and not token):
-            mock_id = f"UPSTOX-MOCK-{int(time.time() * 1000) % 1000000}"
-            status = "COMPLETE" if ot_upper == "MARKET" else "OPEN"
-            logger.info(f"[MOCK] Placed Upstox order {mock_id} for {qty} {symbol} ({tx_upper})")
+            amo_pfx = "AMO-" if is_amo else ""
+            mock_id = f"UPSTOX-{amo_pfx}MOCK-{int(time.time() * 1000) % 1000000}"
+            status = "OPEN" if is_amo else ("COMPLETE" if ot_upper == "MARKET" else "OPEN")
+            amo_msg = " (AMO queued for next market open)" if is_amo else ""
+            logger.info(f"[MOCK] Placed Upstox order {mock_id} for {qty} {symbol} ({tx_upper}) variety={'amo' if is_amo else 'regular'}")
             return OrderResponse(
                 order_id=mock_id,
                 status=status,
-                message=f"Simulated Upstox order executed ({status})"
-            )
-
-        # Check if token is Read-Only / Extended Analytics Token
-        meta = self.token_metadata
-        if meta.get("is_read_only"):
-            logger.warning(f"Upstox live order blocked on {self.account_id}: Token is an Analytics/Extended Token (read-only)")
-            return OrderResponse(
-                order_id="",
-                status="REJECTED",
-                message="Upstox rejected: The connected account is using a 1-Year Analytics Token (Read-Only). Placing live orders requires a daily Interactive Trading Token generated via Upstox OAuth login."
+                message=f"Simulated Upstox order executed ({status}){amo_msg}"
             )
 
         # Real Live Upstox Order Routing via v2 /order/place
@@ -671,7 +676,7 @@ class UpstoxClient(BrokerClient):
             "transaction_type": tx_upper,
             "disclosed_quantity": int(kwargs.get("disclosed_quantity", 0)),
             "trigger_price": float(trigger_price) if ot_upper in ("SL", "SL-M") else 0.0,
-            "is_amo": bool(kwargs.get("is_amo", False))
+            "is_amo": is_amo
         }
 
         headers = {
@@ -694,12 +699,12 @@ class UpstoxClient(BrokerClient):
                 resp_json = json.loads(resp.read().decode("utf-8"))
                 if resp.status in (200, 201) and resp_json.get("status") == "success":
                     order_id = str(resp_json.get("data", {}).get("order_id", ""))
-                    placed_status = "COMPLETE" if ot_upper == "MARKET" else "OPEN"
-                    logger.info(f"Live Upstox order placed successfully: {order_id} ({qty} {symbol} {tx_upper}) on {self.account_id}")
+                    placed_status = "OPEN" if is_amo else ("COMPLETE" if ot_upper == "MARKET" else "OPEN")
+                    logger.info(f"Live Upstox {'AMO ' if is_amo else ''}order placed successfully: {order_id} ({qty} {symbol} {tx_upper}) on {self.account_id}")
                     return OrderResponse(
                         order_id=order_id,
                         status=placed_status,
-                        message=f"Order submitted successfully to Upstox (ID: {order_id})"
+                        message=f"{'AMO order' if is_amo else 'Order'} submitted successfully to Upstox (ID: {order_id})"
                     )
                 else:
                     errors = resp_json.get("errors", [])

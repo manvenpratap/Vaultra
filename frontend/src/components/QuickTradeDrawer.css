@@ -572,6 +572,131 @@
   line-height: 1.4;
 }
 
+/* Execution Window / AMO Controls */
+.amo-field-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.amo-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--otr-radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: all 0.2s ease;
+}
+
+.amo-status-badge.open {
+  background: rgba(168, 85, 247, 0.12);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.28);
+}
+
+.amo-status-badge.closed {
+  background: var(--otr-buy-subtle);
+  color: var(--otr-buy-text);
+  border: 1px solid var(--otr-buy-bg);
+}
+
+.amo-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  background-color: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  animation: amo-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes amo-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+}
+
+.seg-btn.amo-toggle-btn.active {
+  background: #7e22ce;
+  color: #ffffff;
+  border-color: #a855f7;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+}
+
+.amo-timing-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--otr-radius-control);
+  background: rgba(168, 85, 247, 0.1);
+  border: 1px solid rgba(168, 85, 247, 0.24);
+  color: #d8b4fe;
+  font-size: 11px;
+  line-height: 1.4;
+  margin-top: 8px;
+}
+
+[data-theme="light"] .amo-status-badge.open {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border-color: #d8b4fe;
+}
+
+[data-theme="light"] .amo-timing-banner {
+  background: #faf5ff;
+  border-color: #e9d5ff;
+  color: #6b21a8;
+}
+
+[data-theme="light"] .seg-btn.amo-toggle-btn.active {
+  background: #7e22ce;
+  color: #ffffff;
+  border-color: #6b21a8;
+}
+
+[data-theme="swiss"] .seg-btn.amo-toggle-btn.active {
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
+  box-shadow: none;
+}
+
+[data-theme="swiss"] .amo-status-badge.open {
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
+  border-radius: 0;
+}
+
+[data-theme="swiss"] .amo-timing-banner {
+  border-radius: 0;
+  background: #f4f4f4;
+  border: 1px solid #000000;
+  color: #000000;
+}
+
+[data-theme="financial"] .seg-btn.amo-toggle-btn.active {
+  background: #1e3a8a;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+[data-theme="financial"] .amo-status-badge.open {
+  background: rgba(30, 58, 138, 0.2);
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
 /* ── Right Column: Hamilton Pro-Rata Split Table ─────────────────────────── */
 
 .split-preview-card {

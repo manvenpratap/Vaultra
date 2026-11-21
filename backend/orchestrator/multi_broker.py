@@ -126,6 +126,8 @@ class MultiBrokerOrchestrator:
             results = await asyncio.gather(*tasks, return_exceptions=True)
             responses: List[OrderResponse] = []
             now = datetime.datetime.now()
+            is_amo = bool(kwargs.get("is_amo", False) or str(kwargs.get("variety", "")).strip().lower() == "amo")
+            variety = "amo" if is_amo else str(kwargs.get("variety", "regular")).strip().lower()
             for (acc_id, broker_name, qty), res in zip(planned, results):
                 order_price = float(kwargs.get("price", 0.0) or 0.0)
                 trig_price = float(kwargs.get("trigger_price", 0.0) or 0.0)
@@ -149,12 +151,14 @@ class MultiBrokerOrchestrator:
                         trigger_price=trig_price,
                         average_price=0.0,
                         filled_qty=0,
-                        status_message=f"Order rejected on {acc_id}: {err_msg}"
+                        status_message=f"Order rejected on {acc_id}: {err_msg}",
+                        variety=variety,
+                        is_amo=is_amo
                     ))
                     responses.append(OrderResponse(order_id=ord_id, status="REJECTED", message=f"Order failed on {acc_id}: {err_msg}"))
                 elif isinstance(res, OrderResponse):
                     ord_id = res.order_id or f"ORD-{int(now.timestamp() * 1000) % 1000000}"
-                    st = (res.status or ("COMPLETE" if order_type.upper() == "MARKET" else "OPEN")).upper()
+                    st = (res.status or ("OPEN" if is_amo else ("COMPLETE" if order_type.upper() == "MARKET" else "OPEN"))).upper()
                     self.session_orders.insert(0, Order(
                         order_id=ord_id,
                         symbol=symbol.upper(),
@@ -170,7 +174,9 @@ class MultiBrokerOrchestrator:
                         trigger_price=trig_price,
                         average_price=order_price if st in ("COMPLETE", "COMPLETED") else 0.0,
                         filled_qty=qty if st in ("COMPLETE", "COMPLETED") else 0,
-                        status_message=res.message or ("Order placed successfully" if st == "OPEN" else "Filled")
+                        status_message=res.message or ("AMO order queued" if is_amo else ("Order placed successfully" if st == "OPEN" else "Filled")),
+                        variety=variety,
+                        is_amo=is_amo
                     ))
                     responses.append(res)
                 else:

@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useAccounts } from '../hooks/useAccounts';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
-import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes } from '../utils/api';
+import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus } from '../utils/api';
+import { getAmoWindowClientStatus, ClientAmoStatus } from '../utils/marketHours';
 import { OrderRequest } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
@@ -84,6 +85,30 @@ export function OrderForm({
     }
   }, [initialSide, initialTriggerPrice]);
   
+  const initialAmoStatus = useMemo(() => getAmoWindowClientStatus('EQUITY'), []);
+  const [isAmo, setIsAmo] = useState<boolean>(initialAmoStatus.isAmoOpen);
+  const [amoStatus, setAmoStatus] = useState<ClientAmoStatus>(initialAmoStatus);
+
+  useEffect(() => {
+    fetchAmoStatus('EQUITY')
+      .then(res => {
+        if (res) {
+          setAmoStatus({
+            isAmoOpen: res.is_amo_open,
+            isWeekend: res.is_weekend,
+            currentIstTime: res.current_ist_time,
+            currentIstDate: res.current_ist_date,
+            statusText: res.status_text,
+            timingDescription: res.timing_description,
+            segment: res.segment,
+            windowStart: res.window_start,
+            windowEnd: res.window_end
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const spotIndexInfo = useMemo(() => getSpotIndexMapping(symbol), [symbol]);
   
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
@@ -357,6 +382,8 @@ export function OrderForm({
       transactionType: txType,
       orderType,
       product,
+      variety: isAmo ? 'amo' : 'regular',
+      is_amo: isAmo,
       price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price) : undefined,
       triggerPrice: orderType === 'SL' || orderType === 'SL-M' ? Number(triggerPrice) : undefined,
       accounts: routingMode === 'SOR'
@@ -460,6 +487,8 @@ export function OrderForm({
         side: txType,
         orderType,
         product,
+        variety: isAmo ? 'amo' : 'regular',
+        is_amo: isAmo,
         price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price) : undefined,
         triggerPrice: orderType === 'SL' || orderType === 'SL-M' ? Number(triggerPrice) : undefined,
         quantity: Number(qty),
@@ -939,8 +968,8 @@ export function OrderForm({
           </div>
         </div>
 
-        {/* ── Form Row 2: Product & Order Type Segmented Controls ── */}
-        <div className="form-grid grid-cols-2">
+        {/* ── Form Row 2: Product, Order Type & Window Controls ── */}
+        <div className="form-grid grid-cols-3">
           {/* Product Segmented Control */}
           <div className="form-group">
             <label className="form-group-label">Product</label>
@@ -980,7 +1009,45 @@ export function OrderForm({
               ))}
             </div>
           </div>
+
+          {/* Execution Window / AMO Control */}
+          <div className="form-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label className="form-group-label" style={{ marginBottom: 0 }}>Window</label>
+              <span className={`amo-status-badge ${amoStatus.isAmoOpen ? 'open' : 'closed'}`} style={{ fontSize: '10.5px', padding: '2px 7px' }} title={amoStatus.timingDescription}>
+                <span className="amo-pulse-dot" />
+                {amoStatus.isAmoOpen ? (amoStatus.isWeekend ? 'Weekend AMO' : 'AMO Active') : 'Live Market'}
+              </span>
+            </div>
+            <div className="segmented-pill-group" role="radiogroup" aria-label="Order Window">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!isAmo}
+                className={`segmented-pill-btn ${!isAmo ? 'active' : ''}`}
+                onClick={() => setIsAmo(false)}
+              >
+                Regular
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isAmo}
+                className={`segmented-pill-btn ${isAmo ? 'active' : ''}`}
+                onClick={() => setIsAmo(true)}
+              >
+                AMO
+              </button>
+            </div>
+          </div>
         </div>
+
+        {isAmo && (
+          <div className="amo-timing-banner" style={{ marginTop: '8px' }}>
+            <Clock size={13} style={{ flexShrink: 0 }} />
+            <span>{amoStatus.timingDescription}</span>
+          </div>
+        )}
 
         {/* Intraday Advisory Banner */}
         {product === 'MIS' && (

@@ -33,6 +33,8 @@ class Order:
     filled_qty: int = 0
     status_message: str = ""
     exchange_order_id: str = ""
+    variety: str = "regular"
+    is_amo: bool = False
     is_paper: bool = False
     
     @classmethod

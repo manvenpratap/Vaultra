@@ -77,6 +77,33 @@ def test_upstox_order_placement_flow():
     cancelled = asyncio.run(client.cancel_order(resp_limit.order_id))
     assert cancelled is True
 
+    # Place AMO Order via variety="amo"
+    resp_amo_var = asyncio.run(client.place_order(
+        symbol="TCS",
+        qty=15,
+        tx_type="BUY",
+        order_type="MARKET",
+        product="CNC",
+        variety="amo"
+    ))
+    assert resp_amo_var.status == "OPEN"
+    assert "AMO" in resp_amo_var.order_id
+    assert "AMO" in resp_amo_var.message
+
+    # Place AMO Order via is_amo=True
+    resp_amo_bool = asyncio.run(client.place_order(
+        symbol="HDFCBANK",
+        qty=20,
+        tx_type="BUY",
+        order_type="LIMIT",
+        product="CNC",
+        price=1600.0,
+        is_amo=True
+    ))
+    assert resp_amo_bool.status == "OPEN"
+    assert "AMO" in resp_amo_bool.order_id
+    assert "AMO" in resp_amo_bool.message
+
 
 def test_upstox_read_only_token_detection():
     import json

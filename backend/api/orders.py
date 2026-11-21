@@ -41,6 +41,8 @@ class OrderRequest(BaseModel):
     trigger_price: Optional[float] = Field(default=0.0, ge=0.0)
     smart_route: Optional[bool] = False
     strategy_preference: Optional[str] = "BEST_EXECUTION"
+    variety: Optional[str] = "regular"
+    is_amo: Optional[bool] = False
 
 class SmartRouteAnalyzeRequest(BaseModel):
     symbol: str = Field(..., min_length=1)
@@ -160,6 +162,12 @@ async def place_order(order: OrderRequest, request: Request):
     if prod not in ("CNC", "MIS", "NRML"):
         raise HTTPException(status_code=400, detail=f"Invalid product: {prod}")
 
+    # Normalize variety ("regular" | "amo") and is_amo boolean for cross-broker execution
+    is_amo = bool(order.is_amo or (order.variety and order.variety.strip().lower() == "amo"))
+    variety = "amo" if is_amo else (order.variety or "regular").strip().lower()
+    if variety not in ("regular", "amo"):
+        raise HTTPException(status_code=400, detail=f"Invalid variety: '{order.variety}'. Expected 'regular' or 'amo'.")
+
     risk_manager = getattr(request.app.state, "risk_manager", None)
     if risk_manager and hasattr(risk_manager, "verify_order"):
         risk_res = risk_manager.verify_order(symbol, order.quantity, float(order.price or 0.0))
@@ -180,7 +188,9 @@ async def place_order(order: OrderRequest, request: Request):
                 price=order.price or 0.0,
                 trigger_price=order.trigger_price or 0.0,
                 autoslice=bool(order.autoslice),
-                strategy_preference=order.strategy_preference or "BEST_EXECUTION"
+                strategy_preference=order.strategy_preference or "BEST_EXECUTION",
+                variety=variety,
+                is_amo=is_amo
             )
             pm = getattr(request.app.state, "portfolio_manager", None)
             if pm:
@@ -199,7 +209,9 @@ async def place_order(order: OrderRequest, request: Request):
             accounts=order.accounts,
             price=order.price or 0.0,
             trigger_price=order.trigger_price or 0.0,
-            autoslice=bool(order.autoslice)
+            autoslice=bool(order.autoslice),
+            variety=variety,
+            is_amo=is_amo
         )
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
@@ -209,6 +221,12 @@ async def place_order(order: OrderRequest, request: Request):
         pm.invalidate_cache()
 
     return {"status": "dispatched", "responses": [r.__dict__ for r in responses]}
+
+@router.get("/amo-status")
+async def get_amo_status(segment: str = "EQUITY"):
+    """Returns exchange After Market Order (AMO) window status and schedule."""
+    from market_data.market_hours import get_amo_window_status
+    return get_amo_window_status(segment)
 
 class OrderModifyRequest(BaseModel):
     account_id: Optional[str] = None

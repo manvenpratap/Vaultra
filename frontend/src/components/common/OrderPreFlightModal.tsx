@@ -55,6 +55,8 @@ export interface PreFlightInstruction {
   requiredMargin?: number;
   allocations?: PreFlightAllocation[];
   chargesBreakdown?: PreFlightCharges;
+  variety?: 'regular' | 'amo';
+  is_amo?: boolean;
   sorRecommendation?: {
     recommendedRoute?: string;
     strategyUsed?: string;
@@ -226,6 +228,11 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
                     {instruction.price && instruction.price > 0 ? ` @ ₹${instruction.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : ''}
                   </span>
                   <span className="preflight-spec-chip">{instruction.product}</span>
+                  {(instruction.is_amo || instruction.variety === 'amo') && (
+                    <span className="preflight-spec-chip amo" title="After Market Order (Queued for exchange open)">
+                      AMO
+                    </span>
+                  )}
                   {instruction.triggerPrice && instruction.triggerPrice > 0 && (
                     <span className="preflight-spec-chip trigger mono">
                       Trig: ₹{instruction.triggerPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}

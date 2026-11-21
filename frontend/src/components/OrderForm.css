@@ -2255,3 +2255,97 @@
   background: linear-gradient(90deg, transparent, #1e3a8a, #3b82f6);
   box-shadow: 0 0 8px rgba(30, 58, 138, 0.4);
 }
+
+/* AMO Window Controls */
+.amo-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.amo-status-badge.open {
+  background: rgba(168, 85, 247, 0.12);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.28);
+}
+
+.amo-status-badge.closed {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.amo-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  background-color: currentColor;
+  box-shadow: 0 0 5px currentColor;
+  animation: amo-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes amo-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+}
+
+.segmented-pill-btn.active:has(+ button) {
+  /* keep normal active */
+}
+
+.amo-timing-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(168, 85, 247, 0.1);
+  border: 1px solid rgba(168, 85, 247, 0.24);
+  color: #d8b4fe;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+[data-theme="light"] .amo-status-badge.open {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border-color: #d8b4fe;
+}
+
+[data-theme="light"] .amo-timing-banner {
+  background: #faf5ff;
+  border-color: #e9d5ff;
+  color: #6b21a8;
+}
+
+[data-theme="swiss"] .amo-status-badge.open {
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
+  border-radius: 0;
+}
+
+[data-theme="swiss"] .amo-timing-banner {
+  border-radius: 0;
+  background: #f4f4f4;
+  border: 1px solid #000000;
+  color: #000000;
+}
+
+[data-theme="financial"] .amo-status-badge.open {
+  background: rgba(30, 58, 138, 0.2);
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.4);
+}

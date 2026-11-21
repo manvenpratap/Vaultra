@@ -181,7 +181,8 @@ class ZerodhaClient(BrokerClient):
 
         try:
             if self.kite or (self.config.user_id and getattr(self.config, "password", "")):
-                variety = kwargs.get("variety", "regular")
+                is_amo = bool(kwargs.get("is_amo", False) or str(kwargs.get("variety", "")).strip().lower() == "amo")
+                variety = "amo" if is_amo else str(kwargs.get("variety", "regular")).strip().lower()
                 exchange = kwargs.get("exchange", "NSE")
                 tx = tx_type.strip().upper()
                 if tx not in ("BUY", "SELL"):
@@ -195,7 +196,7 @@ class ZerodhaClient(BrokerClient):
 
                 order_price = price if ot in ("LIMIT", "SL") else None
                 trig_price = trigger_price if (trigger_price > 0 or ot in ("SL", "SL-M")) else None
-                placed_status = "COMPLETE" if ot == "MARKET" else "OPEN"
+                placed_status = "OPEN" if is_amo else ("COMPLETE" if ot == "MARKET" else "OPEN")
 
                 if kwargs.get("autoslice", False) and hasattr(self.kite, "place_autoslice_order"):
                     order_id = await self._execute_kite(
@@ -230,7 +231,11 @@ class ZerodhaClient(BrokerClient):
                     trigger_price=trig_price,
                     **extra_kite_params
                 )
-                return OrderResponse(order_id=str(order_id), status=placed_status, message="Order submitted successfully")
+                return OrderResponse(
+                    order_id=str(order_id), 
+                    status=placed_status, 
+                    message="AMO order queued successfully" if is_amo else "Order submitted successfully"
+                )
             else:
                 return OrderResponse(order_id="", status="REJECTED", message=f"Zerodha session unavailable for {self.account_id}")
         except Exception as e:

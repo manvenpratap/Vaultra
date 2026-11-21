@@ -236,6 +236,20 @@ export interface OrderRequest {
   autoslice?: boolean;
   smart_route?: boolean;
   strategy_preference?: string;
+  variety?: 'regular' | 'amo';
+  is_amo?: boolean;
+}
+
+export interface AmoStatusResponse {
+  is_amo_open: boolean;
+  is_weekend: boolean;
+  current_ist_time: string;
+  current_ist_date: string;
+  status_text: string;
+  timing_description: string;
+  segment: string;
+  window_start: string;
+  window_end: string;
 }
 
 export interface TradeSignal {
