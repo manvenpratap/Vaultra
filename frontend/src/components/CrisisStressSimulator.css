@@ -353,6 +353,21 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+.comparison-table tbody tr {
+  animation: stressRowCascade 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.comparison-table tbody tr:nth-child(1) { animation-delay: 0.03s; }
+.comparison-table tbody tr:nth-child(2) { animation-delay: 0.06s; }
+.comparison-table tbody tr:nth-child(3) { animation-delay: 0.09s; }
+.comparison-table tbody tr:nth-child(4) { animation-delay: 0.12s; }
+.comparison-table tbody tr:nth-child(5) { animation-delay: 0.15s; }
+
+@keyframes stressRowCascade {
+  0% { transform: translateY(6px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
 .comparison-table td {
   padding: 9px 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);

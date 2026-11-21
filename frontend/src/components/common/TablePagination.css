@@ -119,6 +119,20 @@
 }
 
 .pagination-nav-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.data-table-body,
+tbody.pagination-target {
+  animation: tablePageCrossFade 0.16s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes tablePageCrossFade {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.pagination-nav-btn:active:not(:disabled) {
   transform: translateY(0);
 }
 

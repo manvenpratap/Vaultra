@@ -1173,7 +1173,8 @@
   height: 100%;
   background: linear-gradient(90deg, var(--accent-cyan, #00f5d4) 0%, var(--profit-green, #10b981) 100%);
   border-radius: 999px;
-  transition: width 0.3s ease;
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 10px rgba(0, 245, 212, 0.45);
 }
 
 .universe-pattern-grid {
@@ -1192,6 +1193,17 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  animation: patternCardFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.universe-pattern-grid .universe-pattern-card:nth-child(1) { animation-delay: 0.04s; }
+.universe-pattern-grid .universe-pattern-card:nth-child(2) { animation-delay: 0.08s; }
+.universe-pattern-grid .universe-pattern-card:nth-child(3) { animation-delay: 0.12s; }
+.universe-pattern-grid .universe-pattern-card:nth-child(4) { animation-delay: 0.16s; }
+
+@keyframes patternCardFadeIn {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 .universe-pattern-header {
@@ -2040,6 +2052,12 @@
   cursor: crosshair;
   user-select: none;
   overflow: hidden;
+  animation: chartClipCurtain 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes chartClipCurtain {
+  0% { clip-path: inset(0 100% 0 0); opacity: 0; }
+  100% { clip-path: inset(0 0 0 0); opacity: 1; }
 }
 
 [data-theme="financial"] .growth-chart-viewport,

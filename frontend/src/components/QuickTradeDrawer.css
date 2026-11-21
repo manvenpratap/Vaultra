@@ -483,7 +483,11 @@
   background: var(--otr-bg-subtle);
   color: var(--otr-text-secondary);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ticker-chip-btn:active {
+  transform: scale(0.94);
 }
 
 .ticker-chip-btn:hover {
@@ -495,6 +499,14 @@
   border-color: var(--otr-amber-border);
   color: var(--otr-amber-text);
   background: var(--otr-amber-subtle);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--otr-amber-border) 35%, transparent);
+  animation: chip-active-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes chip-active-pop {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
 }
 
 .ticker-chip-btn:focus-visible {
@@ -665,6 +677,13 @@
   color: #ffffff;
   border-color: #a855f7;
   box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+  animation: amo-pill-snap 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes amo-pill-snap {
+  0% { transform: scale(0.96); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
 }
 
 .amo-timing-banner {
@@ -679,6 +698,38 @@
   font-size: 11px;
   line-height: 1.4;
   margin-top: 8px;
+  animation: amo-banner-slide 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes amo-banner-slide {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Opportunity #11: Non-tradable spot index warning banner ripple */
+.non-tradable-index-banner {
+  background: color-mix(in srgb, var(--otr-amber-border, #ffab00) 8%, rgba(15, 23, 42, 0.95));
+  border: 1px solid color-mix(in srgb, var(--otr-amber-border, #ffab00) 30%, transparent);
+  border-radius: var(--otr-radius-control, 8px);
+  padding: 10px 14px;
+  margin-top: 10px;
+  margin-bottom: 8px;
+  animation: ntib-slide-down 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  box-shadow: 0 0 18px -4px rgba(255, 171, 0, 0.2);
+}
+
+@keyframes ntib-slide-down {
+  0% { opacity: 0; transform: translateY(-8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.ntib-icon-wrap {
+  animation: ntib-beacon-ripple 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes ntib-beacon-ripple {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
 }
 
 [data-theme="light"] .amo-status-badge.open {

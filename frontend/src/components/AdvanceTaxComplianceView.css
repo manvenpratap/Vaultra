@@ -244,7 +244,8 @@
 .adv-progress-fill {
   height: 100%;
   border-radius: 9999px;
-  transition: width 0.4s ease;
+  transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
 }
 
 .adv-progress-fill.fill-green {

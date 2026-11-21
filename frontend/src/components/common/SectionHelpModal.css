@@ -28,6 +28,32 @@
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
+  animation: sectionHelpModalIn 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes sectionHelpModalIn {
+  0% { transform: scale(0.96) translateY(6px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.section-help-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary, #94a3b8);
+  animation: helpItemStagger 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.section-help-feature-list .section-help-feature-item:nth-child(1) { animation-delay: 0.03s; }
+.section-help-feature-list .section-help-feature-item:nth-child(2) { animation-delay: 0.06s; }
+.section-help-feature-list .section-help-feature-item:nth-child(3) { animation-delay: 0.09s; }
+.section-help-feature-list .section-help-feature-item:nth-child(4) { animation-delay: 0.12s; }
+
+@keyframes helpItemStagger {
+  0% { opacity: 0; transform: translateX(8px); }
+  100% { opacity: 1; transform: translateX(0); }
 }
 
 .section-help-header {

@@ -153,6 +153,15 @@
   white-space: nowrap;
 }
 
+.arb-table tbody tr {
+  animation: arbRowFlash 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes arbRowFlash {
+  0% { background-color: rgba(1, 244, 255, 0.18); }
+  100% { background-color: transparent; }
+}
+
 .arb-table td {
   padding: 12px 14px;
   border-bottom: 1px solid var(--border-subtle);

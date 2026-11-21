@@ -412,6 +412,12 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  animation: warningBoxSlide 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes warningBoxSlide {
+  0% { transform: translateY(-8px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
 }
 
 .calc-warning-item {
@@ -420,6 +426,12 @@
   gap: 6px;
   font-size: 11px;
   color: var(--accent-amber);
+  animation: warningBeaconPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes warningBeaconPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
 }
 
 .calc-footer {

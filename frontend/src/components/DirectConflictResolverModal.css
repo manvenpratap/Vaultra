@@ -170,6 +170,12 @@
   flex-direction: column;
   gap: 16px;
   padding: 10px 0;
+  animation: conflictResultFade 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes conflictResultFade {
+  0% { transform: scale(0.97); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 .conflict-result-banner.success {

@@ -2293,3 +2293,13 @@
   border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   background: rgba(0, 0, 0, 0.12);
 }
+
+/* ── Opportunity #38: GTT Trigger Row Expansion ── */
+.gtt-order-row {
+  animation: gttRowFadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gttRowFadeIn {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}

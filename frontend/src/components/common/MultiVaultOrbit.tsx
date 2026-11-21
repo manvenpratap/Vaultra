@@ -109,8 +109,15 @@ export const MultiVaultOrbit: React.FC<MultiVaultOrbitProps> = ({
     if (!ctx) return;
 
     let animId: number;
+    let startTime: number | null = null;
 
-    const render = () => {
+    const render = (time: number) => {
+      if (!startTime) startTime = time;
+      const elapsed = time - startTime;
+      const entranceProgress = Math.min(1, elapsed / 650);
+      // Cubic ease-out expansion from center nucleus
+      const easeProgress = 1 - Math.pow(1 - entranceProgress, 3);
+
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       canvas.width = rect.width * dpr;
@@ -125,7 +132,7 @@ export const MultiVaultOrbit: React.FC<MultiVaultOrbitProps> = ({
       ctx.clearRect(0, 0, W, H);
 
       // 1. Draw Concentric Gravitational Orbit Rings
-      const equilibriumR = 115;
+      const equilibriumR = 115 * easeProgress;
 
       // Inner Contraction Boundary (-5% drift)
       ctx.save();
@@ -182,8 +189,10 @@ export const MultiVaultOrbit: React.FC<MultiVaultOrbitProps> = ({
           anglesRef.current[p.id] = (anglesRef.current[p.id] || p.angle) + p.speed;
         }
         const ang = anglesRef.current[p.id] || p.angle;
-        const px = cx + p.orbitRadius * Math.cos(ang);
-        const py = cy + p.orbitRadius * Math.sin(ang);
+        const curRadius = p.orbitRadius * easeProgress;
+        const curBaseRadius = Math.max(2, p.baseRadius * easeProgress);
+        const px = cx + curRadius * Math.cos(ang);
+        const py = cy + curRadius * Math.sin(ang);
 
         const isHovered = hoveredVaultId === p.id;
         const isExcessDrift = Math.abs(p.driftPct) >= 4.0;
@@ -212,7 +221,7 @@ export const MultiVaultOrbit: React.FC<MultiVaultOrbitProps> = ({
 
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(px, py, isHovered ? p.baseRadius + 3 : p.baseRadius, 0, Math.PI * 2);
+        ctx.arc(px, py, isHovered ? curBaseRadius + 3 : curBaseRadius, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.strokeStyle = '#ffffff';
@@ -223,11 +232,11 @@ export const MultiVaultOrbit: React.FC<MultiVaultOrbitProps> = ({
         ctx.fillStyle = isHovered ? '#ffffff' : 'rgba(255, 255, 255, 0.85)';
         ctx.font = isHovered ? 'bold 11px sans-serif' : '10px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(p.label, px, py + p.baseRadius + 12);
+        ctx.fillText(p.label, px, py + curBaseRadius + 12);
 
         ctx.fillStyle = isExcessDrift ? '#fbbf24' : 'rgba(0, 242, 254, 0.9)';
         ctx.font = 'bold 9px monospace';
-        ctx.fillText(`${p.currentPct.toFixed(1)}%`, px, py + p.baseRadius + 22);
+        ctx.fillText(`${p.currentPct.toFixed(1)}%`, px, py + curBaseRadius + 22);
 
         ctx.restore();
       });
@@ -235,7 +244,7 @@ export const MultiVaultOrbit: React.FC<MultiVaultOrbitProps> = ({
       animId = requestAnimationFrame(render);
     };
 
-    render();
+    animId = requestAnimationFrame(render);
 
     return () => {
       if (animId) cancelAnimationFrame(animId);

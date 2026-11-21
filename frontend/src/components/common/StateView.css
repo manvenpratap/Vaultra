@@ -82,6 +82,12 @@
 
 .state-primary-icon {
   opacity: 0.9;
+  animation: stateIconFloat 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes stateIconFloat {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-5px); }
 }
 
 /* ── State Typography ── */
@@ -449,6 +455,12 @@
   position: sticky;
   top: 0;
   z-index: 9999;
+  animation: offlineBannerDrop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes offlineBannerDrop {
+  0% { transform: translateY(-100%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
 }
 
 .banner-left {

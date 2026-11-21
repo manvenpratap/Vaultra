@@ -411,7 +411,7 @@ export function GTTManager() {
                 const sideClass = order.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger';
 
                 return (
-                  <tr key={gtt.trigger_id || idx}>
+                  <tr key={gtt.trigger_id || idx} className="gtt-order-row">
                     <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{gtt.trigger_id}</td>
                     <td>
                       <strong className="mono" style={{ color: 'var(--text-primary)' }}>{gtt.symbol || gtt.tradingsymbol}</strong>

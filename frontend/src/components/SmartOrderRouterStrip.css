@@ -52,6 +52,14 @@
   padding: 3px 8px;
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.08);
+  animation: sor-venue-pulse 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: all 0.25s ease;
+}
+
+@keyframes sor-venue-pulse {
+  0% { transform: scale(0.96); box-shadow: 0 0 0 rgba(255, 171, 0, 0); }
+  50% { transform: scale(1.02); box-shadow: 0 0 12px rgba(255, 171, 0, 0.35); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 171, 0, 0); }
 }
 
 .sor-live-dot {

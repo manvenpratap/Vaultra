@@ -94,9 +94,15 @@
 
 .tsl-line-bg {
   position: relative;
-  height: 2px;
+  height: 4px;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 1px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.tsl-progress-bar {
+  transition: width 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--profit-green) 40%, transparent);
 }
 
 .tsl-point {
