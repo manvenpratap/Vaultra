@@ -143,20 +143,25 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
   // Telemetry Metrics calculation
   const metrics = useMemo(() => {
     if (filteredPoints.length === 0) {
+      const liveVal = Number(summary?.totalValue || 0);
+      const liveInv = Number(summary?.totalInvested || 0);
+      const livePnl = Number(summary?.totalPnl || (liveVal - liveInv));
+      const livePct = liveInv > 0 ? (livePnl / liveInv) * 100 : 0;
+      const todayLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       return {
-        startVal: 0,
-        currentVal: 0,
-        gain: 0,
-        gainPct: 0,
-        high: 0,
-        highDate: '',
-        low: 0,
-        lowDate: '',
-        investedBasis: 0,
-        unrealizedAlpha: 0,
+        startVal: liveInv,
+        currentVal: liveVal,
+        gain: livePnl,
+        gainPct: livePct,
+        high: liveVal,
+        highDate: todayLabel,
+        low: liveVal,
+        lowDate: todayLabel,
+        investedBasis: liveInv,
+        unrealizedAlpha: livePnl,
         cagr: 0,
-        startDate: '',
-        endDate: ''
+        startDate: todayLabel,
+        endDate: todayLabel
       };
     }
 
@@ -482,7 +487,8 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
     }
   }), [isLight, isBloomberg, isSwiss, filteredPoints]);
 
-  const isLoading = allPoints.length === 0;
+  const isLoading = allPoints.length === 0 && !summary?.totalValue;
+  const hasEnoughHistory = filteredPoints.length >= 2;
 
   const formatDateDisplay = useCallback((dateStr: string) => {
     if (!dateStr) return '';
@@ -639,6 +645,16 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
           <div className="valuation-chart-loading">
             <div className="skeleton-line-placeholder" />
             <span>Assembling consolidated multi-vault valuation stream…</span>
+          </div>
+        ) : !hasEnoughHistory ? (
+          <div className="valuation-chart-loading" style={{ gap: '8px', textAlign: 'center', padding: '24px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Collecting Daily Valuation Snapshots ({filteredPoints.length} / 2 Days Recorded)
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', maxWidth: '440px', lineHeight: 1.5 }}>
+              Today&apos;s live snapshot ({formatCurrency(metrics.currentVal)}) has been saved to your local vault.
+              Real historical curves will render automatically once 2+ trading days are recorded.
+            </div>
           </div>
         ) : (
           <Line 

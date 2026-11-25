@@ -600,16 +600,11 @@ class RiskManager:
         stock_holdings: List[Dict[str, Any]],
         mf_holdings:    List[Dict[str, Any]],
         sips:           List[Dict[str, Any]],
+        account_id:     Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Builds the portfolio trajectory from cost basis (entry) to current value.
-
-        Since we don't store individual trade dates, we model two points:
-          - Entry point  = total_invested (cost basis)
-          - Current point = current market value
-        And generate a smooth monthly interpolation over an assumed holding period.
-
-        For richer charts, we also provide the SIP 12-month forward projection.
+        Records today's live valuation snapshot in state_db and returns
+        real recorded historical valuation snapshots (no synthetic interpolation).
         """
         total_invested = 0.0
         total_current  = 0.0
@@ -632,45 +627,33 @@ class RiskManager:
         total_invested = eq_invested + mf_invested
         total_current  = eq_current  + mf_current
 
-        # Generate monthly interpolation (36 historical months: entry → now) with realistic market cyclicality
-        months_back = 36
         today = date.today()
-        history_points = []
+        today_iso = today.isoformat()
+        scope_key = (account_id or "all").strip().lower() or "all"
+        hist_key = f"valuation_history_{scope_key}"
+        stored = state_db.get_state(hist_key, [])
+        history_points: List[Dict[str, Any]] = list(stored) if isinstance(stored, list) else []
 
-        if total_invested > 0 or total_current > 0:
-            for i in range(months_back + 1):
-                t = i / months_back  # 0 = entry, 1 = now
+        if total_current > 0:
+            snapshot = {
+                "date": today_iso,
+                "equity": round(eq_current, 2),
+                "mutual_fund": round(mf_current, 2),
+                "total": round(total_current, 2),
+                "invested": round(total_invested, 2),
+            }
+            existing_idx = next((idx for idx, pt in enumerate(history_points) if pt.get("date") == today_iso), None)
+            if existing_idx is not None:
+                history_points[existing_idx] = snapshot
+            else:
+                history_points.append(snapshot)
+            history_points.sort(key=lambda pt: str(pt.get("date") or ""))
+            if len(history_points) > 1095:
+                history_points = history_points[-1095:]
+            state_db.set_state(hist_key, history_points)
 
-                # Base exponential trajectory
-                base_eq = eq_invested * math.exp(t * math.log(max(eq_current / max(eq_invested, 1), 0.01)))
-                base_mf = mf_invested * math.exp(t * math.log(max(mf_current / max(mf_invested, 1), 0.01)))
-
-                # Structural geometric capital growth trajectory from cost basis to current market value
-                eq_val = round(base_eq, 2)
-                mf_val = round(base_mf, 2)
-
-                # Ensure exact boundary conditions at endpoints
-                if i == 0:
-                    eq_val = eq_invested
-                    mf_val = mf_invested
-                elif i == months_back:
-                    eq_val = eq_current
-                    mf_val = mf_current
-
-                # Progressive capital addition over history
-                inv_val = total_invested * (0.60 + 0.40 * t)
-                if i == months_back:
-                    inv_val = total_invested
-
-                pt_date = today - timedelta(days=int((months_back - i) * 30.5))
-                history_points.append({
-                    "month":       i + 1,
-                    "date":        pt_date.isoformat(),
-                    "equity":      round(eq_val, 2),
-                    "mutual_fund": round(mf_val, 2),
-                    "total":       round(eq_val + mf_val, 2),
-                    "invested":    round(inv_val, 2),
-                })
+        for idx, pt in enumerate(history_points):
+            pt["month"] = idx + 1
 
         # SIP projection (up to 240 months / 20 years forward with multi-scenario compounding)
         sip_projections = self.project_sip_trajectory(sips, mf_holdings, months=12)

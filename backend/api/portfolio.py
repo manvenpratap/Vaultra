@@ -142,7 +142,7 @@ async def get_risk_trajectory(request: Request, account_id: Optional[str] = None
         pm.get_consolidated_sips(account_id, force_refresh=refresh),
     )
 
-    return rm.build_trajectory_data(holdings, mf_holdings, sips)
+    return rm.build_trajectory_data(holdings, mf_holdings, sips, account_id=account_id)
 
 @router.get("/risk/mf-overlap")
 async def get_mf_overlap(request: Request, account_id: Optional[str] = None, refresh: bool = False):
