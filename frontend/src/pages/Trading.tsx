@@ -2368,6 +2368,7 @@ export function Trading() {
                 <WatchlistManager 
                   onSelectSymbol={handleSelectTradeSymbol}
                   onQuickTrade={handleQuickTrade}
+                  holdings={holdingsList}
                 />
               </div>
             )}
@@ -2465,6 +2466,7 @@ export function Trading() {
                 <WatchlistManager 
                   onSelectSymbol={handleSelectTradeSymbol}
                   onQuickTrade={handleQuickTrade}
+                  holdings={holdingsList}
                 />
               </div>
             </div>
@@ -2584,6 +2586,7 @@ export function Trading() {
             <WatchlistManager 
               onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
+              holdings={holdingsList}
             />
           </div>
         </div>
@@ -2597,6 +2600,7 @@ export function Trading() {
             <WatchlistManager 
               onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
+              holdings={holdingsList}
             />
           </div>
 

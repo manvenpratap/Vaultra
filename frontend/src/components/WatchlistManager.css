@@ -560,8 +560,8 @@
 /* ── Grid Headers & Rows ── */
 .wl-grid-header {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.9fr) auto;
+  gap: 6px;
   align-items: center;
   padding: 5px 8px;
   font-size: 9.5px;
@@ -588,8 +588,8 @@
 
 .wl-grid-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.9fr) auto;
+  gap: 6px;
   align-items: center;
   padding: 5px 8px;
   background: rgba(255, 255, 255, 0.015);
@@ -662,6 +662,37 @@
   font-size: 8.5px;
   color: var(--text-muted);
   letter-spacing: 0.04em;
+}
+
+.wl-holding-meta {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 8.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.wl-holding-qty {
+  color: var(--accent-cyan);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.wl-holding-sep {
+  color: var(--text-muted);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.wl-holding-vwap {
+  color: var(--text-secondary);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wl-col-price {
