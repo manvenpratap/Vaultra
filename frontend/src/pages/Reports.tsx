@@ -3484,7 +3484,8 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                             symbol: lot.symbol,
                                             initialTxType: 'SELL',
                                             initialPrice: lot.current_price,
-                                            initialQuantity: lot.qty
+                                            initialQuantity: lot.qty,
+                                            targetAccount: lot.account_id || lot.accountId
                                           })}
                                           title={`Deploy tax-harvest sell order for ${lot.symbol}`}
                                         >
@@ -3906,7 +3907,8 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                             symbol: opp.symbol,
                                             initialTxType: 'SELL',
                                             initialPrice: opp.current_price,
-                                            initialQuantity: opp.qty
+                                            initialQuantity: opp.qty,
+                                            targetAccount: opp.account_id || opp.accountId
                                           })}
                                           title={`Deploy tax-loss liquidation for ${opp.symbol} (${opp.qty} shares)`}
                                         >
@@ -4054,7 +4056,8 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                         symbol: opp.symbol,
                                         initialTxType: 'SELL',
                                         initialPrice: opp.current_price,
-                                        initialQuantity: opp.qty
+                                        initialQuantity: opp.qty,
+                                        targetAccount: opp.account_id || opp.accountId
                                       })}
                                     >
                                       <Zap size={12} /> Deploy Tax Harvest Order

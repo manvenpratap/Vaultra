@@ -781,13 +781,15 @@ export function Trading() {
       .catch(err => console.warn('[Trading] Analytics notice:', err?.message || err));
   }, [tradeSymbol]);
 
-  const handleQuickTrade = (sym: string, side: 'BUY' | 'SELL' = 'BUY', price?: number) => {
+  const handleQuickTrade = (sym: string, side: 'BUY' | 'SELL' = 'BUY', price?: number, qty?: number, targetAccount?: string) => {
     setTradeSymbol(sym);
     const resolvedPrice = price || quotes[sym.toUpperCase()]?.ltp || currentLtp;
     openQuickTrade({
       symbol: sym,
       initialTxType: side,
-      initialPrice: resolvedPrice
+      initialPrice: resolvedPrice,
+      initialQuantity: qty,
+      targetAccount: targetAccount
     });
   };
 
@@ -1682,7 +1684,7 @@ export function Trading() {
                                 <button
                                   type="button"
                                   className="terminal-btn-exit"
-                                  onClick={() => handleQuickTrade(pos.symbol, 'SELL', ltp)}
+                                  onClick={() => handleQuickTrade(pos.symbol, 'SELL', ltp, pos.qty || pos.total_qty, pos.account_id || pos.accountId)}
                                   title={`Square off ${pos.symbol}`}
                                 >
                                   Exit
@@ -1797,7 +1799,7 @@ export function Trading() {
                           <button
                             type="button"
                             className="terminal-btn-exit"
-                            onClick={() => handleQuickTrade(pos.symbol, 'SELL', ltp)}
+                            onClick={() => handleQuickTrade(pos.symbol, 'SELL', ltp, pos.qty || pos.total_qty, pos.account_id || pos.accountId)}
                             title={`Square off ${pos.symbol}`}
                           >
                             Exit

@@ -1216,7 +1216,13 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
           type="holdings" 
           accounts={accounts} 
           selectedAccountId={selectedAccountId} 
-          onQuickTrade={(sym, side, px, qty) => openQuickTrade({ symbol: sym, initialTxType: side || 'BUY', initialPrice: px || 0, initialQuantity: qty })}
+          onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({ 
+            symbol: sym, 
+            initialTxType: side || 'BUY', 
+            initialPrice: px || 0, 
+            initialQuantity: qty,
+            targetAccount: acc
+          })}
         />
       )}
 

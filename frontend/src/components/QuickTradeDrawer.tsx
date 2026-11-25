@@ -5,6 +5,7 @@ import {
   Layers, Clock, Plus, Minus, AlertTriangle 
 } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { placeOrder, fetchQuotes, fetchAmoStatus } from '../utils/api';
 import { getAmoWindowClientStatus, ClientAmoStatus } from '../utils/marketHours';
 import { formatCurrency } from '../utils/formatters';
@@ -23,6 +24,7 @@ export interface QuickTradeDrawerProps {
   initialTxType?: 'BUY' | 'SELL';
   initialPrice?: number;
   initialQuantity?: number;
+  initialAccount?: string;
 }
 
 const POPULAR_TICKERS = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'SBIN'];
@@ -33,9 +35,11 @@ export function QuickTradeDrawer({
   initialSymbol,
   initialTxType = 'BUY',
   initialPrice = 0,
-  initialQuantity
+  initialQuantity,
+  initialAccount
 }: QuickTradeDrawerProps) {
   const { accounts } = useAccounts();
+  const { scope, selectedAccountId } = usePortfolioScope();
   const [symbol, setSymbol] = useState(initialSymbol || TRADABLE_DEFAULT_SYMBOL);
   const [qty, setQty] = useState<number>(initialQuantity && initialQuantity > 0 ? initialQuantity : 100);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>(initialTxType);
@@ -115,6 +119,28 @@ export function QuickTradeDrawer({
     }
   }, [initialQuantity, isOpen]);
 
+  const connectedAccounts = useMemo(() => accounts.filter(a => a.status === 'connected'), [accounts]);
+
+  // Sync initial target account or portfolio scope
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const target = initialAccount || (scope === 'individual' && selectedAccountId && selectedAccountId !== 'ALL' ? selectedAccountId : null);
+
+    if (target) {
+      const matched = connectedAccounts.find(a => 
+        a.id === target || 
+        a.account_id === target || 
+        (a.userId && a.userId.toLowerCase() === target.toLowerCase()) ||
+        (a.user_id && a.user_id.toLowerCase() === target.toLowerCase()) ||
+        (a.label && a.label.toLowerCase() === target.toLowerCase())
+      );
+      setSelectedAccount(matched ? matched.id : target);
+    } else {
+      setSelectedAccount('ALL');
+    }
+  }, [initialAccount, isOpen, connectedAccounts, scope, selectedAccountId]);
+
   // Fetch live market quote whenever symbol changes
   useEffect(() => {
     if (!symbol || !isOpen) return;
@@ -146,10 +172,16 @@ export function QuickTradeDrawer({
     return null;
   }, [qty]);
 
-  const connectedAccounts = accounts.filter(a => a.status === 'connected');
-  const activeAccounts = selectedAccount === 'ALL' 
-    ? connectedAccounts 
-    : connectedAccounts.filter(a => a.id === selectedAccount);
+  const activeAccounts = useMemo(() => {
+    if (selectedAccount === 'ALL') return connectedAccounts;
+    return connectedAccounts.filter(a => 
+      a.id === selectedAccount ||
+      a.account_id === selectedAccount ||
+      (a.userId && a.userId.toLowerCase() === selectedAccount.toLowerCase()) ||
+      (a.user_id && a.user_id.toLowerCase() === selectedAccount.toLowerCase()) ||
+      (a.label && a.label.toLowerCase() === selectedAccount.toLowerCase())
+    );
+  }, [selectedAccount, connectedAccounts]);
 
   const effectivePrice = orderType === 'LIMIT' && price > 0 ? price : (marketPrice > 0 ? marketPrice : (initialPrice > 0 ? initialPrice : 1000));
   const estTotalValue = qty * effectivePrice;

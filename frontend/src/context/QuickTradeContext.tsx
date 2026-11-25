@@ -5,6 +5,7 @@ export interface QuickTradeParams {
   initialTxType?: 'BUY' | 'SELL';
   initialPrice?: number;
   initialQuantity?: number;
+  targetAccount?: string;
 }
 
 interface QuickTradeContextType {

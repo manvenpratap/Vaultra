@@ -173,6 +173,7 @@ function AppInner() {
         initialTxType={params.initialTxType}
         initialPrice={params.initialPrice}
         initialQuantity={params.initialQuantity}
+        initialAccount={params.targetAccount}
       />
       <CommandPalette onQuickTrade={() => openQuickTrade()} />
     </>
