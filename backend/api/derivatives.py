@@ -16,6 +16,7 @@ import logging
 import math
 from typing import Optional, List, Dict, Any, Tuple
 from fastapi import APIRouter, HTTPException, Query, Request
+import state_db
 from pydantic import BaseModel
 import numpy as np
 import pandas as pd
@@ -29,7 +30,7 @@ router = APIRouter(prefix="/api/derivatives", tags=["Derivatives & Hedging"])
 _SPOT_CACHE: Dict[str, Tuple[float, float]] = {}
 _SPOT_IN_FLIGHT: Dict[str, asyncio.Future] = {}
 _BARS_CACHE: Dict[str, Tuple[float, pd.DataFrame]] = {}
-_CARRY_CACHE: Tuple[float, Dict[str, Any]] = (0.0, {})
+_CARRY_CACHE: Tuple[float, Dict[str, Any]] = (0.0, state_db.get_state("snapshot_carry_cache", {}) or {})
 _DERIVATIVES_CACHE_MAX = 250
 
 
@@ -1277,6 +1278,7 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
         "timestamp": datetime.datetime.now().isoformat(),
     }
     _CARRY_CACHE = (now_ts, sanitize_json_values(payload))
+    state_db.set_state("snapshot_carry_cache", _CARRY_CACHE[1])
     return _CARRY_CACHE[1]
 
 

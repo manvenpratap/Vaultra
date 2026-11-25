@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { Account } from '../types';
 import { fetchAccounts } from '../utils/api';
+import { syncPreferenceKey } from '../utils/preferencesSync';
 
 export type PortfolioScopeMode = 'consolidated' | 'individual';
 export type TradeExecutionFilter = 'REAL' | 'PAPER';
@@ -120,6 +121,8 @@ export const PortfolioScopeProvider: React.FC<{ children: React.ReactNode }> = (
     setSelectedAccountIdState('ALL');
     localStorage.setItem(STORAGE_SCOPE_KEY, 'consolidated');
     localStorage.setItem(STORAGE_ACCOUNT_KEY, 'ALL');
+    syncPreferenceKey(STORAGE_SCOPE_KEY, 'consolidated');
+    syncPreferenceKey(STORAGE_ACCOUNT_KEY, 'ALL');
   }, []);
 
   const setIndividualScope = useCallback(
@@ -128,6 +131,8 @@ export const PortfolioScopeProvider: React.FC<{ children: React.ReactNode }> = (
       setSelectedAccountIdState(accountId);
       localStorage.setItem(STORAGE_SCOPE_KEY, 'individual');
       localStorage.setItem(STORAGE_ACCOUNT_KEY, accountId);
+      syncPreferenceKey(STORAGE_SCOPE_KEY, 'individual');
+      syncPreferenceKey(STORAGE_ACCOUNT_KEY, accountId);
     },
     []
   );

@@ -11,6 +11,7 @@ import logging
 from typing import Optional, Dict, Any
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Query
+import state_db
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/profile", tags=["Investment Profile"])
@@ -97,6 +98,15 @@ def load_raw_profiles_store() -> dict:
         "global": DEFAULT_PROFILE.copy(),
         "accounts": {}
     }
+    persisted = state_db.get_state("investment_profiles")
+    if isinstance(persisted, dict) and "accounts" in persisted:
+        res = {
+            "global": {**DEFAULT_PROFILE, **persisted.get("global", {})},
+            "accounts": persisted.get("accounts", {})
+        }
+        _IN_MEMORY_PROFILES = res
+        return res
+
     profile_path = _get_profile_path()
     try:
         if os.path.exists(profile_path):
@@ -106,6 +116,7 @@ def load_raw_profiles_store() -> dict:
                     if "goal" in data and "accounts" not in data:
                         defaults_store["global"] = {**DEFAULT_PROFILE, **data}
                         _IN_MEMORY_PROFILES = defaults_store
+                        state_db.set_state("investment_profiles", defaults_store)
                         return defaults_store
                     elif "accounts" in data:
                         res = {
@@ -113,6 +124,7 @@ def load_raw_profiles_store() -> dict:
                             "accounts": data.get("accounts", {})
                         }
                         _IN_MEMORY_PROFILES = res
+                        state_db.set_state("investment_profiles", res)
                         return res
     except Exception as e:
         logger.warning(f"Could not load investment profiles from {profile_path}: {e}")
@@ -121,15 +133,10 @@ def load_raw_profiles_store() -> dict:
 
 
 def save_raw_profiles_store(store: dict) -> None:
-    """Persists the full profiles store to disk and in-memory cache."""
+    """Persists the full profiles store to SQLite state_db and in-memory cache."""
     global _IN_MEMORY_PROFILES
     _IN_MEMORY_PROFILES = store
-    profile_path = _get_profile_path()
-    try:
-        with open(profile_path, "w") as f:
-            json.dump(store, f, indent=2)
-    except Exception as e:
-        logger.warning(f"Error persisting profiles store to disk ({profile_path}): {e}")
+    state_db.set_state("investment_profiles", store)
 
 
 def load_profile(account_id: Optional[str] = None) -> dict:

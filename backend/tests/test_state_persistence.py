@@ -113,6 +113,40 @@ class TestStatePersistence(unittest.TestCase):
         self.assertEqual(len(loaded), 1)
         self.assertEqual(loaded[0].avatar_url, "data:image/jpeg;base64,/9j/4AAQSkZJRg==")
 
+    def test_phase2_preferences_and_phase3_snapshots_and_phase4_migration(self):
+        import asyncio
+        from types import SimpleNamespace
+        from api.preferences import PreferencesPatchRequest, get_preferences, update_preferences
+        from api.portfolio import _snapshot_or_persist
+        from api.profile import load_raw_profiles_store, save_raw_profiles_store
+
+        # Phase 2: Preferences API + RiskManager side effect
+        rm = RiskManager()
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(risk_manager=rm)))
+
+        res = asyncio.run(
+            update_preferences(
+                PreferencesPatchRequest(preferences={"vaultra_theme": "luxury", "multitrader_max_drawdown": "3.5"}),
+                req,
+            )
+        )
+        self.assertEqual(res["status"], "success")
+        self.assertEqual(rm.max_daily_loss_pct, 3.5)
+        self.assertEqual(RiskManager().max_daily_loss_pct, 3.5)
+
+        got = asyncio.run(get_preferences(req))
+        self.assertEqual(got["preferences"]["vaultra_theme"], "luxury")
+
+        # Phase 3: Warm-start snapshot fallback
+        live = [{"symbol": "ACE", "qty": 92}]
+        self.assertEqual(_snapshot_or_persist("snapshot_holdings_test", live, True), live)
+        self.assertEqual(_snapshot_or_persist("snapshot_holdings_test", [], False), live)
+
+        # Phase 4: Profile persistence via state_db
+        save_raw_profiles_store({"global": {"goal": "WEALTH", "risk_tolerance": "HIGH"}, "accounts": {}})
+        loaded_prof = load_raw_profiles_store()
+        self.assertEqual(loaded_prof["global"]["risk_tolerance"], "HIGH")
+
 
 if __name__ == "__main__":
     unittest.main()

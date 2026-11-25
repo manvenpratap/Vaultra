@@ -17,6 +17,7 @@ from typing import Dict, Any, List, Optional, Tuple, Union
 
 from orchestrator.statutory_costs import calculate_indian_statutory_costs
 from brokers.base import OrderResponse, Order
+import state_db
 
 logger = logging.getLogger(__name__)
 
@@ -34,22 +35,23 @@ class SmartOrderRouter:
         self._lock = asyncio.Lock()
 
     def _load_audit_logs(self) -> List[Dict[str, Any]]:
+        persisted = state_db.get_state("sor_audit_logs")
+        if isinstance(persisted, list):
+            return persisted[-MAX_AUDIT_LOGS:]
         if SOR_AUDIT_FILE.exists():
             try:
                 with open(SOR_AUDIT_FILE, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     if isinstance(data, list):
-                        return data[-MAX_AUDIT_LOGS:]
+                        trimmed = data[-MAX_AUDIT_LOGS:]
+                        state_db.set_state("sor_audit_logs", trimmed)
+                        return trimmed
             except Exception as e:
                 logger.warning(f"Failed to load SOR audit history from disk: {e}")
         return []
 
     def _persist_audit_logs(self):
-        try:
-            with open(SOR_AUDIT_FILE, "w", encoding="utf-8") as f:
-                json.dump(self.audit_logs[-MAX_AUDIT_LOGS:], f, indent=2, default=str)
-        except Exception as e:
-            logger.error(f"Failed to persist SOR audit logs: {e}")
+        state_db.set_state("sor_audit_logs", self.audit_logs[-MAX_AUDIT_LOGS:])
 
     def record_audit(self, entry: Dict[str, Any]) -> Dict[str, Any]:
         """Appends an execution audit entry and commits to disk."""

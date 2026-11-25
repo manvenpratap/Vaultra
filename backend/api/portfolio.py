@@ -6,9 +6,18 @@ import logging
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel
+import state_db
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/portfolio", tags=["Portfolio"])
+
+
+def _snapshot_or_persist(key: str, live_data: Any, is_non_empty: bool) -> Any:
+    if is_non_empty:
+        state_db.set_state(key, live_data)
+        return live_data
+    cached = state_db.get_state(key)
+    return cached if cached is not None else live_data
 
 class OrderVerifyRequest(BaseModel):
     symbol: str
@@ -24,17 +33,20 @@ class SimulateStressTestRequest(BaseModel):
 @router.get("/holdings")
 async def get_holdings(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_holdings(account_id, force_refresh=refresh)
+    data = await pm.get_consolidated_holdings(account_id, force_refresh=refresh)
+    return _snapshot_or_persist(f"snapshot_holdings_{account_id or 'all'}", data, bool(data))
 
 @router.get("/mf-holdings")
 async def get_mf_holdings(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_mf_holdings(account_id, force_refresh=refresh)
+    data = await pm.get_consolidated_mf_holdings(account_id, force_refresh=refresh)
+    return _snapshot_or_persist(f"snapshot_mf_{account_id or 'all'}", data, bool(data))
 
 @router.get("/sips")
 async def get_sips(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_sips(account_id, force_refresh=refresh)
+    data = await pm.get_consolidated_sips(account_id, force_refresh=refresh)
+    return _snapshot_or_persist(f"snapshot_sips_{account_id or 'all'}", data, bool(data))
 
 @router.get("/positions")
 async def get_positions(request: Request, account_id: Optional[str] = None, refresh: bool = False, execution_mode: Optional[str] = None):
@@ -86,7 +98,9 @@ async def get_positions(request: Request, account_id: Optional[str] = None, refr
 @router.get("/summary")
 async def get_summary(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_portfolio_summary(account_id, force_refresh=refresh)
+    data = await pm.get_portfolio_summary(account_id, force_refresh=refresh)
+    has_val = isinstance(data, dict) and float(data.get("total_value") or 0) > 0
+    return _snapshot_or_persist(f"snapshot_summary_{account_id or 'all'}", data, has_val)
 
 @router.get("/risk-score")
 async def get_risk_score(request: Request, account_id: Optional[str] = None, refresh: bool = False):
@@ -204,7 +218,8 @@ async def get_margins(request: Request, account_id: Optional[str] = None) -> Dic
             auth_clients.append(c)
 
     if not auth_clients:
-        return {"margins": [], "summary": {}}
+        cached = state_db.get_state(f"snapshot_margins_{account_id or 'all'}")
+        return cached if isinstance(cached, dict) else {"margins": [], "summary": {}}
 
     results = await asyncio.gather(*(c.get_margins() for c in auth_clients), return_exceptions=True)
     margins_list = []
@@ -282,7 +297,8 @@ async def get_margins(request: Request, account_id: Optional[str] = None) -> Dic
         "sebi_peak_penalty_active": any(m.get("sebi_penalty_risk") for m in margins_list)
     }
 
-    return {"margins": margins_list, "summary": summary}
+    payload = {"margins": margins_list, "summary": summary}
+    return _snapshot_or_persist(f"snapshot_margins_{account_id or 'all'}", payload, bool(margins_list))
 
 
 @router.get("/margins/alerts")

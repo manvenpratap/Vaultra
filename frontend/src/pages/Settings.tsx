@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useState, useMemo } from 'react';
+import { syncPreferenceKey } from '../utils/preferencesSync';
 import { 
   ShieldCheck, 
   Lock, 
@@ -686,6 +687,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                       const val = e.target.value as 'realtime' | 'polling_1s';
                       setFeedRate(val);
                       localStorage.setItem('multitrader_feed_rate', val);
+                      syncPreferenceKey('multitrader_feed_rate', val);
                       showToast(`Market feed set to ${val === 'realtime' ? 'Real-time WebSocket' : '1s Polling'}`);
                     }}
                   >
@@ -716,6 +718,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                         onClick={() => {
                           setMaxDrawdown(preset);
                           localStorage.setItem('multitrader_max_drawdown', preset.toString());
+                          syncPreferenceKey('multitrader_max_drawdown', preset.toString());
                           showToast(`Circuit breaker set to ${preset}%`);
                         }}
                       >
@@ -736,6 +739,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                         const val = parseFloat(e.target.value) || 2.5;
                         setMaxDrawdown(val);
                         localStorage.setItem('multitrader_max_drawdown', val.toString());
+                        syncPreferenceKey('multitrader_max_drawdown', val.toString());
                       }}
                     />
                     <span className="mono text-muted">%</span>
@@ -762,6 +766,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                         onClick={() => {
                           setAutoSquareOff(t.val);
                           localStorage.setItem('multitrader_auto_square_off', t.val);
+                          syncPreferenceKey('multitrader_auto_square_off', t.val);
                           showToast(`Auto square-off set to ${t.label} (${t.val} IST)`);
                         }}
                       >
@@ -777,6 +782,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                       onChange={(e) => {
                         setAutoSquareOff(e.target.value);
                         localStorage.setItem('multitrader_auto_square_off', e.target.value);
+                        syncPreferenceKey('multitrader_auto_square_off', e.target.value);
                       }}
                     />
                   </div>
@@ -795,6 +801,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                     onChange={(val) => {
                       setAutoApprove(val);
                       localStorage.setItem('multitrader_auto_approve', val.toString());
+                      syncPreferenceKey('multitrader_auto_approve', val.toString());
                       showToast(`Execution auto-approve ${val ? 'enabled' : 'disabled'}`);
                     }}
                     ariaLabel="Direct Execution Auto-Approve"
@@ -814,6 +821,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                     onChange={(val) => {
                       setStatutoryPreview(val);
                       localStorage.setItem('multitrader_statutory_preview', val.toString());
+                      syncPreferenceKey('multitrader_statutory_preview', val.toString());
                       showToast(`Pre-trade statutory preview ${val ? 'enabled' : 'disabled'}`);
                     }}
                     ariaLabel="Pre-Trade Contract Note Preview"
@@ -833,6 +841,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                     onChange={(val) => {
                       setDefaultTablesCollapsed(val);
                       localStorage.setItem('multitrader_tables_collapsed_default', val.toString());
+                      syncPreferenceKey('multitrader_tables_collapsed_default', val.toString());
                       window.dispatchEvent(new Event('storage'));
                       showToast(`Tables set to ${val ? 'collapsed' : 'expanded'} by default`);
                     }}

@@ -1,5 +1,6 @@
 import json, os, logging, datetime
 from typing import Dict, Any, List, Optional
+import state_db
 from dataclasses import dataclass, field, asdict
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,9 @@ class WealthEngine:
                 "auto_execute": False,
             }
         }
+        persisted = state_db.get_state("wealth_rebalance_state")
+        if isinstance(persisted, dict):
+            return {**default_state, **persisted}
         try:
             if os.path.exists(REBALANCE_PATH):
                 with open(REBALANCE_PATH) as f:
@@ -52,18 +56,17 @@ class WealthEngine:
                             default_state["custom_allocations"]["global"] = data["custom_allocation"]
                         if data.get("plan_history"):
                             default_state["plan_histories"]["global"] = data["plan_history"]
+                        state_db.set_state("wealth_rebalance_state", default_state)
                         return default_state
-                    return {**default_state, **data}
+                    merged = {**default_state, **data}
+                    state_db.set_state("wealth_rebalance_state", merged)
+                    return merged
         except Exception as e:
             logger.warning(f"Could not load rebalance state: {e}")
         return default_state
 
     def _save_state(self):
-        try:
-            with open(REBALANCE_PATH, "w") as f:
-                json.dump(self._state, f, indent=2, default=str)
-        except Exception as e:
-            logger.error(f"Error saving rebalance state: {e}")
+        state_db.set_state("wealth_rebalance_state", self._state)
 
     def get_target_allocation(self, account_id: Optional[str] = None) -> Dict[str, Any]:
         """Returns target allocation specifically derived for this account's profile or custom override."""

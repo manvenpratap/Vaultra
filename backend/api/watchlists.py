@@ -12,6 +12,7 @@ import logging
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
+import state_db
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/watchlists", tags=["Watchlists"])
@@ -175,16 +176,22 @@ def get_default_custom_watchlists(holding_symbols: List[str]) -> List[Dict[str, 
 
 def load_custom_watchlists(holding_symbols: List[str]) -> List[Dict[str, Any]]:
     with _WATCHLISTS_LOCK:
+        persisted = state_db.get_state("custom_watchlists")
+        if isinstance(persisted, list) and len(persisted) > 0:
+            for wl in persisted:
+                wl.setdefault("category", "custom")
+                wl.setdefault("pinned_symbols", [])
+            return persisted
+
         if os.path.exists(WATCHLISTS_FILE):
             try:
                 with open(WATCHLISTS_FILE, "r") as f:
                     data = json.load(f)
                     if isinstance(data, list) and len(data) > 0:
                         for wl in data:
-                            if "category" not in wl:
-                                wl["category"] = "custom"
-                            if "pinned_symbols" not in wl:
-                                wl["pinned_symbols"] = []
+                            wl.setdefault("category", "custom")
+                            wl.setdefault("pinned_symbols", [])
+                        state_db.set_state("custom_watchlists", data)
                         return data
             except json.JSONDecodeError as je:
                 logger.error(f"Corrupt watchlists file {WATCHLISTS_FILE}; refusing to overwrite user data: {je}")
@@ -198,21 +205,7 @@ def load_custom_watchlists(holding_symbols: List[str]) -> List[Dict[str, Any]]:
 
 
 def _write_watchlists_atomic(watchlists: List[Dict[str, Any]]):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    fd, tmp_path = tempfile.mkstemp(prefix=".watchlists_", suffix=".tmp", dir=DATA_DIR)
-    try:
-        with os.fdopen(fd, "w") as f:
-            json.dump(watchlists, f, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_path, WATCHLISTS_FILE)
-    except Exception:
-        if os.path.exists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-        raise
+    state_db.set_state("custom_watchlists", watchlists)
 
 
 def save_custom_watchlists(watchlists: List[Dict[str, Any]]):

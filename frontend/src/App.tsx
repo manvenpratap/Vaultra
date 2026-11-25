@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { hydratePreferencesFromBackend } from './utils/preferencesSync';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
@@ -64,6 +65,10 @@ import { CommandPalette } from './components/CommandPalette';
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();
   const { isOpen, params, openQuickTrade, closeQuickTrade } = useQuickTrade();
+
+  useEffect(() => {
+    hydratePreferencesFromBackend();
+  }, []);
 
   return (
     <>

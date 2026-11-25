@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { syncPreferenceKey } from '../utils/preferencesSync';
 
 export type ThemeMode = 'dusk' | 'swiss' | 'bloomberg' | 'zen' | 'light' | 'financial';
 
@@ -220,9 +221,21 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setTheme = (newTheme: ThemeMode) => {
     setThemeState(newTheme);
     localStorage.setItem('vaultra_theme', newTheme);
+    syncPreferenceKey('vaultra_theme', newTheme);
     document.documentElement.setAttribute('data-theme', newTheme);
     syncColorScheme(newTheme);
   };
+
+  useEffect(() => {
+    const onHydrated = (e: Event) => {
+      const remoteTheme = (e as CustomEvent)?.detail?.vaultra_theme;
+      if (remoteTheme && remoteTheme in THEME_DETAILS) {
+        setThemeState(remoteTheme as ThemeMode);
+      }
+    };
+    window.addEventListener('vaultra-preferences-hydrated', onHydrated);
+    return () => window.removeEventListener('vaultra-preferences-hydrated', onHydrated);
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
