@@ -732,14 +732,16 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'var(--acc-bg)', border: '1px solid var(--acc-border)', padding: '8px 12px', borderRadius: '8px' }}>
                   <span className="mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--acc-text-primary)' }}>
-                    http://{serverInfo?.lan_ip || '192.168.1.10'}:5174
+                    http://{serverInfo?.lan_ip || (typeof window !== 'undefined' ? window.location.hostname : 'localhost')}:{typeof window !== 'undefined' && window.location.port ? window.location.port : '5173'}
                   </span>
                   <button
                     type="button"
                     className="btn-secondary"
                     style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
                     onClick={() => {
-                      const url = `http://${serverInfo?.lan_ip || '192.168.1.10'}:5174`;
+                      const host = serverInfo?.lan_ip || (typeof window !== 'undefined' ? window.location.hostname : 'localhost');
+                      const port = typeof window !== 'undefined' && window.location.port ? window.location.port : '5173';
+                      const url = `http://${host}:${port}`;
                       navigator.clipboard.writeText(url);
                       setCopiedUrl(true);
                       setTimeout(() => setCopiedUrl(false), 2000);

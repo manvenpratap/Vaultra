@@ -19,34 +19,41 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
       const h = window.location.hostname;
       if (h && h !== 'localhost' && h !== '127.0.0.1') return h;
     }
-    return '192.168.1.10';
+    return '';
   });
   const [port] = useState<number>(() => {
     if (typeof window !== 'undefined' && window.location.port) {
       return Number(window.location.port);
     }
-    return 5174;
+    return 5173;
   });
   const [qrSvg, setQrSvg] = useState<string>('');
   const [copied, setCopied] = useState(false);
-  const [serverOnline, setServerOnline] = useState<boolean>(true);
+  const [serverOnline, setServerOnline] = useState<boolean>(false);
 
-  // Fetch dynamic server info
+  // Fetch dynamic server info (always fresh, never cached)
   useEffect(() => {
     if (!isOpen) return;
-    apiFetch<any>('/server-info', {}, null)
+    let active = true;
+    apiFetch<any>(`/server-info?_t=${Date.now()}`, { cache: 'no-store' }, null)
       .then(res => {
+        if (!active) return;
         if (res && res.lan_ip) {
           setLanIp(res.lan_ip);
           setServerOnline(true);
+        } else {
+          setServerOnline(false);
         }
       })
       .catch(() => {
-        // Fallback to detected LAN IP
+        if (active) setServerOnline(false);
       });
+    return () => {
+      active = false;
+    };
   }, [isOpen]);
 
-  const mobileUrl = `http://${lanIp}:${port}`;
+  const mobileUrl = lanIp ? `http://${lanIp}:${port}` : '';
 
   // Generate QR code SVG when mobileUrl changes
   useEffect(() => {
