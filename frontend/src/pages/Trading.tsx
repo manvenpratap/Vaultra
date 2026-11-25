@@ -149,6 +149,16 @@ export function Trading() {
   const urlStopLoss = searchParams.get('stop_loss') ? parseFloat(searchParams.get('stop_loss')!) : undefined;
   const urlTarget1 = searchParams.get('target_1') ? parseFloat(searchParams.get('target_1')!) : undefined;
   const urlPattern = searchParams.get('pattern') || undefined;
+  const urlSetupMeta = urlPattern ? {
+    target2: searchParams.get('target_2') ? parseFloat(searchParams.get('target_2')!) : undefined,
+    score: searchParams.get('score') ? parseFloat(searchParams.get('score')!) : undefined,
+    rr: searchParams.get('rr') ? parseFloat(searchParams.get('rr')!) : undefined,
+    atrExt: searchParams.get('atr_ext') ? parseFloat(searchParams.get('atr_ext')!) : undefined,
+    volSurge: searchParams.get('vol_surge') ? parseFloat(searchParams.get('vol_surge')!) : undefined,
+    wick: searchParams.get('wick') ? parseFloat(searchParams.get('wick')!) : undefined,
+    directive: searchParams.get('directive') || undefined,
+    fno: searchParams.get('fno') === '1'
+  } : undefined;
 
   // Dock Active Tab
   const [activeDockTab, setActiveDockTab] = useState<DockTab>(() => {
@@ -823,6 +833,7 @@ export function Trading() {
             initialStopLoss={urlStopLoss}
             initialTarget={urlTarget1}
             setupPattern={urlPattern}
+            setupMeta={urlSetupMeta}
             onOrderExecuted={handleNewOrderExecuted}
           />
         );
@@ -2574,6 +2585,7 @@ export function Trading() {
                   initialStopLoss={urlStopLoss}
                   initialTarget={urlTarget1}
                   setupPattern={urlPattern}
+                  setupMeta={urlSetupMeta}
                   onOrderExecuted={handleNewOrderExecuted}
                 />
               </div>
@@ -2636,6 +2648,7 @@ export function Trading() {
                   initialStopLoss={urlStopLoss}
                   initialTarget={urlTarget1}
                   setupPattern={urlPattern}
+                  setupMeta={urlSetupMeta}
                   onOrderExecuted={handleNewOrderExecuted}
                 />
               </div>

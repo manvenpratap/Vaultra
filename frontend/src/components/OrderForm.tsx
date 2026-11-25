@@ -25,6 +25,17 @@ import { BrokerChargesComparison } from './BrokerChargesComparison';
 import { playOrderFillSound, playOrderDispatchedSound, playRiskAlertSound } from '../utils/soundService';
 import './OrderForm.css';
 
+export interface SetupMeta {
+  target2?: number;
+  score?: number;
+  rr?: number;
+  atrExt?: number;
+  volSurge?: number;
+  wick?: number;
+  directive?: string;
+  fno?: boolean;
+}
+
 export interface OrderFormProps {
   initialSymbol?: string;
   initialPrice?: number;
@@ -34,6 +45,7 @@ export interface OrderFormProps {
   initialStopLoss?: number;
   initialTarget?: number;
   setupPattern?: string;
+  setupMeta?: SetupMeta;
   onOrderExecuted?: (orderRecord: any) => void;
 }
 
@@ -48,6 +60,7 @@ export function OrderForm({
   initialStopLoss,
   initialTarget,
   setupPattern,
+  setupMeta,
   onOrderExecuted 
 }: OrderFormProps) {
   const { accounts, margins } = useAccounts();
@@ -76,14 +89,30 @@ export function OrderForm({
     initialTriggerPrice && initialTriggerPrice > 0 ? initialTriggerPrice : ''
   );
 
+  const suggestedSetupQty = useMemo(() => {
+    if (!setupPattern || !initialTriggerPrice || initialTriggerPrice <= 0) return null;
+    const riskPerShare = initialStopLoss
+      ? Math.max(1, Math.abs(initialTriggerPrice - initialStopLoss))
+      : initialTriggerPrice * 0.025;
+    const byRisk = Math.floor(2500 / riskPerShare);
+    const byNotional = Math.floor(75000 / initialTriggerPrice);
+    return Math.max(1, Math.min(byRisk || 1, byNotional || 1));
+  }, [setupPattern, initialTriggerPrice, initialStopLoss]);
+
   useEffect(() => {
     if (initialSide) setTxType(initialSide);
+    if (setupPattern) {
+      setProduct(initialSide === 'SELL' ? 'MIS' : 'CNC');
+    }
+    if (suggestedSetupQty) {
+      setQty(suggestedSetupQty);
+    }
     if (initialTriggerPrice && initialTriggerPrice > 0) {
       setPrice(initialTriggerPrice);
       setTriggerPrice(initialTriggerPrice);
       setOrderType('LIMIT');
     }
-  }, [initialSide, initialTriggerPrice]);
+  }, [initialSide, initialTriggerPrice, setupPattern, suggestedSetupQty]);
   
   const initialAmoStatus = useMemo(() => getAmoWindowClientStatus('EQUITY'), []);
   const [isAmo, setIsAmo] = useState<boolean>(initialAmoStatus.isAmoOpen);
@@ -704,17 +733,56 @@ export function OrderForm({
         </div>
       </div>
 
-      {/* ── Inbound Exhaustion Reversal / Algo Setup Alert ── */}
+      {/* ── Inbound Exhaustion Reversal / Algo Setup Intelligence Card ── */}
       {setupPattern && (
         <div className="inbound-setup-banner">
-          <div className="inbound-setup-badge">
-            <Zap size={13} className="text-cyan" />
-            <span>ALGO SETUP: {setupPattern.replace(/_/g, ' ')}</span>
+          <div className="inbound-setup-top">
+            <div className="inbound-setup-badge">
+              <Zap size={13} className="text-cyan" />
+              <span>ALGO SETUP: {setupPattern.replace(/_/g, ' ')}</span>
+              {setupMeta?.score !== undefined && (
+                <span className="inbound-setup-score mono">Score {setupMeta.score}</span>
+              )}
+            </div>
+            <div className="inbound-setup-action-pill mono">
+              AUTO-SUGGESTED: {initialSide === 'SELL' ? 'SHORT SELL (MIS)' : 'BUY LONG (CNC)'} &middot; {suggestedSetupQty ?? qty} SH
+              {setupMeta?.rr ? ` · 1:${setupMeta.rr} R:R` : ''}
+            </div>
           </div>
+
           <div className="inbound-setup-levels mono">
-            {initialTriggerPrice && <span>Trigger: ₹{initialTriggerPrice}</span>}
-            {initialStopLoss && <span className="text-rose">• Invalidation SL: ₹{initialStopLoss}</span>}
-            {initialTarget && <span className="text-emerald">• Target: ₹{initialTarget}</span>}
+            {initialTriggerPrice && <span>Trigger: ₹{initialTriggerPrice.toLocaleString('en-IN')}</span>}
+            {initialStopLoss && <span className="text-rose">• Invalidation SL: ₹{initialStopLoss.toLocaleString('en-IN')}</span>}
+            {initialTarget && <span className="text-emerald">• Target 1: ₹{initialTarget.toLocaleString('en-IN')}</span>}
+            {setupMeta?.target2 && <span className="text-emerald">• Target 2: ₹{setupMeta.target2.toLocaleString('en-IN')}</span>}
+            {initialTriggerPrice && initialStopLoss && (
+              <span style={{ color: 'var(--text-muted)' }}>
+                • Est. Risk: ₹{Math.round(Math.abs(initialTriggerPrice - initialStopLoss) * qty).toLocaleString('en-IN')}
+              </span>
+            )}
+          </div>
+
+          <div className="inbound-setup-thesis">
+            {setupPattern === 'CLIMAX_TOP' ? (
+              <>
+                <strong>Why this trade benefits you:</strong> Price is overextended{' '}
+                {setupMeta?.atrExt ? `${setupMeta.atrExt}x ATR` : 'parabolically'} above its 20 EMA on{' '}
+                {setupMeta?.volSurge ? `${setupMeta.volSurge}x` : 'heavy'} volume with a{' '}
+                {setupMeta?.wick ? `${setupMeta.wick}%` : 'sharp'} upper rejection wick, signaling buyer exhaustion.
+                Shorting below trigger (MIS intraday{setupMeta?.fno ? ' or F&O puts/futures for overnight' : ''}) captures
+                a fast mean-reversion snapback with a tight stop above the climax high.
+              </>
+            ) : setupPattern === 'WASHOUT_BOTTOM' ? (
+              <>
+                <strong>Why this trade benefits you:</strong> Price flushed{' '}
+                {setupMeta?.atrExt ? `${setupMeta.atrExt}x ATR` : 'sharply'} below its 20 EMA on{' '}
+                {setupMeta?.volSurge ? `${setupMeta.volSurge}x` : 'capitulation'} volume with a{' '}
+                {setupMeta?.wick ? `${setupMeta.wick}%` : 'strong'} lower absorption wick, signaling institutional support.
+                Entering above trigger captures the rebound with defined risk below the washout low.
+              </>
+            ) : (
+              setupMeta?.directive || 'Algorithmic setup pre-loaded with trigger, invalidation stop-loss, and risk-capped quantity.'
+            )}
           </div>
         </div>
       )}

@@ -69,7 +69,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
     if (onOpenTrading) {
       onOpenTrading(symbol);
     } else {
-      navigate(`/trading?symbol=${encodeURIComponent(symbol)}`);
+      navigate(`/trading/order_form?symbol=${encodeURIComponent(symbol)}`);
     }
   };
 
@@ -83,9 +83,16 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
       stop_loss: String(c.stop_loss_price),
       target_1: String(c.target_1),
       target_2: String(c.target_2),
-      pattern: c.pattern_type
+      pattern: c.pattern_type,
+      score: String(c.exhaustion_score ?? ''),
+      rr: String(c.risk_reward_ratio ?? ''),
+      atr_ext: String(c.atr_extension_multiple ?? ''),
+      vol_surge: String(c.volume_surge_multiple ?? ''),
+      wick: String(c.wick_percentage ?? ''),
+      directive: c.action_directive || '',
+      fno: c.fno_eligible ? '1' : '0'
     });
-    navigate(`/trading?${params.toString()}`);
+    navigate(`/trading/order_form?${params.toString()}`);
   };
 
   // Filtered lists
