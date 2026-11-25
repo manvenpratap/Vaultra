@@ -111,33 +111,21 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
     return [];
   }, [history, data, labels]);
 
-  // Filter data based on selected timeframe
+  // Filter data based on selected timeframe (calendar-date aware for daily snapshots)
   const filteredPoints = useMemo(() => {
     if (allPoints.length === 0) return [];
+    if (timeframe === 'ALL') return allPoints;
 
-    const totalPts = allPoints.length;
-    let sliceCount = totalPts;
+    const latestDate = parseDateSafe(allPoints[allPoints.length - 1]?.date);
+    if (!latestDate) return allPoints;
 
-    switch (timeframe) {
-      case '1M':
-        sliceCount = Math.min(totalPts, Math.max(3, Math.round(totalPts * 0.15)));
-        break;
-      case '6M':
-        sliceCount = Math.min(totalPts, Math.max(6, Math.round(totalPts * 0.35)));
-        break;
-      case '1Y':
-        sliceCount = Math.min(totalPts, Math.max(12, Math.round(totalPts * 0.60)));
-        break;
-      case '3Y':
-        sliceCount = Math.min(totalPts, Math.max(24, Math.round(totalPts * 0.85)));
-        break;
-      case 'ALL':
-      default:
-        sliceCount = totalPts;
-        break;
-    }
-
-    return allPoints.slice(Math.max(0, totalPts - sliceCount));
+    const daysBack = timeframe === '1M' ? 30 : timeframe === '6M' ? 180 : timeframe === '1Y' ? 365 : 1095;
+    const cutoffMs = latestDate.getTime() - daysBack * 86400_000;
+    const sliced = allPoints.filter(pt => {
+      const d = parseDateSafe(pt.date);
+      return d ? d.getTime() >= cutoffMs : true;
+    });
+    return sliced.length > 0 ? sliced : allPoints;
   }, [allPoints, timeframe]);
 
   // Telemetry Metrics calculation
@@ -188,14 +176,16 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
       }
     });
 
-    const investedBasis = endPt.invested || (summary?.totalInvested) || (currentVal * 0.85);
+    const investedBasis = endPt.invested || (summary?.totalInvested) || 0;
     const unrealizedAlpha = currentVal - investedBasis;
 
-    // Approximate CAGR for timeframes >= 1Y
+    // Real elapsed-days CAGR (only when span >= 365 days)
     let cagr = 0;
-    const years = timeframe === '1Y' ? 1 : timeframe === '3Y' ? 3 : timeframe === 'ALL' ? (filteredPoints.length / 12) : 0;
-    if (years >= 1 && startVal > 0 && currentVal > 0) {
-      cagr = (Math.pow(currentVal / startVal, 1 / years) - 1) * 100;
+    const dStart = parseDateSafe(startPt.date);
+    const dEnd = parseDateSafe(endPt.date);
+    const elapsedDays = dStart && dEnd ? (dEnd.getTime() - dStart.getTime()) / 86400_000 : 0;
+    if (elapsedDays >= 365 && startVal > 0 && currentVal > 0) {
+      cagr = (Math.pow(currentVal / startVal, 365.25 / elapsedDays) - 1) * 100;
     }
 
     const formatDateStr = (dStr: string) => {
@@ -255,6 +245,9 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
       if (!p.date) return `M${p.month || ''}`;
       const d = parseDateSafe(p.date);
       if (!d) return p.date;
+      if (p.date.includes('-') || p.date.includes('/')) {
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
       return `${d.toLocaleDateString('en-US', { month: 'short' })} '${d.toLocaleDateString('en-US', { year: '2-digit' })}`;
     });
   }, [filteredPoints]);
@@ -474,11 +467,8 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
       }
     },
     onHover: (_evt: any, elements: any[]) => {
-      if (elements && elements.length > 0) {
-        setHoveredIndex(elements[0].index);
-      } else {
-        setHoveredIndex(null);
-      }
+      const nextIdx = elements && elements.length > 0 ? elements[0].index : null;
+      setHoveredIndex(prev => (prev === nextIdx ? prev : nextIdx));
     },
     interaction: {
       mode: 'index' as const,
@@ -486,6 +476,8 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
       intersect: false
     }
   }), [isLight, isBloomberg, isSwiss, filteredPoints]);
+
+  const chartDataObj = useMemo(() => ({ labels: chartLabels, datasets }), [chartLabels, datasets]);
 
   const isLoading = allPoints.length === 0 && !summary?.totalValue;
   const hasEnoughHistory = filteredPoints.length >= 2;
@@ -612,8 +604,8 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
         {/* Metric 3: Unrealized Wealth Creation (Alpha) */}
         <div className="hud-metric-tile hide-mobile">
           <div className="hud-tile-label">Unrealized Capital Wealth</div>
-          <div className="hud-tile-value mono" style={{ color: 'var(--color-accent-2)' }}>
-            +{formatCurrency(metrics.unrealizedAlpha)}
+          <div className="hud-tile-value mono" style={{ color: metrics.unrealizedAlpha >= 0 ? 'var(--color-accent-2)' : 'var(--loss-red, #ef4444)' }}>
+            {metrics.unrealizedAlpha >= 0 ? '+' : ''}{formatCurrency(metrics.unrealizedAlpha)}
           </div>
           <div className="hud-tile-subtext mono">
             Invested Basis: {formatCurrency(metrics.investedBasis)}
@@ -660,7 +652,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
           <Line 
             ref={chartRef} 
             options={options} 
-            data={{ labels: chartLabels, datasets }} 
+            data={chartDataObj} 
           />
         )}
       </div>

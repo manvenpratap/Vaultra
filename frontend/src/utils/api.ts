@@ -143,7 +143,7 @@ export async function apiFetch<T>(
     endpoint.startsWith('/ai/analyze') ||
     endpoint.startsWith('/ai/scan')
   );
-  if (!isGet && !isReadOnlyPost) {
+  if (!isGet && !isReadOnlyPost && !endpoint.startsWith('/preferences')) {
     invalidateCache();
   }
 

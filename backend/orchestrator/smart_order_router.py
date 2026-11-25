@@ -37,13 +37,13 @@ class SmartOrderRouter:
     def _load_audit_logs(self) -> List[Dict[str, Any]]:
         persisted = state_db.get_state("sor_audit_logs")
         if isinstance(persisted, list):
-            return persisted[-MAX_AUDIT_LOGS:]
+            return [e for e in persisted if isinstance(e, dict)][:MAX_AUDIT_LOGS]
         if SOR_AUDIT_FILE.exists():
             try:
                 with open(SOR_AUDIT_FILE, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     if isinstance(data, list):
-                        trimmed = data[-MAX_AUDIT_LOGS:]
+                        trimmed = [e for e in data if isinstance(e, dict)][:MAX_AUDIT_LOGS]
                         state_db.set_state("sor_audit_logs", trimmed)
                         return trimmed
             except Exception as e:
@@ -51,7 +51,7 @@ class SmartOrderRouter:
         return []
 
     def _persist_audit_logs(self):
-        state_db.set_state("sor_audit_logs", self.audit_logs[-MAX_AUDIT_LOGS:])
+        state_db.set_state("sor_audit_logs", self.audit_logs[:MAX_AUDIT_LOGS])
 
     def record_audit(self, entry: Dict[str, Any]) -> Dict[str, Any]:
         """Appends an execution audit entry and commits to disk."""

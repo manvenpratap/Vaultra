@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any, Dict
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 import state_db
@@ -18,18 +19,20 @@ class PreferencesPatchRequest(BaseModel):
     preferences: Dict[str, Any]
 
 
-def _apply_backend_side_effects(request: Request, prefs: Dict[str, Any]) -> None:
-    """Propagate risk and execution preferences to live backend orchestrators."""
+def _validate_and_apply(request: Request, prefs: Dict[str, Any]) -> None:
+    """Validate and propagate risk and execution preferences to live backend orchestrators."""
     rm = getattr(request.app.state, "risk_manager", None)
-    if rm is not None and "multitrader_max_drawdown" in prefs:
+    if "multitrader_max_drawdown" in prefs:
         try:
             val = float(prefs["multitrader_max_drawdown"])
-            if 0.1 <= val <= 50.0:
-                rm.max_daily_loss_pct = val
-                if hasattr(rm, "_persist_state"):
-                    rm._persist_state()
         except (TypeError, ValueError):
-            pass
+            raise HTTPException(status_code=400, detail="Invalid multitrader_max_drawdown value")
+        if not math.isfinite(val) or val < 0.25 or val > 15.0:
+            raise HTTPException(status_code=400, detail="multitrader_max_drawdown must be between 0.25% and 15.0%")
+        if rm is not None:
+            rm.max_daily_loss_pct = val
+            if hasattr(rm, "_persist_state"):
+                rm._persist_state()
 
 
 @router.get("/")
@@ -49,11 +52,15 @@ async def update_preferences(payload: PreferencesPatchRequest, request: Request)
     current = state_db.get_state(PREF_STATE_KEY, {})
     if not isinstance(current, dict):
         current = {}
+    candidate = dict(current)
     for k, v in (payload.preferences or {}).items():
+        key = str(k)
+        if not (key.startswith("vaultra_") or key.startswith("multitrader_")) or key.startswith("multitrader_cached_"):
+            continue
         if v is None:
-            current.pop(k, None)
+            candidate.pop(key, None)
         else:
-            current[str(k)] = v
-    state_db.set_state(PREF_STATE_KEY, current)
-    _apply_backend_side_effects(request, current)
-    return {"status": "success", "preferences": current}
+            candidate[key] = v
+    _validate_and_apply(request, candidate)
+    state_db.set_state(PREF_STATE_KEY, candidate)
+    return {"status": "success", "preferences": candidate}

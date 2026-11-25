@@ -14,9 +14,11 @@ import state_db
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/gtt", tags=["GTT Orders"])
 
-def _load_gtt_dict(key: str) -> Dict[Any, dict]:
+def _load_gtt_dict(key: str) -> Dict[str, dict]:
     raw = state_db.get_state(key, {})
-    return dict(raw) if isinstance(raw, dict) else {}
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): v for k, v in raw.items() if isinstance(v, dict)}
 
 def _persist_local_gtt_store() -> None:
     state_db.set_state("gtt_local_store", {str(k): v for k, v in _LOCAL_GTT_STORE.items()})
@@ -123,8 +125,8 @@ async def list_gtt_orders(request: Request):
 
 
 # ── In-memory local fallback store for offline/simulation GTT ─────────────────
-_LOCAL_GTT_STORE: Dict[Any, dict] = _load_gtt_dict("gtt_local_store")
-_NEXT_GTT_ID: int = 700001
+_LOCAL_GTT_STORE: Dict[str, dict] = _load_gtt_dict("gtt_local_store")
+_NEXT_GTT_ID: int = max([700000] + [int(k) for k in _LOCAL_GTT_STORE.keys() if str(k).isdigit()]) + 1
 
 
 @router.get("/{trigger_id}")

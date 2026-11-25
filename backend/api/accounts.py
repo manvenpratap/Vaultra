@@ -1,6 +1,7 @@
 """Accounts API supporting full frontend CRUD and credential management."""
 from __future__ import annotations
 import os
+import re
 import logging
 from typing import Dict, Any, Optional
 from fastapi import APIRouter, Request, HTTPException
@@ -9,6 +10,20 @@ from config import AccountConfig
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
+
+_AVATAR_RE = re.compile(r"^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$", re.IGNORECASE)
+
+
+def _validate_avatar_url(raw: Optional[str]) -> str:
+    avatar = (raw or "").strip()
+    if not avatar:
+        return ""
+    if len(avatar) > 512_000:
+        raise HTTPException(status_code=400, detail="Avatar image payload too large (max ~380KB)")
+    if not _AVATAR_RE.match(avatar):
+        raise HTTPException(status_code=400, detail="Avatar must be a base64 JPEG, PNG, or WebP data URL")
+    return avatar
+
 
 class AccountCreateUpdateRequest(BaseModel):
     account_id: Optional[str] = None
@@ -143,7 +158,7 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
     alloc_weight = float(payload.allocation_weight) if payload.allocation_weight is not None else (
         getattr(existing_client.config, "allocation_weight", 0.0) if existing_client else 0.0
     )
-    avatar = payload.avatar_url.strip() if payload.avatar_url is not None else (
+    avatar = _validate_avatar_url(payload.avatar_url) if payload.avatar_url is not None else (
         getattr(existing_client.config, "avatar_url", "") if existing_client else ""
     )
 
@@ -181,9 +196,7 @@ async def update_account_avatar(account_id: str, payload: AvatarUpdateRequest, r
     cfg = token_manager.configs.get(account_id)
     if not cfg:
         raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
-    avatar = (payload.avatar_url or "").strip()
-    if len(avatar) > 512_000:
-        raise HTTPException(status_code=400, detail="Avatar image payload too large (max ~380KB)")
+    avatar = _validate_avatar_url(payload.avatar_url)
     cfg.avatar_url = avatar
     client = token_manager.clients.get(account_id)
     if client and hasattr(client, "config") and client.config:

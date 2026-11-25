@@ -1,13 +1,14 @@
 """Unified SQLite WAL state persistence for Vaultra runtime data."""
 from __future__ import annotations
 
+import contextlib
+import datetime
 import json
 import logging
 import os
 import sqlite3
 import threading
-import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List
 
 logger = logging.getLogger(__name__)
 
@@ -18,12 +19,18 @@ _LOCK = threading.Lock()
 _INITIALIZED = False
 
 
-def _get_conn() -> sqlite3.Connection:
-    os.makedirs(os.path.dirname(STATE_DB_PATH), exist_ok=True)
-    conn = sqlite3.connect(STATE_DB_PATH, timeout=10.0, check_same_thread=False)
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-    return conn
+@contextlib.contextmanager
+def _get_conn() -> Iterator[sqlite3.Connection]:
+    db_path = os.path.abspath(STATE_DB_PATH)
+    db_dir = os.path.dirname(db_path)
+    os.makedirs(db_dir, exist_ok=True)
+    conn = sqlite3.connect(db_path, timeout=10.0, check_same_thread=False)
+    try:
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def init_db() -> None:
@@ -33,7 +40,15 @@ def init_db() -> None:
     with _LOCK:
         if _INITIALIZED:
             return
+        db_path = os.path.abspath(STATE_DB_PATH)
+        db_dir = os.path.dirname(db_path)
+        os.makedirs(db_dir, exist_ok=True)
+        try:
+            os.chmod(db_dir, 0o700)
+        except OSError:
+            pass
         with _get_conn() as conn:
+            conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS kv_state (
@@ -52,9 +67,12 @@ def init_db() -> None:
                 )
                 """
             )
-            conn.commit()
+        try:
+            os.chmod(db_path, 0o600)
+        except OSError:
+            pass
         _INITIALIZED = True
-        logger.info(f"Initialized Vaultra SQLite state store at {STATE_DB_PATH}")
+        logger.info(f"Initialized Vaultra SQLite state store at {db_path}")
 
 
 def get_state(key: str, default: Any = None) -> Any:
@@ -87,7 +105,6 @@ def set_state(key: str, value: Any) -> None:
                 """,
                 (key, payload, now_iso),
             )
-            conn.commit()
     except Exception as e:
         logger.error(f"Failed saving state '{key}' to SQLite: {e}")
 
@@ -95,11 +112,12 @@ def set_state(key: str, value: Any) -> None:
 def load_session_orders(limit: int = 500) -> List[Dict[str, Any]]:
     """Load persisted session/paper orders in display order."""
     init_db()
+    safe_limit = max(1, min(int(limit), 2000))
     try:
         with _LOCK, _get_conn() as conn:
             rows = conn.execute(
                 "SELECT payload_json FROM session_orders ORDER BY sort_idx ASC LIMIT ?",
-                (limit,),
+                (safe_limit,),
             ).fetchall()
             return [json.loads(r[0]) for r in rows if r and r[0]]
     except Exception as e:
@@ -110,9 +128,10 @@ def load_session_orders(limit: int = 500) -> List[Dict[str, Any]]:
 def save_session_orders(orders: List[Any], limit: int = 500) -> None:
     """Persist the latest session/paper orders list atomically."""
     init_db()
+    safe_limit = max(1, min(int(limit), 2000))
     try:
         rows = []
-        for idx, o in enumerate(orders[:limit]):
+        for idx, o in enumerate(orders[:safe_limit]):
             if hasattr(o, "__dict__"):
                 raw = dict(vars(o))
             elif isinstance(o, dict):
@@ -129,6 +148,5 @@ def save_session_orders(orders: List[Any], limit: int = 500) -> None:
                     "INSERT INTO session_orders (order_id, payload_json, sort_idx) VALUES (?, ?, ?)",
                     rows,
                 )
-            conn.commit()
     except Exception as e:
         logger.error(f"Failed saving session_orders to SQLite: {e}")

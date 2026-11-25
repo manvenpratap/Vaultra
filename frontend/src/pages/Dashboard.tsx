@@ -213,22 +213,26 @@ export function Dashboard() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     Promise.all([
-      fetchPortfolioSummary(selectedAccountId).then(setSummary),
-      fetchPortfolioAnalyzer().then(setAnalyzerData),
+      fetchPortfolioSummary(selectedAccountId).then(res => { if (!cancelled) setSummary(res); }),
+      fetchPortfolioAnalyzer().then(res => { if (!cancelled) setAnalyzerData(res); }),
       fetchRiskTrajectory(selectedAccountId).then((trajRes: any) => {
-        if (trajRes && trajRes.history && trajRes.history.length > 0) {
+        if (cancelled) return;
+        if (trajRes && Array.isArray(trajRes.history) && trajRes.history.length > 0) {
           setTrajectoryHistory(trajRes.history);
-          const labels = trajRes.history.map((h: any) => {
-            if (!h.date) return `M${h.month}`;
-            return h.date;
-          });
-          const vals = trajRes.history.map((h: any) => h.total);
-          setTrajectoryLabels(labels);
-          setTrajectoryData(vals);
+          setTrajectoryLabels(trajRes.history.map((h: any, i: number) => h.date || `M${h.month || i + 1}`));
+          setTrajectoryData(trajRes.history.map((h: any) => h.total));
+        } else {
+          setTrajectoryHistory([]);
+          setTrajectoryLabels([]);
+          setTrajectoryData([]);
         }
       })
     ]).catch(err => console.warn('[Dashboard] Data load notice:', err?.message || err));
+    return () => {
+      cancelled = true;
+    };
   }, [selectedAccountId]);
 
   const openDrawer = (type: DrawerType, account?: Account) => {

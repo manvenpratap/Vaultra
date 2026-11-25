@@ -177,22 +177,24 @@ def get_default_custom_watchlists(holding_symbols: List[str]) -> List[Dict[str, 
 def load_custom_watchlists(holding_symbols: List[str]) -> List[Dict[str, Any]]:
     with _WATCHLISTS_LOCK:
         persisted = state_db.get_state("custom_watchlists")
-        if isinstance(persisted, list) and len(persisted) > 0:
-            for wl in persisted:
+        if isinstance(persisted, list):
+            cleaned = [wl for wl in persisted if isinstance(wl, dict)]
+            for wl in cleaned:
                 wl.setdefault("category", "custom")
                 wl.setdefault("pinned_symbols", [])
-            return persisted
+            return cleaned
 
         if os.path.exists(WATCHLISTS_FILE):
             try:
                 with open(WATCHLISTS_FILE, "r") as f:
                     data = json.load(f)
                     if isinstance(data, list) and len(data) > 0:
-                        for wl in data:
+                        cleaned = [wl for wl in data if isinstance(wl, dict)]
+                        for wl in cleaned:
                             wl.setdefault("category", "custom")
                             wl.setdefault("pinned_symbols", [])
-                        state_db.set_state("custom_watchlists", data)
-                        return data
+                        state_db.set_state("custom_watchlists", cleaned)
+                        return cleaned
             except json.JSONDecodeError as je:
                 logger.error(f"Corrupt watchlists file {WATCHLISTS_FILE}; refusing to overwrite user data: {je}")
                 return get_default_custom_watchlists(holding_symbols)

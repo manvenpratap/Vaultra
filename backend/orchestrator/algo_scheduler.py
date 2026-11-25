@@ -571,8 +571,6 @@ class AlgoScheduler:
                             self._orchestrator.session_orders.append(paper_ord)
                             if hasattr(self._orchestrator, "persist_session_orders"):
                                 self._orchestrator.persist_session_orders()
-                            if hasattr(self._orchestrator, "persist_session_orders"):
-                                self._orchestrator.persist_session_orders()
                         except Exception as ord_err:
                             logger.warning("Could not register session order for paper trade: %s", ord_err)
 

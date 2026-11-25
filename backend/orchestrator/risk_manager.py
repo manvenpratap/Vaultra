@@ -102,32 +102,6 @@ class RiskManager:
             },
         )
 
-        # Hydrate persisted risk limits and circuit breaker states from SQLite
-        saved_risk = state_db.get_state("risk_manager_state")
-        if isinstance(saved_risk, dict):
-            self.max_daily_loss_pct = float(saved_risk.get("max_daily_loss_pct", self.max_daily_loss_pct))
-            self.max_stock_pct = float(saved_risk.get("max_stock_pct", self.max_stock_pct))
-            self.large_order_threshold = float(saved_risk.get("large_order_threshold", self.large_order_threshold))
-            try:
-                self.state = RiskCircuitState(saved_risk.get("state", self.state.value))
-            except ValueError:
-                pass
-            saved_circuits = saved_risk.get("account_circuits")
-            if isinstance(saved_circuits, dict):
-                self.account_circuits.update(saved_circuits)
-
-    def _persist_state(self) -> None:
-        state_db.set_state(
-            "risk_manager_state",
-            {
-                "max_daily_loss_pct": self.max_daily_loss_pct,
-                "max_stock_pct": self.max_stock_pct,
-                "large_order_threshold": self.large_order_threshold,
-                "state": self.state.value,
-                "account_circuits": self.account_circuits,
-            },
-        )
-
     @property
     def circuit_breaker_triggered(self) -> bool:
         return self.state in (RiskCircuitState.CIRCUIT_BREAKER_TRIGGERED, RiskCircuitState.HALTED)
@@ -643,14 +617,19 @@ class RiskManager:
                 "invested": round(total_invested, 2),
             }
             existing_idx = next((idx for idx, pt in enumerate(history_points) if pt.get("date") == today_iso), None)
+            changed = False
             if existing_idx is not None:
-                history_points[existing_idx] = snapshot
+                if history_points[existing_idx] != snapshot:
+                    history_points[existing_idx] = snapshot
+                    changed = True
             else:
                 history_points.append(snapshot)
-            history_points.sort(key=lambda pt: str(pt.get("date") or ""))
-            if len(history_points) > 1095:
-                history_points = history_points[-1095:]
-            state_db.set_state(hist_key, history_points)
+                changed = True
+            if changed:
+                history_points.sort(key=lambda pt: str(pt.get("date") or ""))
+                if len(history_points) > 1095:
+                    history_points = history_points[-1095:]
+                state_db.set_state(hist_key, history_points)
 
         for idx, pt in enumerate(history_points):
             pt["month"] = idx + 1
@@ -859,7 +838,6 @@ class RiskManager:
                 circuit["is_halted"] = False
 
         self._persist_state()
-        self._persist_state()
         return circuit
 
     def record_trade_outcome(self, account_id: str, pnl: float) -> Dict[str, Any]:
@@ -879,7 +857,6 @@ class RiskManager:
                 circuit["is_halted"] = False
                 circuit["cooldown_until"] = None
 
-        self._persist_state()
         self._persist_state()
         return circuit
 
