@@ -4,8 +4,10 @@ import asyncio
 import logging
 import datetime
 from typing import List, Tuple, Optional, Union
+import state_db
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
 from market_data.symbols import apportion_units
+import state_db
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +32,32 @@ class MultiBrokerOrchestrator:
     def __init__(self, token_manager):
         self.token_manager = token_manager
         self.dispatch_lock = asyncio.Lock()
-        self.session_orders: List[Order] = []
+        self.session_orders: List[Order] = self._load_persisted_orders()
+
+    def _load_persisted_orders(self) -> List[Order]:
+        loaded: List[Order] = []
+        for raw in state_db.load_session_orders(limit=500):
+            try:
+                loaded.append(Order.from_dict(raw))
+            except Exception as e:
+                logger.warning(f"Skipping corrupt persisted order: {e}")
+        return loaded
+
+    def persist_session_orders(self) -> None:
+        state_db.save_session_orders(self.session_orders, limit=500)
+        for raw in state_db.load_session_orders():
+            try:
+                ts = raw.get("timestamp")
+                if isinstance(ts, str):
+                    raw["timestamp"] = datetime.datetime.fromisoformat(ts)
+                self.session_orders.append(Order.from_dict(raw))
+            except Exception as e:
+                logger.warning(f"Skipping corrupt persisted order: {e}")
+
+    def persist_session_orders(self) -> None:
+        if len(self.session_orders) > 500:
+            self.session_orders = self.session_orders[:500]
+        state_db.save_session_orders(self.session_orders)
 
     @property
     def clients(self) -> List[BrokerClient]:
@@ -202,6 +229,7 @@ class MultiBrokerOrchestrator:
                     responses.append(OrderResponse(order_id=ord_id, status=st, message="Order executed"))
             if len(self.session_orders) > 500:
                 self.session_orders = self.session_orders[:500]
+            self.persist_session_orders()
             return responses
 
     async def get_consolidated_order_book(self, account_id: Optional[str] = None) -> List[Order]:

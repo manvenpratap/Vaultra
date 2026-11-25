@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { EmptyState } from '../components/common/StateView';
 import { AccountCard } from '../components/AccountCard';
 import { AccountModal } from '../components/AccountModal';
+import { AccountAvatar } from '../components/common/AccountAvatar';
 import { useAccounts } from '../hooks/useAccounts';
 import { useAppModal } from '../context/AppModalContext';
 import { Account } from '../types';
@@ -422,13 +423,15 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
                   const cur = acc.holdingsAllocationPct || 0;
                   const tgt = (acc.allocationWeight ? (acc.allocationWeight <= 1 ? acc.allocationWeight * 100 : acc.allocationWeight) : (accounts.length ? 100 / accounts.length : cur));
                   const drift = tgt - cur;
-                  const initial = acc.label ? acc.label.charAt(0).toUpperCase() : 'A';
                   return (
                     <div key={acc.id} className="accounts-rebalance-member-row">
                       <div className="accounts-rebalance-member-info">
-                        <div className="accounts-rebalance-avatar" style={{ background: acc.broker.toUpperCase() === 'ZERODHA' ? '#0043a8' : '#6b21a8' }}>
-                          {initial}
-                        </div>
+                        <AccountAvatar
+                          account={acc}
+                          size={32}
+                          rounded="md"
+                          className="accounts-rebalance-avatar"
+                        />
                         <div>
                           <div className="accounts-rebalance-member-name">{acc.label}</div>
                           <div style={{ fontSize: '12px', color: 'var(--acc-text-muted)' }}>{acc.broker.toUpperCase()}</div>

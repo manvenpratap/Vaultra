@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import logging
 
 from config import DEV_MODE
+import state_db
 from auth.token_manager import TokenManager
 from orchestrator import (
     MultiBrokerOrchestrator,
@@ -28,6 +29,7 @@ async def lifespan(app: FastAPI):
     logger.info("Starting Vaultra API...")
     
     # Initialize Core Services
+    state_db.init_db()
     token_manager = TokenManager()
     await token_manager.connect_all()
     
@@ -36,6 +38,9 @@ async def lifespan(app: FastAPI):
     risk_manager = RiskManager()
     wealth_engine = WealthEngine()
     algo_scheduler.set_orchestrator(orchestrator)
+    if algo_scheduler.deployment is not None:
+        algo_scheduler.start_background_monitor()
+        logger.info("Resumed armed AlgoScheduler monitor from persisted SQLite state.")
     smart_order_router = SmartOrderRouter(orchestrator, token_manager)
     market_broadcaster = MarketDataBroadcaster()
     market_broadcaster.set_services(portfolio_manager, orchestrator, smart_order_router)
@@ -51,6 +56,8 @@ async def lifespan(app: FastAPI):
     app.state.market_broadcaster = market_broadcaster
     
     # Start background tasks
+    if algo_scheduler.deployment is not None:
+        algo_scheduler.start_background_monitor()
     bg_task = asyncio.create_task(market_broadcaster.start_market_stream())
     
     yield

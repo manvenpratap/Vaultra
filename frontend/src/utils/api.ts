@@ -248,7 +248,9 @@ export const fetchAccounts = async (): Promise<Account[]> => {
         status: acc.is_authenticated ? 'connected' : (acc.status || 'disconnected'),
         hasPassword: acc.has_password,
         hasTotp: acc.has_totp,
-        totpMasked: acc.totp_masked
+        totpMasked: acc.totp_masked,
+        avatarUrl: acc.avatar_url || acc.avatarUrl || '',
+        avatar_url: acc.avatar_url || acc.avatarUrl || ''
       };
     });
 
@@ -1075,6 +1077,11 @@ export const fetchQuotes = async (symbols: string[]): Promise<Quote[]> => {
 export const saveAccount = (req: AccountSaveRequest) => apiFetch<{ status: string, message: string }>('/accounts/save', {
   method: 'POST',
   body: JSON.stringify(req)
+});
+
+export const updateAccountAvatar = (accountId: string, avatarUrl: string) => apiFetch<{ status: string; account_id: string; avatar_url: string }>(`/accounts/${encodeURIComponent(accountId)}/avatar`, {
+  method: 'PATCH',
+  body: JSON.stringify({ avatar_url: avatarUrl })
 });
 
 export const testAccountCredentials = (req: AccountSaveRequest) => apiFetch<{ status: string, message: string, is_authenticated: boolean }>('/accounts/test-credentials', {

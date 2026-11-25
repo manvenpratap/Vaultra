@@ -1,17 +1,18 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { 
-  Plus, Trash2, TrendingUp, TrendingDown, Search, X, Info, 
-  Sparkles, RefreshCw, ShieldCheck, BarChart3, Flame, Cpu, 
+import {
+  Plus, Trash2, TrendingUp, TrendingDown, Search, X, Info,
+  Sparkles, RefreshCw, ShieldCheck, BarChart3, Flame, Cpu,
   Landmark, Bookmark, ArrowUpRight, ArrowDownRight, Pin, PinOff,
   Copy, Edit2, Download, UploadCloud, Layers, BarChart2
 } from 'lucide-react';
-import { 
-  fetchWatchlists, createWatchlist, addSymbolToWatchlist, 
+import {
+  fetchWatchlists, createWatchlist, addSymbolToWatchlist,
   removeSymbolFromWatchlist, deleteWatchlist, fetchQuotes,
   addSymbolsBatchToWatchlist, pinWatchlistSymbol, renameWatchlist,
-  cloneWatchlist, fetchHoldings
+  cloneWatchlist, fetchHoldings, fetchAccounts
 } from '../utils/api';
-import { Quote, Holding } from '../types';
+import { Quote, Holding, Account } from '../types';
+import { AccountAvatar } from './common/AccountAvatar';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { EmptyState, NoSearchResults } from './common/StateView';
@@ -33,6 +34,7 @@ interface WatchlistManagerProps {
   onSelectSymbol?: (symbol: string) => void;
   onQuickTrade?: (symbol: string, side?: 'BUY' | 'SELL') => void;
   holdings?: Holding[];
+  accounts?: Account[];
 }
 
 type SortMode = 'default' | 'gainers' | 'losers' | 'az' | 'price' | 'volume';
@@ -92,10 +94,11 @@ const getWatchlistIcon = (w: Watchlist) => {
   return <Bookmark size={12} color="var(--text-secondary)" />;
 };
 
-export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propHoldings }: WatchlistManagerProps) {
+export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propHoldings, accounts: propAccounts }: WatchlistManagerProps) {
   const { showConfirm, showSuccess, showError } = useAppModal();
   const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
   const [fetchedHoldings, setFetchedHoldings] = useState<Holding[]>([]);
+  const [fetchedAccounts, setFetchedAccounts] = useState<Account[]>([]);
   const [activeWatchlistId, setActiveWatchlistId] = useState<string>('auto_holdings');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [viewMode, setViewMode] = useState<WatchlistViewMode>('standard');
@@ -134,34 +137,68 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
       .then(data => {
         if (active && Array.isArray(data)) setFetchedHoldings(data);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
   }, [propHoldings]);
 
+  useEffect(() => {
+    if (propAccounts !== undefined) return;
+    let active = true;
+    fetchAccounts()
+      .then(data => {
+        if (active && Array.isArray(data)) setFetchedAccounts(data);
+      })
+      .catch(() => { });
+    return () => {
+      active = false;
+    };
+  }, [propAccounts]);
+
+  const accountsById = useMemo(() => {
+    const map: Record<string, Account> = {};
+    (propAccounts ?? fetchedAccounts).forEach(a => {
+      if (a.id) map[a.id.toLowerCase()] = a;
+      if (a.account_id) map[a.account_id.toLowerCase()] = a;
+      if (a.userId) map[a.userId.toLowerCase()] = a;
+      if (a.user_id) map[a.user_id.toLowerCase()] = a;
+    });
+    return map;
+  }, [propAccounts, fetchedAccounts]);
+
   const holdingsBySymbol = useMemo(() => {
     const source = propHoldings ?? fetchedHoldings;
-    const acc: Record<string, { qty: number; totalCost: number; costQty: number }> = {};
+    const acc: Record<string, { qty: number; totalCost: number; costQty: number; holders: { accountId: string; qty: number; avgPrice: number }[] }> = {};
     source.forEach((h: any) => {
       const sym = (h?.symbol || '').toUpperCase().trim();
       const qty = Number(h?.qty ?? h?.total_qty ?? h?.quantity ?? 0);
       const avgPrice = Number(h?.avgPrice ?? h?.avg_price ?? 0);
+      const accountId = String(h?.accountId ?? h?.account_id ?? '');
       if (!sym || qty <= 0) return;
       if (!acc[sym]) {
-        acc[sym] = { qty: 0, totalCost: 0, costQty: 0 };
+        acc[sym] = { qty: 0, totalCost: 0, costQty: 0, holders: [] };
       }
       acc[sym].qty += qty;
       if (avgPrice > 0) {
         acc[sym].totalCost += qty * avgPrice;
         acc[sym].costQty += qty;
       }
+      if (accountId) {
+        const existing = acc[sym].holders.find(item => item.accountId.toLowerCase() === accountId.toLowerCase());
+        if (existing) {
+          existing.qty += qty;
+        } else {
+          acc[sym].holders.push({ accountId, qty, avgPrice });
+        }
+      }
     });
-    const result: Record<string, { qty: number; vwap: number }> = {};
+    const result: Record<string, { qty: number; vwap: number; holders: { accountId: string; qty: number; avgPrice: number }[] }> = {};
     Object.entries(acc).forEach(([sym, data]) => {
       result[sym] = {
         qty: data.qty,
         vwap: data.costQty > 0 ? data.totalCost / data.costQty : 0,
+        holders: data.holders,
       };
     });
     return result;
@@ -455,7 +492,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
   // Filter and Sort Symbols with Pinned Priority
   const processedSymbols = useMemo(() => {
     if (!activeWatchlist || !activeWatchlist.symbols) return [];
-    
+
     let list = [...activeWatchlist.symbols];
 
     // Search Filter
@@ -607,7 +644,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
         </div>
 
         {/* ── Watchlist Tabs / Switcher ── */}
-        <div 
+        <div
           className="wl-tabs-container"
           onWheel={(e) => {
             if (e.deltaY !== 0) {
@@ -658,9 +695,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
             <button type="submit" className="btn-primary" style={{ padding: '6px 12px', fontSize: '11px' }}>
               Create
             </button>
-            <button 
-              type="button" 
-              className="btn-secondary" 
+            <button
+              type="button"
+              className="btn-secondary"
               style={{ padding: '6px 10px', fontSize: '11px' }}
               onClick={() => setIsCreatingNew(false)}
             >
@@ -688,9 +725,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
             <button type="submit" className="btn-primary" style={{ padding: '6px 12px', fontSize: '11px' }}>
               Save
             </button>
-            <button 
-              type="button" 
-              className="btn-secondary" 
+            <button
+              type="button"
+              className="btn-secondary"
               style={{ padding: '6px 10px', fontSize: '11px' }}
               onClick={() => setIsRenaming(false)}
             >
@@ -707,9 +744,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
             <span className="mono bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
               Bulk Import Symbols into "{activeWatchlist?.name}"
             </span>
-            <button 
-              type="button" 
-              className="wl-clear-btn" 
+            <button
+              type="button"
+              className="wl-clear-btn"
               onClick={() => setIsBulkImportOpen(false)}
             >
               <X size={12} />
@@ -727,9 +764,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
             <button type="submit" className="btn-primary" style={{ padding: '6px 12px', fontSize: '11px' }}>
               Add All Symbols
             </button>
-            <button 
-              type="button" 
-              className="btn-secondary" 
+            <button
+              type="button"
+              className="btn-secondary"
               style={{ padding: '6px 10px', fontSize: '11px' }}
               onClick={() => setIsBulkImportOpen(false)}
             >
@@ -795,8 +832,8 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
 
         {/* Sort Dropdown */}
         <div className="wl-sort-wrapper">
-          <select 
-            value={sortMode} 
+          <select
+            value={sortMode}
             onChange={e => setSortMode(e.target.value as SortMode)}
             className="wl-sort-select mono"
             title="Sort Watchlist"
@@ -864,17 +901,17 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
 
         {/* Real-time Breadth Bar */}
         <div className="wl-breadth-meter-track" title={`Advances: ${stats.gainers} · Declines: ${stats.losers} · Flat: ${stats.unchanged}`}>
-          <div 
-            className="wl-breadth-fill-gain" 
-            style={{ width: `${stats.total > 0 ? (stats.gainers / stats.total) * 100 : 50}%` }} 
+          <div
+            className="wl-breadth-fill-gain"
+            style={{ width: `${stats.total > 0 ? (stats.gainers / stats.total) * 100 : 50}%` }}
           />
-          <div 
-            className="wl-breadth-fill-flat" 
-            style={{ width: `${stats.total > 0 ? (stats.unchanged / stats.total) * 100 : 0}%` }} 
+          <div
+            className="wl-breadth-fill-flat"
+            style={{ width: `${stats.total > 0 ? (stats.unchanged / stats.total) * 100 : 0}%` }}
           />
-          <div 
-            className="wl-breadth-fill-loss" 
-            style={{ width: `${stats.total > 0 ? (stats.losers / stats.total) * 100 : 50}%` }} 
+          <div
+            className="wl-breadth-fill-loss"
+            style={{ width: `${stats.total > 0 ? (stats.losers / stats.total) * 100 : 50}%` }}
           />
         </div>
       </div>
@@ -979,11 +1016,35 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
                   {holdingInfo ? (
                     <div
                       className="wl-holding-meta mono"
-                      title={`Family Held: ${holdingInfo.qty.toLocaleString('en-IN')} shares | VWAP: ${holdingInfo.vwap > 0 ? formatCurrency(holdingInfo.vwap) : '-'}`}
+                      title={holdingInfo.holders.map(holder => {
+                        const acct = accountsById[holder.accountId.toLowerCase()];
+                        const name = acct?.label || holder.accountId;
+                        return `${name}: ${holder.qty.toLocaleString('en-IN')} sh @ ${holder.avgPrice > 0 ? formatCurrency(holder.avgPrice) : '-'}`;
+                      }).join(' | ')}
                     >
+                      {holdingInfo.holders.length > 0 && (
+                        <span className="wl-holding-avatars">
+                          {holdingInfo.holders.slice(0, 3).map(holder => {
+                            const acct = accountsById[holder.accountId.toLowerCase()];
+                            const label = acct?.label || holder.accountId;
+                            return (
+                              <AccountAvatar
+                                key={holder.accountId}
+                                account={acct}
+                                label={label}
+                                size={14}
+                                className="wl-holding-avatar-item"
+                                title={`${label}: ${holder.qty.toLocaleString('en-IN')} sh`}
+                              />
+                            );
+                          })}
+                          {holdingInfo.holders.length > 3 && (
+                            <span className="wl-holding-avatar-more">+{holdingInfo.holders.length - 3}</span>
+                          )}
+                        </span>
+                      )}
                       <span className="wl-holding-qty">{holdingInfo.qty.toLocaleString('en-IN')} sh</span>
-                      <span className="wl-holding-sep">&middot;</span>
-                      <span className="wl-holding-vwap">VWAP {holdingInfo.vwap > 0 ? formatCurrency(holdingInfo.vwap) : '-'}</span>
+                      <span className="wl-holding-vwap">@ {holdingInfo.vwap > 0 ? formatCurrency(holdingInfo.vwap) : '-'}</span>
                     </div>
                   ) : (
                     <span className="wl-sym-exchange mono">NSE &bull; EQ</span>
@@ -1023,9 +1084,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
                       <div className="wl-range-bar-wrapper">
                         <span className="wl-range-bound mono">₹{Math.round(dayLow)}</span>
                         <div className="wl-range-track">
-                          <div 
-                            className="wl-range-dot" 
-                            style={{ left: `${rangePct}%` }} 
+                          <div
+                            className="wl-range-dot"
+                            style={{ left: `${rangePct}%` }}
                             title={`LTP: ₹${ltp} (${rangePct.toFixed(0)}% of day range)`}
                           />
                         </div>
@@ -1060,9 +1121,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
                       <div className="wl-range-bar-wrapper">
                         <span className="wl-range-bound mono">₹{Math.round(w52Low)}</span>
                         <div className="wl-range-track w52-track">
-                          <div 
-                            className="wl-range-dot w52-dot" 
-                            style={{ left: `${w52Pct}%` }} 
+                          <div
+                            className="wl-range-dot w52-dot"
+                            style={{ left: `${w52Pct}%` }}
                             title={`52W Range: ${w52Pct.toFixed(0)}%`}
                           />
                         </div>

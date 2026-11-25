@@ -19,6 +19,8 @@ from typing import Dict, Any, List, Optional
 import urllib.request
 from zoneinfo import ZoneInfo
 
+import state_db
+
 logger = logging.getLogger(__name__)
 
 class MarketSchedulePhase(str, Enum):
@@ -106,16 +108,36 @@ class AlgoScheduler:
         self._monitor_task: Optional[asyncio.Task] = None
         self._orchestrator = None
 
-        # Deployment state
-        self.deployment: Optional[Dict[str, Any]] = None
-        self.telemetry_log: List[Dict[str, Any]] = []
-        self.paper_positions: List[Dict[str, Any]] = []
-        self.last_trigger_date: Optional[str] = None
-        self.today_triggered: bool = False
+        # Deployment state (hydrated from SQLite WAL store)
+        saved = state_db.get_state("algo_scheduler_state", {}) or {}
+        self.deployment: Optional[Dict[str, Any]] = saved.get("deployment")
+        self.telemetry_log: List[Dict[str, Any]] = saved.get("telemetry_log", [])
+        self.paper_positions: List[Dict[str, Any]] = saved.get("paper_positions", [])
+        self.last_trigger_date: Optional[str] = saved.get("last_trigger_date")
+        self.today_triggered: bool = bool(saved.get("today_triggered", False))
+
+        # Reset daily trigger flag if date rolled over while offline
+        today_str = self.get_current_ist_time().date().isoformat()
+        if self.last_trigger_date and self.last_trigger_date != today_str:
+            self.today_triggered = False
+            if self.deployment:
+                self.deployment["today_executed"] = False
 
         # Live exchange trading holidays cache
         self._holidays_cache: Dict[str, Dict[str, Any]] = dict(DEFAULT_STATUTORY_HOLIDAYS)
         self._holidays_last_fetched: Optional[datetime.datetime] = None
+
+    def _persist_state(self) -> None:
+        state_db.set_state(
+            "algo_scheduler_state",
+            {
+                "deployment": self.deployment,
+                "telemetry_log": self.telemetry_log[:100],
+                "paper_positions": self.paper_positions,
+                "last_trigger_date": self.last_trigger_date,
+                "today_triggered": self.today_triggered,
+            },
+        )
 
     def set_orchestrator(self, orchestrator) -> None:
         self._orchestrator = orchestrator
@@ -367,6 +389,7 @@ class AlgoScheduler:
         self.telemetry_log.insert(0, entry)
         if len(self.telemetry_log) > 100:
             self.telemetry_log = self.telemetry_log[:100]
+        self._persist_state()
         logger.info("[AlgoScheduler %s] %s", event_type, message)
 
     def get_status(self) -> Dict[str, Any]:
@@ -546,6 +569,10 @@ class AlgoScheduler:
                                 is_paper=True
                             )
                             self._orchestrator.session_orders.append(paper_ord)
+                            if hasattr(self._orchestrator, "persist_session_orders"):
+                                self._orchestrator.persist_session_orders()
+                            if hasattr(self._orchestrator, "persist_session_orders"):
+                                self._orchestrator.persist_session_orders()
                         except Exception as ord_err:
                             logger.warning("Could not register session order for paper trade: %s", ord_err)
 

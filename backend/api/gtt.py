@@ -9,9 +9,17 @@ import logging
 from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
+import state_db
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/gtt", tags=["GTT Orders"])
+
+def _load_gtt_dict(key: str) -> Dict[Any, dict]:
+    raw = state_db.get_state(key, {})
+    return dict(raw) if isinstance(raw, dict) else {}
+
+def _persist_local_gtt_store() -> None:
+    state_db.set_state("gtt_local_store", {str(k): v for k, v in _LOCAL_GTT_STORE.items()})
 
 
 # ── Request models ────────────────────────────────────────────────────────────
@@ -115,7 +123,7 @@ async def list_gtt_orders(request: Request):
 
 
 # ── In-memory local fallback store for offline/simulation GTT ─────────────────
-_LOCAL_GTT_STORE: Dict[Any, dict] = {}
+_LOCAL_GTT_STORE: Dict[Any, dict] = _load_gtt_dict("gtt_local_store")
 _NEXT_GTT_ID: int = 700001
 
 
@@ -198,6 +206,7 @@ async def place_gtt_order(req: GTTOrderRequest, request: Request):
         "account_id":    req.account_id,
     }
     _LOCAL_GTT_STORE[trigger_id] = record
+    _persist_local_gtt_store()
     return {"status": "success", "trigger_id": trigger_id, "data": {"trigger_id": trigger_id}}
 
 
@@ -218,6 +227,7 @@ async def modify_gtt_order(trigger_id: str, req: GTTModifyRequest, request: Requ
             "orders": req.orders,
             "updated_at": "Just now",
         })
+        _persist_local_gtt_store()
         return {"status": "success", "data": {"trigger_id": loc_key}}
 
     try:
@@ -256,9 +266,11 @@ async def delete_gtt_order(trigger_id: str, account_id: str, request: Request):
     int_id = int(trigger_id) if trigger_id.isdigit() else None
     if trigger_id in _LOCAL_GTT_STORE:
         _LOCAL_GTT_STORE.pop(trigger_id, None)
+        _persist_local_gtt_store()
         return {"status": "success", "data": {"trigger_id": trigger_id}}
     if int_id is not None and int_id in _LOCAL_GTT_STORE:
         _LOCAL_GTT_STORE.pop(int_id, None)
+        _persist_local_gtt_store()
         return {"status": "success", "data": {"trigger_id": int_id}}
 
     try:
@@ -290,7 +302,11 @@ class TrailingGTTRule(BaseModel):
     is_active: bool = True
 
 
-_TRAILING_GTT_RULES: Dict[Any, Dict[str, Any]] = {}
+_TRAILING_GTT_RULES: Dict[Any, Dict[str, Any]] = state_db.get_state("gtt_trailing_rules", {}) or {}
+
+
+def _persist_trailing_rules() -> None:
+    state_db.set_state("gtt_trailing_rules", {str(k): v for k, v in _TRAILING_GTT_RULES.items()})
 
 
 @router.get("/trailing/rules")
@@ -303,6 +319,7 @@ async def list_trailing_rules():
 async def register_trailing_rule(rule: TrailingGTTRule):
     """Register or update a dynamic trailing stop-loss rule for a GTT order."""
     _TRAILING_GTT_RULES[str(rule.trigger_id)] = rule.model_dump()
+    _persist_trailing_rules()
     return {
         "status": "success",
         "message": f"Trailing rule active: trailing {rule.trail_pct}% below peak for {rule.symbol}",
@@ -317,6 +334,7 @@ async def remove_trailing_rule(trigger_id: str):
     if not removed and trigger_id.isdigit():
         removed = _TRAILING_GTT_RULES.pop(int(trigger_id), None)
     if removed:
+        _persist_trailing_rules()
         return {"status": "success", "message": f"Trailing rule removed for trigger {trigger_id}"}
     raise HTTPException(status_code=404, detail=f"Trailing rule not found for trigger {trigger_id}")
 
@@ -414,6 +432,10 @@ async def ratchet_trailing_gtts(request: Request):
                     "new_peak": current_ltp,
                     "broker_modified": broker_modified,
                 })
+
+    if updates:
+        _persist_trailing_rules()
+        _persist_local_gtt_store()
 
     return {"status": "success", "ratcheted_count": len(updates), "updates": updates}
 
@@ -555,6 +577,10 @@ async def replicate_gtt_across_vaults(req: GTTReplicationRequest, request: Reque
             "live_placed": live_placed,
             "trailing_active": bool(req.trail_pct and req.trail_pct > 0)
         })
+
+    _persist_local_gtt_store()
+    if req.trail_pct and req.trail_pct > 0:
+        _persist_trailing_rules()
 
     return {
         "status": "success",

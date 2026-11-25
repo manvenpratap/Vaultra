@@ -32,6 +32,8 @@ export interface Account {
   totpMasked?: string;
   proxy_url?: string;
   proxyUrl?: string;
+  avatarUrl?: string;
+  avatar_url?: string;
 }
 
 export interface AccountSaveRequest {
@@ -43,6 +45,7 @@ export interface AccountSaveRequest {
   label: string;
   allocation_weight?: number;
   proxy_url?: string;
+  avatar_url?: string;
 }
 
 export interface Holding {

@@ -21,10 +21,12 @@ import {
   HelpCircle,
   ShieldCheck,
   Zap,
-  ExternalLink
+  ExternalLink,
+  Camera
 } from 'lucide-react';
 import { testAccountCredentials, testProxyUrl, registerUpstoxStaticIp, inspectUpstoxToken, exchangeUpstoxAuthCode } from '../utils/api';
 import { BrokerLogo } from './BrokerLogo';
+import { AccountAvatar, resizeImageToAvatarDataUrl } from './common/AccountAvatar';
 import { useAppModal } from '../context/AppModalContext';
 import { SectionHelpModal } from './common/SectionHelpModal';
 import './AccountModal.css';
@@ -44,6 +46,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const [password, setPassword] = useState('');
   const [totpSecret, setTotpSecret] = useState('');
   const [allocationWeight, setAllocationWeight] = useState(0.0);
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showTotp, setShowTotp] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -86,6 +89,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setTotpSecret('');
       setProxyUrl((accountToEdit as any).proxyUrl || (accountToEdit as any).proxy_url || '');
       setAllocationWeight(accountToEdit.allocationWeight || (accountToEdit.holdingsAllocationPct ? accountToEdit.holdingsAllocationPct / 100 : 0.0));
+      setAvatarUrl(accountToEdit.avatarUrl || accountToEdit.avatar_url || '');
     } else {
       setBroker('zerodha');
       setLabel('');
@@ -94,6 +98,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setTotpSecret('');
       setProxyUrl('');
       setAllocationWeight(0.0);
+      setAvatarUrl('');
     }
   }, [accountToEdit, isOpen]);
 
@@ -394,7 +399,8 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
         broker: broker,
         label: label.trim(),
         allocation_weight: Number(allocationWeight),
-        proxy_url: proxyUrl.trim()
+        proxy_url: proxyUrl.trim(),
+        avatar_url: avatarUrl
       });
       onClose();
     } catch (err) {
@@ -425,6 +431,67 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
 
         <form onSubmit={handleSubmit} className="modal-form-shell">
           <div className="modal-form-body">
+            {/* Profile Photo Attachment */}
+            <div className="form-group" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'rgba(255, 255, 255, 0.02)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <AccountAvatar
+                  label={label || 'A'}
+                  broker={broker}
+                  avatarUrl={avatarUrl}
+                  size={44}
+                  rounded="md"
+                />
+                <div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Holder Profile Photo
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    Shown across watchlists, order router, and vault switchers
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <label
+                  className="btn-secondary"
+                  style={{ padding: '6px 10px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', margin: 0 }}
+                >
+                  <Camera size={13} />
+                  <span>{avatarUrl ? 'Change' : 'Upload Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      try {
+                        const resized = await resizeImageToAvatarDataUrl(file, 128);
+                        setAvatarUrl(resized);
+                      } catch {
+                        showError({
+                          title: 'Photo Upload Failed',
+                          badge: 'AVATAR // ERROR',
+                          message: 'Could not process the selected image file.'
+                        });
+                      }
+                    }}
+                  />
+                </label>
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '6px 8px', fontSize: '11px', color: 'var(--loss-red)' }}
+                    onClick={() => setAvatarUrl('')}
+                    title="Remove photo"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Broker Selector */}
           <div className="form-group">
             <label className="form-label">Select Broker Platform</label>

@@ -15,6 +15,7 @@ import { FormValidationBadge, SuccessStateModal } from './common/StateView';
 import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
 import { TickerAutocomplete } from './TickerAutocomplete';
 import { BrokerLogo } from './BrokerLogo';
+import { AccountAvatar } from './common/AccountAvatar';
 import './QuickTradeDrawer.css';
 
 export interface QuickTradeDrawerProps {
@@ -720,10 +721,13 @@ export function QuickTradeDrawer({
                     </tr>
                   </thead>
                   <tbody>
-                    {proRataAllocations.map(alloc => (
+                    {proRataAllocations.map(alloc => {
+                      const acct = accounts.find(a => a.id === alloc.accountId || a.account_id === alloc.accountId);
+                      return (
                       <tr key={alloc.accountId}>
                         <td>
                           <div className="split-vault-cell">
+                            <AccountAvatar account={acct} label={alloc.label} broker={alloc.broker} size={18} />
                             <BrokerLogo broker={alloc.broker} size="xs" />
                             <span className="split-vault-name">{alloc.label}</span>
                           </div>
@@ -740,7 +744,8 @@ export function QuickTradeDrawer({
                           {formatCurrency(alloc.estValue)}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               )}

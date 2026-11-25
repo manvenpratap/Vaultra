@@ -19,6 +19,10 @@ class AccountCreateUpdateRequest(BaseModel):
     label: str = Field(..., description="Account label (e.g., Father, Mother, Self)")
     allocation_weight: Optional[float] = Field(None, description="Optional capital allocation weight (0.0 to 1.0)")
     proxy_url: Optional[str] = Field("", description="Optional Static Proxy URL (e.g. http://user:pass@static-ip:port)")
+    avatar_url: Optional[str] = Field(None, description="Optional profile photo data URL")
+
+class AvatarUpdateRequest(BaseModel):
+    avatar_url: str = Field("", description="Base64 data URL or empty string to clear")
 
 class WeightsUpdateRequest(BaseModel):
     weights: Dict[str, float]
@@ -139,6 +143,9 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
     alloc_weight = float(payload.allocation_weight) if payload.allocation_weight is not None else (
         getattr(existing_client.config, "allocation_weight", 0.0) if existing_client else 0.0
     )
+    avatar = payload.avatar_url.strip() if payload.avatar_url is not None else (
+        getattr(existing_client.config, "avatar_url", "") if existing_client else ""
+    )
 
     config = AccountConfig(
         account_id=acc_id,
@@ -148,7 +155,8 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
         broker=payload.broker.lower(),
         label=payload.label.strip(),
         allocation_weight=alloc_weight,
-        proxy_url=proxy
+        proxy_url=proxy,
+        avatar_url=avatar
     )
     
     success = await token_manager.add_or_update_account(config)
@@ -161,9 +169,28 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
             "broker": config.broker,
             "label": config.label,
             "allocation_weight": config.allocation_weight,
+            "avatar_url": config.avatar_url,
             "is_authenticated": success
         }
     }
+
+@router.patch("/{account_id}/avatar")
+async def update_account_avatar(account_id: str, payload: AvatarUpdateRequest, request: Request):
+    from config import save_accounts
+    token_manager = request.app.state.token_manager
+    cfg = token_manager.configs.get(account_id)
+    if not cfg:
+        raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
+    avatar = (payload.avatar_url or "").strip()
+    if len(avatar) > 512_000:
+        raise HTTPException(status_code=400, detail="Avatar image payload too large (max ~380KB)")
+    cfg.avatar_url = avatar
+    client = token_manager.clients.get(account_id)
+    if client and hasattr(client, "config") and client.config:
+        client.config.avatar_url = avatar
+    token_manager._health_cache = None
+    save_accounts(list(token_manager.configs.values()))
+    return {"status": "success", "account_id": account_id, "avatar_url": avatar}
 
 @router.post("/test-credentials")
 async def test_credentials(payload: AccountCreateUpdateRequest, request: Request):

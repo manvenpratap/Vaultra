@@ -2369,6 +2369,7 @@ export function Trading() {
                   onSelectSymbol={handleSelectTradeSymbol}
                   onQuickTrade={handleQuickTrade}
                   holdings={holdingsList}
+                  accounts={accountsList}
                 />
               </div>
             )}
@@ -2467,6 +2468,7 @@ export function Trading() {
                   onSelectSymbol={handleSelectTradeSymbol}
                   onQuickTrade={handleQuickTrade}
                   holdings={holdingsList}
+                  accounts={accountsList}
                 />
               </div>
             </div>
@@ -2587,6 +2589,7 @@ export function Trading() {
               onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
               holdings={holdingsList}
+              accounts={accountsList}
             />
           </div>
         </div>
@@ -2601,6 +2604,7 @@ export function Trading() {
               onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
               holdings={holdingsList}
+              accounts={accountsList}
             />
           </div>
 

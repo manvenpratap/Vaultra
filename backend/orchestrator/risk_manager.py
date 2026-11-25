@@ -8,6 +8,8 @@ import logging
 from datetime import date, timedelta
 from typing import Dict, Any, List, Optional, Tuple
 from orchestrator.portfolio_manager import get_sector
+import state_db
+import state_db
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +73,60 @@ class RiskManager:
             "vault_parents": {"account_id": "vault_parents", "account_name": "Parents Vault", "daily_drawdown_pct": 0.0, "consecutive_losses": 0, "is_halted": False, "cooldown_until": None, "status": "ARMED_SAFE"},
             "vault_children": {"account_id": "vault_children", "account_name": "Children Vault", "daily_drawdown_pct": 0.0, "consecutive_losses": 0, "is_halted": False, "cooldown_until": None, "status": "ARMED_SAFE"},
         }
+        self._load_persisted_state()
+
+    def _load_persisted_state(self) -> None:
+        saved = state_db.get_state("risk_manager_state")
+        if not isinstance(saved, dict):
+            return
+        if "max_daily_loss_pct" in saved:
+            self.max_daily_loss_pct = float(saved["max_daily_loss_pct"])
+        if "max_stock_pct" in saved:
+            self.max_stock_pct = float(saved["max_stock_pct"])
+        if "large_order_threshold" in saved:
+            self.large_order_threshold = float(saved["large_order_threshold"])
+        if saved.get("state") in {s.value for s in RiskCircuitState}:
+            self.state = RiskCircuitState(saved["state"])
+        if isinstance(saved.get("account_circuits"), dict):
+            self.account_circuits.update(saved["account_circuits"])
+
+    def _persist_state(self) -> None:
+        state_db.set_state(
+            "risk_manager_state",
+            {
+                "max_daily_loss_pct": self.max_daily_loss_pct,
+                "max_stock_pct": self.max_stock_pct,
+                "large_order_threshold": self.large_order_threshold,
+                "state": self.state.value,
+                "account_circuits": self.account_circuits,
+            },
+        )
+
+        # Hydrate persisted risk limits and circuit breaker states from SQLite
+        saved_risk = state_db.get_state("risk_manager_state")
+        if isinstance(saved_risk, dict):
+            self.max_daily_loss_pct = float(saved_risk.get("max_daily_loss_pct", self.max_daily_loss_pct))
+            self.max_stock_pct = float(saved_risk.get("max_stock_pct", self.max_stock_pct))
+            self.large_order_threshold = float(saved_risk.get("large_order_threshold", self.large_order_threshold))
+            try:
+                self.state = RiskCircuitState(saved_risk.get("state", self.state.value))
+            except ValueError:
+                pass
+            saved_circuits = saved_risk.get("account_circuits")
+            if isinstance(saved_circuits, dict):
+                self.account_circuits.update(saved_circuits)
+
+    def _persist_state(self) -> None:
+        state_db.set_state(
+            "risk_manager_state",
+            {
+                "max_daily_loss_pct": self.max_daily_loss_pct,
+                "max_stock_pct": self.max_stock_pct,
+                "large_order_threshold": self.large_order_threshold,
+                "state": self.state.value,
+                "account_circuits": self.account_circuits,
+            },
+        )
 
     @property
     def circuit_breaker_triggered(self) -> bool:
@@ -79,6 +135,7 @@ class RiskManager:
     @circuit_breaker_triggered.setter
     def circuit_breaker_triggered(self, val: bool) -> None:
         self.state = RiskCircuitState.CIRCUIT_BREAKER_TRIGGERED if val else RiskCircuitState.ARMED_SAFE
+        self._persist_state()
 
     # ── Herfindahl-Hirschman Index ────────────────────────────────────────────
     @staticmethod
@@ -759,9 +816,11 @@ class RiskManager:
 
     def reset_circuit_breaker(self) -> None:
         self.state = RiskCircuitState.ARMED_SAFE
+        self._persist_state()
 
     def get_risk_status(self, total_family_value: float = 0.0, current_daily_pnl: float = 0.0) -> Dict[str, Any]:
         drawdown_pct = (current_daily_pnl / total_family_value * 100) if total_family_value > 0 else 0.0
+        prev_state = self.state
         
         # State machine transition guards
         if total_family_value > 0 and drawdown_pct <= -self.max_daily_loss_pct:
@@ -771,6 +830,9 @@ class RiskManager:
                 self.state = RiskCircuitState.DAILY_DRAWDOWN_WARNING
             else:
                 self.state = RiskCircuitState.ARMED_SAFE
+
+        if self.state != prev_state:
+            self._persist_state()
 
         return {
             "status":                self.state.value,
@@ -813,6 +875,8 @@ class RiskManager:
                 circuit["status"] = "ARMED_SAFE"
                 circuit["is_halted"] = False
 
+        self._persist_state()
+        self._persist_state()
         return circuit
 
     def record_trade_outcome(self, account_id: str, pnl: float) -> Dict[str, Any]:
@@ -832,6 +896,8 @@ class RiskManager:
                 circuit["is_halted"] = False
                 circuit["cooldown_until"] = None
 
+        self._persist_state()
+        self._persist_state()
         return circuit
 
     def calculate_position_size(

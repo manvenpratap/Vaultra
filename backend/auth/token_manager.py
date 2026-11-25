@@ -71,6 +71,7 @@ class TokenManager:
             has_totp = bool(getattr(cfg, "totp_secret", ""))
             totp = getattr(cfg, "totp_secret", "")
             auth_err = getattr(client, "_last_auth_error", "")
+            avatar_url = getattr(cfg, "avatar_url", "") or ""
 
             status_list.append({
                 "account_id": acc_id,
@@ -82,7 +83,8 @@ class TokenManager:
                 "has_password": has_pwd,
                 "has_totp": has_totp,
                 "totp_masked": "Configured (Protected)" if totp else "Not Configured",
-                "auth_error": auth_err
+                "auth_error": auth_err,
+                "avatar_url": avatar_url
             })
         return status_list
 

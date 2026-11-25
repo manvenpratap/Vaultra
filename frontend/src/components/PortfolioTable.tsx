@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Holding, Position, Account } from '../types';
-import { formatCurrency, formatPercent, getPnlClass, getInitials } from '../utils/formatters';
+import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import {
   ChevronDown, ChevronRight, Search, Info, RefreshCw, Sparkles,
   TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList,
@@ -10,6 +10,7 @@ import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { convertPosition, analyzeSymbolAI } from '../utils/api';
 import { EmptyState, NoSearchResults } from './common/StateView';
 import { BrokerLogo } from './BrokerLogo';
+import { AccountAvatar } from './common/AccountAvatar';
 import { useAppModal } from '../context/AppModalContext';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from './common/TablePagination';
@@ -893,7 +894,14 @@ export function PortfolioTable({
                           </button>
 
                           <div className="account-vault-badge">
-                            <span className="account-avatar-mini">{getInitials(getAccountLabel(accId))}</span>
+                            <AccountAvatar
+                              account={accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId)}
+                              label={getAccountLabel(accId)}
+                              broker={brokerName}
+                              size={24}
+                              rounded="md"
+                              className="account-avatar-mini"
+                            />
                             <span className="account-vault-label" title={getAccountLabel(accId)}>{getAccountLabel(accId)}</span>
                             <BrokerLogo broker={brokerName} size="sm" />
                           </div>
@@ -1313,6 +1321,12 @@ export function PortfolioTable({
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: '8px' }}>
                               <span className="account-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                <AccountAvatar
+                                  account={accounts.find(a => a.id === itemAcc || (a as any).account_id === itemAcc || a.userId === itemAcc)}
+                                  label={getAccountLabel(itemAcc)}
+                                  broker={getAccountBroker(itemAcc)}
+                                  size={16}
+                                />
                                 <BrokerLogo broker={getAccountBroker(itemAcc)} size="xs" />
                                 <span>{getAccountLabel(itemAcc)}</span>
                               </span>

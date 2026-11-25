@@ -3,6 +3,7 @@ import { Account, MarginInfo } from '../types';
 import { RefreshCw, Edit3, Trash2, Key, Lock } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import { BrokerLogo } from './BrokerLogo';
+import { AccountAvatar } from './common/AccountAvatar';
 import './AccountCard.css';
 
 interface AccountCardProps {
@@ -31,10 +32,6 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
     }
   };
 
-  // Get initial for colorful avatar
-  const initial = account.label ? account.label.charAt(0).toUpperCase() : 'A';
-  const avatarColor = isZerodha ? '#0043a8' : '#6b21a8';
-
   const allocPct = account.holdingsAllocationPct !== undefined 
     ? account.holdingsAllocationPct 
     : (account.allocationWeight * 100);
@@ -47,9 +44,12 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
       {/* ── Native Mobile Compact Row ── */}
       <div className="account-card-mobile-main">
         <div className="account-card-mobile-left">
-          <div className="account-avatar-mobile" style={{ background: avatarColor }}>
-            {initial}
-          </div>
+          <AccountAvatar
+            account={account}
+            size={36}
+            rounded="md"
+            className="account-avatar-mobile"
+          />
           <div className="account-info-mobile">
             <div className="account-name-line">
               <span className="account-label-mobile">{account.label}</span>
@@ -144,21 +144,12 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
       <div className="account-card-desktop-body">
         <div className="account-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ 
-              width: '42px', 
-              height: '42px', 
-              borderRadius: '12px', 
-              background: avatarColor, 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center', 
-              fontWeight: '800', 
-              fontSize: '18px', 
-              color: '#fff',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.3)'
-            }}>
-              {initial}
-            </div>
+            <AccountAvatar
+              account={account}
+              size={42}
+              rounded="md"
+              style={{ boxShadow: '0 4px 14px rgba(0,0,0,0.3)' }}
+            />
             <div>
               <h3 className="account-label" style={{ fontSize: '16px', fontWeight: '700' }}>{account.label}</h3>
               <span className="account-userid mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{account.userId || account.id}</span>

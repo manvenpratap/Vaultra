@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Globe, User, ChevronDown, Check } from 'lucide-react';
 import { BrokerLogo } from './BrokerLogo';
+import { AccountAvatar } from './common/AccountAvatar';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import './PortfolioScopeBar.css';
 
@@ -153,7 +154,11 @@ export function PortfolioScopeBar({ isCollapsed = false }: PortfolioScopeBarProp
           title="Individual Vault Mode - Shows isolated account data"
           aria-pressed={scope === 'individual'}
         >
-          <User size={13} className="scope-btn-icon" />
+          {activeAccount ? (
+            <AccountAvatar account={activeAccount} size={15} />
+          ) : (
+            <User size={13} className="scope-btn-icon" />
+          )}
           <span className="scope-btn-label">
             {activeAccount ? activeAccount.label : 'Single Vault'}
           </span>
@@ -191,12 +196,15 @@ export function PortfolioScopeBar({ isCollapsed = false }: PortfolioScopeBarProp
                   className={`account-option-item ${isSelected ? 'selected' : ''}`}
                   onClick={() => handleSelectIndividual(accId)}
                 >
-                  <div className="account-option-left">
-                    <span className="account-option-name">{acc.label}</span>
-                    <span className="account-option-sub">
-                      <BrokerLogo broker={broker} size="xs" />
-                      <span className="mono">{acc.userId}</span>
-                    </span>
+                  <div className="account-option-left" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <AccountAvatar account={acc} size={22} />
+                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                      <span className="account-option-name">{acc.label}</span>
+                      <span className="account-option-sub">
+                        <BrokerLogo broker={broker} size="xs" />
+                        <span className="mono">{acc.userId}</span>
+                      </span>
+                    </div>
                   </div>
 
                   <div className="account-option-right">
