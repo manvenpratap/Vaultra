@@ -778,9 +778,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Kelly Bet Size</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Kelly Bet Size (0.5x)</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
-                    {metrics.kelly_pct || '0.0'}%
+                    {metrics.half_kelly_pct ?? metrics.kelly_pct ?? '0.0'}%
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Overfit Guard (PSR / Tail)</span>
+                  <span className="mono" style={{ fontSize: '12px', fontWeight: 800, color: metrics.overfit_grade === 'VERIFIED' ? 'var(--profit-green)' : metrics.overfit_grade === 'CAUTION' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>
+                    {metrics.psr_pct !== undefined ? `${metrics.psr_pct}%` : '-'} · {metrics.tail_ratio ?? '-'}x ({metrics.overfit_grade || 'N/A'})
                   </span>
                 </div>
               </div>

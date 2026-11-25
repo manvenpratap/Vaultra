@@ -335,6 +335,14 @@ async def get_oi_analysis(
     pcr = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi > 0 else 1.0
     sentiment = "BULLISH / OVERSOLD" if pcr > 1.25 else ("BEARISH / OVERBOUGHT" if pcr < 0.75 else "NEUTRAL")
 
+    from orchestrator.quant_analytics import compute_gex_profile
+    lot_size = 75 if "NIFTY" == sym else (30 if "BANKNIFTY" in sym else 20)
+    gex_input = [
+        {"strike": c["strike"], "ce_oi": c["ce"]["oi"], "pe_oi": c["pe"]["oi"]}
+        for c in chain
+    ]
+    gex_profile = compute_gex_profile(gex_input, spot_price, lot_size=lot_size)
+
     return sanitize_json_values({
         "status": "success",
         "underlying": sym,
@@ -343,6 +351,7 @@ async def get_oi_analysis(
         "max_pain_strike": max_pain_strike,
         "pcr": pcr,
         "sentiment": sentiment,
+        "gex": gex_profile,
         "summary": {
             "total_ce_oi": total_ce_oi,
             "total_pe_oi": total_pe_oi,
@@ -1280,5 +1289,19 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
     _CARRY_CACHE = (now_ts, sanitize_json_values(payload))
     state_db.set_state("snapshot_carry_cache", _CARRY_CACHE[1])
     return _CARRY_CACHE[1]
+
+
+@router.post("/spread-ev")
+async def evaluate_spread_ev(payload: Dict[str, Any]):
+    """Evaluate Probability of Profit (PoP) and Expected Value (EV) for multi-leg option spreads."""
+    from orchestrator.quant_analytics import evaluate_option_spread
+    return evaluate_option_spread(
+        legs=payload.get("legs") or [],
+        spot_price=float(payload.get("spot_price") or 0.0),
+        iv=float(payload.get("iv") or 15.0),
+        dte_days=float(payload.get("dte_days") or 7.0),
+        lot_size=int(payload.get("lot_size") or 75),
+        brokerage_total=float(payload.get("brokerage_total") or 45.0),
+    )
 
 

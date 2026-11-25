@@ -600,6 +600,8 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
         upper_circuit = round(ltp * 1.10, 2)
 
     large_blocks_count = sum(1 for b in bids if b["is_large_block"]) + sum(1 for a in asks if a["is_large_block"])
+    from orchestrator.quant_analytics import compute_orderflow_imbalance
+    ofi_metrics = compute_orderflow_imbalance(bids, asks)
 
     return {
         "symbol": clean_sym,
@@ -609,6 +611,8 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
         "levels": levels,
         "bids": bids,
         "asks": asks,
+        "ofi_top5": ofi_metrics["ofi"],
+        "ofi_bias": ofi_metrics["bias"],
         "total_bid_qty": total_bid_qty,
         "total_ask_qty": total_ask_qty,
         "total_bid_val": round(cum_b_val, 2),

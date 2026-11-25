@@ -589,3 +589,19 @@ async def replicate_gtt_across_vaults(req: GTTReplicationRequest, request: Reque
         "message": f"Successfully replicated {req.symbol} GTT across {len(spawned_triggers)} vaults ({req.total_qty} total shares)",
         "replicated_triggers": spawned_triggers
     }
+
+
+@router.post("/evaluate-exits")
+async def evaluate_position_exits(payload: Dict[str, Any]):
+    """Evaluate composable exit policies (Chandelier ATR, time-decay, R-multiple ladder)."""
+    from orchestrator.quant_analytics import evaluate_composable_exits
+    return evaluate_composable_exits(
+        side=str(payload.get("side") or "BUY"),
+        entry_price=float(payload.get("entry_price") or 0.0),
+        current_price=float(payload.get("current_price") or 0.0),
+        high_water_mark=float(payload.get("high_water_mark") or payload.get("current_price") or 0.0),
+        low_water_mark=float(payload.get("low_water_mark") or payload.get("current_price") or 0.0),
+        bars_held=int(payload.get("bars_held") or 0),
+        atr14=float(payload.get("atr14") or 0.0),
+        qty=int(payload.get("qty") or 0),
+    )

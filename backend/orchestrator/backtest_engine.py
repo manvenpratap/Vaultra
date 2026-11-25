@@ -22,6 +22,7 @@ import pandas as pd
 import numpy as np
 
 from market_data.historical import HistoricalDataService
+from orchestrator.quant_analytics import compute_sharpe_diagnostics, compute_kelly_sizing
 
 logger = logging.getLogger(__name__)
 
@@ -804,6 +805,8 @@ class BacktestEngine:
         win_loss_ratio = avg_win / avg_loss if avg_loss > 0 else 1.0
         w_frac = win_rate / 100.0
         kelly_pct = max(0.0, (w_frac - ((1.0 - w_frac) / max(win_loss_ratio, 0.01))) * 100.0)
+        kelly_info = compute_kelly_sizing(win_rate, avg_win, avg_loss, capital=100_000.0, fraction=0.5)
+        diag = compute_sharpe_diagnostics(daily_returns, equity_series=eq_series, n_trials=1)
 
         return {
             "final_value": round(final_value, 2),
@@ -821,6 +824,13 @@ class BacktestEngine:
             "var_95_pct": round(var_95_pct, 2),
             "cvar_95_pct": round(cvar_95_pct, 2),
             "kelly_pct": round(kelly_pct, 1),
+            "half_kelly_pct": kelly_info["recommended_pct"],
+            "psr_pct": diag["psr_pct"],
+            "dsr_pct": diag["dsr_pct"],
+            "min_trl_days": diag["min_trl_days"],
+            "tail_ratio": diag["tail_ratio"],
+            "ulcer_index": diag["ulcer_index"],
+            "overfit_grade": diag["overfit_grade"],
             "total_trades": total_trades,
             "win_count": win_count,
             "loss_count": loss_count,

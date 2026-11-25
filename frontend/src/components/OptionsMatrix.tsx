@@ -791,6 +791,17 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               <span className="om-wall-val font-mono text-amber">{chainData.pcr}</span>
               <span className="om-wall-sub">{chainData.sentiment}</span>
             </div>
+            {chainData.gex && (
+              <div className="om-wall-item">
+                <span className="om-wall-label">DEALER GEX / FLIP</span>
+                <span className={`om-wall-val font-mono ${chainData.gex.net_gex_cr >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                  {chainData.gex.net_gex_cr >= 0 ? '+' : ''}{chainData.gex.net_gex_cr} Cr
+                </span>
+                <span className="om-wall-sub">
+                  Flip: {chainData.gex.gamma_flip ?? '-'} &middot; {chainData.gex.regime === 'POSITIVE_GAMMA_PIN' ? 'Pinning' : 'Volatile'}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="om-table-container">

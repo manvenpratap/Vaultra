@@ -30,6 +30,16 @@ class SimulateStressTestRequest(BaseModel):
     custom_market_shock_pct: Optional[float] = None
     account_id: Optional[str] = None
 
+class KellySizeRequest(BaseModel):
+    win_rate_pct: float
+    avg_win: float
+    avg_loss: float
+    capital: float = 100000.0
+    fraction: float = 0.5
+
+class HrpWeightsRequest(BaseModel):
+    returns_by_asset: Dict[str, List[float]]
+
 @router.get("/holdings")
 async def get_holdings(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
@@ -647,6 +657,16 @@ async def execute_de_leverage(request: Request, payload: DeLeverageRequest) -> D
             "estimated_relief_amount": plan_res.get("total_estimated_relief", 0.0)
         }
     }
+
+@router.post("/risk/kelly-size")
+async def get_kelly_position_size(req: KellySizeRequest):
+    from orchestrator.quant_analytics import compute_kelly_sizing
+    return compute_kelly_sizing(req.win_rate_pct, req.avg_win, req.avg_loss, req.capital, req.fraction)
+
+@router.post("/risk/hrp-weights")
+async def get_hrp_portfolio_weights(req: HrpWeightsRequest):
+    from orchestrator.quant_analytics import compute_hrp_weights
+    return {"status": "success", "weights": compute_hrp_weights(req.returns_by_asset)}
 
 @router.get("/dividends")
 async def get_portfolio_dividends(request: Request, account_id: Optional[str] = None):
