@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Wallet,
@@ -236,37 +236,8 @@ export function Dashboard() {
     setDrawerAccount(account || null);
   };
 
-  const chartData = useMemo(() => {
-    if (trajectoryData.length > 0) return trajectoryData;
-    if (!summary?.totalValue) return [];
-    const base = summary.totalInvested || (summary.totalValue * 0.82);
-    const target = summary.totalValue;
-    const pts: number[] = [];
-    for (let i = 0; i <= 24; i++) {
-      const t = i / 24;
-      const trend = base * Math.exp(t * Math.log(Math.max(target / Math.max(base, 1), 0.01)));
-      const pin = Math.sin(Math.PI * t);
-      const wave = (0.055 * Math.sin(2 * Math.PI * t * 2.5 + 0.4) + 0.025 * Math.sin(2 * Math.PI * t * 5.2 - 0.7)) * pin;
-      let val = trend * (1 + wave);
-      if (i === 0) val = base;
-      if (i === 24) val = target;
-      pts.push(Math.round(val));
-    }
-    return pts;
-  }, [trajectoryData, summary?.totalValue, summary?.totalInvested]);
-
-  const chartLabels = useMemo(() => {
-    if (trajectoryLabels.length > 0) return trajectoryLabels;
-    if (!summary?.totalValue) return [];
-    const labels: string[] = [];
-    const today = new Date();
-    for (let i = 0; i <= 24; i++) {
-      const d = new Date(today);
-      d.setMonth(today.getMonth() - (24 - i));
-      labels.push(d.toISOString());
-    }
-    return labels;
-  }, [trajectoryLabels, summary?.totalValue]);
+  const chartData = trajectoryData;
+  const chartLabels = trajectoryLabels;
 
   const totalPnl = summary?.totalPnl || 0;
   const isPnlPositive = totalPnl >= 0;
