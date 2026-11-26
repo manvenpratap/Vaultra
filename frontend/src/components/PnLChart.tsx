@@ -51,6 +51,7 @@ interface PnLChartProps {
   labels?: string[];
   history?: PnLPoint[];
   summary?: any;
+  loading?: boolean;
   onOpenDetails?: () => void;
 }
 
@@ -72,7 +73,7 @@ export function parseDateSafe(dStr: string | null | undefined): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-export function PnLChart({ data = [], labels = [], history = [], summary, onOpenDetails }: PnLChartProps) {
+export function PnLChart({ data = [], labels = [], history = [], summary, loading = false, onOpenDetails }: PnLChartProps) {
   const chartRef = useRef<ChartJS<"line">>(null);
   const { theme } = useTheme();
   const isLight = theme === 'light';
@@ -479,7 +480,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
 
   const chartDataObj = useMemo(() => ({ labels: chartLabels, datasets }), [chartLabels, datasets]);
 
-  const isLoading = allPoints.length === 0 && !summary?.totalValue;
+  const isLoading = loading || (allPoints.length === 0 && !summary?.totalValue);
   const hasEnoughHistory = filteredPoints.length >= 2;
 
   const formatDateDisplay = useCallback((dateStr: string) => {

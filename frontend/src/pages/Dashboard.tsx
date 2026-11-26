@@ -197,6 +197,7 @@ export function Dashboard() {
   const [trajectoryData, setTrajectoryData] = useState<number[]>([]);
   const [trajectoryLabels, setTrajectoryLabels] = useState<string[]>([]);
   const [trajectoryHistory, setTrajectoryHistory] = useState<any[]>([]);
+  const [trajectoryLoading, setTrajectoryLoading] = useState<boolean>(true);
 
   const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
   const tickerSymbols = dynamicSymbols.length > 0
@@ -214,21 +215,26 @@ export function Dashboard() {
 
   useEffect(() => {
     let cancelled = false;
+    setTrajectoryLoading(true);
     Promise.all([
       fetchPortfolioSummary(selectedAccountId).then(res => { if (!cancelled) setSummary(res); }),
       fetchPortfolioAnalyzer().then(res => { if (!cancelled) setAnalyzerData(res); }),
-      fetchRiskTrajectory(selectedAccountId).then((trajRes: any) => {
-        if (cancelled) return;
-        if (trajRes && Array.isArray(trajRes.history) && trajRes.history.length > 0) {
-          setTrajectoryHistory(trajRes.history);
-          setTrajectoryLabels(trajRes.history.map((h: any, i: number) => h.date || `M${h.month || i + 1}`));
-          setTrajectoryData(trajRes.history.map((h: any) => h.total));
-        } else {
-          setTrajectoryHistory([]);
-          setTrajectoryLabels([]);
-          setTrajectoryData([]);
-        }
-      })
+      fetchRiskTrajectory(selectedAccountId)
+        .then((trajRes: any) => {
+          if (cancelled) return;
+          if (trajRes && Array.isArray(trajRes.history) && trajRes.history.length > 0) {
+            setTrajectoryHistory(trajRes.history);
+            setTrajectoryLabels(trajRes.history.map((h: any, i: number) => h.date || `M${h.month || i + 1}`));
+            setTrajectoryData(trajRes.history.map((h: any) => h.total));
+          } else {
+            setTrajectoryHistory([]);
+            setTrajectoryLabels([]);
+            setTrajectoryData([]);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setTrajectoryLoading(false);
+        })
     ]).catch(err => console.warn('[Dashboard] Data load notice:', err?.message || err));
     return () => {
       cancelled = true;
@@ -482,6 +488,7 @@ export function Dashboard() {
                 labels={chartLabels}
                 history={trajectoryHistory}
                 summary={summary}
+                loading={trajectoryLoading}
                 onOpenDetails={() => openDrawer('pnl_chart')}
               />
             </div>
