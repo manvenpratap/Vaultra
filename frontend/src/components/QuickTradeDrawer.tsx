@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { 
   X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, 
   Layers, Clock, Plus, Minus, AlertTriangle 
@@ -39,6 +40,7 @@ export function QuickTradeDrawer({
   initialQuantity,
   initialAccount
 }: QuickTradeDrawerProps) {
+  const navigate = useNavigate();
   const { accounts } = useAccounts();
   const { scope, selectedAccountId } = usePortfolioScope();
   const [symbol, setSymbol] = useState(initialSymbol || TRADABLE_DEFAULT_SYMBOL);
@@ -835,17 +837,18 @@ export function QuickTradeDrawer({
             onViewOrders={() => {
               setSuccessModalData(null);
               onClose();
-              window.location.href = '/portfolio#open_orders';
+              navigate('/trading/audit_log');
             }}
             onSetGTT={() => {
+              const sym = successModalData.symbol;
               setSuccessModalData(null);
               onClose();
-              window.location.href = '/trading';
+              navigate(`/trading/gtt?symbol=${encodeURIComponent(sym)}`);
             }}
             onViewTrajectory={() => {
               setSuccessModalData(null);
               onClose();
-              window.location.href = '/risk';
+              navigate('/portfolio/analyzer');
             }}
             onNewTrade={() => setSuccessModalData(null)}
             onClose={() => {

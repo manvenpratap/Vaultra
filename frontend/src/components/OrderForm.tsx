@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAccounts } from '../hooks/useAccounts';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus } from '../utils/api';
@@ -63,6 +64,7 @@ export function OrderForm({
   setupMeta,
   onOrderExecuted 
 }: OrderFormProps) {
+  const navigate = useNavigate();
   const { accounts, margins } = useAccounts();
   const { scope, selectedAccountId, activeAccount } = usePortfolioScope();
   const isSingleAccountMode = scope === 'individual' && selectedAccountId !== 'ALL';
@@ -1638,15 +1640,16 @@ export function OrderForm({
           totalDeployedValue={successModalData.totalDeployedValue}
           onViewOrders={() => {
             setSuccessModalData(null);
-            window.location.href = '/portfolio#open_orders';
+            navigate('/trading/audit_log');
           }}
           onSetGTT={() => {
+            const sym = successModalData.symbol;
             setSuccessModalData(null);
-            window.location.href = '/trading';
+            navigate(`/trading/gtt?symbol=${encodeURIComponent(sym)}`);
           }}
           onViewTrajectory={() => {
             setSuccessModalData(null);
-            window.location.href = '/risk';
+            navigate('/portfolio/analyzer');
           }}
           onNewTrade={() => setSuccessModalData(null)}
           onClose={() => setSuccessModalData(null)}
