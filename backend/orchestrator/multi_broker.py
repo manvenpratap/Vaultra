@@ -6,7 +6,7 @@ import datetime
 from typing import List, Tuple, Optional, Union
 import state_db
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
-from market_data.symbols import apportion_units
+from market_data.symbols import apportion_units, resolve_symbol_exchange
 
 logger = logging.getLogger(__name__)
 
@@ -133,11 +133,13 @@ class MultiBrokerOrchestrator:
                 weights = [max(0.0, float(getattr(getattr(c, "config", None), "allocation_weight", 0.0) or 0.0)) for c in authenticated_clients]
                 qtys = apportion_units(total_qty, weights)
 
+            resolved_exch, resolved_sym = resolve_symbol_exchange(symbol, kwargs.get("exchange"))
+            order_kwargs = {**kwargs, "exchange": resolved_exch}
             tasks = []
             planned = []
             for client, qty in zip(authenticated_clients, qtys):
                 if qty > 0:
-                    tasks.append(client.place_order(symbol, qty, tx_type, order_type, product, **kwargs))
+                    tasks.append(client.place_order(resolved_sym, qty, tx_type, order_type, product, **order_kwargs))
                     b_name = getattr(client, "broker_name", "ZERODHA").upper()
                     planned.append((client.account_id, b_name, qty))
             

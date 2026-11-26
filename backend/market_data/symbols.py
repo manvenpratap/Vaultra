@@ -1,7 +1,10 @@
 """Centralized symbol mapping, lot sizes, Hamilton apportionment, and JSON sanitization."""
 from __future__ import annotations
+import functools
 import math
-from typing import Dict, Set, List, Any
+import os
+import sqlite3
+from typing import Dict, Set, List, Any, Optional, Tuple
 
 FNO_LOT_SIZES: Dict[str, int] = {
     "NIFTY": 25,
@@ -188,3 +191,37 @@ def sanitize_json_values(obj: Any) -> Any:
     if isinstance(obj, (list, tuple)):
         return [sanitize_json_values(v) for v in obj]
     return obj
+
+
+@functools.lru_cache(maxsize=2048)
+def _lookup_instrument_exchange(clean_sym: str) -> str:
+    """Look up authoritative exchange for a tradingsymbol from instruments.db (cached)."""
+    db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "instruments.db"))
+    if not os.path.exists(db_path):
+        return "NSE"
+    try:
+        conn = sqlite3.connect(db_path, timeout=2.0)
+        try:
+            row = conn.execute(
+                "SELECT exchange FROM instruments WHERE symbol = ? AND series != 'INDEX' LIMIT 1",
+                (clean_sym,),
+            ).fetchone()
+            if row and row[0]:
+                return str(row[0]).strip().upper()
+        finally:
+            conn.close()
+    except Exception:
+        pass
+    return "NSE"
+
+
+def resolve_symbol_exchange(symbol: str, explicit_exchange: Optional[str] = None) -> Tuple[str, str]:
+    """Resolve (exchange, clean_tradingsymbol) from prefix, explicit arg, or instruments.db."""
+    raw = (symbol or "").strip().upper()
+    if ":" in raw:
+        prefix, clean_sym = raw.split(":", 1)
+        exch = (explicit_exchange or prefix or "NSE").strip().upper()
+        return exch, clean_sym.strip()
+    if explicit_exchange and explicit_exchange.strip():
+        return explicit_exchange.strip().upper(), raw
+    return _lookup_instrument_exchange(raw), raw

@@ -181,9 +181,10 @@ class ZerodhaClient(BrokerClient):
 
         try:
             if self.kite or (self.config.user_id and getattr(self.config, "password", "")):
+                from market_data.symbols import resolve_symbol_exchange
                 is_amo = bool(kwargs.get("is_amo", False) or str(kwargs.get("variety", "")).strip().lower() == "amo")
                 variety = "amo" if is_amo else str(kwargs.get("variety", "regular")).strip().lower()
-                exchange = kwargs.get("exchange", "NSE")
+                exchange, tradingsymbol = resolve_symbol_exchange(symbol, kwargs.get("exchange"))
                 tx = tx_type.strip().upper()
                 if tx not in ("BUY", "SELL"):
                     return OrderResponse(order_id="", status="REJECTED", message=f"Invalid transaction type: {tx_type}")
@@ -203,7 +204,7 @@ class ZerodhaClient(BrokerClient):
                         "place_autoslice_order",
                         variety=variety,
                         exchange=exchange,
-                        tradingsymbol=symbol.upper(),
+                        tradingsymbol=tradingsymbol,
                         transaction_type=tx,
                         quantity=qty,
                         product=prod,
