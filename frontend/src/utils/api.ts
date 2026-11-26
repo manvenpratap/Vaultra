@@ -8122,6 +8122,29 @@ export const fetchEventCalendar = (horizonDays = 30) =>
     weekly_expiries: []
   });
 
+export interface MFConvictionSignal {
+  symbol: string;
+  fund_name: string;
+  action: 'ACCUMULATE' | 'STRONG_HOLD' | 'HOLD' | 'REVIEW_OVERLAP' | 'SWITCH_DIRECT';
+  confidence: number;
+  score: number;
+  category: string;
+  plan_type: string;
+  weight_pct: number;
+  pnl_pct: number;
+  peer_count: number;
+  reasons: string[];
+}
+
+export const fetchMFConviction = async (accountId = 'ALL'): Promise<Record<string, MFConvictionSignal>> => {
+  const res = await apiFetch<{ signals: Record<string, MFConvictionSignal> }>(
+    `/mf/conviction?account_id=${encodeURIComponent(accountId)}`,
+    {},
+    { signals: {} }
+  );
+  return res?.signals || {};
+};
+
 
 
 

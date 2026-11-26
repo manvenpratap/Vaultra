@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { PortfolioTable } from '../components/PortfolioTable';
 import '../components/PortfolioTable.css';
@@ -18,32 +18,196 @@ import { RiskCenter } from './RiskCenter';
 import { Reports } from './Reports';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useAppModal } from '../context/AppModalContext';
-import { 
-  fetchHoldings, 
-  fetchMFHoldings, 
-  fetchPositions, 
-  fetchPortfolioSummary, 
-  fetchPortfolioAnalyzer, 
-  fetchSips, 
-  fetchOpenOrders, 
-  placeMFOrder, 
-  placeMFSIP, 
-  cancelMFSIP, 
-  modifyMFSIP, 
+import {
+  fetchHoldings,
+  fetchMFHoldings,
+  fetchPositions,
+  fetchPortfolioSummary,
+  fetchPortfolioAnalyzer,
+  fetchSips,
+  fetchOpenOrders,
+  placeMFOrder,
+  placeMFSIP,
+  cancelMFSIP,
+  modifyMFSIP,
   fetchRiskTrajectory,
-  updateWeights
+  updateWeights,
+  fetchMFConviction,
+  MFConvictionSignal
 } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent, resolveSipFundDisplay } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
-import { 
-  Layers, Activity, PieChart, BarChart3, Calendar, Plus, 
+import {
+  Layers, Activity, PieChart, BarChart3, Calendar, Plus,
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight, FileText, ArrowLeftRight, Sparkles, UploadCloud
+  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight, FileText, ArrowLeftRight, Sparkles, UploadCloud,
+  TrendingUp, TrendingDown, Minus, AlertTriangle
 } from 'lucide-react';
 import './Portfolio.css';
+
+function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; fundName: string }) {
+  const [open, setOpen] = useState(false);
+  const popRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (popRef.current && !popRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [open]);
+
+  if (!signal) {
+    return <span style={{ color: 'var(--text-muted)', fontSize: '11px', opacity: 0.5 }}>-</span>;
+  }
+
+  const styleMap: Record<string, { bg: string; border: string; color: string; label: string }> = {
+    ACCUMULATE: {
+      bg: 'color-mix(in srgb, var(--profit-green) 16%, transparent)',
+      border: 'color-mix(in srgb, var(--profit-green) 38%, transparent)',
+      color: 'var(--profit-green)',
+      label: 'ACCUMULATE',
+    },
+    STRONG_HOLD: {
+      bg: 'color-mix(in srgb, var(--accent-cyan) 14%, transparent)',
+      border: 'color-mix(in srgb, var(--accent-cyan) 35%, transparent)',
+      color: 'var(--accent-cyan)',
+      label: 'STRONG HOLD',
+    },
+    HOLD: {
+      bg: 'color-mix(in srgb, var(--text-muted) 12%, transparent)',
+      border: 'color-mix(in srgb, var(--text-muted) 28%, transparent)',
+      color: 'var(--text-secondary)',
+      label: 'HOLD',
+    },
+    REVIEW_OVERLAP: {
+      bg: 'color-mix(in srgb, var(--accent-amber) 16%, transparent)',
+      border: 'color-mix(in srgb, var(--accent-amber) 38%, transparent)',
+      color: 'var(--accent-amber)',
+      label: 'OVERLAP',
+    },
+    SWITCH_DIRECT: {
+      bg: 'color-mix(in srgb, var(--loss-red) 18%, transparent)',
+      border: 'color-mix(in srgb, var(--loss-red) 40%, transparent)',
+      color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)',
+      label: 'SWITCH DIRECT',
+    },
+  };
+
+  const s = styleMap[signal.action] ?? styleMap.HOLD;
+  const IconComp =
+    signal.action === 'ACCUMULATE' || signal.action === 'STRONG_HOLD'
+      ? TrendingUp
+      : signal.action === 'SWITCH_DIRECT'
+        ? TrendingDown
+        : signal.action === 'REVIEW_OVERLAP'
+          ? AlertTriangle
+          : Minus;
+
+  return (
+    <div style={{ position: 'relative', display: 'inline-flex' }} ref={popRef}>
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '4px',
+          padding: '3px 8px',
+          borderRadius: '20px',
+          background: s.bg,
+          border: `1px solid ${s.border}`,
+          color: s.color,
+          fontSize: '10.5px',
+          fontWeight: 700,
+          letterSpacing: '0.03em',
+          cursor: 'pointer',
+          whiteSpace: 'nowrap',
+          fontFamily: 'var(--font-mono, monospace)',
+          lineHeight: '1.4',
+        }}
+        title={`MF AI Conviction: ${s.label} (${signal.confidence.toFixed(0)}%) - Click for reasoning`}
+      >
+        <IconComp size={11} />
+        <span>{s.label}</span>
+        <span style={{ opacity: 0.85, fontWeight: 600, marginLeft: '2px' }}>{signal.confidence.toFixed(0)}%</span>
+      </button>
+
+      {open && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: 'absolute',
+            zIndex: 9999,
+            top: 'calc(100% + 8px)',
+            right: 0,
+            width: '310px',
+            background: 'var(--bg-secondary)',
+            border: `1px solid ${s.border}`,
+            borderRadius: '10px',
+            padding: '14px 16px',
+            boxShadow: '0 12px 32px rgba(0,0,0,0.45)',
+            backdropFilter: 'blur(16px)',
+            textAlign: 'left',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Sparkles size={13} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
+              <span style={{ fontWeight: 700, fontSize: '11.5px', color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                MF AI Analysis · {fundName}
+              </span>
+            </div>
+            <span style={{
+              padding: '2px 7px', borderRadius: '20px', flexShrink: 0,
+              background: s.bg, border: `1px solid ${s.border}`,
+              color: s.color, fontSize: '10px', fontWeight: 700,
+            }}>
+              {s.label} · {signal.confidence.toFixed(0)}%
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
+            <div style={{ background: 'color-mix(in srgb, var(--text-primary) 5%, transparent)', borderRadius: '6px', padding: '7px 8px' }}>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '2px' }}>Category &amp; Plan</div>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '11.5px' }}>
+                {signal.category} · {signal.plan_type}
+              </div>
+            </div>
+            <div style={{ background: 'color-mix(in srgb, var(--text-primary) 5%, transparent)', borderRadius: '6px', padding: '7px 8px' }}>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '2px' }}>Corpus Weight · Peers</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: s.color, fontSize: '11.5px' }}>
+                {signal.weight_pct.toFixed(1)}% · {signal.peer_count} {signal.peer_count === 1 ? 'fund' : 'funds'}
+              </div>
+            </div>
+          </div>
+
+          {signal.reasons.length > 0 && (
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                MF Conviction Signals
+              </div>
+              {signal.reasons.map((r, idx) => (
+                <div key={idx} style={{ display: 'flex', gap: '6px', marginBottom: '5px', fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                  <span style={{ color: s.color, flexShrink: 0, marginTop: '1px' }}>›</span>
+                  <span>{r}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text-muted)', textAlign: 'center', opacity: 0.75 }}>
+            MF-specific AI diagnostic (TER, overlap, sizing, alpha)
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'risk' | 'rebalance' | 'auctions' | 'arbitrage' | 'tax';
 
@@ -168,7 +332,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   useEffect(() => {
     fetchRiskTrajectory(selectedAccountId || 'ALL')
       .then(d => setTrajectoryData(d))
-      .catch(() => {});
+      .catch(() => { });
   }, [selectedAccountId]);
 
   useEffect(() => {
@@ -176,8 +340,8 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
       const initial: Record<string, number> = {};
       let sum = 0;
       accounts.forEach(acc => {
-        const raw = (acc as any).allocationWeight !== undefined 
-          ? (acc as any).allocationWeight 
+        const raw = (acc as any).allocationWeight !== undefined
+          ? (acc as any).allocationWeight
           : ((acc as any).allocation_weight ?? 0);
         sum += Number(raw) || 0;
       });
@@ -186,8 +350,8 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
       const isFractionRange = sum > 0 && sum <= 1.5;
 
       accounts.forEach(acc => {
-        const raw = (acc as any).allocationWeight !== undefined 
-          ? (acc as any).allocationWeight 
+        const raw = (acc as any).allocationWeight !== undefined
+          ? (acc as any).allocationWeight
           : ((acc as any).allocation_weight ?? 0);
         const cur = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
         let tgt: number;
@@ -301,6 +465,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const [expandedSipId, setExpandedSipId] = useState<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [mfHoldings, setMfHoldings] = useState<MFHolding[]>([]);
+  const [mfConvictionMap, setMfConvictionMap] = useState<Record<string, MFConvictionSignal>>({});
   const [sips, setSips] = useState<SIPItem[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
@@ -323,13 +488,14 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
 
   const loadData = useCallback(async (refresh: boolean = false) => {
     try {
-      const [h, mf, s, p, o, sum] = await Promise.all([
+      const [h, mf, s, p, o, sum, mfConv] = await Promise.all([
         fetchHoldings(selectedAccountId),
         fetchMFHoldings(selectedAccountId),
         fetchSips(selectedAccountId, refresh),
         fetchPositions(selectedAccountId),
         fetchOpenOrders(selectedAccountId),
         fetchPortfolioSummary(selectedAccountId),
+        fetchMFConviction(selectedAccountId).catch(() => ({} as Record<string, MFConvictionSignal>)),
       ]);
       setHoldings(h);
       setMfHoldings(mf);
@@ -337,6 +503,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
       setPositions(p);
       setOpenOrders(o);
       setSummary(sum);
+      setMfConvictionMap(mfConv);
     } catch (err: any) {
       console.warn('[Portfolio] Data load notice:', err?.message || err);
     }
@@ -459,10 +626,10 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
     }));
 
     try {
-      await modifyMFSIP({ 
-        account_id: accId, 
-        sip_id: sipId, 
-        status: isCurrentlyActive ? 'paused' : 'active' 
+      await modifyMFSIP({
+        account_id: accId,
+        sip_id: sipId,
+        status: isCurrentlyActive ? 'paused' : 'active'
       });
 
       // 2. Refetch in background with cache invalidation
@@ -526,8 +693,8 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
       .slice(0, 3);
   }, [holdings]);
 
-  const selectedAccountLabel = scope === 'consolidated' 
-    ? 'CONSOLIDATED (ALL FAMILY ACCOUNTS)' 
+  const selectedAccountLabel = scope === 'consolidated'
+    ? 'CONSOLIDATED (ALL FAMILY ACCOUNTS)'
     : activeAccount ? `${activeAccount.label} (${activeAccount.broker.toUpperCase()} - ${activeAccount.userId})` : selectedAccountId;
 
   // ── Mutual Funds Search, Sorting & Collapsible State ────────────────────────
@@ -544,7 +711,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   }, []);
 
   const [mfFilter, setMfFilter] = useState('');
-  const [mfSortCol, setMfSortCol] = useState<'fundName' | 'folio' | 'units' | 'avgNav' | 'lastNav' | 'invested' | 'currentValue' | 'pnl'>('currentValue');
+  const [mfSortCol, setMfSortCol] = useState<'fundName' | 'folio' | 'units' | 'avgNav' | 'lastNav' | 'invested' | 'currentValue' | 'pnl' | 'conviction'>('currentValue');
   const [mfSortAsc, setMfSortAsc] = useState(false);
   const [mfCollapsedGroups, setMfCollapsedGroups] = useState<Set<string>>(new Set());
   const [hasInitMfCollapse, setHasInitMfCollapse] = useState(false);
@@ -561,7 +728,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const filteredMfHoldings = useMemo(() => {
     if (!mfFilter.trim()) return mfHoldings;
     const term = mfFilter.toLowerCase().trim();
-    return mfHoldings.filter(mf => 
+    return mfHoldings.filter(mf =>
       (mf.fund_name || mf.fundName || '').toLowerCase().includes(term) ||
       (mf.tradingsymbol || mf.symbol || '').toLowerCase().includes(term) ||
       (mf.folio || (mf as any).folio_number || (mf as any).folioNumber || '').toLowerCase().includes(term) ||
@@ -609,6 +776,11 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
         } else if (mfSortCol === 'pnl') {
           valA = a.pnl || 0;
           valB = b.pnl || 0;
+        } else if (mfSortCol === 'conviction') {
+          const kA = (a.tradingsymbol || a.symbol || a.isin || a.fund_name || a.fundName || '').toUpperCase();
+          const kB = (b.tradingsymbol || b.symbol || b.isin || b.fund_name || b.fundName || '').toUpperCase();
+          valA = mfConvictionMap[kA]?.score || 0;
+          valB = mfConvictionMap[kB]?.score || 0;
         } else {
           valA = curA;
           valB = curB;
@@ -618,7 +790,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
     });
 
     return grouped;
-  }, [filteredMfHoldings, mfSortCol, mfSortAsc]);
+  }, [filteredMfHoldings, mfSortCol, mfSortAsc, mfConvictionMap]);
 
   const allMfAccountKeys = useMemo(() => Object.keys(mfByAccount), [mfByAccount]);
   const isAllMfCollapsed = allMfAccountKeys.length > 0 && allMfAccountKeys.every(k => mfCollapsedGroups.has(k));
@@ -649,7 +821,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
     }
   };
 
-  const handleMfSort = (col: 'fundName' | 'folio' | 'units' | 'avgNav' | 'lastNav' | 'invested' | 'currentValue' | 'pnl') => {
+  const handleMfSort = (col: 'fundName' | 'folio' | 'units' | 'avgNav' | 'lastNav' | 'invested' | 'currentValue' | 'pnl' | 'conviction') => {
     if (mfSortCol === col) {
       setMfSortAsc(!mfSortAsc);
     } else {
@@ -781,1556 +953,1572 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
               Clean, dignified workstation header with Section Help
               ────────────────────────────────────────────────────────────────── */}
           <section className="portfolio-hero-section v-hero-section">
-        <div className="portfolio-hero-ambient-glow" />
-        <div className="portfolio-hero-container v-hero-container">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="portfolio-hero-title v-hero-title" style={{ margin: 0 }}>
-              Portfolio &amp; Wealth Allocator
-            </h1>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Portfolio Guide" />
-          </div>
+            <div className="portfolio-hero-ambient-glow" />
+            <div className="portfolio-hero-container v-hero-container">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+                <h1 className="portfolio-hero-title v-hero-title" style={{ margin: 0 }}>
+                  Portfolio &amp; Wealth Allocator
+                </h1>
+                <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Portfolio Guide" />
+              </div>
 
-          <div className="portfolio-hero-actions v-hero-actions">
-            <button 
-              className="portfolio-btn-hero-primary"
-              onClick={() => handleSwitchTabAndScroll('analyzer')}
-            >
-              <BarChart3 size={16} /> Asset Breakdown
-            </button>
-            <a href="/vaults" className="portfolio-btn-hero-secondary">
-              <Layers size={16} /> Rebalance Weights
-            </a>
-          </div>
+              <div className="portfolio-hero-actions v-hero-actions">
+                <button
+                  className="portfolio-btn-hero-primary"
+                  onClick={() => handleSwitchTabAndScroll('analyzer')}
+                >
+                  <BarChart3 size={16} /> Asset Breakdown
+                </button>
+                <a href="/vaults" className="portfolio-btn-hero-secondary">
+                  <Layers size={16} /> Rebalance Weights
+                </a>
+              </div>
 
-          {/* Ambient Live Telemetry Strip */}
-          <div className="portfolio-hero-telemetry-bar v-hero-telemetry-bar">
-            <div className="portfolio-telemetry-item v-hero-telemetry-item">
-              <span className="portfolio-telemetry-label">Net Asset Value</span>
-              <span className="portfolio-telemetry-value">
-                {formatCurrency(totalPortfolioValue)}
-              </span>
+              {/* Ambient Live Telemetry Strip */}
+              <div className="portfolio-hero-telemetry-bar v-hero-telemetry-bar">
+                <div className="portfolio-telemetry-item v-hero-telemetry-item">
+                  <span className="portfolio-telemetry-label">Net Asset Value</span>
+                  <span className="portfolio-telemetry-value">
+                    {formatCurrency(totalPortfolioValue)}
+                  </span>
+                </div>
+                <div className="portfolio-telemetry-item v-hero-telemetry-item">
+                  <span className="portfolio-telemetry-label">Aggregated Return</span>
+                  <span className={`portfolio-telemetry-value ${getPnlClass(totalPortfolioPnl)}`}>
+                    {formatPercent(portfolioPnlPct)}
+                  </span>
+                </div>
+                <div className="portfolio-telemetry-item v-hero-telemetry-item">
+                  <span className="portfolio-telemetry-label">Equity / Fund Ratio</span>
+                  <span className="portfolio-telemetry-value">
+                    {equityWeightPct.toFixed(0)}% / {mfWeightPct.toFixed(0)}%
+                  </span>
+                </div>
+                <div className="portfolio-telemetry-item v-hero-telemetry-item">
+                  <span className="portfolio-telemetry-label">Scope Protocol</span>
+                  <span className="portfolio-telemetry-value" style={{ color: 'var(--accent-violet)' }}>
+                    {scope === 'consolidated' ? 'Consolidated All Vaults' : activeAccount?.label || selectedAccountId}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="portfolio-telemetry-item v-hero-telemetry-item">
-              <span className="portfolio-telemetry-label">Aggregated Return</span>
-              <span className={`portfolio-telemetry-value ${getPnlClass(totalPortfolioPnl)}`}>
-                {formatPercent(portfolioPnlPct)}
-              </span>
-            </div>
-            <div className="portfolio-telemetry-item v-hero-telemetry-item">
-              <span className="portfolio-telemetry-label">Equity / Fund Ratio</span>
-              <span className="portfolio-telemetry-value">
-                {equityWeightPct.toFixed(0)}% / {mfWeightPct.toFixed(0)}%
-              </span>
-            </div>
-            <div className="portfolio-telemetry-item v-hero-telemetry-item">
-              <span className="portfolio-telemetry-label">Scope Protocol</span>
-              <span className="portfolio-telemetry-value" style={{ color: 'var(--accent-violet)' }}>
-                {scope === 'consolidated' ? 'Consolidated All Vaults' : activeAccount?.label || selectedAccountId}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* ──────────────────────────────────────────────────────────────────
+          {/* ──────────────────────────────────────────────────────────────────
           ASSET TELEMETRY & BREAKDOWN
           ────────────────────────────────────────────────────────────────── */}
-      <section className="portfolio-bento-section">
-        <div className="portfolio-section-header">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-            <h2 className="portfolio-section-heading">Asset Telemetry &amp; Breakdown</h2>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
-          </div>
-        </div>
-
-        <div className="portfolio-bento-grid">
-          {/* Cell 1: Asset Allocation Radar & Proportions (7 cols x 2 rows = 14 units) */}
-          <div className="portfolio-cell-allocation">
-            <div 
-              className={`portfolio-bento-card ${activeTab === 'analyzer' ? 'active-selection' : ''}`}
-              onClick={() => handleSwitchTabAndScroll('analyzer')}
-            >
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                      Asset Class Weighting
-                    </span>
-                    {activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
-                  </div>
-                  <button 
-                    type="button" 
-                    className="portfolio-link-btn" 
-                    onClick={(e) => { e.stopPropagation(); handleSwitchTabAndScroll('analyzer'); }}
-                  >
-                    ANALYZE CHARTS →
-                  </button>
-                </div>
-                <div className="portfolio-alloc-box">
-                  <div className="portfolio-alloc-bar-track">
-                    <div 
-                      className="portfolio-alloc-bar-equity" 
-                      style={{ width: `${Math.max(4, Math.min(96, equityWeightPct))}%` }} 
-                      title={`Equities: ${equityWeightPct.toFixed(1)}%`}
-                    />
-                    <div 
-                      className="portfolio-alloc-bar-mf" 
-                      style={{ width: `${Math.max(4, Math.min(96, mfWeightPct))}%` }} 
-                      title={`Mutual Funds: ${mfWeightPct.toFixed(1)}%`}
-                    />
-                  </div>
-
-                  <div className="portfolio-alloc-legend">
-                    <div className="portfolio-legend-item">
-                      <div className="portfolio-legend-header">
-                        <span className="portfolio-legend-dot" style={{ background: 'var(--accent-amber)' }} />
-                        <span>Direct Equities ({holdings.length})</span>
-                      </div>
-                      <div className="portfolio-legend-val" style={{ color: 'var(--accent-amber)' }}>
-                        {formatCurrency(totalEquityValue)}
-                      </div>
-                      <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        {equityWeightPct.toFixed(1)}% of net portfolio
-                      </span>
-                    </div>
-
-                    <div className="portfolio-legend-item">
-                      <div className="portfolio-legend-header">
-                        <span className="portfolio-legend-dot" style={{ background: 'var(--profit-green)' }} />
-                        <span>Mutual Funds ({mfHoldings.length})</span>
-                      </div>
-                      <div className="portfolio-legend-val" style={{ color: 'var(--profit-green)' }}>
-                        {formatCurrency(totalMfValue)}
-                      </div>
-                      <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        {mfWeightPct.toFixed(1)}% of net portfolio
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Invested: {formatCurrency(totalPortfolioInvested)}</span>
-                <span className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
-                  {totalPortfolioPnl > 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)} ({formatPercent(portfolioPnlPct)})
-                </span>
+          <section className="portfolio-bento-section">
+            <div className="portfolio-section-header">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <h2 className="portfolio-section-heading">Asset Telemetry &amp; Breakdown</h2>
+                <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
               </div>
             </div>
-          </div>
 
-          {/* Cell 2: Top Asset Concentration Deck (5 cols x 2 rows = 10 units) */}
-          <div className="portfolio-cell-exposure">
-            <div 
-              className={`portfolio-bento-card ${activeTab === 'holdings' ? 'active-selection' : ''}`}
-              onClick={() => handleSwitchTabAndScroll('holdings')}
-            >
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                      Top Holdings Concentration
-                    </span>
-                    {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
-                  </div>
-                  <button 
-                    type="button" 
-                    className="portfolio-link-btn" 
-                    onClick={(e) => { e.stopPropagation(); handleSwitchTabAndScroll('holdings'); }}
-                  >
-                    ALL STOCKS →
-                  </button>
-                </div>
+            <div className="portfolio-bento-grid">
+              {/* Cell 1: Asset Allocation Radar & Proportions (7 cols x 2 rows = 14 units) */}
+              <div className="portfolio-cell-allocation">
+                <div
+                  className={`portfolio-bento-card ${activeTab === 'analyzer' ? 'active-selection' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('analyzer')}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                          Asset Class Weighting
+                        </span>
+                        {activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                      </div>
+                      <button
+                        type="button"
+                        className="portfolio-link-btn"
+                        onClick={(e) => { e.stopPropagation(); handleSwitchTabAndScroll('analyzer'); }}
+                      >
+                        ANALYZE CHARTS →
+                      </button>
+                    </div>
+                    <div className="portfolio-alloc-box">
+                      <div className="portfolio-alloc-bar-track">
+                        <div
+                          className="portfolio-alloc-bar-equity"
+                          style={{ width: `${Math.max(4, Math.min(96, equityWeightPct))}%` }}
+                          title={`Equities: ${equityWeightPct.toFixed(1)}%`}
+                        />
+                        <div
+                          className="portfolio-alloc-bar-mf"
+                          style={{ width: `${Math.max(4, Math.min(96, mfWeightPct))}%` }}
+                          title={`Mutual Funds: ${mfWeightPct.toFixed(1)}%`}
+                        />
+                      </div>
 
-                <div className="portfolio-exposure-list">
-                  {topHoldings.length > 0 ? (
-                    topHoldings.map((h, i) => {
-                      const val = h.qty * (h.currentPrice || (h as any).current_price || 0);
-                      const sharePct = totalPortfolioValue > 0 ? (val / totalPortfolioValue) * 100 : 0;
-                      return (
-                        <div key={h.symbol || i} className="portfolio-exposure-row">
-                          <div>
-                            <div className="portfolio-exposure-sym">{h.symbol}</div>
-                            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              {h.qty} shares · {formatCurrency(h.currentPrice || (h as any).current_price || 0)}
-                            </div>
+                      <div className="portfolio-alloc-legend">
+                        <div className="portfolio-legend-item">
+                          <div className="portfolio-legend-header">
+                            <span className="portfolio-legend-dot" style={{ background: 'var(--accent-amber)' }} />
+                            <span>Direct Equities ({holdings.length})</span>
                           </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <div className="portfolio-exposure-weight">{sharePct.toFixed(1)}%</div>
-                            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                              {formatCurrency(val)}
-                            </div>
+                          <div className="portfolio-legend-val" style={{ color: 'var(--accent-amber)' }}>
+                            {formatCurrency(totalEquityValue)}
                           </div>
+                          <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                            {equityWeightPct.toFixed(1)}% of net portfolio
+                          </span>
                         </div>
-                      );
-                    })
-                  ) : (
-                    <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                      No stock positions in current scope.
+
+                        <div className="portfolio-legend-item">
+                          <div className="portfolio-legend-header">
+                            <span className="portfolio-legend-dot" style={{ background: 'var(--profit-green)' }} />
+                            <span>Mutual Funds ({mfHoldings.length})</span>
+                          </div>
+                          <div className="portfolio-legend-val" style={{ color: 'var(--profit-green)' }}>
+                            {formatCurrency(totalMfValue)}
+                          </div>
+                          <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                            {mfWeightPct.toFixed(1)}% of net portfolio
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                  )}
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Invested: {formatCurrency(totalPortfolioInvested)}</span>
+                    <span className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
+                      {totalPortfolioPnl > 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)} ({formatPercent(portfolioPnlPct)})
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                  Total {holdings.length} stocks · {mfHoldings.length} funds held
-                </span>
-              </div>
-            </div>
-          </div>
+              {/* Cell 2: Top Asset Concentration Deck (5 cols x 2 rows = 10 units) */}
+              <div className="portfolio-cell-exposure">
+                <div
+                  className={`portfolio-bento-card ${activeTab === 'holdings' ? 'active-selection' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('holdings')}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                          Top Holdings Concentration
+                        </span>
+                        {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                      </div>
+                      <button
+                        type="button"
+                        className="portfolio-link-btn"
+                        onClick={(e) => { e.stopPropagation(); handleSwitchTabAndScroll('holdings'); }}
+                      >
+                        ALL STOCKS →
+                      </button>
+                    </div>
 
-          {/* Cell 3: Consolidated Portfolio Pillar (3 cols x 1 row = 3 units) */}
-          <div className="portfolio-cell-metric-1">
-            <div 
-              className={`portfolio-bento-card ${activeTab === 'holdings' ? 'active-selection' : ''}`}
-              onClick={() => handleSwitchTabAndScroll('holdings')}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Consolidated Portfolio</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
-                  <Wallet size={14} color="var(--accent-violet)" />
+                    <div className="portfolio-exposure-list">
+                      {topHoldings.length > 0 ? (
+                        topHoldings.map((h, i) => {
+                          const val = h.qty * (h.currentPrice || (h as any).current_price || 0);
+                          const sharePct = totalPortfolioValue > 0 ? (val / totalPortfolioValue) * 100 : 0;
+                          return (
+                            <div key={h.symbol || i} className="portfolio-exposure-row">
+                              <div>
+                                <div className="portfolio-exposure-sym">{h.symbol}</div>
+                                <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                  {h.qty} shares · {formatCurrency(h.currentPrice || (h as any).current_price || 0)}
+                                </div>
+                              </div>
+                              <div style={{ textAlign: 'right' }}>
+                                <div className="portfolio-exposure-weight">{sharePct.toFixed(1)}%</div>
+                                <div className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                  {formatCurrency(val)}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                          No stock positions in current scope.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                      Total {holdings.length} stocks · {mfHoldings.length} funds held
+                    </span>
+                  </div>
                 </div>
               </div>
-              <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15, marginBottom: '6px' }}>
-                {formatCurrency(totalPortfolioValue)}
-              </div>
-              <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Invested: {formatCurrency(totalPortfolioInvested)}
-              </div>
-              <div className="portfolio-card-action-cue">
-                <span>{activeTab === 'holdings' ? 'Viewing Holdings Below' : 'Inspect Holdings'}</span>
-                <ArrowDown size={11} />
-              </div>
-            </div>
-          </div>
 
-          {/* Cell 4: Aggregated Net Return Pillar (3 cols x 1 row = 3 units) */}
-          <div className="portfolio-cell-metric-2">
-            <div 
-              className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'analyzer' ? 'active-selection' : ''}`}
-              onClick={() => handleSwitchTabAndScroll('analyzer')}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Net Return P&amp;L</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {!isDetailedCollapsed && activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
-                  <Percent size={14} color={totalPortfolioPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+              {/* Cell 3: Consolidated Portfolio Pillar (3 cols x 1 row = 3 units) */}
+              <div className="portfolio-cell-metric-1">
+                <div
+                  className={`portfolio-bento-card ${activeTab === 'holdings' ? 'active-selection' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('holdings')}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Consolidated Portfolio</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                      <Wallet size={14} color="var(--accent-violet)" />
+                    </div>
+                  </div>
+                  <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15, marginBottom: '6px' }}>
+                    {formatCurrency(totalPortfolioValue)}
+                  </div>
+                  <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Invested: {formatCurrency(totalPortfolioInvested)}
+                  </div>
+                  <div className="portfolio-card-action-cue">
+                    <span>{activeTab === 'holdings' ? 'Viewing Holdings Below' : 'Inspect Holdings'}</span>
+                    <ArrowDown size={11} />
+                  </div>
                 </div>
               </div>
-              <div className={`mono ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '20px', fontWeight: 800, lineHeight: 1.15, marginBottom: '6px' }}>
-                {totalPortfolioPnl > 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
-              </div>
-              <div className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
-                {formatPercent(portfolioPnlPct)} Lifetime
-              </div>
-              <div className="portfolio-card-action-cue">
-                <span>{isDetailedCollapsed ? 'Inspect Analytics' : (activeTab === 'analyzer' ? 'Viewing Analytics Below' : 'Inspect Analytics')}</span>
-                <ArrowDown size={11} />
-              </div>
-            </div>
-          </div>
 
-          {/* Cell 5: Direct Equities Pillar (3 cols x 1 row = 3 units) */}
-          <div className="portfolio-cell-metric-3">
-            <div 
-              className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'holdings' ? 'active-selection' : ''}`}
-              onClick={() => handleSwitchTabAndScroll('holdings')}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Direct Equities</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {!isDetailedCollapsed && activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
-                  <Layers size={14} color="var(--accent-amber)" />
+              {/* Cell 4: Aggregated Net Return Pillar (3 cols x 1 row = 3 units) */}
+              <div className="portfolio-cell-metric-2">
+                <div
+                  className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'analyzer' ? 'active-selection' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('analyzer')}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Net Return P&amp;L</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      {!isDetailedCollapsed && activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                      <Percent size={14} color={totalPortfolioPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+                    </div>
+                  </div>
+                  <div className={`mono ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '20px', fontWeight: 800, lineHeight: 1.15, marginBottom: '6px' }}>
+                    {totalPortfolioPnl > 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
+                  </div>
+                  <div className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
+                    {formatPercent(portfolioPnlPct)} Lifetime
+                  </div>
+                  <div className="portfolio-card-action-cue">
+                    <span>{isDetailedCollapsed ? 'Inspect Analytics' : (activeTab === 'analyzer' ? 'Viewing Analytics Below' : 'Inspect Analytics')}</span>
+                    <ArrowDown size={11} />
+                  </div>
                 </div>
               </div>
-              <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--accent-amber)', lineHeight: 1.15, marginBottom: '6px' }}>
-                {formatCurrency(totalEquityValue)}
-              </div>
-              <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                {holdings.length} Stocks ({formatPercent(equityPnlPct)}) · {equityWeightPct.toFixed(1)}% Weight
-              </div>
-              <div className="portfolio-card-action-cue">
-                <span>{isDetailedCollapsed ? `Inspect ${holdings.length} Equities` : (activeTab === 'holdings' ? 'Viewing Equities Below' : `Inspect ${holdings.length} Equities`)}</span>
-                <ArrowDown size={11} />
-              </div>
-            </div>
-          </div>
 
-          {/* Cell 6: Mutual Funds & SIPs Pillar (3 cols x 1 row = 3 units) */}
-          <div className="portfolio-cell-metric-4">
-            <div 
-              className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'mf' ? 'active-selection' : ''}`}
-              onClick={() => handleSwitchTabAndScroll('mf')}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Mutual Funds &amp; SIPs</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {!isDetailedCollapsed && activeTab === 'mf' && <span className="portfolio-card-active-pill">Active View ✓</span>}
-                  <PieChart size={14} color="var(--profit-green)" />
+              {/* Cell 5: Direct Equities Pillar (3 cols x 1 row = 3 units) */}
+              <div className="portfolio-cell-metric-3">
+                <div
+                  className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'holdings' ? 'active-selection' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('holdings')}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Direct Equities</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      {!isDetailedCollapsed && activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                      <Layers size={14} color="var(--accent-amber)" />
+                    </div>
+                  </div>
+                  <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--accent-amber)', lineHeight: 1.15, marginBottom: '6px' }}>
+                    {formatCurrency(totalEquityValue)}
+                  </div>
+                  <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    {holdings.length} Stocks ({formatPercent(equityPnlPct)}) · {equityWeightPct.toFixed(1)}% Weight
+                  </div>
+                  <div className="portfolio-card-action-cue">
+                    <span>{isDetailedCollapsed ? `Inspect ${holdings.length} Equities` : (activeTab === 'holdings' ? 'Viewing Equities Below' : `Inspect ${holdings.length} Equities`)}</span>
+                    <ArrowDown size={11} />
+                  </div>
                 </div>
               </div>
-              <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--profit-green)', lineHeight: 1.15, marginBottom: '6px' }}>
-                {formatCurrency(totalMfValue)}
-              </div>
-              <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                {mfHoldings.length} Funds · {sips.length} Active SIPs
-              </div>
-              <div className="portfolio-card-action-cue">
-                <span>{isDetailedCollapsed ? `Inspect ${mfHoldings.length} Funds` : (activeTab === 'mf' ? 'Viewing Funds Below' : `Inspect ${mfHoldings.length} Funds`)}</span>
-                <ArrowDown size={11} />
+
+              {/* Cell 6: Mutual Funds & SIPs Pillar (3 cols x 1 row = 3 units) */}
+              <div className="portfolio-cell-metric-4">
+                <div
+                  className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'mf' ? 'active-selection' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('mf')}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Mutual Funds &amp; SIPs</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      {!isDetailedCollapsed && activeTab === 'mf' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                      <PieChart size={14} color="var(--profit-green)" />
+                    </div>
+                  </div>
+                  <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--profit-green)', lineHeight: 1.15, marginBottom: '6px' }}>
+                    {formatCurrency(totalMfValue)}
+                  </div>
+                  <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    {mfHoldings.length} Funds · {sips.length} Active SIPs
+                  </div>
+                  <div className="portfolio-card-action-cue">
+                    <span>{isDetailedCollapsed ? `Inspect ${mfHoldings.length} Funds` : (activeTab === 'mf' ? 'Viewing Funds Below' : `Inspect ${mfHoldings.length} Funds`)}</span>
+                    <ArrowDown size={11} />
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* ──────────────────────────────────────────────────────────────────
+          {/* ──────────────────────────────────────────────────────────────────
           AIDA STEP 3: DESIRE - INTERACTIVE MULTI-ASSET TABS & ANALYSIS
           Segmented glass tab bar with badge counts and smooth active states
           ────────────────────────────────────────────────────────────────── */}
-      <section id="portfolio-tabs-section" className={`portfolio-tabs-section ${isDetailedCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
-        <div 
-          className="portfolio-collapsible-header"
-          onClick={() => setIsDetailedCollapsed(prev => !prev)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setIsDetailedCollapsed(prev => !prev);
-            }
-          }}
-          aria-expanded={!isDetailedCollapsed}
-        >
-          <div className="portfolio-header-left">
-            <h2 className="portfolio-section-heading" style={{ margin: 0 }}>Detailed Holdings &amp; Exposure</h2>
-            <span className="portfolio-section-sub">
-              {holdings.length} Equities · {mfHoldings.length} Funds · {sips.length} SIPs · {formatCurrency(totalPortfolioValue)}
-            </span>
-          </div>
-          <button 
-            type="button" 
-            className="portfolio-collapse-toggle-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsDetailedCollapsed(prev => !prev);
-            }}
-          >
-            <span>{isDetailedCollapsed ? 'Expand Details' : 'Collapse Details'}</span>
-            {isDetailedCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-          </button>
-        </div>
+          <section id="portfolio-tabs-section" className={`portfolio-tabs-section ${isDetailedCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
+            <div
+              className="portfolio-collapsible-header"
+              onClick={() => setIsDetailedCollapsed(prev => !prev)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsDetailedCollapsed(prev => !prev);
+                }
+              }}
+              aria-expanded={!isDetailedCollapsed}
+            >
+              <div className="portfolio-header-left">
+                <h2 className="portfolio-section-heading" style={{ margin: 0 }}>Detailed Holdings &amp; Exposure</h2>
+                <span className="portfolio-section-sub">
+                  {holdings.length} Equities · {mfHoldings.length} Funds · {sips.length} SIPs · {formatCurrency(totalPortfolioValue)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="portfolio-collapse-toggle-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsDetailedCollapsed(prev => !prev);
+                }}
+              >
+                <span>{isDetailedCollapsed ? 'Expand Details' : 'Collapse Details'}</span>
+                {isDetailedCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+              </button>
+            </div>
 
-        {!isDetailedCollapsed && (
-          <div className="portfolio-tab-bar v-subnav-bar">
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'rebalance' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('rebalance')}
-          >
-            <Scale size={15} /> 
-            <span>Family Rebalancing</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'holdings' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('holdings')}
-          >
-            <Layers size={15} /> 
-            <span>Equity Holdings</span>
-            <span className="portfolio-tab-count-pill">{holdings.length}</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'mf' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('mf')}
-          >
-            <PieChart size={15} /> 
-            <span>Mutual Funds</span>
-            <span className="portfolio-tab-count-pill">{mfHoldings.length}</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'sips' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('sips')}
-          >
-            <Calendar size={15} /> 
-            <span>Active SIPs</span>
-            <span className="portfolio-tab-count-pill">{sips.length}</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'analyzer' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('analyzer')}
-          >
-            <BarChart3 size={15} /> 
-            <span>Allocation &amp; Trajectory</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'risk' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('risk')}
-          >
-            <ShieldAlert size={15} /> 
-            <span>Institutional Risk Center</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'arbitrage' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('arbitrage')}
-          >
-            <ArrowLeftRight size={15} /> 
-            <span>Cross-Vault Arbitrage</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'auctions' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('auctions')}
-          >
-            <Gavel size={15} /> 
-            <span>Auction Yields</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'tax' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('tax')}
-          >
-            <FileText size={15} /> 
-            <span>Tax-Loss Harvesting</span>
-          </button>
-          <a 
-            href="/trading" 
-            className="portfolio-tab-btn portfolio-execution-pill"
-            title="Manage Intraday Positions & Live Orders in Execution Terminal"
-          >
-            <Zap size={14} style={{ color: 'var(--accent-cyan)' }} /> 
-            <span>Intraday &amp; Orders</span>
-            <span className="portfolio-tab-count-pill">{positions.length + openOrders.length}</span>
-            <ArrowRight size={12} />
-          </a>
-        </div>
-        )}
-      </section>
-      </>
+            {!isDetailedCollapsed && (
+              <div className="portfolio-tab-bar v-subnav-bar">
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'rebalance' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('rebalance')}
+                >
+                  <Scale size={15} />
+                  <span>Family Rebalancing</span>
+                </button>
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'holdings' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('holdings')}
+                >
+                  <Layers size={15} />
+                  <span>Equity Holdings</span>
+                  <span className="portfolio-tab-count-pill">{holdings.length}</span>
+                </button>
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'mf' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('mf')}
+                >
+                  <PieChart size={15} />
+                  <span>Mutual Funds</span>
+                  <span className="portfolio-tab-count-pill">{mfHoldings.length}</span>
+                </button>
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'sips' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('sips')}
+                >
+                  <Calendar size={15} />
+                  <span>Active SIPs</span>
+                  <span className="portfolio-tab-count-pill">{sips.length}</span>
+                </button>
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'analyzer' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('analyzer')}
+                >
+                  <BarChart3 size={15} />
+                  <span>Allocation &amp; Trajectory</span>
+                </button>
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'risk' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('risk')}
+                >
+                  <ShieldAlert size={15} />
+                  <span>Institutional Risk Center</span>
+                </button>
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'arbitrage' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('arbitrage')}
+                >
+                  <ArrowLeftRight size={15} />
+                  <span>Cross-Vault Arbitrage</span>
+                </button>
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'auctions' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('auctions')}
+                >
+                  <Gavel size={15} />
+                  <span>Auction Yields</span>
+                </button>
+                <button
+                  className={`portfolio-tab-btn ${activeTab === 'tax' ? 'active' : ''}`}
+                  onClick={() => handleSwitchTabAndScroll('tax')}
+                >
+                  <FileText size={15} />
+                  <span>Tax-Loss Harvesting</span>
+                </button>
+                <a
+                  href="/trading"
+                  className="portfolio-tab-btn portfolio-execution-pill"
+                  title="Manage Intraday Positions & Live Orders in Execution Terminal"
+                >
+                  <Zap size={14} style={{ color: 'var(--accent-cyan)' }} />
+                  <span>Intraday &amp; Orders</span>
+                  <span className="portfolio-tab-count-pill">{positions.length + openOrders.length}</span>
+                  <ArrowRight size={12} />
+                </a>
+              </div>
+            )}
+          </section>
+        </>
       )}
 
       {(!isDetailedCollapsed || isDedicatedRoute) && (
         <>
           {/* Tab 1: Equity Holdings */}
-      {activeTab === 'holdings' && (
-        <PortfolioTable 
-          data={holdings} 
-          type="holdings" 
-          accounts={accounts} 
-          selectedAccountId={selectedAccountId} 
-          onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({ 
-            symbol: sym, 
-            initialTxType: side || 'BUY', 
-            initialPrice: px || 0, 
-            initialQuantity: qty,
-            targetAccount: acc
-          })}
-        />
-      )}
+          {activeTab === 'holdings' && (
+            <PortfolioTable
+              data={holdings}
+              type="holdings"
+              accounts={accounts}
+              selectedAccountId={selectedAccountId}
+              onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
+                symbol: sym,
+                initialTxType: side || 'BUY',
+                initialPrice: px || 0,
+                initialQuantity: qty,
+                targetAccount: acc
+              })}
+            />
+          )}
 
-      {/* Tab 2: Mutual Funds */}
-      {activeTab === 'mf' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <div className="glass-card portfolio-table-container">
-          {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
-          <div className="table-toolbar">
-            <div className="toolbar-left-group">
-              <div className="search-box">
-                <Search size={15} />
-                <input
-                  type="text"
-                  placeholder="Filter by fund name, folio, or ISIN…"
-                  value={mfFilter}
-                  onChange={e => setMfFilter(e.target.value)}
-                />
-                {mfFilter && (
-                  <button 
-                    type="button" 
-                    onClick={() => setMfFilter('')} 
-                    className="search-clear-btn" 
-                    title="Clear filter"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-
-              <div className="toolbar-count-badge">
-                <span className="mono bold">{filteredMfHoldings.length}</span>
-                <span style={{ opacity: 0.7 }}>Schemes</span>
-                {mfFilter ? (
-                  <span className="filtered-tag">filtered</span>
-                ) : (
-                  <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
-                    · {formatCurrency(totalMfValue)}
-                    <span className={getPnlClass(totalMfPnl)} style={{ marginLeft: '4px', fontWeight: 600 }}>
-                      ({formatPercent(mfPnlPct)})
-                    </span>
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="toolbar-right-group">
-              {/* Master Expand / Collapse All Toggle */}
-              <button
-                type="button"
-                className="collapse-toggle-all-btn"
-                onClick={handleToggleMfCollapseAll}
-                title={isAllMfCollapsed ? 'Expand all account folios' : 'Collapse all account folios'}
-              >
-                {isAllMfCollapsed ? <ChevronsUpDown size={13} /> : <ChevronsDownUp size={13} />}
-                <span>{isAllMfCollapsed ? 'Expand All' : 'Collapse All'}</span>
-              </button>
-
-              {/* Action Modals */}
-              <button 
-                className="btn-primary" 
-                style={{ padding: '5px 12px', fontSize: '11px' }} 
-                onClick={() => { setMfModalState({ isOpen: true, mode: 'buy' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}
-              >
-                <Plus size={13} /> Invest
-              </button>
-              <button 
-                className="btn-secondary" 
-                style={{ padding: '5px 12px', fontSize: '11px' }} 
-                onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}
-              >
-                <RefreshCw size={13} /> New SIP
-              </button>
-              <button 
-                className="btn-secondary" 
-                style={{ padding: '5px 12px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }} 
-                onClick={() => setIsCasModalOpen(true)}
-                title="Import CAMS / KFintech CAS Mutual Fund Statement"
-              >
-                <UploadCloud size={13} color="var(--accent-cyan)" /> Import CAS
-              </button>
-              <button 
-                className="btn-secondary" 
-                style={{ padding: '5px 12px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }} 
-                onClick={() => setIsSwitchModalOpen(true)}
-                title="1-Click Regular-to-Direct Switch Engine (Tax & Exit Load Optimized)"
-              >
-                <Sparkles size={13} color="var(--accent-amber)" /> Switch to Direct
-              </button>
-
-              {/* Density Toggle */}
-              <div className="density-toggle-group">
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'compact' ? 'active' : ''}`} 
-                  onClick={() => setDensity('compact')} 
-                  title="Compact View"
-                >
-                  <AlignJustify size={13} />
-                </button>
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'default' ? 'active' : ''}`} 
-                  onClick={() => setDensity('default')} 
-                  title="Default View"
-                >
-                  <LayoutList size={13} />
-                </button>
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} 
-                  onClick={() => setDensity('comfortable')} 
-                  title="Comfortable View"
-                >
-                  <GanttChart size={13} />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Desktop Multi-Column Table View */}
-          <div className="table-wrapper desktop-table-view" data-density={density}>
-            <table data-density={density}>
-              <thead>
-                <tr>
-                  <th onClick={() => handleMfSort('fundName')} className="sortable">
-                    <div className="th-content">
-                      <span>Mutual Fund Scheme</span>
-                      {mfSortCol === 'fundName' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleMfSort('folio')} className="sortable">
-                    <div className="th-content">
-                      <span>Folio No.</span>
-                      {mfSortCol === 'folio' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleMfSort('units')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Units</span>
-                      {mfSortCol === 'units' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleMfSort('avgNav')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Avg NAV</span>
-                      {mfSortCol === 'avgNav' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleMfSort('lastNav')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Current NAV</span>
-                      {mfSortCol === 'lastNav' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleMfSort('invested')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Invested</span>
-                      {mfSortCol === 'invested' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleMfSort('currentValue')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Current Value</span>
-                      {mfSortCol === 'currentValue' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleMfSort('pnl')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Unrealized P&amp;L</span>
-                      {mfSortCol === 'pnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th scope="col" className="right-align" style={{ minWidth: '95px' }}>
-                    <span>Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredMfHoldings.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="empty-state">
-                      {mfFilter ? `No mutual fund schemes match "${mfFilter}".` : `No Mutual Fund positions found for ${selectedAccountLabel}.`}
-                    </td>
-                  </tr>
-                ) : (
-                  Object.entries(mfByAccount).map(([accId, items]) => {
-                    const isCollapsed = mfCollapsedGroups.has(accId);
-                    const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0))), 0);
-                    const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0))), 0);
-                    const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
-                    const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
-                    const acctWeight = totalPortfolioValue > 0 ? (acctValue / totalPortfolioValue) * 100 : 0;
-                    const brokerName = getAccountBroker(accId);
-
-                    return (
-                      <React.Fragment key={accId}>
-                        {/* Interactive Collapsible Account Header */}
-                        <tr 
-                          className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
-                          onClick={() => toggleMfGroupCollapse(accId)}
+          {/* Tab 2: Mutual Funds */}
+          {activeTab === 'mf' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              <div className="glass-card portfolio-table-container">
+                {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
+                <div className="table-toolbar">
+                  <div className="toolbar-left-group">
+                    <div className="search-box">
+                      <Search size={15} />
+                      <input
+                        type="text"
+                        placeholder="Filter by fund name, folio, or ISIN…"
+                        value={mfFilter}
+                        onChange={e => setMfFilter(e.target.value)}
+                      />
+                      {mfFilter && (
+                        <button
+                          type="button"
+                          onClick={() => setMfFilter('')}
+                          className="search-clear-btn"
+                          title="Clear filter"
                         >
-                          {/* 1. Mutual Fund Scheme */}
-                          <td>
-                            <div className="account-group-left">
-                              <button 
-                                type="button" 
-                                className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
-                                aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
-                              >
-                                <ChevronRight size={14} className="collapse-chevron" />
-                              </button>
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
 
-                              <div className="account-vault-badge">
-                                <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
-                                <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                <BrokerLogo broker={brokerName} size="sm" />
-                              </div>
-                            </div>
-                          </td>
+                    <div className="toolbar-count-badge">
+                      <span className="mono bold">{filteredMfHoldings.length}</span>
+                      <span style={{ opacity: 0.7 }}>Schemes</span>
+                      {mfFilter ? (
+                        <span className="filtered-tag">filtered</span>
+                      ) : (
+                        <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
+                          · {formatCurrency(totalMfValue)}
+                          <span className={getPnlClass(totalMfPnl)} style={{ marginLeft: '4px', fontWeight: 600 }}>
+                            ({formatPercent(mfPnlPct)})
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
 
-                          {/* 2. Folio No. */}
-                          <td>
-                            <span className="group-items-badge">
-                              {items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}
-                            </span>
-                          </td>
-
-                          {/* 3. Units */}
-                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
-
-                          {/* 4. Avg NAV */}
-                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
-
-                          {/* 5. Current NAV / Weight */}
-                          <td className="mono right-align">
-                            <span className="vault-weight-badge" title={`${acctWeight.toFixed(1)}% of total consolidated family portfolio`}>
-                              {acctWeight.toFixed(1)}%
-                            </span>
-                          </td>
-
-                          {/* 6. Invested */}
-                          <td className="mono right-align bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
-                            {formatCurrency(acctInvested)}
-                          </td>
-
-                          {/* 7. Current Value */}
-                          <td className="mono right-align bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
-                            {formatCurrency(acctValue)}
-                          </td>
-
-                          {/* 8. Unrealized P&L */}
-                          <td className="mono right-align">
-                            <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12.5px' }}>
-                              {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)}
-                            </div>
-                            <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
-                              {formatPercent(acctPnlPct)}
-                            </div>
-                          </td>
-
-                          {/* 9. Actions / Expand Toggle */}
-                          <td className="right-align" style={{ minWidth: '95px' }}>
-                            <span className="vault-toggle-pill">
-                              {isCollapsed ? 'Expand' : 'Collapse'}
-                            </span>
-                          </td>
-                        </tr>
-
-                        {/* Scheme Rows (Visible when expanded) */}
-                        {!isCollapsed && items.map((mf, i) => {
-                          const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0));
-                          const curVal = mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0));
-                          const pnl = mf.pnl;
-                          const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
-
-                          return (
-                            <tr key={`${accId}-${i}`}>
-                              <td>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                  <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
-                                    {mf.fund_name || mf.fundName}
-                                  </strong>
-                                  {(mf.tradingsymbol || mf.symbol || mf.isin) && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                      <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
-                                        {mf.tradingsymbol || mf.symbol || mf.isin}
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
-                                {mf.folio || '-'}
-                              </td>
-                              <td className="mono right-align">{mf.quantity.toFixed(3)}</td>
-                              <td className="mono right-align">{formatCurrency(mf.average_nav || (mf as any).averageNav)}</td>
-                              <td className="mono right-align">{formatCurrency(mf.last_nav || (mf as any).lastNav)}</td>
-                              <td className="mono right-align">{formatCurrency(inv)}</td>
-                              <td className="mono right-align bold" style={{ color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
-                              <td className="mono right-align">
-                                <div className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12.5px' }}>
-                                  {pnl > 0 ? '+' : ''}{formatCurrency(pnl)}
-                                </div>
-                                <div className={`mono ${getPnlClass(pnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
-                                  {formatPercent(pnlPct)}
-                                </div>
-                              </td>
-                              <td className="right-align" style={{ minWidth: '95px' }}>
-                                <div className="table-actions-cell" style={{ justifyContent: 'flex-end' }}>
-                                  <button 
-                                    type="button"
-                                    className="btn-secondary" 
-                                    style={{ padding: '3px 10px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
-                                    onClick={() => {
-                                      setMfForm(prev => ({ ...prev, symbol: mf.fund_name || mf.fundName || '', accountId: mf.account_id || selectedAccountId }));
-                                      setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.fund_name || mf.fundName, accountId: mf.account_id || selectedAccountId });
-                                    }}
-                                  >
-                                    Redeem
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-
-                        {/* Account Subtotal Row (Visible when expanded) */}
-                        {!isCollapsed && (
-                          <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
-                            <td colSpan={5} style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right' }}>
-                              Vault Subtotal ({items.length} {items.length === 1 ? 'Scheme' : 'Schemes'})
-                            </td>
-                            <td className="mono right-align bold" style={{ fontSize: '12px' }}>{formatCurrency(acctInvested)}</td>
-                            <td className="mono right-align bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>{formatCurrency(acctValue)}</td>
-                            <td className="mono right-align">
-                              <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12px' }}>
-                                {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)}
-                              </div>
-                              <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '10.5px', opacity: 0.9 }}>
-                                {formatPercent(acctPnlPct)}
-                              </div>
-                            </td>
-                            <td style={{ minWidth: '95px' }}></td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
-          <div className="mobile-cards-view">
-            {filteredMfHoldings.length === 0 ? (
-              <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                {mfFilter ? `No mutual fund schemes match "${mfFilter}".` : `No Mutual Fund positions found for ${selectedAccountLabel}.`}
-              </div>
-            ) : (
-              Object.entries(mfByAccount).map(([accId, items]) => {
-                const isCollapsed = mfCollapsedGroups.has(accId);
-                const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0))), 0);
-                const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0))), 0);
-                const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
-                const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
-
-                const acctWeight = totalPortfolioValue > 0 ? (acctValue / totalPortfolioValue) * 100 : 0;
-
-                return (
-                  <div key={accId} className={`mobile-account-group ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
-                    {/* Collapsible Mobile Account Header Button */}
+                  <div className="toolbar-right-group">
+                    {/* Master Expand / Collapse All Toggle */}
                     <button
                       type="button"
-                      className="mobile-account-group-header"
-                      onClick={() => toggleMfGroupCollapse(accId)}
-                      aria-expanded={!isCollapsed}
+                      className="collapse-toggle-all-btn"
+                      onClick={handleToggleMfCollapseAll}
+                      title={isAllMfCollapsed ? 'Expand all account folios' : 'Collapse all account folios'}
                     >
-                      <div className="mobile-header-left">
-                        <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
-                          <ChevronRight size={15} />
-                        </span>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
-                            <span className="mobile-account-title">{getAccountLabel(accId)}</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                            <span>{items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}</span>
-                            <span>·</span>
-                            <span>{acctWeight.toFixed(1)}% of Portfolio</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mobile-header-right">
-                        <span className="mobile-header-val mono bold">{formatCurrency(acctValue)}</span>
-                        <span className={`mobile-account-pnl mono bold ${getPnlClass(acctPnl)}`}>
-                          {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
-                        </span>
-                      </div>
+                      {isAllMfCollapsed ? <ChevronsUpDown size={13} /> : <ChevronsDownUp size={13} />}
+                      <span>{isAllMfCollapsed ? 'Expand All' : 'Collapse All'}</span>
                     </button>
 
-                    {/* Cards List (Rendered when expanded) */}
-                    {!isCollapsed && (
-                      <div className="mobile-cards-list">
-                        {items.map((mf, i) => {
-                          const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0));
-                          const curVal = mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0));
-                          const pnl = mf.pnl;
-                          const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
-                          const cardKey = `mf-${accId}-${i}-${mf.tradingsymbol || mf.isin || i}`;
-                          const isExpanded = expandedMfId === cardKey;
-                          const mfWeight = totalMfValue > 0 ? (curVal / totalMfValue) * 100 : 0;
+                    {/* Action Modals */}
+                    <button
+                      className="btn-primary"
+                      style={{ padding: '5px 12px', fontSize: '11px' }}
+                      onClick={() => { setMfModalState({ isOpen: true, mode: 'buy' }); setMfForm(prev => ({ ...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || '' })); }}
+                    >
+                      <Plus size={13} /> Invest
+                    </button>
+                    <button
+                      className="btn-secondary"
+                      style={{ padding: '5px 12px', fontSize: '11px' }}
+                      onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({ ...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || '' })); }}
+                    >
+                      <RefreshCw size={13} /> New SIP
+                    </button>
+                    <button
+                      className="btn-secondary"
+                      style={{ padding: '5px 12px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                      onClick={() => setIsCasModalOpen(true)}
+                      title="Import CAMS / KFintech CAS Mutual Fund Statement"
+                    >
+                      <UploadCloud size={13} color="var(--accent-cyan)" /> Import CAS
+                    </button>
+                    <button
+                      className="btn-secondary"
+                      style={{ padding: '5px 12px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                      onClick={() => setIsSwitchModalOpen(true)}
+                      title="1-Click Regular-to-Direct Switch Engine (Tax & Exit Load Optimized)"
+                    >
+                      <Sparkles size={13} color="var(--accent-amber)" /> Switch to Direct
+                    </button>
+
+                    {/* Density Toggle */}
+                    <div className="density-toggle-group">
+                      <button
+                        type="button"
+                        className={`density-btn ${density === 'compact' ? 'active' : ''}`}
+                        onClick={() => setDensity('compact')}
+                        title="Compact View"
+                      >
+                        <AlignJustify size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`density-btn ${density === 'default' ? 'active' : ''}`}
+                        onClick={() => setDensity('default')}
+                        title="Default View"
+                      >
+                        <LayoutList size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`density-btn ${density === 'comfortable' ? 'active' : ''}`}
+                        onClick={() => setDensity('comfortable')}
+                        title="Comfortable View"
+                      >
+                        <GanttChart size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Desktop Multi-Column Table View */}
+                <div className="table-wrapper desktop-table-view" data-density={density}>
+                  <table data-density={density}>
+                    <thead>
+                      <tr>
+                        <th onClick={() => handleMfSort('fundName')} className="sortable">
+                          <div className="th-content">
+                            <span>Mutual Fund Scheme</span>
+                            {mfSortCol === 'fundName' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th onClick={() => handleMfSort('folio')} className="sortable">
+                          <div className="th-content">
+                            <span>Folio No.</span>
+                            {mfSortCol === 'folio' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th onClick={() => handleMfSort('units')} className="sortable right-align">
+                          <div className="th-content right-align">
+                            <span>Units</span>
+                            {mfSortCol === 'units' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th onClick={() => handleMfSort('avgNav')} className="sortable right-align">
+                          <div className="th-content right-align">
+                            <span>Avg NAV</span>
+                            {mfSortCol === 'avgNav' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th onClick={() => handleMfSort('lastNav')} className="sortable right-align">
+                          <div className="th-content right-align">
+                            <span>Current NAV</span>
+                            {mfSortCol === 'lastNav' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th onClick={() => handleMfSort('invested')} className="sortable right-align">
+                          <div className="th-content right-align">
+                            <span>Invested</span>
+                            {mfSortCol === 'invested' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th onClick={() => handleMfSort('currentValue')} className="sortable right-align">
+                          <div className="th-content right-align">
+                            <span>Current Value</span>
+                            {mfSortCol === 'currentValue' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th onClick={() => handleMfSort('pnl')} className="sortable right-align">
+                          <div className="th-content right-align">
+                            <span>Unrealized P&amp;L</span>
+                            {mfSortCol === 'pnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th onClick={() => handleMfSort('conviction')} className="sortable right-align">
+                          <div className="th-content right-align">
+                            <Sparkles size={11} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
+                            <span>AI Conviction</span>
+                            {mfSortCol === 'conviction' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                          </div>
+                        </th>
+                        <th scope="col" className="right-align" style={{ minWidth: '95px' }}>
+                          <span>Actions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredMfHoldings.length === 0 ? (
+                        <tr>
+                          <td colSpan={10} className="empty-state">
+                            {mfFilter ? `No mutual fund schemes match "${mfFilter}".` : `No Mutual Fund positions found for ${selectedAccountLabel}.`}
+                          </td>
+                        </tr>
+                      ) : (
+                        Object.entries(mfByAccount).map(([accId, items]) => {
+                          const isCollapsed = mfCollapsedGroups.has(accId);
+                          const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0))), 0);
+                          const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0))), 0);
+                          const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
+                          const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+                          const acctWeight = totalPortfolioValue > 0 ? (acctValue / totalPortfolioValue) * 100 : 0;
+                          const brokerName = getAccountBroker(accId);
 
                           return (
-                            <div 
-                              key={cardKey} 
-                              className={`mobile-holding-card ${isExpanded ? 'is-expanded' : ''} density-${density}`}
-                              onClick={() => setExpandedMfId(isExpanded ? null : cardKey)}
-                            >
-                              <div className="mobile-card-main-row">
-                                <div className="mobile-card-left">
-                                  <div className="mobile-card-title-line">
-                                    <span className="mobile-card-symbol">{mf.fund_name || mf.fundName}</span>
-                                    <span className="mobile-card-tag mf">MF</span>
-                                  </div>
-                                  <div className="mobile-card-sub-line">
-                                    <span>Folio: <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '-'}</span></span>
-                                    <span className="dot-sep">·</span>
-                                    <span className="mono ltp-val">NAV ₹{((mf.last_nav || (mf as any).lastNav) || 0).toFixed(2)}</span>
-                                  </div>
-                                </div>
+                            <React.Fragment key={accId}>
+                              {/* Interactive Collapsible Account Header */}
+                              <tr
+                                className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
+                                onClick={() => toggleMfGroupCollapse(accId)}
+                              >
+                                {/* 1. Mutual Fund Scheme */}
+                                <td>
+                                  <div className="account-group-left">
+                                    <button
+                                      type="button"
+                                      className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
+                                      aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
+                                    >
+                                      <ChevronRight size={14} className="collapse-chevron" />
+                                    </button>
 
-                                <div className="mobile-card-right">
-                                  <div className="mobile-card-val mono bold">
-                                    {formatCurrency(curVal)}
-                                  </div>
-                                  <div className={`mobile-card-pnl mono bold ${getPnlClass(pnlPct)}`}>
-                                    {formatPercent(pnlPct)}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Hairline Weight Meter */}
-                              <div className="mobile-card-hairline-track" title={`Weight: ${mfWeight.toFixed(1)}%`}>
-                                <div 
-                                  className="mobile-card-hairline-fill" 
-                                  style={{ 
-                                    width: `${Math.min(Math.max(mfWeight * 3, 2), 100)}%`,
-                                    background: pnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'
-                                  }} 
-                                />
-                              </div>
-
-                              {/* Expandable Action Drawer */}
-                              {isExpanded && (
-                                <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
-                                  <div className="mobile-drawer-stats">
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Units & Avg NAV</span>
-                                      <span className="drawer-stat-value mono">{(mf.quantity || (mf as any).units || 0).toFixed(3)} @ ₹{((mf.average_nav || (mf as any).averageNav) || 0).toFixed(2)}</span>
+                                    <div className="account-vault-badge">
+                                      <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                      <span className="account-vault-label">{getAccountLabel(accId)}</span>
+                                      <BrokerLogo broker={brokerName} size="sm" />
                                     </div>
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Invested Capital</span>
-                                      <span className="drawer-stat-value mono">{formatCurrency(inv)}</span>
-                                    </div>
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Total P&L</span>
-                                      <span className={`drawer-stat-value mono bold ${getPnlClass(pnl)}`}>
+                                  </div>
+                                </td>
+
+                                {/* 2. Folio No. */}
+                                <td>
+                                  <span className="group-items-badge">
+                                    {items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}
+                                  </span>
+                                </td>
+
+                                {/* 3. Units */}
+                                <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
+
+                                {/* 4. Avg NAV */}
+                                <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
+
+                                {/* 5. Current NAV / Weight */}
+                                <td className="mono right-align">
+                                  <span className="vault-weight-badge" title={`${acctWeight.toFixed(1)}% of total consolidated family portfolio`}>
+                                    {acctWeight.toFixed(1)}%
+                                  </span>
+                                </td>
+
+                                {/* 6. Invested */}
+                                <td className="mono right-align bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                                  {formatCurrency(acctInvested)}
+                                </td>
+
+                                {/* 7. Current Value */}
+                                <td className="mono right-align bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                                  {formatCurrency(acctValue)}
+                                </td>
+
+                                {/* 8. Unrealized P&L */}
+                                <td className="mono right-align">
+                                  <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12.5px' }}>
+                                    {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)}
+                                  </div>
+                                  <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
+                                    {formatPercent(acctPnlPct)}
+                                  </div>
+                                </td>
+
+                                {/* 9. AI Conviction */}
+                                <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
+
+                                {/* 10. Actions / Expand Toggle */}
+                                <td className="right-align" style={{ minWidth: '95px' }}>
+                                  <span className="vault-toggle-pill">
+                                    {isCollapsed ? 'Expand' : 'Collapse'}
+                                  </span>
+                                </td>
+                              </tr>
+
+                              {/* Scheme Rows (Visible when expanded) */}
+                              {!isCollapsed && items.map((mf, i) => {
+                                const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0));
+                                const curVal = mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0));
+                                const pnl = mf.pnl;
+                                const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+
+                                return (
+                                  <tr key={`${accId}-${i}`}>
+                                    <td>
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                        <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
+                                          {mf.fund_name || mf.fundName}
+                                        </strong>
+                                        {(mf.tradingsymbol || mf.symbol || mf.isin) && (
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                            <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                              {mf.tradingsymbol || mf.symbol || mf.isin}
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
+                                      {mf.folio || '-'}
+                                    </td>
+                                    <td className="mono right-align">{mf.quantity.toFixed(3)}</td>
+                                    <td className="mono right-align">{formatCurrency(mf.average_nav || (mf as any).averageNav)}</td>
+                                    <td className="mono right-align">{formatCurrency(mf.last_nav || (mf as any).lastNav)}</td>
+                                    <td className="mono right-align">{formatCurrency(inv)}</td>
+                                    <td className="mono right-align bold" style={{ color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
+                                    <td className="mono right-align">
+                                      <div className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12.5px' }}>
                                         {pnl > 0 ? '+' : ''}{formatCurrency(pnl)}
-                                      </span>
-                                    </div>
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">MF Allocation</span>
-                                      <span className="drawer-stat-value mono bold" style={{ color: 'var(--accent-cyan)' }}>
-                                        {mfWeight.toFixed(1)}%
-                                      </span>
-                                    </div>
-                                  </div>
+                                      </div>
+                                      <div className={`mono ${getPnlClass(pnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
+                                        {formatPercent(pnlPct)}
+                                      </div>
+                                    </td>
+                                    <td className="right-align">
+                                      <MFConvictionCell
+                                        signal={mfConvictionMap[(mf.tradingsymbol || mf.symbol || mf.isin || mf.fund_name || mf.fundName || '').toUpperCase()]}
+                                        fundName={mf.fund_name || mf.fundName || 'Mutual Fund'}
+                                      />
+                                    </td>
+                                    <td className="right-align" style={{ minWidth: '95px' }}>
+                                      <div className="table-actions-cell" style={{ justifyContent: 'flex-end' }}>
+                                        <button
+                                          type="button"
+                                          className="btn-secondary"
+                                          style={{ padding: '3px 10px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
+                                          onClick={() => {
+                                            setMfForm(prev => ({ ...prev, symbol: mf.fund_name || mf.fundName || '', accountId: mf.account_id || selectedAccountId }));
+                                            setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.fund_name || mf.fundName, accountId: mf.account_id || selectedAccountId });
+                                          }}
+                                        >
+                                          Redeem
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
 
-                                  <div className="mobile-drawer-actions">
-                                    <button
-                                      type="button"
-                                      className="mobile-action-btn buy"
-                                      onClick={() => {
-                                        setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                        setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                      }}
-                                    >
-                                      INVEST
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="mobile-action-btn sell"
-                                      onClick={() => {
-                                        setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                        setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                      }}
-                                    >
-                                      REDEEM
-                                    </button>
-                                  </div>
-                                </div>
+                              {/* Account Subtotal Row (Visible when expanded) */}
+                              {!isCollapsed && (
+                                <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
+                                  <td colSpan={5} style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right' }}>
+                                    Vault Subtotal ({items.length} {items.length === 1 ? 'Scheme' : 'Schemes'})
+                                  </td>
+                                  <td className="mono right-align bold" style={{ fontSize: '12px' }}>{formatCurrency(acctInvested)}</td>
+                                  <td className="mono right-align bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>{formatCurrency(acctValue)}</td>
+                                  <td className="mono right-align">
+                                    <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12px' }}>
+                                      {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)}
+                                    </div>
+                                    <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '10.5px', opacity: 0.9 }}>
+                                      {formatPercent(acctPnlPct)}
+                                    </div>
+                                  </td>
+                                  <td style={{ minWidth: '95px' }}></td>
+                                </tr>
                               )}
-                            </div>
+                            </React.Fragment>
                           );
-                        })}
-                      </div>
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
+                <div className="mobile-cards-view">
+                  {filteredMfHoldings.length === 0 ? (
+                    <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                      {mfFilter ? `No mutual fund schemes match "${mfFilter}".` : `No Mutual Fund positions found for ${selectedAccountLabel}.`}
+                    </div>
+                  ) : (
+                    Object.entries(mfByAccount).map(([accId, items]) => {
+                      const isCollapsed = mfCollapsedGroups.has(accId);
+                      const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0))), 0);
+                      const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0))), 0);
+                      const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
+                      const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+
+                      const acctWeight = totalPortfolioValue > 0 ? (acctValue / totalPortfolioValue) * 100 : 0;
+
+                      return (
+                        <div key={accId} className={`mobile-account-group ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
+                          {/* Collapsible Mobile Account Header Button */}
+                          <button
+                            type="button"
+                            className="mobile-account-group-header"
+                            onClick={() => toggleMfGroupCollapse(accId)}
+                            aria-expanded={!isCollapsed}
+                          >
+                            <div className="mobile-header-left">
+                              <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
+                                <ChevronRight size={15} />
+                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
+                                  <span className="mobile-account-title">{getAccountLabel(accId)}</span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                                  <span>{items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}</span>
+                                  <span>·</span>
+                                  <span>{acctWeight.toFixed(1)}% of Portfolio</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="mobile-header-right">
+                              <span className="mobile-header-val mono bold">{formatCurrency(acctValue)}</span>
+                              <span className={`mobile-account-pnl mono bold ${getPnlClass(acctPnl)}`}>
+                                {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                              </span>
+                            </div>
+                          </button>
+
+                          {/* Cards List (Rendered when expanded) */}
+                          {!isCollapsed && (
+                            <div className="mobile-cards-list">
+                              {items.map((mf, i) => {
+                                const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0));
+                                const curVal = mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0));
+                                const pnl = mf.pnl;
+                                const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+                                const cardKey = `mf-${accId}-${i}-${mf.tradingsymbol || mf.isin || i}`;
+                                const isExpanded = expandedMfId === cardKey;
+                                const mfWeight = totalMfValue > 0 ? (curVal / totalMfValue) * 100 : 0;
+
+                                return (
+                                  <div
+                                    key={cardKey}
+                                    className={`mobile-holding-card ${isExpanded ? 'is-expanded' : ''} density-${density}`}
+                                    onClick={() => setExpandedMfId(isExpanded ? null : cardKey)}
+                                  >
+                                    <div className="mobile-card-main-row">
+                                      <div className="mobile-card-left">
+                                        <div className="mobile-card-title-line">
+                                          <span className="mobile-card-symbol">{mf.fund_name || mf.fundName}</span>
+                                          <span className="mobile-card-tag mf">MF</span>
+                                        </div>
+                                        <div className="mobile-card-sub-line">
+                                          <span>Folio: <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '-'}</span></span>
+                                          <span className="dot-sep">·</span>
+                                          <span className="mono ltp-val">NAV ₹{((mf.last_nav || (mf as any).lastNav) || 0).toFixed(2)}</span>
+                                        </div>
+                                      </div>
+
+                                      <div className="mobile-card-right">
+                                        <div className="mobile-card-val mono bold">
+                                          {formatCurrency(curVal)}
+                                        </div>
+                                        <div className={`mobile-card-pnl mono bold ${getPnlClass(pnlPct)}`}>
+                                          {formatPercent(pnlPct)}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* Hairline Weight Meter */}
+                                    <div className="mobile-card-hairline-track" title={`Weight: ${mfWeight.toFixed(1)}%`}>
+                                      <div
+                                        className="mobile-card-hairline-fill"
+                                        style={{
+                                          width: `${Math.min(Math.max(mfWeight * 3, 2), 100)}%`,
+                                          background: pnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'
+                                        }}
+                                      />
+                                    </div>
+
+                                    {/* Expandable Action Drawer */}
+                                    {isExpanded && (
+                                      <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                        <div className="mobile-drawer-stats">
+                                          <div className="drawer-stat">
+                                            <span className="drawer-stat-label">Units & Avg NAV</span>
+                                            <span className="drawer-stat-value mono">{(mf.quantity || (mf as any).units || 0).toFixed(3)} @ ₹{((mf.average_nav || (mf as any).averageNav) || 0).toFixed(2)}</span>
+                                          </div>
+                                          <div className="drawer-stat">
+                                            <span className="drawer-stat-label">Invested Capital</span>
+                                            <span className="drawer-stat-value mono">{formatCurrency(inv)}</span>
+                                          </div>
+                                          <div className="drawer-stat">
+                                            <span className="drawer-stat-label">Total P&L</span>
+                                            <span className={`drawer-stat-value mono bold ${getPnlClass(pnl)}`}>
+                                              {pnl > 0 ? '+' : ''}{formatCurrency(pnl)}
+                                            </span>
+                                          </div>
+                                          <div className="drawer-stat">
+                                            <span className="drawer-stat-label">MF Allocation</span>
+                                            <span className="drawer-stat-value mono bold" style={{ color: 'var(--accent-cyan)' }}>
+                                              {mfWeight.toFixed(1)}%
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        <div className="mobile-drawer-actions">
+                                          <button
+                                            type="button"
+                                            className="mobile-action-btn buy"
+                                            onClick={() => {
+                                              setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                              setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                            }}
+                                          >
+                                            INVEST
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="mobile-action-btn sell"
+                                            onClick={() => {
+                                              setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                              setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                            }}
+                                          >
+                                            REDEEM
+                                          </button>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+              <MFOverlapAnalyzer accountId={selectedAccountId} />
+            </div>
+          )}
+
+          {/* Tab 3: Systematic Investment Plans (SIPs) */}
+          {activeTab === 'sips' && (
+            <div className="glass-card portfolio-table-container">
+              {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
+              <div className="table-toolbar">
+                <div className="toolbar-left-group">
+                  <div className="search-box">
+                    <Search size={15} />
+                    <input
+                      type="text"
+                      placeholder="Filter by scheme name, symbol, or SIP ID…"
+                      value={sipsFilter}
+                      onChange={e => setSipsFilter(e.target.value)}
+                    />
+                    {sipsFilter && (
+                      <button
+                        type="button"
+                        onClick={() => setSipsFilter('')}
+                        className="search-clear-btn"
+                        title="Clear filter"
+                      >
+                        <X size={13} />
+                      </button>
                     )}
                   </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-        <MFOverlapAnalyzer accountId={selectedAccountId} />
-      </div>
-    )}
 
-      {/* Tab 3: Systematic Investment Plans (SIPs) */}
-      {activeTab === 'sips' && (
-        <div className="glass-card portfolio-table-container">
-          {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
-          <div className="table-toolbar">
-            <div className="toolbar-left-group">
-              <div className="search-box">
-                <Search size={15} />
-                <input
-                  type="text"
-                  placeholder="Filter by scheme name, symbol, or SIP ID…"
-                  value={sipsFilter}
-                  onChange={e => setSipsFilter(e.target.value)}
-                />
-                {sipsFilter && (
-                  <button 
-                    type="button" 
-                    onClick={() => setSipsFilter('')} 
-                    className="search-clear-btn" 
-                    title="Clear filter"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-
-              <div className="toolbar-count-badge">
-                <span className="mono bold">{filteredSips.length}</span>
-                <span style={{ opacity: 0.7 }}>SIPs</span>
-                {sipsFilter ? (
-                  <span className="filtered-tag">filtered</span>
-                ) : (
-                  <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
-                    · {overallSipCommitment.label} Outflow: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(overallSipCommitment.rawTotal)} {overallSipCommitment.suffix}</strong>
-                    {overallSipCommitment.suffix !== '/ mo' && (
-                      <span style={{ opacity: 0.8, marginLeft: '5px' }}>
-                        (~{formatCurrency(overallSipCommitment.monthlyTotal)}/mo)
+                  <div className="toolbar-count-badge">
+                    <span className="mono bold">{filteredSips.length}</span>
+                    <span style={{ opacity: 0.7 }}>SIPs</span>
+                    {sipsFilter ? (
+                      <span className="filtered-tag">filtered</span>
+                    ) : (
+                      <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
+                        · {overallSipCommitment.label} Outflow: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(overallSipCommitment.rawTotal)} {overallSipCommitment.suffix}</strong>
+                        {overallSipCommitment.suffix !== '/ mo' && (
+                          <span style={{ opacity: 0.8, marginLeft: '5px' }}>
+                            (~{formatCurrency(overallSipCommitment.monthlyTotal)}/mo)
+                          </span>
+                        )}
                       </span>
                     )}
-                  </span>
-                )}
+                  </div>
+                </div>
+
+                <div className="toolbar-right-group">
+                  {/* Master Expand / Collapse All Toggle */}
+                  <button
+                    type="button"
+                    className="collapse-toggle-all-btn"
+                    onClick={handleToggleSipsCollapseAll}
+                    title={isAllSipsCollapsed ? 'Expand all account SIPs' : 'Collapse all account SIPs'}
+                  >
+                    {isAllSipsCollapsed ? <ChevronsUpDown size={13} /> : <ChevronsDownUp size={13} />}
+                    <span>{isAllSipsCollapsed ? 'Expand All' : 'Collapse All'}</span>
+                  </button>
+
+                  {/* Action Modals */}
+                  <button
+                    type="button"
+                    className="btn-secondary sip-sweep-btn"
+                    style={{ padding: '5px 12px', fontSize: '11px', color: 'var(--accent-amber)', borderColor: 'color-mix(in srgb, var(--accent-amber) 40%, transparent)', background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)', fontWeight: 600 }}
+                    onClick={() => handleOpenSweepModal()}
+                    title="Smart SIP Sweep: Pause high-cost active funds and reallocate into low-expense index ETFs"
+                  >
+                    <Sparkles size={13} color="var(--accent-amber)" /> Smart SIP Sweep
+                  </button>
+                  <button
+                    className="btn-primary"
+                    style={{ padding: '5px 12px', fontSize: '11px' }}
+                    onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({ ...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || '' })); }}
+                  >
+                    <Plus size={13} /> New SIP
+                  </button>
+
+                  {/* Density Toggle */}
+                  <div className="density-toggle-group">
+                    <button
+                      type="button"
+                      className={`density-btn ${density === 'compact' ? 'active' : ''}`}
+                      onClick={() => setDensity('compact')}
+                      title="Compact View"
+                    >
+                      <AlignJustify size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`density-btn ${density === 'default' ? 'active' : ''}`}
+                      onClick={() => setDensity('default')}
+                      title="Default View"
+                    >
+                      <LayoutList size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`density-btn ${density === 'comfortable' ? 'active' : ''}`}
+                      onClick={() => setDensity('comfortable')}
+                      title="Comfortable View"
+                    >
+                      <GanttChart size={13} />
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div className="toolbar-right-group">
-              {/* Master Expand / Collapse All Toggle */}
-              <button
-                type="button"
-                className="collapse-toggle-all-btn"
-                onClick={handleToggleSipsCollapseAll}
-                title={isAllSipsCollapsed ? 'Expand all account SIPs' : 'Collapse all account SIPs'}
-              >
-                {isAllSipsCollapsed ? <ChevronsUpDown size={13} /> : <ChevronsDownUp size={13} />}
-                <span>{isAllSipsCollapsed ? 'Expand All' : 'Collapse All'}</span>
-              </button>
+              {/* Desktop Multi-Column Table View */}
+              <div className="table-wrapper desktop-table-view" data-density={density}>
+                <table data-density={density}>
+                  <thead>
+                    <tr>
+                      <th onClick={() => handleSipsSort('fundName')} className="sortable">
+                        <div className="th-content">
+                          <span>Mutual Fund Scheme</span>
+                          {sipsSortCol === 'fundName' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleSipsSort('amount')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Installment Amount</span>
+                          {sipsSortCol === 'amount' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleSipsSort('frequency')} className="sortable">
+                        <div className="th-content">
+                          <span>Frequency</span>
+                          {sipsSortCol === 'frequency' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleSipsSort('date')} className="sortable">
+                        <div className="th-content">
+                          <span>Next Trigger Date</span>
+                          {sipsSortCol === 'date' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleSipsSort('installments')} className="sortable right-align">
+                        <div className="th-content right-align">
+                          <span>Installments Done</span>
+                          {sipsSortCol === 'installments' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleSipsSort('status')} className="sortable">
+                        <div className="th-content">
+                          <span>Status</span>
+                          {sipsSortCol === 'status' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                      <th onClick={() => handleSipsSort('account')} className="sortable">
+                        <div className="th-content">
+                          <span>Account Vault &amp; Actions</span>
+                          {sipsSortCol === 'account' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                        </div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredSips.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="empty-state">
+                          {sipsFilter ? `No SIP commitments match "${sipsFilter}".` : `No active SIP commitments found for ${selectedAccountLabel}.`}
+                        </td>
+                      </tr>
+                    ) : (
+                      Object.entries(sipsByAccount).map(([accId, items]) => {
+                        const isCollapsed = sipsCollapsedGroups.has(accId);
+                        const acctCommitment = calculateSipCommitment(items);
+                        const acctSipWeight = overallSipCommitment.monthlyTotal > 0 ? (acctCommitment.monthlyTotal / overallSipCommitment.monthlyTotal) * 100 : 0;
+                        const brokerName = getAccountBroker(accId);
 
-              {/* Action Modals */}
-              <button 
-                type="button"
-                className="btn-secondary sip-sweep-btn" 
-                style={{ padding: '5px 12px', fontSize: '11px', color: 'var(--accent-amber)', borderColor: 'color-mix(in srgb, var(--accent-amber) 40%, transparent)', background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)', fontWeight: 600 }} 
-                onClick={() => handleOpenSweepModal()}
-                title="Smart SIP Sweep: Pause high-cost active funds and reallocate into low-expense index ETFs"
-              >
-                <Sparkles size={13} color="var(--accent-amber)" /> Smart SIP Sweep
-              </button>
-              <button 
-                className="btn-primary" 
-                style={{ padding: '5px 12px', fontSize: '11px' }} 
-                onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}
-              >
-                <Plus size={13} /> New SIP
-              </button>
+                        return (
+                          <React.Fragment key={accId}>
+                            {/* Interactive Collapsible Account Header */}
+                            <tr
+                              className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
+                              onClick={() => toggleSipsGroupCollapse(accId)}
+                            >
+                              {/* 1. Mutual Fund Scheme / Account Vault */}
+                              <td>
+                                <div className="account-group-left">
+                                  <button
+                                    type="button"
+                                    className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
+                                    aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
+                                  >
+                                    <ChevronRight size={14} className="collapse-chevron" />
+                                  </button>
 
-              {/* Density Toggle */}
-              <div className="density-toggle-group">
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'compact' ? 'active' : ''}`} 
-                  onClick={() => setDensity('compact')} 
-                  title="Compact View"
-                >
-                  <AlignJustify size={13} />
-                </button>
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'default' ? 'active' : ''}`} 
-                  onClick={() => setDensity('default')} 
-                  title="Default View"
-                >
-                  <LayoutList size={13} />
-                </button>
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} 
-                  onClick={() => setDensity('comfortable')} 
-                  title="Comfortable View"
-                >
-                  <GanttChart size={13} />
-                </button>
+                                  <div className="account-vault-badge">
+                                    <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                    <span className="account-vault-label">{getAccountLabel(accId)}</span>
+                                    <BrokerLogo broker={brokerName} size="sm" />
+                                  </div>
+
+                                  <span className="group-items-badge">
+                                    {items.length} {items.length === 1 ? 'SIP' : 'SIPs'}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* 2. Installment Amount */}
+                              <td className="mono right-align">
+                                <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                                  {formatCurrency(acctCommitment.monthlyTotal)} / mo
+                                </div>
+                                <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 600 }}>
+                                  {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
+                                </div>
+                              </td>
+
+                              {/* 3. Frequency */}
+                              <td className="mono text-muted" style={{ opacity: 0.4 }}>-</td>
+
+                              {/* 4. Next Trigger Date */}
+                              <td className="mono text-muted" style={{ opacity: 0.4 }}>-</td>
+
+                              {/* 5. Installments Done */}
+                              <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
+
+                              {/* 6. Status / Share */}
+                              <td>
+                                <span className="vault-weight-badge" title={`${acctSipWeight.toFixed(1)}% of total monthly family SIP outflows`}>
+                                  {acctSipWeight.toFixed(1)}% Outflow
+                                </span>
+                              </td>
+
+                              {/* 7. Actions & Expand Toggle */}
+                              <td className="right-align">
+                                <span className="vault-toggle-pill">
+                                  {isCollapsed ? 'Expand' : 'Collapse'}
+                                </span>
+                              </td>
+                            </tr>
+
+                            {/* SIP Item Rows (Visible when expanded) */}
+                            {!isCollapsed && items.map((sip, i) => {
+                              const amt = sip.installment_amount || sip.installmentAmount || 0;
+                              const fundDisplay = resolveSipFundDisplay(sip, mfHoldings);
+                              const date = sip.next_trigger_date || sip.nextTriggerDate;
+                              const inst = sip.completed_installments || sip.completedInstallments || 0;
+
+                              return (
+                                <tr key={sip.sip_id || i}>
+                                  <td>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                      <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fundDisplay.displayName}</strong>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        {fundDisplay.showSymbolTag && (
+                                          <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                            {fundDisplay.displaySymbol}
+                                          </span>
+                                        )}
+                                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {sip.sip_id}</span>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="mono right-align" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
+                                    <div>{formatCurrency(amt)}</div>
+                                    {sip.frequency?.toUpperCase() === 'WEEKLY' && (
+                                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>
+                                        ~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="mono">{sip.frequency}</td>
+                                  <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{date}</td>
+                                  <td className="mono right-align">{inst} Months</td>
+                                  <td>
+                                    <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`}>
+                                      {sip.status}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                      <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
+                                      <button
+                                        type="button"
+                                        className="btn-secondary"
+                                        style={{ padding: '2px 8px', fontSize: '11px', color: '#fbbf24', borderColor: 'rgba(251, 191, 36, 0.35)', background: 'rgba(251, 191, 36, 0.08)' }}
+                                        title="Smart SIP Sweep: Pause this active SIP and redirect outflow into a low-expense Index ETF"
+                                        onClick={() => handleOpenSweepModal(sip)}
+                                      >
+                                        <Sparkles size={11} color="#fbbf24" />
+                                        <span style={{ marginLeft: '4px' }}>Sweep</span>
+                                      </button>
+                                      <button
+                                        className="btn-secondary"
+                                        style={{ padding: '2px 8px', fontSize: '11px' }}
+                                        title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
+                                        onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
+                                      >
+                                        {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
+                                        <span style={{ marginLeft: '4px' }}>{sip.status === 'ACTIVE' ? 'Pause' : 'Resume'}</span>
+                                      </button>
+                                      <button
+                                        className="btn-secondary"
+                                        style={{ padding: '2px 8px', fontSize: '11px' }}
+                                        title="Cancel SIP"
+                                        onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.fund_name || sip.tradingsymbol)}
+                                      >
+                                        <X size={12} color="var(--accent-rose)" />
+                                        <span style={{ marginLeft: '4px', color: 'var(--accent-rose)' }}>Cancel</span>
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+
+                            {/* Account Subtotal Row (Visible when expanded) */}
+                            {!isCollapsed && (
+                              <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
+                                <td style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                                  Vault Active Commitment ({acctCommitment.label})
+                                </td>
+                                <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-amber)' }}>
+                                  {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
+                                  {acctCommitment.suffix !== '/ mo' && (
+                                    <span style={{ fontSize: '11px', opacity: 0.7, fontWeight: 400, marginLeft: '4px' }}>
+                                      (~{formatCurrency(acctCommitment.monthlyTotal)}/mo)
+                                    </span>
+                                  )}
+                                </td>
+                                <td colSpan={5}></td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </div>
 
-          {/* Desktop Multi-Column Table View */}
-          <div className="table-wrapper desktop-table-view" data-density={density}>
-            <table data-density={density}>
-              <thead>
-                <tr>
-                  <th onClick={() => handleSipsSort('fundName')} className="sortable">
-                    <div className="th-content">
-                      <span>Mutual Fund Scheme</span>
-                      {sipsSortCol === 'fundName' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleSipsSort('amount')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Installment Amount</span>
-                      {sipsSortCol === 'amount' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleSipsSort('frequency')} className="sortable">
-                    <div className="th-content">
-                      <span>Frequency</span>
-                      {sipsSortCol === 'frequency' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleSipsSort('date')} className="sortable">
-                    <div className="th-content">
-                      <span>Next Trigger Date</span>
-                      {sipsSortCol === 'date' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleSipsSort('installments')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Installments Done</span>
-                      {sipsSortCol === 'installments' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleSipsSort('status')} className="sortable">
-                    <div className="th-content">
-                      <span>Status</span>
-                      {sipsSortCol === 'status' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handleSipsSort('account')} className="sortable">
-                    <div className="th-content">
-                      <span>Account Vault &amp; Actions</span>
-                      {sipsSortCol === 'account' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+              {/* Native Mobile High-Density SIP Cards View (FIXED: Real SIP cards instead of copied MF cards) */}
+              <div className="mobile-cards-view">
                 {filteredSips.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="empty-state">
-                      {sipsFilter ? `No SIP commitments match "${sipsFilter}".` : `No active SIP commitments found for ${selectedAccountLabel}.`}
-                    </td>
-                  </tr>
+                  <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                    {sipsFilter ? `No SIP commitments match "${sipsFilter}".` : `No active SIP commitments found for ${selectedAccountLabel}.`}
+                  </div>
                 ) : (
                   Object.entries(sipsByAccount).map(([accId, items]) => {
                     const isCollapsed = sipsCollapsedGroups.has(accId);
                     const acctCommitment = calculateSipCommitment(items);
                     const acctSipWeight = overallSipCommitment.monthlyTotal > 0 ? (acctCommitment.monthlyTotal / overallSipCommitment.monthlyTotal) * 100 : 0;
-                    const brokerName = getAccountBroker(accId);
 
                     return (
-                      <React.Fragment key={accId}>
-                        {/* Interactive Collapsible Account Header */}
-                        <tr 
-                          className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
+                      <div key={accId} className={`mobile-account-group ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
+                        {/* Collapsible Mobile Account Header Button */}
+                        <button
+                          type="button"
+                          className="mobile-account-group-header"
                           onClick={() => toggleSipsGroupCollapse(accId)}
+                          aria-expanded={!isCollapsed}
                         >
-                          {/* 1. Mutual Fund Scheme / Account Vault */}
-                          <td>
-                            <div className="account-group-left">
-                              <button 
-                                type="button" 
-                                className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
-                                aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
-                              >
-                                <ChevronRight size={14} className="collapse-chevron" />
-                              </button>
-
-                              <div className="account-vault-badge">
-                                <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
-                                <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                <BrokerLogo broker={brokerName} size="sm" />
+                          <div className="mobile-header-left">
+                            <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
+                              <ChevronRight size={15} />
+                            </span>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
+                                <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                               </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                                <span>{items.length} {items.length === 1 ? 'SIP' : 'SIPs'} · {acctCommitment.label}</span>
+                                <span>·</span>
+                                <span>{acctSipWeight.toFixed(1)}% Outflow</span>
+                              </div>
+                            </div>
+                          </div>
 
-                              <span className="group-items-badge">
-                                {items.length} {items.length === 1 ? 'SIP' : 'SIPs'}
+                          <div className="mobile-header-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
+                            <span className="mobile-header-val mono bold" style={{ color: 'var(--accent-amber)' }}>
+                              {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
+                            </span>
+                            {acctCommitment.suffix !== '/ mo' && (
+                              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                ~{formatCurrency(acctCommitment.monthlyTotal)} / mo
                               </span>
-                            </div>
-                          </td>
+                            )}
+                          </div>
+                        </button>
 
-                          {/* 2. Installment Amount */}
-                          <td className="mono right-align">
-                            <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                              {formatCurrency(acctCommitment.monthlyTotal)} / mo
-                            </div>
-                            <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 600 }}>
-                              {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
-                            </div>
-                          </td>
-
-                          {/* 3. Frequency */}
-                          <td className="mono text-muted" style={{ opacity: 0.4 }}>-</td>
-
-                          {/* 4. Next Trigger Date */}
-                          <td className="mono text-muted" style={{ opacity: 0.4 }}>-</td>
-
-                          {/* 5. Installments Done */}
-                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
-
-                          {/* 6. Status / Share */}
-                          <td>
-                            <span className="vault-weight-badge" title={`${acctSipWeight.toFixed(1)}% of total monthly family SIP outflows`}>
-                              {acctSipWeight.toFixed(1)}% Outflow
-                            </span>
-                          </td>
-
-                          {/* 7. Actions & Expand Toggle */}
-                          <td className="right-align">
-                            <span className="vault-toggle-pill">
-                              {isCollapsed ? 'Expand' : 'Collapse'}
-                            </span>
-                          </td>
-                        </tr>
-
-                        {/* SIP Item Rows (Visible when expanded) */}
-                        {!isCollapsed && items.map((sip, i) => {
-                          const amt = sip.installment_amount || sip.installmentAmount || 0;
-                          const fundDisplay = resolveSipFundDisplay(sip, mfHoldings);
-                          const date = sip.next_trigger_date || sip.nextTriggerDate;
-                          const inst = sip.completed_installments || sip.completedInstallments || 0;
-
-                          return (
-                            <tr key={sip.sip_id || i}>
-                              <td>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                  <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fundDisplay.displayName}</strong>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    {fundDisplay.showSymbolTag && (
-                                      <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
-                                        {fundDisplay.displaySymbol}
-                                      </span>
-                                    )}
-                                    <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {sip.sip_id}</span>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="mono right-align" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
-                                <div>{formatCurrency(amt)}</div>
-                                {sip.frequency?.toUpperCase() === 'WEEKLY' && (
-                                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>
-                                    ~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo
-                                  </div>
-                                )}
-                              </td>
-                              <td className="mono">{sip.frequency}</td>
-                              <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{date}</td>
-                              <td className="mono right-align">{inst} Months</td>
-                              <td>
-                                <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`}>
-                                  {sip.status}
-                                </span>
-                              </td>
-                              <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
-                                  <button 
-                                    type="button"
-                                    className="btn-secondary" 
-                                    style={{ padding: '2px 8px', fontSize: '11px', color: '#fbbf24', borderColor: 'rgba(251, 191, 36, 0.35)', background: 'rgba(251, 191, 36, 0.08)' }}
-                                    title="Smart SIP Sweep: Pause this active SIP and redirect outflow into a low-expense Index ETF"
-                                    onClick={() => handleOpenSweepModal(sip)}
-                                  >
-                                    <Sparkles size={11} color="#fbbf24" />
-                                    <span style={{ marginLeft: '4px' }}>Sweep</span>
-                                  </button>
-                                  <button 
-                                    className="btn-secondary" 
-                                    style={{ padding: '2px 8px', fontSize: '11px' }}
-                                    title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
-                                    onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
-                                  >
-                                    {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
-                                    <span style={{ marginLeft: '4px' }}>{sip.status === 'ACTIVE' ? 'Pause' : 'Resume'}</span>
-                                  </button>
-                                  <button 
-                                    className="btn-secondary" 
-                                    style={{ padding: '2px 8px', fontSize: '11px' }}
-                                    title="Cancel SIP"
-                                    onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.fund_name || sip.tradingsymbol)}
-                                  >
-                                    <X size={12} color="var(--accent-rose)" />
-                                    <span style={{ marginLeft: '4px', color: 'var(--accent-rose)' }}>Cancel</span>
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-
-                        {/* Account Subtotal Row (Visible when expanded) */}
+                        {/* Cards List (Rendered when expanded) */}
                         {!isCollapsed && (
-                          <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
-                            <td style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                              Vault Active Commitment ({acctCommitment.label})
-                            </td>
-                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-amber)' }}>
-                              {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
-                              {acctCommitment.suffix !== '/ mo' && (
-                                <span style={{ fontSize: '11px', opacity: 0.7, fontWeight: 400, marginLeft: '4px' }}>
-                                  (~{formatCurrency(acctCommitment.monthlyTotal)}/mo)
-                                </span>
-                              )}
-                            </td>
-                            <td colSpan={5}></td>
-                          </tr>
+                          <div className="mobile-cards-list">
+                            {items.map((sip, i) => {
+                              const amt = sip.installment_amount || sip.installmentAmount || 0;
+                              const fundDisplay = resolveSipFundDisplay(sip, mfHoldings);
+                              const date = sip.next_trigger_date || sip.nextTriggerDate;
+                              const inst = sip.completed_installments || sip.completedInstallments || 0;
+                              const cardKey = `sip-${sip.sip_id || (sip as any).sipId || i}`;
+                              const isExpanded = expandedSipId === cardKey;
+
+                              return (
+                                <div
+                                  key={cardKey}
+                                  className={`mobile-holding-card ${isExpanded ? 'is-expanded' : ''} density-${density}`}
+                                  onClick={() => setExpandedSipId(isExpanded ? null : cardKey)}
+                                >
+                                  <div className="mobile-card-main-row">
+                                    <div className="mobile-card-left">
+                                      <div className="mobile-card-title-line">
+                                        <span className="mobile-card-symbol">{fundDisplay.displayName}</span>
+                                        <span className="mobile-card-tag sip">SIP</span>
+                                      </div>
+                                      <div className="mobile-card-sub-line">
+                                        {fundDisplay.showSymbolTag && (
+                                          <>
+                                            <span className="mono" style={{ color: 'var(--accent-amber)', fontSize: '11px' }}>{fundDisplay.displaySymbol}</span>
+                                            <span className="dot-sep">·</span>
+                                          </>
+                                        )}
+                                        <span>{sip.frequency || 'MONTHLY'}</span>
+                                        <span className="dot-sep">·</span>
+                                        <span className="mono" style={{ color: 'var(--accent-cyan)' }}>Next: {date || '-'}</span>
+                                      </div>
+                                    </div>
+
+                                    <div className="mobile-card-right">
+                                      <div className="mobile-card-val mono bold" style={{ color: 'var(--accent-amber)' }}>
+                                        {formatCurrency(amt)}
+                                      </div>
+                                      <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '11px', padding: '1px 5px' }}>
+                                        {sip.status}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* Hairline Progress Meter */}
+                                  <div className="mobile-card-hairline-track">
+                                    <div
+                                      className="mobile-card-hairline-fill"
+                                      style={{
+                                        width: `${Math.min(100, Math.max(5, (inst / 24) * 100))}%`,
+                                        background: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--text-muted)'
+                                      }}
+                                    />
+                                  </div>
+
+                                  {/* Expandable Action Drawer */}
+                                  {isExpanded && (
+                                    <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                      <div className="mobile-drawer-stats">
+                                        <div className="drawer-stat">
+                                          <span className="drawer-stat-label">SIP ID</span>
+                                          <span className="drawer-stat-value mono">{sip.sip_id || (sip as any).sipId || '-'}</span>
+                                        </div>
+                                        <div className="drawer-stat">
+                                          <span className="drawer-stat-label">Completed Months</span>
+                                          <span className="drawer-stat-value mono">{inst} Installments</span>
+                                        </div>
+                                        <div className="drawer-stat">
+                                          <span className="drawer-stat-label">Vault & Broker</span>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                                            <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
+                                            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{sip.account_id || accId}</span>
+                                          </div>
+                                        </div>
+                                        {sip.frequency?.toUpperCase() === 'WEEKLY' && (
+                                          <div className="drawer-stat">
+                                            <span className="drawer-stat-label">Monthly Equiv</span>
+                                            <span className="drawer-stat-value mono">~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo</span>
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      <div className="mobile-drawer-actions">
+                                        <button
+                                          type="button"
+                                          className="mobile-action-btn"
+                                          style={{ borderColor: 'rgba(251, 191, 36, 0.4)', color: '#fbbf24', background: 'rgba(251, 191, 36, 0.08)' }}
+                                          onClick={() => handleOpenSweepModal(sip)}
+                                        >
+                                          SWEEP TO ETF
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="mobile-action-btn"
+                                          style={{ borderColor: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)', color: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}
+                                          onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
+                                        >
+                                          {sip.status === 'ACTIVE' ? 'PAUSE SIP' : 'RESUME SIP'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="mobile-action-btn sell"
+                                          onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.fund_name || sip.tradingsymbol)}
+                                        >
+                                          CANCEL SIP
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         )}
-                      </React.Fragment>
+                      </div>
                     );
                   })
                 )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Native Mobile High-Density SIP Cards View (FIXED: Real SIP cards instead of copied MF cards) */}
-          <div className="mobile-cards-view">
-            {filteredSips.length === 0 ? (
-              <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                {sipsFilter ? `No SIP commitments match "${sipsFilter}".` : `No active SIP commitments found for ${selectedAccountLabel}.`}
               </div>
-            ) : (
-              Object.entries(sipsByAccount).map(([accId, items]) => {
-                const isCollapsed = sipsCollapsedGroups.has(accId);
-                const acctCommitment = calculateSipCommitment(items);
-                const acctSipWeight = overallSipCommitment.monthlyTotal > 0 ? (acctCommitment.monthlyTotal / overallSipCommitment.monthlyTotal) * 100 : 0;
 
-                return (
-                  <div key={accId} className={`mobile-account-group ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
-                    {/* Collapsible Mobile Account Header Button */}
-                    <button
-                      type="button"
-                      className="mobile-account-group-header"
-                      onClick={() => toggleSipsGroupCollapse(accId)}
-                      aria-expanded={!isCollapsed}
-                    >
-                      <div className="mobile-header-left">
-                        <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
-                          <ChevronRight size={15} />
-                        </span>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
-                            <span className="mobile-account-title">{getAccountLabel(accId)}</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                            <span>{items.length} {items.length === 1 ? 'SIP' : 'SIPs'} · {acctCommitment.label}</span>
-                            <span>·</span>
-                            <span>{acctSipWeight.toFixed(1)}% Outflow</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mobile-header-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
-                        <span className="mobile-header-val mono bold" style={{ color: 'var(--accent-amber)' }}>
-                          {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
-                        </span>
-                        {acctCommitment.suffix !== '/ mo' && (
-                          <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                            ~{formatCurrency(acctCommitment.monthlyTotal)} / mo
-                          </span>
-                        )}
-                      </div>
-                    </button>
-
-                    {/* Cards List (Rendered when expanded) */}
-                    {!isCollapsed && (
-                      <div className="mobile-cards-list">
-                        {items.map((sip, i) => {
-                          const amt = sip.installment_amount || sip.installmentAmount || 0;
-                          const fundDisplay = resolveSipFundDisplay(sip, mfHoldings);
-                          const date = sip.next_trigger_date || sip.nextTriggerDate;
-                          const inst = sip.completed_installments || sip.completedInstallments || 0;
-                          const cardKey = `sip-${sip.sip_id || (sip as any).sipId || i}`;
-                          const isExpanded = expandedSipId === cardKey;
-
-                          return (
-                            <div 
-                              key={cardKey} 
-                              className={`mobile-holding-card ${isExpanded ? 'is-expanded' : ''} density-${density}`}
-                              onClick={() => setExpandedSipId(isExpanded ? null : cardKey)}
-                            >
-                              <div className="mobile-card-main-row">
-                                <div className="mobile-card-left">
-                                  <div className="mobile-card-title-line">
-                                    <span className="mobile-card-symbol">{fundDisplay.displayName}</span>
-                                    <span className="mobile-card-tag sip">SIP</span>
-                                  </div>
-                                  <div className="mobile-card-sub-line">
-                                    {fundDisplay.showSymbolTag && (
-                                      <>
-                                        <span className="mono" style={{ color: 'var(--accent-amber)', fontSize: '11px' }}>{fundDisplay.displaySymbol}</span>
-                                        <span className="dot-sep">·</span>
-                                      </>
-                                    )}
-                                    <span>{sip.frequency || 'MONTHLY'}</span>
-                                    <span className="dot-sep">·</span>
-                                    <span className="mono" style={{ color: 'var(--accent-cyan)' }}>Next: {date || '-'}</span>
-                                  </div>
-                                </div>
-
-                                <div className="mobile-card-right">
-                                  <div className="mobile-card-val mono bold" style={{ color: 'var(--accent-amber)' }}>
-                                    {formatCurrency(amt)}
-                                  </div>
-                                  <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '11px', padding: '1px 5px' }}>
-                                    {sip.status}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Hairline Progress Meter */}
-                              <div className="mobile-card-hairline-track">
-                                <div 
-                                  className="mobile-card-hairline-fill" 
-                                  style={{ 
-                                    width: `${Math.min(100, Math.max(5, (inst / 24) * 100))}%`,
-                                    background: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--text-muted)'
-                                  }} 
-                                />
-                              </div>
-
-                              {/* Expandable Action Drawer */}
-                              {isExpanded && (
-                                <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
-                                  <div className="mobile-drawer-stats">
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">SIP ID</span>
-                                      <span className="drawer-stat-value mono">{sip.sip_id || (sip as any).sipId || '-'}</span>
-                                    </div>
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Completed Months</span>
-                                      <span className="drawer-stat-value mono">{inst} Installments</span>
-                                    </div>
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Vault & Broker</span>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
-                                        <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
-                                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{sip.account_id || accId}</span>
-                                      </div>
-                                    </div>
-                                    {sip.frequency?.toUpperCase() === 'WEEKLY' && (
-                                      <div className="drawer-stat">
-                                        <span className="drawer-stat-label">Monthly Equiv</span>
-                                        <span className="drawer-stat-value mono">~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo</span>
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  <div className="mobile-drawer-actions">
-                                    <button
-                                      type="button"
-                                      className="mobile-action-btn"
-                                      style={{ borderColor: 'rgba(251, 191, 36, 0.4)', color: '#fbbf24', background: 'rgba(251, 191, 36, 0.08)' }}
-                                      onClick={() => handleOpenSweepModal(sip)}
-                                    >
-                                      SWEEP TO ETF
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="mobile-action-btn"
-                                      style={{ borderColor: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)', color: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}
-                                      onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
-                                    >
-                                      {sip.status === 'ACTIVE' ? 'PAUSE SIP' : 'RESUME SIP'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="mobile-action-btn sell"
-                                      onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.fund_name || sip.tradingsymbol)}
-                                    >
-                                      CANCEL SIP
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* ── Smart SIP Sweep Modal ── */}
-          <SmartSIPSweepModal
-            isOpen={isSweepModalOpen}
-            onClose={() => setIsSweepModalOpen(false)}
-            sip={selectedSweepSip}
-            accounts={accounts}
-            onSuccess={() => loadData(true)}
-          />
-        </div>
-      )}
-
-
-      {/* Tab: Advanced Portfolio Analytics & Visual Family Wealth Analyzer */}
-      {activeTab === 'analyzer' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {analyzerData ? (
-            <FamilyWealthAnalyzer 
-              analyzerData={analyzerData}
-              onSelectAccountScope={(accId) => {
-                setIndividualScope(accId);
-                handleSwitchTabAndScroll('holdings');
-              }}
-              onSwitchToRebalance={() => {
-                handleSwitchTabAndScroll('rebalance');
-              }}
-              onSwitchToAllocationEditor={() => {
-                handleSwitchTabAndScroll('rebalance');
-              }}
-            />
-          ) : (
-            <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <Activity size={28} className="animate-spin" style={{ margin: '0 auto 12px', display: 'block', color: 'var(--accent-cyan)' }} />
-              <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Loading Wealth Architecture &amp; Analytics...</div>
-              <div style={{ fontSize: '12px', marginTop: '4px' }}>Calculating multi-vault weights and exposure curves</div>
+              {/* ── Smart SIP Sweep Modal ── */}
+              <SmartSIPSweepModal
+                isOpen={isSweepModalOpen}
+                onClose={() => setIsSweepModalOpen(false)}
+                sip={selectedSweepSip}
+                accounts={accounts}
+                onSuccess={() => loadData(true)}
+              />
             </div>
           )}
-          {trajectoryData && (
-            <GrowthTrajectoryChart data={trajectoryData} />
+
+
+          {/* Tab: Advanced Portfolio Analytics & Visual Family Wealth Analyzer */}
+          {activeTab === 'analyzer' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              {analyzerData ? (
+                <FamilyWealthAnalyzer
+                  analyzerData={analyzerData}
+                  onSelectAccountScope={(accId) => {
+                    setIndividualScope(accId);
+                    handleSwitchTabAndScroll('holdings');
+                  }}
+                  onSwitchToRebalance={() => {
+                    handleSwitchTabAndScroll('rebalance');
+                  }}
+                  onSwitchToAllocationEditor={() => {
+                    handleSwitchTabAndScroll('rebalance');
+                  }}
+                />
+              ) : (
+                <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  <Activity size={28} className="animate-spin" style={{ margin: '0 auto 12px', display: 'block', color: 'var(--accent-cyan)' }} />
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Loading Wealth Architecture &amp; Analytics...</div>
+                  <div style={{ fontSize: '12px', marginTop: '4px' }}>Calculating multi-vault weights and exposure curves</div>
+                </div>
+              )}
+              {trajectoryData && (
+                <GrowthTrajectoryChart data={trajectoryData} />
+              )}
+            </div>
           )}
-        </div>
-      )}
 
-      {/* Tab: Institutional Risk Matrix & Overlap */}
-      {activeTab === 'risk' && (
-        <div className="portfolio-risk-tab-wrap">
-          <RiskCenter embedded />
-        </div>
-      )}
+          {/* Tab: Institutional Risk Matrix & Overlap */}
+          {activeTab === 'risk' && (
+            <div className="portfolio-risk-tab-wrap">
+              <RiskCenter embedded />
+            </div>
+          )}
 
-      {/* Tab: Family Vault Target Allocations & Drift Rebalancing */}
-      {activeTab === 'rebalance' && (
-        <div className="portfolio-rebalance-tab-wrap">
-          <FamilyRebalancingSection 
-            accounts={accounts}
-            totalHoldingsValue={totalPortfolioValue}
-            targetWeights={targetWeights}
-            totalTargetSum={totalTargetSum}
-            isTargetSumValid={isTargetSumValid}
-            isSavingTargets={isSavingTargets}
-            onResetToHoldings={handleResetToHoldings}
-            onEqualize={handleEqualize}
-            onTargetWeightChange={handleTargetWeightChange}
-            onSaveTargets={handleSaveRebalanceTargets}
-            onRebalanceComplete={() => loadData(true)}
-          />
-        </div>
-      )}
+          {/* Tab: Family Vault Target Allocations & Drift Rebalancing */}
+          {activeTab === 'rebalance' && (
+            <div className="portfolio-rebalance-tab-wrap">
+              <FamilyRebalancingSection
+                accounts={accounts}
+                totalHoldingsValue={totalPortfolioValue}
+                targetWeights={targetWeights}
+                totalTargetSum={totalTargetSum}
+                isTargetSumValid={isTargetSumValid}
+                isSavingTargets={isSavingTargets}
+                onResetToHoldings={handleResetToHoldings}
+                onEqualize={handleEqualize}
+                onTargetWeightChange={handleTargetWeightChange}
+                onSaveTargets={handleSaveRebalanceTargets}
+                onRebalanceComplete={() => loadData(true)}
+              />
+            </div>
+          )}
 
-      {/* Tab: Exchange Auction Market Yield Scanner (Kite v3) */}
-      {activeTab === 'auctions' && (
-        <AuctionYieldScanner accountId={selectedAccountId} />
-      )}
+          {/* Tab: Exchange Auction Market Yield Scanner (Kite v3) */}
+          {activeTab === 'auctions' && (
+            <AuctionYieldScanner accountId={selectedAccountId} />
+          )}
 
-      {/* Tab: Multi-Broker Cross-Vault Arbitrage & Basis Spreads */}
-      {activeTab === 'arbitrage' && (
-        <ArbitrageSpreadScanner accountId={selectedAccountId} />
-      )}
+          {/* Tab: Multi-Broker Cross-Vault Arbitrage & Basis Spreads */}
+          {activeTab === 'arbitrage' && (
+            <ArbitrageSpreadScanner accountId={selectedAccountId} />
+          )}
 
-      {/* Tab: Tax-Loss Harvesting & Fiscal Ledger */}
-      {activeTab === 'tax' && (
-        <div className="portfolio-tax-tab-wrap anim-fade-in" style={{ padding: '8px 0' }}>
-          <Reports embedded defaultTab="harvesting" />
-        </div>
-      )}
+          {/* Tab: Tax-Loss Harvesting & Fiscal Ledger */}
+          {activeTab === 'tax' && (
+            <div className="portfolio-tax-tab-wrap anim-fade-in" style={{ padding: '8px 0' }}>
+              <Reports embedded defaultTab="harvesting" />
+            </div>
+          )}
         </>
       )}
       {/* MF Modal */}
@@ -2344,11 +2532,11 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
             <form onSubmit={handleMfSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
                 <label className="mono" style={{ fontSize: '11px' }}>ACCOUNT</label>
-                <select 
+                <select
                   className="mono"
                   style={{ width: '100%', padding: '8px' }}
                   value={mfForm.accountId}
-                  onChange={e => setMfForm({...mfForm, accountId: e.target.value})}
+                  onChange={e => setMfForm({ ...mfForm, accountId: e.target.value })}
                   required
                 >
                   <option value="">Select Account</option>
@@ -2357,15 +2545,15 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                   ))}
                 </select>
               </div>
-              
+
               <div>
                 <label className="mono" style={{ fontSize: '11px' }}>SCHEME SYMBOL</label>
-                <input 
-                  type="text" 
-                  className="mono" 
+                <input
+                  type="text"
+                  className="mono"
                   style={{ width: '100%', padding: '8px', textTransform: 'uppercase' }}
                   value={mfForm.symbol}
-                  onChange={e => setMfForm({...mfForm, symbol: e.target.value})}
+                  onChange={e => setMfForm({ ...mfForm, symbol: e.target.value })}
                   placeholder="e.g. INF200K01VW8"
                   required
                 />
@@ -2374,10 +2562,10 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
               {mfModalState.mode === 'redeem' ? (
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <label className="checkbox-label">
-                    <input type="radio" checked={mfForm.type === 'amount'} onChange={() => setMfForm({...mfForm, type: 'amount'})} /> Amount
+                    <input type="radio" checked={mfForm.type === 'amount'} onChange={() => setMfForm({ ...mfForm, type: 'amount' })} /> Amount
                   </label>
                   <label className="checkbox-label">
-                    <input type="radio" checked={mfForm.type === 'qty'} onChange={() => setMfForm({...mfForm, type: 'qty'})} /> Units
+                    <input type="radio" checked={mfForm.type === 'qty'} onChange={() => setMfForm({ ...mfForm, type: 'qty' })} /> Units
                   </label>
                 </div>
               ) : null}
@@ -2385,12 +2573,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
               {(!mfModalState.mode.includes('redeem') || mfForm.type === 'amount') && (
                 <div>
                   <label className="mono" style={{ fontSize: '11px' }}>AMOUNT (₹)</label>
-                  <input 
-                    type="number" 
-                    className="mono" 
+                  <input
+                    type="number"
+                    className="mono"
                     style={{ width: '100%', padding: '8px' }}
                     value={mfForm.amount}
-                    onChange={e => setMfForm({...mfForm, amount: Number(e.target.value)})}
+                    onChange={e => setMfForm({ ...mfForm, amount: Number(e.target.value) })}
                     required
                   />
                 </div>
@@ -2399,12 +2587,12 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
               {mfModalState.mode === 'redeem' && mfForm.type === 'qty' && (
                 <div>
                   <label className="mono" style={{ fontSize: '11px' }}>UNITS</label>
-                  <input 
-                    type="number" 
-                    className="mono" 
+                  <input
+                    type="number"
+                    className="mono"
                     style={{ width: '100%', padding: '8px' }}
                     value={mfForm.qty}
-                    onChange={e => setMfForm({...mfForm, qty: Number(e.target.value)})}
+                    onChange={e => setMfForm({ ...mfForm, qty: Number(e.target.value) })}
                     required
                   />
                 </div>
@@ -2414,7 +2602,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <div style={{ flex: 1 }}>
                     <label className="mono" style={{ fontSize: '11px' }}>FREQUENCY</label>
-                    <select className="mono" style={{ width: '100%', padding: '8px' }} value={mfForm.freq} onChange={e => setMfForm({...mfForm, freq: e.target.value})}>
+                    <select className="mono" style={{ width: '100%', padding: '8px' }} value={mfForm.freq} onChange={e => setMfForm({ ...mfForm, freq: e.target.value })}>
                       <option value="weekly">Weekly</option>
                       <option value="monthly">Monthly</option>
                       <option value="quarterly">Quarterly</option>
@@ -2422,7 +2610,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                   </div>
                   <div style={{ flex: 1 }}>
                     <label className="mono" style={{ fontSize: '11px' }}>INSTALLMENT DAY</label>
-                    <input type="number" min={1} max={31} className="mono" style={{ width: '100%', padding: '8px' }} value={mfForm.date} onChange={e => setMfForm({...mfForm, date: Number(e.target.value)})} />
+                    <input type="number" min={1} max={31} className="mono" style={{ width: '100%', padding: '8px' }} value={mfForm.date} onChange={e => setMfForm({ ...mfForm, date: Number(e.target.value) })} />
                   </div>
                 </div>
               )}

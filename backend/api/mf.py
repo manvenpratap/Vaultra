@@ -1780,6 +1780,166 @@ async def verify_regular_direct_batch_settlement(
     return result
 
 
+def _classify_mf_category(fund_name: str) -> str:
+    n = fund_name.upper()
+    if "ELSS" in n or "TAX SAVER" in n:
+        return "ELSS Tax Saver"
+    if "INDEX" in n or "NIFTY" in n or "SENSEX" in n or "ETF" in n:
+        return "Index / Passive"
+    if "SMALL CAP" in n or "SMALLCAP" in n:
+        return "Small Cap"
+    if "MID CAP" in n or "MIDCAP" in n:
+        return "Mid Cap"
+    if "FLEXI" in n or "MULTI CAP" in n or "MULTICAP" in n:
+        return "Flexi / Multi Cap"
+    if "LIQUID" in n or "DEBT" in n or "GILT" in n or "OVERNIGHT" in n or "TREASURY" in n:
+        return "Debt / Liquid"
+    if "HYBRID" in n or "BALANCED" in n or "ARBITRAGE" in n:
+        return "Hybrid / Balanced"
+    if "LARGE" in n or "BLUECHIP" in n:
+        return "Large Cap"
+    return "Equity Diversified"
+
+
+@router.get("/conviction")
+async def get_mf_ai_conviction(
+    request: Request,
+    account_id: Optional[str] = Query("ALL")
+):
+    """
+    Computes Mutual Fund specific AI Conviction signals for each held MF scheme
+    using Plan Efficiency (Direct vs Regular), Return Momentum, Category Overlap,
+    Portfolio Weight Sizing, and Tax/ELSS Efficiency.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    mf_holdings = []
+    if pm:
+        try:
+            mf_holdings = await pm.get_consolidated_mf_holdings(None if not account_id or account_id == "ALL" else account_id)
+        except Exception:
+            mf_holdings = []
+
+    if not mf_holdings:
+        return {"signals": {}, "total_analyzed": 0}
+
+    def _val(obj, attr, default=0.0):
+        v = obj.get(attr) if isinstance(obj, dict) else getattr(obj, attr, None)
+        return v if v is not None else default
+
+    total_mf_value = sum(
+        float(_val(m, "current_value", 0.0) or (float(_val(m, "quantity", 0.0)) * float(_val(m, "last_nav", 0.0))))
+        for m in mf_holdings
+    )
+
+    # Count distinct schemes per category to detect redundancy / overlap
+    category_schemes: Dict[str, set] = {}
+    for m in mf_holdings:
+        fname = str(_val(m, "fund_name", "") or "")
+        cat = _classify_mf_category(fname)
+        scheme_key = str(_val(m, "tradingsymbol", "") or _val(m, "isin", "") or fname).upper()
+        category_schemes.setdefault(cat, set()).add(scheme_key)
+
+    signals: Dict[str, Dict[str, Any]] = {}
+    for m in mf_holdings:
+        fname = str(_val(m, "fund_name", "") or "Mutual Fund")
+        sym = str(_val(m, "tradingsymbol", "") or _val(m, "symbol", "") or _val(m, "isin", "") or fname).upper()
+        qty = float(_val(m, "quantity", 0.0))
+        avg_nav = float(_val(m, "average_nav", 0.0))
+        last_nav = float(_val(m, "last_nav", 0.0))
+        invested = float(_val(m, "invested_amount", 0.0) or (qty * avg_nav))
+        cur_val = float(_val(m, "current_value", 0.0) or (qty * last_nav))
+        pnl = float(_val(m, "pnl", cur_val - invested))
+        pnl_pct = float(_val(m, "pnl_pct", (pnl / invested * 100.0) if invested > 0 else 0.0))
+        weight_pct = (cur_val / total_mf_value * 100.0) if total_mf_value > 0 else 0.0
+
+        cat = _classify_mf_category(fname)
+        upper_name = fname.upper()
+        is_regular = "REGULAR" in upper_name or ("DIRECT" not in upper_name and "ETF" not in upper_name and "INDEX" not in upper_name)
+        plan_type = "REGULAR" if "REGULAR" in upper_name else ("DIRECT" if "DIRECT" in upper_name else "STANDARD")
+        peer_count = len(category_schemes.get(cat, set()))
+
+        score = 56.0
+        reasons: List[str] = []
+
+        # 1. Plan Fee Efficiency (TER Drag)
+        if plan_type == "REGULAR":
+            score -= 24.0
+            est_drag = cur_val * 0.01
+            reasons.append(f"Regular plan incurs ~1.0% p.a. distributor TER drag (est. Rs {est_drag:,.0f}/yr). Switch to Direct.")
+        elif plan_type == "DIRECT":
+            score += 14.0
+            if cat == "Index / Passive":
+                score += 6.0
+                reasons.append("Direct Index structure minimizes expense ratio drag for optimal long-term compounding.")
+            else:
+                reasons.append("Direct plan avoids distributor commissions, preserving ~0.8%-1.2% annual alpha.")
+
+        # 2. Compounding Momentum & Cost-Basis Cushion
+        if pnl_pct >= 60.0:
+            score += 18.0
+            reasons.append(f"Strong multi-year compounder (+{pnl_pct:.1f}% return); monitor Rs 1.25L annual LTCG tax-free harvest.")
+        elif pnl_pct >= 20.0:
+            score += 12.0
+            reasons.append(f"Healthy positive alpha cushion (+{pnl_pct:.1f}% unrealized gain) above cost basis.")
+        elif pnl_pct >= 0.0:
+            score += 4.0
+            reasons.append(f"Modest positive return (+{pnl_pct:.1f}%); continue disciplined SIP/holding horizon.")
+        else:
+            score -= 10.0
+            reasons.append(f"Currently underwater ({pnl_pct:.1f}%); evaluate peer-quartile lag or STCL/LTCL tax-loss harvest.")
+
+        # 3. Category Overlap & Redundancy
+        if peer_count >= 3:
+            score -= 12.0
+            reasons.append(f"Category overlap: {peer_count} {cat} schemes held. Consolidating redundant folios sharpens focus.")
+        elif peer_count == 2:
+            score -= 4.0
+            reasons.append(f"2 schemes held in {cat}; check stock-level portfolio overlap before adding fresh SIPs.")
+        else:
+            score += 8.0
+            reasons.append(f"Clean, non-overlapping allocation in {cat} across your MF portfolio.")
+
+        # 4. Position Sizing & Tail Clutter
+        if weight_pct > 25.0:
+            score -= 6.0
+            reasons.append(f"High concentration ({weight_pct:.1f}% of MF corpus); cap incremental inflows to manage scheme risk.")
+        elif weight_pct >= 8.0:
+            score += 6.0
+            reasons.append(f"Core anchor sizing ({weight_pct:.1f}% of MF corpus) provides meaningful portfolio impact.")
+        elif weight_pct < 2.5:
+            score -= 6.0
+            reasons.append(f"Small tail allocation ({weight_pct:.1f}% of MF corpus); consider consolidating or scaling up.")
+
+        score = max(18.0, min(95.0, round(score, 1)))
+        if plan_type == "REGULAR":
+            action = "SWITCH_DIRECT"
+        elif peer_count >= 3 and score < 64.0:
+            action = "REVIEW_OVERLAP"
+        elif score >= 76.0:
+            action = "ACCUMULATE"
+        elif score >= 62.0:
+            action = "STRONG_HOLD"
+        else:
+            action = "HOLD"
+
+        confidence = round(min(95.0, max(56.0, score if action != "SWITCH_DIRECT" else 88.0)), 1)
+        signals[sym] = {
+            "symbol": sym,
+            "fund_name": fname,
+            "action": action,
+            "confidence": confidence,
+            "score": score,
+            "category": cat,
+            "plan_type": plan_type,
+            "weight_pct": round(weight_pct, 1),
+            "pnl_pct": round(pnl_pct, 2),
+            "peer_count": peer_count,
+            "reasons": reasons[:4],
+        }
+
+    return {"signals": signals, "total_analyzed": len(signals)}
+
+
 
 
 
