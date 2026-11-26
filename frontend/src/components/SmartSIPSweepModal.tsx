@@ -13,7 +13,7 @@ import {
 import { Account, SIPItem } from '../types';
 import { BrokerLogo } from './BrokerLogo';
 import { formatCurrency, resolveSipFundDisplay } from '../utils/formatters';
-import { executeSmartSIPSweep } from '../utils/api';
+import { executeSmartSIPSweep, fetchSipSweepAdvisor, SipSweepAdvisorResponse, SmartEtfEvaluation } from '../utils/api';
 import './SmartSIPSweepModal.css';
 
 export interface IndexETFOption {
@@ -85,6 +85,8 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   const [isExecuting, setIsExecuting] = useState(false);
   const [executionResult, setExecutionResult] = useState<any | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
+  const [advisorData, setAdvisorData] = useState<SipSweepAdvisorResponse | null>(null);
+  const [advisorLoading, setAdvisorLoading] = useState(false);
 
   // Initialize vault selection
   useEffect(() => {
@@ -93,12 +95,26 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
     }
   }, [accounts, selectedVaultId]);
 
-  // Reset modal state on open
+  // Reset modal state & fetch intelligent ETF matching / valuation advisor on open
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && sip) {
       setExecutionResult(null);
       setExecutionError(null);
       setIsExecuting(false);
+      const fd = resolveSipFundDisplay(sip);
+      const isDirect = fd.displayName.toUpperCase().includes('DIRECT');
+      const initTer = isDirect ? 0.85 : 1.85;
+      setSourceExpenseRatio(initTer);
+      const amt = sip.installment_amount ?? (sip as any).installmentAmount ?? 5000;
+      setAdvisorLoading(true);
+      fetchSipSweepAdvisor(fd.displayName, amt, initTer)
+        .then((res) => {
+          setAdvisorData(res);
+          if (res?.matched_etf_symbol) {
+            setSelectedEtfSymbol(res.matched_etf_symbol);
+          }
+        })
+        .finally(() => setAdvisorLoading(false));
     }
   }, [isOpen, sip]);
 
@@ -124,9 +140,25 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isExecuting, onClose]);
 
+  const etfCatalog: SmartEtfEvaluation[] = useMemo(() => {
+    if (advisorData?.etfs && advisorData.etfs.length > 0) {
+      return advisorData.etfs;
+    }
+    return POPULAR_INDEX_ETFS.map(e => ({
+      ...e,
+      ltp: 0,
+      fair_value_est: 0,
+      mispricing_pct: 0,
+      valuation_status: 'FAIR_VALUE' as const,
+      est_slippage_pct: 0.05,
+      net_year1_edge_pct: Math.max(0, sourceExpenseRatio - e.ter - 0.05),
+      avg_daily_turnover_cr: 0,
+    }));
+  }, [advisorData, sourceExpenseRatio]);
+
   const activeEtf = useMemo(() => {
-    return POPULAR_INDEX_ETFS.find(e => e.symbol === selectedEtfSymbol) || POPULAR_INDEX_ETFS[0];
-  }, [selectedEtfSymbol]);
+    return etfCatalog.find(e => e.symbol === selectedEtfSymbol) || etfCatalog[0];
+  }, [etfCatalog, selectedEtfSymbol]);
 
   const monthlyAmount = useMemo(() => {
     if (!sip) return 5000;
@@ -374,6 +406,60 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                 </div>
               </div>
 
+              {/* Intelligent Sweep Advisor & Glitch Opportunity Banner */}
+              {advisorData && (
+                <div
+                  style={{
+                    background: advisorData.verdict === 'KEEP_SPECIALIZED_MF'
+                      ? 'rgba(255, 171, 0, 0.10)'
+                      : 'rgba(0, 245, 212, 0.08)',
+                    border: `1px solid ${advisorData.verdict === 'KEEP_SPECIALIZED_MF' ? 'rgba(255, 171, 0, 0.45)' : 'rgba(0, 245, 212, 0.35)'}`,
+                    borderRadius: '10px',
+                    padding: '12px 14px',
+                    marginBottom: '14px',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                    <span className="mono" style={{ fontSize: '11.5px', fontWeight: 800, color: advisorData.verdict === 'KEEP_SPECIALIZED_MF' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}>
+                      {advisorData.verdict === 'KEEP_SPECIALIZED_MF'
+                        ? 'SPECIALIZED ALPHA WARNING: CONSIDER KEEPING MF'
+                        : `MATCHED ETF: ${advisorData.matched_etf_symbol}`}
+                    </span>
+                    {advisorLoading && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Scanning ETF iNAV &amp; slippage...</span>}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    {advisorData.advisor_reason}
+                  </div>
+                  {advisorData.glitch_opportunities && advisorData.glitch_opportunities.length > 0 && (
+                    <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--profit-green)' }}>
+                        DISCOUNT / GLITCH OPPORTUNITIES:
+                      </span>
+                      {advisorData.glitch_opportunities.map(g => (
+                        <button
+                          key={g.symbol}
+                          type="button"
+                          onClick={() => { setSelectedSweepMode('ETF'); setSelectedEtfSymbol(g.symbol); }}
+                          style={{
+                            fontSize: '11px',
+                            padding: '3px 8px',
+                            borderRadius: '6px',
+                            border: '1px solid rgba(0, 245, 160, 0.4)',
+                            background: 'rgba(0, 245, 160, 0.12)',
+                            color: 'var(--profit-green)',
+                            cursor: 'pointer',
+                            fontFamily: 'var(--font-mono)',
+                            fontWeight: 700,
+                          }}
+                        >
+                          {g.symbol} ({g.mispricing_pct}% vs Fair Val)
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Target Reallocation Strategy Selector */}
               <div className="sip-target-section">
                 <div className="section-header-row">
@@ -401,8 +487,9 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                 {selectedSweepMode === 'ETF' ? (
                   /* ETF Selection Grid */
                   <div className="etf-selection-grid">
-                    {POPULAR_INDEX_ETFS.map(etf => {
+                    {etfCatalog.map(etf => {
                       const isSelected = selectedEtfSymbol === etf.symbol;
+                      const isMatched = advisorData?.matched_etf_symbol === etf.symbol;
                       const expenseSaving = Math.max(0, sourceExpenseRatio - etf.ter);
 
                       return (
@@ -413,7 +500,24 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                         >
                           <div className="etf-card-top">
                             <div>
-                              <strong className="etf-symbol mono">{etf.symbol}</strong>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <strong className="etf-symbol mono">{etf.symbol}</strong>
+                                {isMatched && (
+                                  <span className="mono" style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '4px', background: 'rgba(0, 245, 212, 0.16)', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                                    MATCHED
+                                  </span>
+                                )}
+                                {etf.valuation_status === 'DISCOUNT_GLITCH' && (
+                                  <span className="mono" style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '4px', background: 'rgba(0, 245, 160, 0.16)', color: 'var(--profit-green)', fontWeight: 700 }}>
+                                    GLITCH {etf.mispricing_pct}%
+                                  </span>
+                                )}
+                                {etf.valuation_status === 'OVERVALUED_PREMIUM' && (
+                                  <span className="mono" style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '4px', background: 'rgba(255, 42, 109, 0.16)', color: 'var(--loss-red)', fontWeight: 700 }}>
+                                    PREMIUM +{etf.mispricing_pct}%
+                                  </span>
+                                )}
+                              </div>
                               <div className="etf-category">{etf.category}</div>
                             </div>
                             <span className="etf-ter-pill mono">
@@ -423,8 +527,15 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
 
                           <div className="etf-name">{etf.name}</div>
 
+                          {etf.ltp > 0 && (
+                            <div className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginTop: '6px', display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                              <span>LTP: ₹{etf.ltp} (FV: ₹{etf.fair_value_est})</span>
+                              <span>Slip: ~{etf.est_slippage_pct}%</span>
+                            </div>
+                          )}
+
                           <div className="etf-card-footer">
-                            <span className="etf-meta">AUM: {etf.aum}</span>
+                            <span className="etf-meta">Net Yr1 Edge: {etf.net_year1_edge_pct >= 0 ? '+' : ''}{etf.net_year1_edge_pct}%</span>
                             <span className="etf-saving-tag text-emerald">
                               Save ~{expenseSaving.toFixed(2)}% fee/yr
                             </span>

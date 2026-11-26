@@ -1940,6 +1940,164 @@ async def get_mf_ai_conviction(
     return {"signals": signals, "total_analyzed": len(signals)}
 
 
+SMART_ETF_UNIVERSE = [
+    {"symbol": "NIFTYBEES", "yf": "NIFTYBEES.NS", "name": "Nippon India Nifty 50 BeES ETF", "category": "Large Cap (Nifty 50)", "ter": 0.04, "aum": "Rs 32,400 Cr", "match_tags": ["NIFTY 50", "LARGE CAP", "BLUECHIP", "SENSEX"]},
+    {"symbol": "JUNIORBEES", "yf": "JUNIORBEES.NS", "name": "Nippon India Nifty Next 50 BeES", "category": "Large / Next 50", "ter": 0.15, "aum": "Rs 6,800 Cr", "match_tags": ["NEXT 50", "JUNIOR"]},
+    {"symbol": "MID150BEES", "yf": "MID150BEES.NS", "name": "Mirae Asset Nifty Midcap 150 ETF", "category": "Mid Cap (Nifty Midcap 150)", "ter": 0.05, "aum": "Rs 3,200 Cr", "match_tags": ["MIDCAP", "MID CAP", "MID 150"]},
+    {"symbol": "NV20BEES", "yf": "NV20BEES.NS", "name": "Nippon India Nifty 50 Value 20 ETF", "category": "Value Factor (NV20)", "ter": 0.14, "aum": "Rs 1,150 Cr", "match_tags": ["VALUE", "NV20", "CONTRA"]},
+    {"symbol": "MOM30IETF", "yf": "MOM30IETF.NS", "name": "ICICI Pru Nifty 200 Momentum 30 ETF", "category": "Momentum Factor", "ter": 0.30, "aum": "Rs 950 Cr", "match_tags": ["MOMENTUM", "ALPHA"]},
+    {"symbol": "BANKBEES", "yf": "BANKBEES.NS", "name": "Nippon India Nifty Bank BeES", "category": "Banking & Financials", "ter": 0.19, "aum": "Rs 11,200 Cr", "match_tags": ["BANK", "FINANCIAL", "BFSI"]},
+    {"symbol": "ITBEES", "yf": "ITBEES.NS", "name": "Nippon India Nifty IT ETF", "category": "IT & Technology", "ter": 0.22, "aum": "Rs 2,400 Cr", "match_tags": ["IT", "TECH", "DIGITAL"]},
+    {"symbol": "PHARMABEES", "yf": "PHARMABEES.NS", "name": "Nippon India Nifty Pharma ETF", "category": "Healthcare & Pharma", "ter": 0.22, "aum": "Rs 820 Cr", "match_tags": ["PHARMA", "HEALTH"]},
+    {"symbol": "GOLDBEES", "yf": "GOLDBEES.NS", "name": "Nippon India Gold BeES ETF", "category": "Gold Commodity Hedge", "ter": 0.79, "aum": "Rs 12,100 Cr", "match_tags": ["GOLD", "PRECIOUS"]},
+    {"symbol": "MON100", "yf": "MON100.NS", "name": "Motilal Oswal Nasdaq 100 ETF", "category": "US Mega-Cap Tech / Global", "ter": 0.58, "aum": "Rs 7,500 Cr", "match_tags": ["NASDAQ", "US", "GLOBAL", "INTERNATIONAL"]},
+]
+
+
+def _match_mf_to_etf(fund_name: str) -> Dict[str, Any]:
+    u = (fund_name or "").upper()
+    is_direct = "DIRECT" in u
+    specialized_active_keywords = ("SMALL CAP", "SMALLCAP", "FLEXI", "MULTI CAP", "MULTICAP", "CONTRA", "FOCUSED", "DEFENCE", "MANUFACTURING", "BUSINESS CYCLE", "BALANCED ADVANTAGE", "DYNAMIC")
+    has_active_alpha_mandate = any(k in u for k in specialized_active_keywords)
+
+    matched = None
+    # Match specialized/factor/sectoral ETFs first before generic Nifty 50 fallback (e.g. "NIFTY 500 VALUE 50" -> NV20BEES)
+    for etf in reversed(SMART_ETF_UNIVERSE):
+        if any(tag in u for tag in etf["match_tags"]):
+            if etf["symbol"] == "NIFTYBEES" and "NIFTY 500" in u:
+                continue
+            matched = etf
+            break
+
+    if has_active_alpha_mandate and (matched is None or matched["symbol"] == "NIFTYBEES"):
+        return {
+            "verdict": "KEEP_SPECIALIZED_MF",
+            "matched_symbol": matched["symbol"] if matched else "MID150BEES",
+            "reason": (
+                "This SIP targets a specialized active/alpha mandate (Small Cap / Flexi / Contra / Thematic) "
+                "with higher return potential than a plain Nifty 50 Index ETF. Do not switch to a generic "
+                "Index ETF unless you are only migrating from a Regular plan to a Direct plan."
+            ),
+            "is_direct": is_direct,
+        }
+
+    if matched:
+        return {
+            "verdict": "MATCHED_ETF_FOUND",
+            "matched_symbol": matched["symbol"],
+            "reason": f"Matched '{fund_name}' to {matched['symbol']} ({matched['category']}) preserving category/factor exposure at {matched['ter']}% TER.",
+            "is_direct": is_direct,
+        }
+
+    return {
+        "verdict": "NO_EXACT_ETF",
+        "matched_symbol": "NIFTYBEES",
+        "reason": "No exact 1:1 specialized ETF found; NIFTYBEES is shown as a broad-market fallback, though keeping the specialized MF may yield superior alpha.",
+        "is_direct": is_direct,
+    }
+
+
+def _evaluate_etf_universe_sync(monthly_amount: float, source_ter: float) -> List[Dict[str, Any]]:
+    import yfinance as yf
+    import numpy as np
+
+    yf_syms = [e["yf"] for e in SMART_ETF_UNIVERSE]
+    hist = None
+    try:
+        hist = yf.download(yf_syms, period="1mo", interval="1d", group_by="ticker", progress=False, threads=True)
+    except Exception:
+        hist = None
+
+    evaluated: List[Dict[str, Any]] = []
+    for etf in SMART_ETF_UNIVERSE:
+        sym = etf["symbol"]
+        yfs = etf["yf"]
+        ltp = 0.0
+        fair_val = 0.0
+        avg_vol = 0.0
+        try:
+            if hist is not None and not hist.empty:
+                sub = hist[yfs] if yfs in getattr(hist.columns, "levels", [[]])[0] else hist
+                closes = sub["Close"].dropna()
+                vols = sub["Volume"].dropna() if "Volume" in sub else None
+                if len(closes) >= 2:
+                    ltp = float(closes.iloc[-1])
+                    # 15-day VWAP/median fair-value anchor excluding latest bar to detect sudden price/liquidity glitches
+                    anchor_slice = closes.iloc[:-1].tail(15)
+                    fair_val = float(anchor_slice.median()) if len(anchor_slice) > 0 else ltp
+                if vols is not None and len(vols) > 0:
+                    avg_vol = float(vols.tail(10).mean())
+        except Exception:
+            pass
+
+        mispricing_pct = ((ltp - fair_val) / fair_val * 100.0) if (ltp > 0 and fair_val > 0) else 0.0
+        daily_turnover = avg_vol * ltp
+        # Estimate market impact + bid-ask slippage from daily liquidity vs monthly SIP amount
+        if daily_turnover >= 50_000_000:  # >= 5 Cr/day
+            est_slippage_pct = 0.03
+        elif daily_turnover >= 10_000_000:  # >= 1 Cr/day
+            est_slippage_pct = 0.08
+        elif daily_turnover > 0:
+            impact_ratio = min(0.5, (monthly_amount / max(daily_turnover, 1.0)) * 100.0)
+            est_slippage_pct = round(0.15 + impact_ratio, 2)
+        else:
+            est_slippage_pct = 0.12
+
+        if mispricing_pct <= -0.8:
+            valuation_status = "DISCOUNT_GLITCH"
+        elif mispricing_pct >= 0.8:
+            valuation_status = "OVERVALUED_PREMIUM"
+        else:
+            valuation_status = "FAIR_VALUE"
+
+        ter_saving = max(0.0, source_ter - etf["ter"])
+        net_year1_edge = round(ter_saving - est_slippage_pct - max(0.0, mispricing_pct), 2)
+
+        evaluated.append({
+            "symbol": sym,
+            "name": etf["name"],
+            "category": etf["category"],
+            "ter": etf["ter"],
+            "aum": etf["aum"],
+            "ltp": round(ltp, 2),
+            "fair_value_est": round(fair_val, 2),
+            "mispricing_pct": round(mispricing_pct, 2),
+            "valuation_status": valuation_status,
+            "est_slippage_pct": round(est_slippage_pct, 2),
+            "net_year1_edge_pct": net_year1_edge,
+            "avg_daily_turnover_cr": round(daily_turnover / 1e7, 2),
+        })
+
+    return evaluated
+
+
+@router.get("/sip/sweep-advisor")
+async def get_smart_sip_sweep_advisor(
+    fund_name: str = Query(..., description="Source Mutual Fund scheme name"),
+    monthly_amount: float = Query(5000.0, ge=100.0),
+    source_ter: float = Query(1.85, ge=0.0, le=5.0),
+):
+    """
+    Intelligent Smart SIP Sweep Advisor:
+    1) Matches specialized MF SIPs to category/factor-aligned ETFs (or warns to keep specialized alpha funds).
+    2) Evaluates live ETF market price vs fair-value anchor, slippage/liquidity, and flags Discount/Glitch opportunities.
+    """
+    match_info = _match_mf_to_etf(fund_name)
+    etfs = await asyncio.to_thread(_evaluate_etf_universe_sync, monthly_amount, source_ter)
+    glitches = [e for e in etfs if e["valuation_status"] == "DISCOUNT_GLITCH"]
+    glitches.sort(key=lambda x: x["mispricing_pct"])
+    return {
+        "status": "success",
+        "fund_name": fund_name,
+        "verdict": match_info["verdict"],
+        "matched_etf_symbol": match_info["matched_symbol"],
+        "advisor_reason": match_info["reason"],
+        "is_direct_plan": match_info["is_direct"],
+        "etfs": etfs,
+        "glitch_opportunities": glitches,
+    }
+
+
 
 
 

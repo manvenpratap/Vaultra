@@ -8175,6 +8175,48 @@ export const fetchMFConviction = async (accountId = 'ALL'): Promise<Record<strin
   return res?.signals || {};
 };
 
+export interface SmartEtfEvaluation {
+  symbol: string;
+  name: string;
+  category: string;
+  ter: number;
+  aum: string;
+  ltp: number;
+  fair_value_est: number;
+  mispricing_pct: number;
+  valuation_status: 'DISCOUNT_GLITCH' | 'FAIR_VALUE' | 'OVERVALUED_PREMIUM';
+  est_slippage_pct: number;
+  net_year1_edge_pct: number;
+  avg_daily_turnover_cr: number;
+}
+
+export interface SipSweepAdvisorResponse {
+  status: string;
+  fund_name: string;
+  verdict: 'KEEP_SPECIALIZED_MF' | 'MATCHED_ETF_FOUND' | 'NO_EXACT_ETF';
+  matched_etf_symbol: string;
+  advisor_reason: string;
+  is_direct_plan: boolean;
+  etfs: SmartEtfEvaluation[];
+  glitch_opportunities: SmartEtfEvaluation[];
+}
+
+export const fetchSipSweepAdvisor = (fundName: string, monthlyAmount: number, sourceTer: number) =>
+  apiFetch<SipSweepAdvisorResponse>(
+    `/mf/sip/sweep-advisor?fund_name=${encodeURIComponent(fundName)}&monthly_amount=${monthlyAmount}&source_ter=${sourceTer}`,
+    {},
+    {
+      status: 'fallback',
+      fund_name: fundName,
+      verdict: 'NO_EXACT_ETF',
+      matched_etf_symbol: 'NIFTYBEES',
+      advisor_reason: 'Advisor offline; showing default ETF universe.',
+      is_direct_plan: fundName.toUpperCase().includes('DIRECT'),
+      etfs: [],
+      glitch_opportunities: [],
+    }
+  );
+
 
 
 
