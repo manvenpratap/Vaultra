@@ -2251,6 +2251,20 @@ export interface StrategyCompareRequest {
 export const compareStrategies = (req: StrategyCompareRequest) =>
   apiFetch<any>('/backtest/compare', { method: 'POST', body: JSON.stringify(req) });
 
+export const optimizeBacktestParams = (req: {
+  symbol: string;
+  strategy_type: string;
+  from_date?: string;
+  to_date?: string;
+  initial_capital?: number;
+  stop_loss_pct?: number;
+  target_pct?: number;
+  slippage_pct?: number;
+  brokerage_per_trade?: number;
+  segment?: string;
+  direction?: string;
+}) => apiFetch<any>('/backtest/optimize', { method: 'POST', body: JSON.stringify(req) });
+
 export interface UniverseStartRequest {
   instruments?: string[];
   strategies?: string[];

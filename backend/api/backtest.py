@@ -55,6 +55,20 @@ class CompareRequest(BaseModel):
     strategy_types: Optional[List[str]] = Field(None, description="List of strategy IDs to compare")
 
 
+class OptimizeRequest(BaseModel):
+    symbol: str = Field("RELIANCE", description="NSE Tradingsymbol or Index")
+    strategy_type: str = Field("ema_cross", description="Strategy ID to optimize")
+    from_date: Optional[str] = Field(None, description="Start date YYYY-MM-DD")
+    to_date: Optional[str] = Field(None, description="End date YYYY-MM-DD")
+    initial_capital: float = Field(100000.0, description="Initial investment capital in INR")
+    stop_loss_pct: Optional[float] = Field(None)
+    target_pct: Optional[float] = Field(None)
+    slippage_pct: float = Field(0.05)
+    brokerage_per_trade: float = Field(20.0)
+    segment: str = Field("delivery")
+    direction: str = Field("longonly")
+
+
 class UniverseStartRequest(BaseModel):
     instruments: Optional[List[str]] = Field(None, description="List of instruments or indices to backtest. Defaults to core universe.")
     strategies: Optional[List[str]] = Field(None, description="List of strategy IDs to run. Defaults to all 13 expert models.")
@@ -135,6 +149,33 @@ async def compare_strategies_endpoint(req: CompareRequest):
     except Exception as e:
         logger.error(f"Strategy compare error: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Strategy comparison failed: {str(e)}")
+
+
+@router.post("/optimize")
+async def optimize_parameters_endpoint(req: OptimizeRequest):
+    """Runs 2D parameter grid optimization with Deflated Sharpe Ratio (DSR) & NIFTY 50 benchmark."""
+    try:
+        res = await backtest_engine.optimize_parameters(
+            symbol=req.symbol,
+            strategy_type=req.strategy_type,
+            from_date=req.from_date,
+            to_date=req.to_date,
+            initial_capital=req.initial_capital,
+            stop_loss_pct=req.stop_loss_pct,
+            target_pct=req.target_pct,
+            slippage_pct=req.slippage_pct,
+            brokerage_per_trade=req.brokerage_per_trade,
+            segment=req.segment,
+            direction=req.direction,
+        )
+        if "error" in res:
+            raise HTTPException(status_code=400, detail=res["error"])
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Optimization error: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/universe/start")

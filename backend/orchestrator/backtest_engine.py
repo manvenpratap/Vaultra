@@ -1416,3 +1416,127 @@ class BacktestEngine:
             "leaderboard": leaderboard,
             "full_backtest_result": full_results_map.get(champion.get("strategy_id"))
         })
+
+    async def optimize_parameters(
+        self,
+        symbol: str = "RELIANCE",
+        strategy_type: str = "ema_cross",
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        initial_capital: float = 100000.0,
+        position_size_pct: float = 100.0,
+        stop_loss_pct: Optional[float] = None,
+        target_pct: Optional[float] = None,
+        slippage_pct: float = 0.05,
+        brokerage_per_trade: float = 20.0,
+        segment: str = "delivery",
+        direction: str = "longonly",
+    ) -> Dict[str, Any]:
+        """2D parameter grid optimization with Deflated Sharpe Ratio (DSR) & NIFTY 50 benchmark."""
+        today = datetime.date.today()
+        to_dt = datetime.datetime.strptime(to_date, "%Y-%m-%d").date() if to_date else today
+        from_dt = datetime.datetime.strptime(from_date, "%Y-%m-%d").date() if from_date else (to_dt - datetime.timedelta(days=3 * 365))
+
+        df = await self.data_service.get_stock_history(symbol, from_dt, to_dt)
+        if df.empty or len(df) < 30:
+            return {"error": f"Insufficient historical candle data available for {symbol}"}
+        df = df.dropna(subset=["CLOSE"]).copy()
+        bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
+
+        product, lot_size = resolve_segment_and_lot(symbol, segment)
+        dir_norm = (direction or "longonly").strip().lower()
+        if dir_norm not in ("longonly", "shortonly", "both"):
+            dir_norm = "longonly"
+
+        strat = (strategy_type or "ema_cross").strip().lower()
+        if strat in ("sma_cross", "ema_cross"):
+            x_name, y_name = "fast_period", "slow_period"
+            x_vals = [5, 10, 15, 20, 30]
+            y_vals = [20, 30, 50, 75, 100]
+            combos = [(x, y, {"fast_period": x, "slow_period": y}) for x in x_vals for y in y_vals if x < y]
+        elif strat == "rsi":
+            x_name, y_name = "rsi_period", "oversold"
+            x_vals = [7, 10, 14, 21]
+            y_vals = [20, 25, 30, 35, 40]
+            combos = [(x, y, {"rsi_period": x, "oversold": y, "overbought": 70}) for x in x_vals for y in y_vals]
+        elif strat == "supertrend":
+            x_name, y_name = "period", "multiplier"
+            x_vals = [7, 10, 14, 20]
+            y_vals = [1.5, 2.0, 2.5, 3.0, 3.5]
+            combos = [(x, y, {"period": x, "multiplier": y}) for x in x_vals for y in y_vals]
+        elif strat == "donchian":
+            x_name, y_name = "entry_period", "exit_period"
+            x_vals = [10, 15, 20, 30, 50]
+            y_vals = [5, 10, 15, 20]
+            combos = [(x, y, {"entry_period": x, "exit_period": y}) for x in x_vals for y in y_vals if y < x]
+        else:
+            x_name, y_name = "stop_loss_pct", "target_pct"
+            x_vals = [2.0, 3.5, 5.0, 7.5]
+            y_vals = [5.0, 8.0, 12.0, 18.0]
+            combos = [(x, y, {"_sl": x, "_tp": y}) for x in x_vals for y in y_vals]
+
+        bm_curve = self._compute_benchmark_curve(bm_df, df, initial_capital)
+        bm_ret = ((bm_curve[-1]["benchmark_value"] / initial_capital) - 1.0) * 100.0 if bm_curve else 0.0
+        bm_vals = pd.Series([b["benchmark_value"] for b in bm_curve], dtype=float)
+        bm_rets = bm_vals.pct_change().dropna()
+        bm_sharpe = float(((bm_rets.mean() - (0.065 / 252)) / (bm_rets.std() + 1e-9)) * np.sqrt(252)) if len(bm_rets) > 2 else 0.0
+
+        n_trials = max(1, len(combos))
+        grid_results: List[Dict[str, Any]] = []
+        for x, y, c_params in combos:
+            sl_val = c_params.get("_sl", stop_loss_pct)
+            tp_val = c_params.get("_tp", target_pct)
+            sig_params = {k: v for k, v in c_params.items() if not k.startswith("_")}
+            sig_df = self._generate_signals(df, strat, sig_params, bm_df=bm_df, noise_filter=False, direction=dir_norm)
+            t_log, eq_curve = self._simulate_trading(
+                df=sig_df,
+                initial_capital=initial_capital,
+                position_size_pct=position_size_pct,
+                stop_loss_pct=sl_val,
+                target_pct=tp_val,
+                slippage_pct=slippage_pct,
+                brokerage_per_trade=brokerage_per_trade,
+                product=product,
+                lot_size=lot_size,
+                direction=dir_norm,
+            )
+            m = self._calculate_metrics(t_log, eq_curve, bm_curve, initial_capital)
+            eq_vals = pd.Series([e["portfolio_value"] for e in eq_curve], dtype=float)
+            d_rets = eq_vals.pct_change().dropna().tolist()
+            diag = compute_sharpe_diagnostics(d_rets, equity_series=eq_vals.tolist(), n_trials=n_trials)
+            grid_results.append({
+                "x": x,
+                "y": y,
+                "params": c_params,
+                "total_return_pct": round(float(m.get("total_return_pct", 0.0)), 2),
+                "sharpe_ratio": round(float(m.get("sharpe_ratio", 0.0)), 2),
+                "dsr": round(float(diag.get("deflated_sharpe_prob", 0.0)), 3),
+                "max_drawdown_pct": round(float(m.get("max_drawdown_pct", 0.0)), 2),
+                "win_rate": round(float(m.get("win_rate", 0.0)), 1),
+                "total_trades": int(m.get("total_trades", 0)),
+            })
+
+        top_by_sharpe = sorted(grid_results, key=lambda r: (r["sharpe_ratio"], r["total_return_pct"]), reverse=True)[:10]
+        top_by_return = sorted(grid_results, key=lambda r: (r["total_return_pct"], r["sharpe_ratio"]), reverse=True)[:10]
+
+        return sanitize_json_values({
+            "status": "success",
+            "symbol": symbol,
+            "strategy": strat,
+            "segment": segment,
+            "direction": dir_norm,
+            "total_trials": n_trials,
+            "param_x_name": x_name,
+            "param_y_name": y_name,
+            "x_values": x_vals,
+            "y_values": y_vals,
+            "grid": grid_results,
+            "top_by_sharpe": top_by_sharpe,
+            "top_by_return": top_by_return,
+            "best_params": top_by_sharpe[0]["params"] if top_by_sharpe else {},
+            "benchmark": {
+                "symbol": "NIFTY 50",
+                "total_return_pct": round(bm_ret, 2),
+                "sharpe_ratio": round(bm_sharpe, 2),
+            },
+        })

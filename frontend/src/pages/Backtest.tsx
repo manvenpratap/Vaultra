@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { 
   runBacktest, 
   compareStrategies, 
+  optimizeBacktestParams,
   inferStrategy,
   BacktestRunRequest, 
   InferredStrategyResponse,
@@ -55,12 +56,17 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   const [result, setResult] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [activeTab, setActiveTab] = useState<'overview' | 'monte_carlo' | 'walk_forward' | 'compare' | 'trades' | 'monthly'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly'>('overview');
   const [tradeSearch, setTradeSearch] = useState('');
 
   // Multi-Strategy Comparison State
   const [comparisonData, setComparisonData] = useState<any>(null);
   const [comparingLoading, setComparingLoading] = useState(false);
+
+  // 2D Parameter Optimization State
+  const [optimizeData, setOptimizeData] = useState<any>(null);
+  const [optimizingLoading, setOptimizingLoading] = useState(false);
+  const [heatmapMetric, setHeatmapMetric] = useState<'sharpe_ratio' | 'total_return_pct'>('sharpe_ratio');
 
   // Cross-Universe Automated Leaderboard & Pattern Mining State
   const [compareSubTab, setCompareSubTab] = useState<'universe' | 'single'>('universe');
@@ -213,6 +219,40 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
     handleStrategyChange(targetStrategy);
     setActiveTab('overview');
     executeBacktest();
+  };
+
+  const handleRunOptimization = async () => {
+    setOptimizingLoading(true);
+    try {
+      const res = await optimizeBacktestParams({
+        symbol,
+        strategy_type: strategyType,
+        from_date: fromDate || undefined,
+        to_date: toDate || undefined,
+        initial_capital: capital,
+        stop_loss_pct: stopLossPct === "" ? undefined : Number(stopLossPct),
+        target_pct: targetPct === "" ? undefined : Number(targetPct),
+        slippage_pct: slippagePct,
+        brokerage_per_trade: brokerage,
+      });
+      setOptimizeData(res);
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Parameter optimization failed');
+    } finally {
+      setOptimizingLoading(false);
+    }
+  };
+
+  const handleApplyOptimalParams = (p: Record<string, any>) => {
+    if (!p) return;
+    if (p.fast_period !== undefined) setParamFast(Number(p.fast_period));
+    if (p.slow_period !== undefined) setParamSlow(Number(p.slow_period));
+    if (p.rsi_period !== undefined) setParamFast(Number(p.rsi_period));
+    if (p.oversold !== undefined) setParamRsiOversold(Number(p.oversold));
+    if (p._sl !== undefined) setStopLossPct(Number(p._sl));
+    if (p._tp !== undefined) setTargetPct(Number(p._tp));
+    setActiveTab('overview');
+    setTimeout(() => executeBacktest(), 50);
   };
 
   // Fetch real holdings for quick symbols chip selection
@@ -1575,6 +1615,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
               { id: 'overview', label: 'Equity Curve & Benchmark' },
               { id: 'monte_carlo', label: `Monte Carlo Robustness (1,000 Iter)` },
               { id: 'walk_forward', label: 'Walk-Forward Validation (70/30)' },
+              { id: 'optimize', label: '2D Parameter Optimizer' },
               { id: 'compare', label: 'Strategy Compare Leaderboard' },
               { id: 'trades', label: `Executed Trades Log (${tradeLog.length})` },
               { id: 'monthly', label: 'Monthly Returns Heatmap' }
@@ -1586,6 +1627,9 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   setActiveTab(tab.id as any);
                   if (tab.id === 'compare' && !comparisonData) {
                     handleRunComparison();
+                  }
+                  if (tab.id === 'optimize' && !optimizeData) {
+                    handleRunOptimization();
                   }
                 }}
                 style={{
@@ -2104,6 +2148,161 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   {walkForward.description}
                 </p>
               </div>
+            </div>
+          )}
+
+          {/* TAB 3B: 2D Parameter Optimizer & Heatmap */}
+          {activeTab === 'optimize' && (
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Target size={16} color="var(--accent-cyan)" /> 2D Parameter Grid Optimizer ({symbol} · {strategyType.toUpperCase()})
+                  </h3>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Evaluates parameter combinations with Deflated Sharpe Ratio (DSR) overfitting penalty against NIFTY 50.
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    className={`btn-secondary ${heatmapMetric === 'sharpe_ratio' ? 'active' : ''}`}
+                    style={{ fontSize: '11.5px', padding: '6px 10px', borderColor: heatmapMetric === 'sharpe_ratio' ? 'var(--accent-cyan)' : undefined }}
+                    onClick={() => setHeatmapMetric('sharpe_ratio')}
+                  >
+                    Sharpe Heatmap
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn-secondary ${heatmapMetric === 'total_return_pct' ? 'active' : ''}`}
+                    style={{ fontSize: '11.5px', padding: '6px 10px', borderColor: heatmapMetric === 'total_return_pct' ? 'var(--accent-cyan)' : undefined }}
+                    onClick={() => setHeatmapMetric('total_return_pct')}
+                  >
+                    Return % Heatmap
+                  </button>
+                  <button type="button" className="btn-primary" onClick={handleRunOptimization} disabled={optimizingLoading} style={{ fontSize: '12px', padding: '7px 14px' }}>
+                    {optimizingLoading ? 'Optimizing Grid...' : 'Re-run Grid Sweep'}
+                  </button>
+                </div>
+              </div>
+
+              {optimizingLoading && <LoadingState title="Sweeping parameter grid & computing Deflated Sharpe Ratio..." />}
+
+              {!optimizingLoading && optimizeData && (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '18px' }}>
+                    <div className="glass-card" style={{ padding: '12px' }}>
+                      <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Trials Evaluated</div>
+                      <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{optimizeData.total_trials}</div>
+                    </div>
+                    <div className="glass-card" style={{ padding: '12px' }}>
+                      <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Best Sharpe / DSR</div>
+                      <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--profit-green)' }}>
+                        {optimizeData.top_by_sharpe?.[0]?.sharpe_ratio ?? '-'} / {optimizeData.top_by_sharpe?.[0]?.dsr ?? '-'}
+                      </div>
+                    </div>
+                    <div className="glass-card" style={{ padding: '12px' }}>
+                      <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>NIFTY 50 Benchmark</div>
+                      <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-amber)' }}>
+                        {optimizeData.benchmark?.total_return_pct >= 0 ? '+' : ''}{optimizeData.benchmark?.total_return_pct ?? 0}% (SR {optimizeData.benchmark?.sharpe_ratio ?? 0})
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2D Matrix Heatmap */}
+                  <div style={{ overflowX: 'auto', marginBottom: '20px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '4px', fontSize: '12px' }}>
+                      <thead>
+                        <tr>
+                          <th className="mono" style={{ textAlign: 'left', padding: '6px 8px', color: 'var(--text-muted)', fontSize: '11px' }}>
+                            {optimizeData.param_x_name} \ {optimizeData.param_y_name}
+                          </th>
+                          {(optimizeData.y_values || []).map((yv: any) => (
+                            <th key={yv} className="mono" style={{ textAlign: 'center', padding: '6px 8px', color: 'var(--text-secondary)' }}>{yv}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(optimizeData.x_values || []).map((xv: any) => (
+                          <tr key={xv}>
+                            <td className="mono" style={{ fontWeight: 700, padding: '8px', color: 'var(--text-secondary)' }}>{xv}</td>
+                            {(optimizeData.y_values || []).map((yv: any) => {
+                              const cell = (optimizeData.grid || []).find((c: any) => c.x === xv && c.y === yv);
+                              if (!cell) {
+                                return <td key={yv} style={{ textAlign: 'center', padding: '10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', color: 'var(--text-muted)' }}>-</td>;
+                              }
+                              const val = Number(cell[heatmapMetric] || 0);
+                              const isGood = heatmapMetric === 'sharpe_ratio' ? val >= 1.0 : val >= (optimizeData.benchmark?.total_return_pct || 0);
+                              const bg = val <= 0
+                                ? 'rgba(255, 42, 109, 0.16)'
+                                : isGood
+                                  ? 'rgba(0, 245, 160, 0.20)'
+                                  : 'rgba(255, 171, 0, 0.14)';
+                              return (
+                                <td
+                                  key={yv}
+                                  title={`Return: ${cell.total_return_pct}% | Sharpe: ${cell.sharpe_ratio} | DSR: ${cell.dsr} | MaxDD: -${cell.max_drawdown_pct}% | Trades: ${cell.total_trades}`}
+                                  onClick={() => handleApplyOptimalParams(cell.params)}
+                                  style={{
+                                    textAlign: 'center',
+                                    padding: '10px 8px',
+                                    background: bg,
+                                    borderRadius: '6px',
+                                    cursor: 'pointer',
+                                    fontFamily: 'var(--font-mono)',
+                                    fontWeight: 700,
+                                    color: val <= 0 ? 'var(--loss-red)' : isGood ? 'var(--profit-green)' : 'var(--accent-amber)',
+                                  }}
+                                >
+                                  {heatmapMetric === 'total_return_pct' ? `${val >= 0 ? '+' : ''}${val}%` : val.toFixed(2)}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Top 10 Parameter Combinations */}
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                      <thead>
+                        <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
+                          <th style={{ padding: '8px' }}>#</th>
+                          <th style={{ padding: '8px' }}>Parameters</th>
+                          <th style={{ padding: '8px', textAlign: 'right' }}>Return %</th>
+                          <th style={{ padding: '8px', textAlign: 'right' }}>Sharpe</th>
+                          <th style={{ padding: '8px', textAlign: 'right' }}>DSR Prob</th>
+                          <th style={{ padding: '8px', textAlign: 'right' }}>Max DD</th>
+                          <th style={{ padding: '8px', textAlign: 'right' }}>Trades</th>
+                          <th style={{ padding: '8px', textAlign: 'right' }}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(optimizeData.top_by_sharpe || []).map((row: any, idx: number) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                            <td className="mono" style={{ padding: '8px' }}>{idx + 1}</td>
+                            <td className="mono" style={{ padding: '8px', color: 'var(--accent-cyan)' }}>{JSON.stringify(row.params)}</td>
+                            <td className="mono" style={{ padding: '8px', textAlign: 'right', color: row.total_return_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                              {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
+                            </td>
+                            <td className="mono" style={{ padding: '8px', textAlign: 'right', fontWeight: 700 }}>{row.sharpe_ratio}</td>
+                            <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>{(row.dsr * 100).toFixed(0)}%</td>
+                            <td className="mono" style={{ padding: '8px', textAlign: 'right', color: 'var(--loss-red)' }}>-{row.max_drawdown_pct}%</td>
+                            <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>{row.total_trades}</td>
+                            <td style={{ padding: '8px', textAlign: 'right' }}>
+                              <button type="button" className="btn-secondary" style={{ fontSize: '11px', padding: '4px 10px' }} onClick={() => handleApplyOptimalParams(row.params)}>
+                                Apply &amp; Run
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
