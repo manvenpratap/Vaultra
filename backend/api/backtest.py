@@ -214,6 +214,12 @@ async def quick_stats_endpoint(symbol: str = "RELIANCE"):
     return res
 
 
+@router.get("/warehouse-stats")
+async def warehouse_stats_endpoint():
+    """Returns local persistent OHLCV warehouse coverage stats."""
+    return backtest_engine.data_service.get_warehouse_stats()
+
+
 @router.post("/universe/start")
 async def start_universe_scan(req: UniverseStartRequest):
     """Launches automated cross-instrument multi-strategy backtesting in the background."""

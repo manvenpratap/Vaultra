@@ -1,11 +1,13 @@
 """HistoricalDataService fetching real NSE historical market data with high-performance caching & async threads."""
 from __future__ import annotations
 import asyncio
+import os
+import sqlite3
 import time
 import pandas as pd
 import datetime
 import logging
-from typing import Dict, Tuple, Any, cast
+from typing import Dict, Tuple, Any, cast, Optional
 import yfinance as yf
 
 from .symbols import SYMBOL_MAP, clean_symbol
@@ -18,6 +20,90 @@ class HistoricalDataService:
     def __init__(self):
         self._history_cache: Dict[str, Tuple[float, pd.DataFrame]] = {}
         self._in_flight: Dict[str, asyncio.Future] = {}
+        self._db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "ohlcv_cache.db"))
+        self._init_warehouse()
+
+    def _init_warehouse(self) -> None:
+        try:
+            os.makedirs(os.path.dirname(self._db_path), exist_ok=True)
+            conn = sqlite3.connect(self._db_path, timeout=3.0)
+            try:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS ohlcv (
+                        symbol TEXT NOT NULL,
+                        date TEXT NOT NULL,
+                        open REAL NOT NULL,
+                        high REAL NOT NULL,
+                        low REAL NOT NULL,
+                        close REAL NOT NULL,
+                        volume REAL NOT NULL,
+                        PRIMARY KEY (symbol, date)
+                    )
+                    """
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        except Exception as e:
+            logger.debug(f"OHLCV warehouse init skipped: {e}")
+
+    def _read_warehouse(self, sym: str, start_str: str, end_str: str) -> pd.DataFrame:
+        if not os.path.exists(self._db_path):
+            return pd.DataFrame()
+        try:
+            conn = sqlite3.connect(self._db_path, timeout=2.0)
+            try:
+                df = pd.read_sql_query(
+                    "SELECT date AS DATE, open AS OPEN, high AS HIGH, low AS LOW, close AS CLOSE, volume AS VOLUME "
+                    "FROM ohlcv WHERE symbol = ? AND date >= ? AND date <= ? ORDER BY date ASC",
+                    conn,
+                    params=(sym, start_str, end_str),
+                )
+                if df.empty or len(df) < 20:
+                    return pd.DataFrame()
+                last_cached = datetime.datetime.strptime(str(df["DATE"].iloc[-1]), "%Y-%m-%d").date()
+                req_end = datetime.datetime.strptime(end_str, "%Y-%m-%d").date()
+                if (req_end - last_cached).days > 4:
+                    return pd.DataFrame()
+                return df
+            finally:
+                conn.close()
+        except Exception:
+            return pd.DataFrame()
+
+    def _write_warehouse(self, sym: str, df: pd.DataFrame) -> None:
+        if df.empty or not os.path.exists(self._db_path):
+            return
+        try:
+            rows = [
+                (sym, str(r["DATE"]), float(r["OPEN"]), float(r["HIGH"]), float(r["LOW"]), float(r["CLOSE"]), float(r["VOLUME"]))
+                for r in df.to_dict(orient="records")
+            ]
+            conn = sqlite3.connect(self._db_path, timeout=3.0)
+            try:
+                conn.executemany(
+                    "INSERT OR REPLACE INTO ohlcv (symbol, date, open, high, low, close, volume) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    rows,
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        except Exception as e:
+            logger.debug(f"OHLCV warehouse write error: {e}")
+
+    def get_warehouse_stats(self) -> Dict[str, Any]:
+        if not os.path.exists(self._db_path):
+            return {"symbols": 0, "total_bars": 0, "db_path": self._db_path}
+        try:
+            conn = sqlite3.connect(self._db_path, timeout=2.0)
+            try:
+                row = conn.execute("SELECT COUNT(DISTINCT symbol), COUNT(*) FROM ohlcv").fetchone()
+                return {"symbols": int(row[0] or 0), "total_bars": int(row[1] or 0), "db_path": self._db_path}
+            finally:
+                conn.close()
+        except Exception:
+            return {"symbols": 0, "total_bars": 0, "db_path": self._db_path}
 
     def _fetch_from_upstox_sync(self, sym: str, start_str: str, end_str: str) -> pd.DataFrame:
         try:
@@ -49,12 +135,18 @@ class HistoricalDataService:
             return pd.DataFrame()
 
     def _sync_fetch_history(self, yf_sym: str, start_str: str, end_str: str) -> pd.DataFrame:
+        cached_df = self._read_warehouse(yf_sym, start_str, end_str)
+        if not cached_df.empty:
+            return cached_df
         try:
             ticker = yf.Ticker(yf_sym)
             df = ticker.history(start=start_str, end=end_str)
             if df.empty:
                 clean_name = yf_sym.replace(".NS", "").replace("^", "")
-                return self._fetch_from_upstox_sync(clean_name, start_str, end_str)
+                up_df = self._fetch_from_upstox_sync(clean_name, start_str, end_str)
+                if not up_df.empty:
+                    self._write_warehouse(yf_sym, up_df)
+                return up_df
 
             df = df.reset_index()
             df = df.rename(columns={
@@ -71,7 +163,9 @@ class HistoricalDataService:
             df["LOW"] = df["LOW"].fillna(df["CLOSE"])
             df["VOLUME"] = df["VOLUME"].fillna(0)
             df["DATE"] = df["DATE"].dt.strftime("%Y-%m-%d")
-            return cast(pd.DataFrame, df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]].copy())
+            out_df = cast(pd.DataFrame, df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]].copy())
+            self._write_warehouse(yf_sym, out_df)
+            return out_df
         except Exception as e:
             logger.warning(f"Error in _sync_fetch_history for {yf_sym}: {e}, trying Upstox fallback")
             clean_name = yf_sym.replace(".NS", "").replace("^", "")
