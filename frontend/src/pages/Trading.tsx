@@ -1534,9 +1534,7 @@ export function Trading() {
   const renderPositionsAndAuditDock = () => {
     const totalPnl = activePositions.reduce((sum, p) => sum + (p.pnl || p.total_pnl || 0), 0);
     const totalInvested = activePositions.reduce((sum, p) => sum + ((p.avgPrice || p.avg_price || 0) * (p.qty || p.total_qty || 0)), 0);
-    const realPositionsCount = filterByExecutionFilter(positions, 'REAL').length;
     const realOrdersCount = filterByExecutionFilter(executionLogs, 'REAL').length;
-    const paperPositionsCount = paperPositions.length;
     const paperOrdersCount = filterByExecutionFilter(executionLogs, 'PAPER').length;
 
     return (
@@ -1574,7 +1572,7 @@ export function Trading() {
                 <Shield size={12} />
                 <span>Real Trades</span>
                 <span className="mode-count-pill real">
-                  {realPositionsCount + realOrdersCount}
+                  {realOrdersCount}
                 </span>
               </button>
               <button
@@ -1586,7 +1584,7 @@ export function Trading() {
                 <Zap size={12} />
                 <span>Paper Trades</span>
                 <span className="mode-count-pill paper">
-                  {paperPositionsCount + paperOrdersCount}
+                  {paperOrdersCount}
                 </span>
               </button>
             </div>
