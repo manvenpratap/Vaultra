@@ -274,12 +274,12 @@ class NewsAggregator:
         if sug_key > prev_key:
           deduped_map[sym] = sug
 
-    deduped_suggestions = [
+    deduped_suggestions: List[Dict[str, Any]] = [
       {**sug, "catalyst_count": catalyst_counts.get(sym, 1)}
       for sym, sug in deduped_map.items()
     ]
     deduped_suggestions.sort(
-      key=lambda s: (action_rank.get(s.get("action", ""), 0), s.get("confidence", 0)),
+      key=lambda s: (action_rank.get(str(s.get("action", "")), 0), int(s.get("confidence", 0))),
       reverse=True,
     )
 
