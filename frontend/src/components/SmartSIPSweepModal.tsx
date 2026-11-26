@@ -503,9 +503,14 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                 <strong className="etf-symbol mono">{etf.symbol}</strong>
-                                {isMatched && (
+                                {typeof etf.holdings_similarity_pct === 'number' && etf.holdings_similarity_pct > 0 && (
+                                  <span className="mono" style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '4px', background: 'rgba(139, 92, 246, 0.16)', color: '#c4b5fd', fontWeight: 700 }}>
+                                    {etf.holdings_similarity_pct.toFixed(0)}% MATCH
+                                  </span>
+                                )}
+                                {isMatched && advisorData?.verdict === 'MATCHED_ETF_FOUND' && (
                                   <span className="mono" style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '4px', background: 'rgba(0, 245, 212, 0.16)', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                                    MATCHED
+                                    BEST FIT
                                   </span>
                                 )}
                                 {etf.valuation_status === 'DISCOUNT_GLITCH' && (

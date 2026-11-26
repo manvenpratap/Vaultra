@@ -1941,64 +1941,166 @@ async def get_mf_ai_conviction(
 
 
 SMART_ETF_UNIVERSE = [
-    {"symbol": "NIFTYBEES", "yf": "NIFTYBEES.NS", "name": "Nippon India Nifty 50 BeES ETF", "category": "Large Cap (Nifty 50)", "ter": 0.04, "aum": "Rs 32,400 Cr", "match_tags": ["NIFTY 50", "LARGE CAP", "BLUECHIP", "SENSEX"]},
-    {"symbol": "JUNIORBEES", "yf": "JUNIORBEES.NS", "name": "Nippon India Nifty Next 50 BeES", "category": "Large / Next 50", "ter": 0.15, "aum": "Rs 6,800 Cr", "match_tags": ["NEXT 50", "JUNIOR"]},
-    {"symbol": "MID150BEES", "yf": "MID150BEES.NS", "name": "Mirae Asset Nifty Midcap 150 ETF", "category": "Mid Cap (Nifty Midcap 150)", "ter": 0.05, "aum": "Rs 3,200 Cr", "match_tags": ["MIDCAP", "MID CAP", "MID 150"]},
-    {"symbol": "NV20BEES", "yf": "NV20BEES.NS", "name": "Nippon India Nifty 50 Value 20 ETF", "category": "Value Factor (NV20)", "ter": 0.14, "aum": "Rs 1,150 Cr", "match_tags": ["VALUE", "NV20", "CONTRA"]},
-    {"symbol": "MOM30IETF", "yf": "MOM30IETF.NS", "name": "ICICI Pru Nifty 200 Momentum 30 ETF", "category": "Momentum Factor", "ter": 0.30, "aum": "Rs 950 Cr", "match_tags": ["MOMENTUM", "ALPHA"]},
-    {"symbol": "BANKBEES", "yf": "BANKBEES.NS", "name": "Nippon India Nifty Bank BeES", "category": "Banking & Financials", "ter": 0.19, "aum": "Rs 11,200 Cr", "match_tags": ["BANK", "FINANCIAL", "BFSI"]},
-    {"symbol": "ITBEES", "yf": "ITBEES.NS", "name": "Nippon India Nifty IT ETF", "category": "IT & Technology", "ter": 0.22, "aum": "Rs 2,400 Cr", "match_tags": ["IT", "TECH", "DIGITAL"]},
-    {"symbol": "PHARMABEES", "yf": "PHARMABEES.NS", "name": "Nippon India Nifty Pharma ETF", "category": "Healthcare & Pharma", "ter": 0.22, "aum": "Rs 820 Cr", "match_tags": ["PHARMA", "HEALTH"]},
-    {"symbol": "GOLDBEES", "yf": "GOLDBEES.NS", "name": "Nippon India Gold BeES ETF", "category": "Gold Commodity Hedge", "ter": 0.79, "aum": "Rs 12,100 Cr", "match_tags": ["GOLD", "PRECIOUS"]},
-    {"symbol": "MON100", "yf": "MON100.NS", "name": "Motilal Oswal Nasdaq 100 ETF", "category": "US Mega-Cap Tech / Global", "ter": 0.58, "aum": "Rs 7,500 Cr", "match_tags": ["NASDAQ", "US", "GLOBAL", "INTERNATIONAL"]},
+    {
+        "symbol": "NIFTYBEES", "yf": "NIFTYBEES.NS", "name": "Nippon India Nifty 50 BeES ETF",
+        "category": "Large Cap (Nifty 50)", "ter": 0.04, "aum": "Rs 32,400 Cr",
+        "match_tags": ["NIFTY 50", "LARGE CAP", "BLUECHIP", "SENSEX"],
+        "constituents": {"HDFCBANK": 11.4, "RELIANCE": 9.2, "ICICIBANK": 8.1, "INFY": 5.8, "TCS": 3.9, "LT": 4.1, "ITC": 4.0, "SBIN": 3.1, "BHARTIARTL": 3.8, "AXISBANK": 3.0},
+        "sectors": {"Financials": 33.0, "Technology": 13.5, "Energy": 11.5, "FMCG": 8.5, "Industrials": 6.5, "Telecom": 4.0},
+    },
+    {
+        "symbol": "JUNIORBEES", "yf": "JUNIORBEES.NS", "name": "Nippon India Nifty Next 50 BeES",
+        "category": "Large / Next 50", "ter": 0.15, "aum": "Rs 6,800 Cr",
+        "match_tags": ["NEXT 50", "JUNIOR"],
+        "constituents": {"TRENT": 4.8, "BEL": 4.4, "HAL": 4.2, "INDIGO": 4.0, "VBL": 3.6, "CHOLAFIN": 3.4, "SIEMENS": 3.3, "DMART": 3.2},
+        "sectors": {"Industrials": 24.0, "Consumer": 22.0, "Financials": 18.0, "Healthcare": 10.0, "Utilities": 9.0},
+    },
+    {
+        "symbol": "MID150BEES", "yf": "MID150BEES.NS", "name": "Mirae Asset Nifty Midcap 150 ETF",
+        "category": "Mid Cap (Nifty Midcap 150)", "ter": 0.05, "aum": "Rs 3,200 Cr",
+        "match_tags": ["MIDCAP", "MID CAP", "MID 150"],
+        "constituents": {"MAXHEALTH": 2.4, "SUZLON": 2.2, "PERSISTENT": 2.1, "DIXON": 2.0, "COFORGE": 1.9, "CUMMINSIND": 1.8, "FEDERALBNK": 1.7, "POLYCAB": 1.6},
+        "sectors": {"Industrials": 22.0, "Financials": 18.0, "Technology": 14.0, "Healthcare": 13.0, "Consumer": 12.0},
+    },
+    {
+        "symbol": "NV20BEES", "yf": "NV20BEES.NS", "name": "Nippon India Nifty 50 Value 20 ETF",
+        "category": "Value Factor (NV20)", "ter": 0.14, "aum": "Rs 1,150 Cr",
+        "match_tags": ["VALUE", "NV20", "CONTRA"],
+        "constituents": {"INFY": 15.2, "TCS": 14.5, "ITC": 13.8, "HCLTECH": 10.4, "COALINDIA": 8.6, "ONGC": 7.9, "POWERGRID": 7.5, "NTPC": 7.2},
+        "sectors": {"Technology": 40.1, "Energy": 16.5, "Utilities": 14.7, "FMCG": 13.8, "Metals": 8.6},
+    },
+    {
+        "symbol": "MOM30IETF", "yf": "MOM30IETF.NS", "name": "ICICI Pru Nifty 200 Momentum 30 ETF",
+        "category": "Momentum Factor", "ter": 0.30, "aum": "Rs 950 Cr",
+        "match_tags": ["MOMENTUM", "ALPHA"],
+        "constituents": {"TRENT": 6.2, "BEL": 5.8, "HAL": 5.5, "BAJAJ-AUTO": 5.1, "M&M": 4.9, "DIXON": 4.6, "PERSISTENT": 4.4},
+        "sectors": {"Industrials": 28.0, "Auto": 18.0, "Consumer": 16.0, "Technology": 12.0, "Financials": 12.0},
+    },
+    {
+        "symbol": "BANKBEES", "yf": "BANKBEES.NS", "name": "Nippon India Nifty Bank BeES",
+        "category": "Banking & Financials", "ter": 0.19, "aum": "Rs 11,200 Cr",
+        "match_tags": ["BANK", "FINANCIAL", "BFSI"],
+        "constituents": {"HDFCBANK": 28.5, "ICICIBANK": 24.1, "SBIN": 10.2, "KOTAKBANK": 9.4, "AXISBANK": 9.1, "INDUSINDBK": 5.2},
+        "sectors": {"Financials": 100.0},
+    },
+    {
+        "symbol": "ITBEES", "yf": "ITBEES.NS", "name": "Nippon India Nifty IT ETF",
+        "category": "IT & Technology", "ter": 0.22, "aum": "Rs 2,400 Cr",
+        "match_tags": ["IT", "TECH", "DIGITAL"],
+        "constituents": {"INFY": 27.4, "TCS": 25.8, "HCLTECH": 10.6, "TECHM": 9.2, "WIPRO": 8.4, "PERSISTENT": 5.5, "COFORGE": 4.8},
+        "sectors": {"Technology": 100.0},
+    },
+    {
+        "symbol": "PHARMABEES", "yf": "PHARMABEES.NS", "name": "Nippon India Nifty Pharma ETF",
+        "category": "Healthcare & Pharma", "ter": 0.22, "aum": "Rs 820 Cr",
+        "match_tags": ["PHARMA", "HEALTH"],
+        "constituents": {"SUNPHARMA": 24.5, "CIPLA": 13.2, "DRREDDY": 12.1, "DIVISLAB": 9.8, "LUPIN": 7.4, "AUROPHARMA": 6.8},
+        "sectors": {"Healthcare": 100.0},
+    },
+    {
+        "symbol": "GOLDBEES", "yf": "GOLDBEES.NS", "name": "Nippon India Gold BeES ETF",
+        "category": "Gold Commodity Hedge", "ter": 0.79, "aum": "Rs 12,100 Cr",
+        "match_tags": ["GOLD", "PRECIOUS"],
+        "constituents": {"GOLD_BULLION": 100.0},
+        "sectors": {"Commodities": 100.0},
+    },
+    {
+        "symbol": "MON100", "yf": "MON100.NS", "name": "Motilal Oswal Nasdaq 100 ETF",
+        "category": "US Mega-Cap Tech / Global", "ter": 0.58, "aum": "Rs 7,500 Cr",
+        "match_tags": ["NASDAQ", "US", "GLOBAL", "INTERNATIONAL"],
+        "constituents": {"AAPL": 9.1, "MSFT": 8.6, "NVDA": 8.2, "AMZN": 5.4, "META": 4.8, "GOOGL": 4.6, "AVGO": 4.4},
+        "sectors": {"US Technology": 58.0, "Communication": 16.0, "Consumer Discretionary": 14.0},
+    },
 ]
 
 
+def _cosine_similarity(vec_a: Dict[str, float], vec_b: Dict[str, float]) -> float:
+    import math
+    if not vec_a or not vec_b:
+        return 0.0
+    keys = set(vec_a.keys()) & set(vec_b.keys())
+    if not keys:
+        return 0.0
+    dot = sum(vec_a[k] * vec_b[k] for k in keys)
+    norm_a = math.sqrt(sum(v * v for v in vec_a.values()))
+    norm_b = math.sqrt(sum(v * v for v in vec_b.values()))
+    if norm_a <= 0 or norm_b <= 0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+def _compute_etf_similarity_scores(fund_name: str) -> Tuple[str, Dict[str, float]]:
+    from orchestrator.mf_overlap_engine import _resolve_fund_constituents
+    mf_cat, mf_holdings = _resolve_fund_constituents(fund_name)
+    mf_weights: Dict[str, float] = {}
+    mf_sectors: Dict[str, float] = {}
+    for h in mf_holdings:
+        sym = str(h.get("symbol") or "").upper()
+        w = float(h.get("weight") or 0.0)
+        sec = str(h.get("sector") or "Other")
+        if sym and w > 0:
+            mf_weights[sym] = mf_weights.get(sym, 0.0) + w
+            mf_sectors[sec] = mf_sectors.get(sec, 0.0) + w
+
+    u = (fund_name or "").upper()
+    if "GOLD" in u:
+        mf_weights = {"GOLD_BULLION": 100.0}
+        mf_sectors = {"Commodities": 100.0}
+    elif "NASDAQ" in u:
+        mf_weights = {"AAPL": 9.1, "MSFT": 8.6, "NVDA": 8.2, "AMZN": 5.4, "META": 4.8}
+        mf_sectors = {"US Technology": 58.0, "Communication": 16.0}
+
+    sim_map: Dict[str, float] = {}
+    for etf in SMART_ETF_UNIVERSE:
+        stock_sim = _cosine_similarity(mf_weights, etf.get("constituents", {}))
+        sector_sim = _cosine_similarity(mf_sectors, etf.get("sectors", {}))
+        combined_pct = round((0.70 * stock_sim + 0.30 * sector_sim) * 100.0, 1)
+        sim_map[etf["symbol"]] = combined_pct
+    return mf_cat, sim_map
+
+
 def _match_mf_to_etf(fund_name: str) -> Dict[str, Any]:
-    import re
     u = (fund_name or "").upper()
     is_direct = "DIRECT" in u
+    mf_cat, sim_map = _compute_etf_similarity_scores(fund_name)
+
+    best_sym = max(sim_map, key=lambda s: sim_map[s]) if sim_map else "NIFTYBEES"
+    best_sim = sim_map.get(best_sym, 0.0)
+    best_etf = next((e for e in SMART_ETF_UNIVERSE if e["symbol"] == best_sym), SMART_ETF_UNIVERSE[0])
+
     specialized_active_keywords = ("SMALL CAP", "SMALLCAP", "FLEXI", "MULTI CAP", "MULTICAP", "CONTRA", "FOCUSED", "DEFENCE", "MANUFACTURING", "BUSINESS CYCLE", "BALANCED ADVANTAGE", "DYNAMIC")
     has_active_alpha_mandate = any(k in u for k in specialized_active_keywords)
 
-    matched = None
-    # Word-boundary matching prevents false hits like "IT" in "QUALITY"/"EQUITY" or "US" in "FOCUSED"/"BUSINESS"
-    for etf in reversed(SMART_ETF_UNIVERSE):
-        if any(re.search(rf"\b{re.escape(tag)}\b", u) for tag in etf["match_tags"]):
-            if etf["symbol"] == "NIFTYBEES" and "NIFTY 500" in u:
-                continue
-            matched = etf
-            break
-
-    if has_active_alpha_mandate and (matched is None or matched["symbol"] == "NIFTYBEES" or "QUALITY" in u or "SMALLCAP" in u or "SMALL CAP" in u):
+    if best_sim < 35.0 or (has_active_alpha_mandate and best_sim < 60.0) or "QUALITY" in u or "SMALLCAP" in u or "SMALL CAP" in u:
         is_etf_fof = "ETF FOF" in u or "FOF" in u
         extra_fof_note = (
-            " Note: Since this is an ETF FoF, if the exact underlying ETF is liquid on NSE/BSE you can buy that exact ETF directly to save the FoF wrapper TER, rather than switching to an unrelated index ETF."
+            " Since this is an ETF FoF, only replace it by buying its exact underlying ETF directly on NSE/BSE (if liquid), not an unrelated ETF."
             if is_etf_fof else ""
         )
         return {
             "verdict": "KEEP_SPECIALIZED_MF",
-            "matched_symbol": matched["symbol"] if matched else "MID150BEES",
+            "matched_symbol": best_sym,
+            "best_similarity_pct": best_sim,
+            "mf_category": mf_cat,
+            "sim_map": sim_map,
             "reason": (
-                "This SIP targets a specialized active/factor mandate (Smallcap / Quality / Flexi / Contra / Thematic) "
-                "with higher return potential than a plain Index ETF. Do not switch to an unrelated Index ETF."
+                f"Underlying holdings & sector distribution analysis ({mf_cat}) shows only {best_sim:.1f}% overlap "
+                f"with the closest ETF ({best_sym}). Switching would distort your underlying portfolio exposure."
                 + extra_fof_note
             ),
             "is_direct": is_direct,
         }
 
-    if matched:
-        return {
-            "verdict": "MATCHED_ETF_FOUND",
-            "matched_symbol": matched["symbol"],
-            "reason": f"Matched '{fund_name}' to {matched['symbol']} ({matched['category']}) preserving category/factor exposure at {matched['ter']}% TER.",
-            "is_direct": is_direct,
-        }
-
     return {
-        "verdict": "NO_EXACT_ETF",
-        "matched_symbol": "NIFTYBEES",
-        "reason": "No exact 1:1 specialized ETF found; NIFTYBEES is shown as a broad-market fallback, though keeping the specialized MF may yield superior alpha.",
+        "verdict": "MATCHED_ETF_FOUND",
+        "matched_symbol": best_sym,
+        "best_similarity_pct": best_sim,
+        "mf_category": mf_cat,
+        "sim_map": sim_map,
+        "reason": (
+            f"Underlying holdings & sector distribution match: {best_sym} ({best_etf['category']}) achieves "
+            f"{best_sim:.1f}% constituent/sector similarity with '{fund_name}' at {best_etf['ter']}% TER."
+        ),
         "is_direct": is_direct,
     }
 
@@ -2090,6 +2192,10 @@ async def get_smart_sip_sweep_advisor(
     """
     match_info = _match_mf_to_etf(fund_name)
     etfs = await asyncio.to_thread(_evaluate_etf_universe_sync, monthly_amount, source_ter)
+    sim_map = match_info.get("sim_map", {})
+    for e in etfs:
+        e["holdings_similarity_pct"] = sim_map.get(e["symbol"], 0.0)
+    etfs.sort(key=lambda x: x.get("holdings_similarity_pct", 0.0), reverse=True)
     glitches = [e for e in etfs if e["valuation_status"] == "DISCOUNT_GLITCH"]
     glitches.sort(key=lambda x: x["mispricing_pct"])
     return {
@@ -2097,6 +2203,7 @@ async def get_smart_sip_sweep_advisor(
         "fund_name": fund_name,
         "verdict": match_info["verdict"],
         "matched_etf_symbol": match_info["matched_symbol"],
+        "best_similarity_pct": match_info.get("best_similarity_pct", 0.0),
         "advisor_reason": match_info["reason"],
         "is_direct_plan": match_info["is_direct"],
         "etfs": etfs,

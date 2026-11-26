@@ -8188,6 +8188,7 @@ export interface SmartEtfEvaluation {
   est_slippage_pct: number;
   net_year1_edge_pct: number;
   avg_daily_turnover_cr: number;
+  holdings_similarity_pct?: number;
 }
 
 export interface SipSweepAdvisorResponse {
@@ -8195,6 +8196,7 @@ export interface SipSweepAdvisorResponse {
   fund_name: string;
   verdict: 'KEEP_SPECIALIZED_MF' | 'MATCHED_ETF_FOUND' | 'NO_EXACT_ETF';
   matched_etf_symbol: string;
+  best_similarity_pct?: number;
   advisor_reason: string;
   is_direct_plan: boolean;
   etfs: SmartEtfEvaluation[];
