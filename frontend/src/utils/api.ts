@@ -2172,6 +2172,8 @@ export interface BacktestRunRequest {
   slippage_pct?: number;
   brokerage_per_trade?: number;
   noise_filter?: boolean;
+  segment?: string;
+  direction?: string;
   params?: Record<string, any>;
 }
 
@@ -2263,7 +2265,21 @@ export const optimizeBacktestParams = (req: {
   brokerage_per_trade?: number;
   segment?: string;
   direction?: string;
+  params?: Record<string, any>;
 }) => apiFetch<any>('/backtest/optimize', { method: 'POST', body: JSON.stringify(req) });
+
+export const compareDirections = (req: {
+  symbol: string;
+  strategy_type: string;
+  from_date?: string;
+  to_date?: string;
+  initial_capital?: number;
+  segment?: string;
+  params?: Record<string, any>;
+}) => apiFetch<any>('/backtest/compare-directions', { method: 'POST', body: JSON.stringify(req) });
+
+export const fetchQuickBacktestStats = (symbol: string) =>
+  apiFetch<any>(`/backtest/quick-stats?symbol=${encodeURIComponent(symbol)}`, {}, { status: 'error', symbol, best_1y: {} });
 
 export interface UniverseStartRequest {
   instruments?: string[];

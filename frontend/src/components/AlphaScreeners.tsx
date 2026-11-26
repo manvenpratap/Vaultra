@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { 
   fetchVCPScreener, fetchStockbeeScreener, fetchPairTradingSignals, fetchExhaustionReversals,
+  fetchQuickBacktestStats,
   VCPCandidate, StockbeeCandidate, PairAnalysisDetail, ExhaustionSetup 
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
@@ -28,6 +29,20 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
   const [exhaustionCandidates, setExhaustionCandidates] = useState<ExhaustionSetup[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [quickStatsMap, setQuickStatsMap] = useState<Record<string, any>>({});
+  const [quickStatsLoading, setQuickStatsLoading] = useState<string | null>(null);
+
+  const handleLoadQuickStats = async (sym: string) => {
+    setQuickStatsLoading(sym);
+    try {
+      const res = await fetchQuickBacktestStats(sym);
+      if (res?.best_1y) {
+        setQuickStatsMap(prev => ({ ...prev, [sym]: res.best_1y }));
+      }
+    } finally {
+      setQuickStatsLoading(null);
+    }
+  };
   
   // Filters
   const [vcpFilter, setVcpFilter] = useState<'ALL' | 'READY' | 'STAGE2'>('ALL');
@@ -820,7 +835,24 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   </div>
                 )}
 
-                <div className="alpha-card-footer">
+                {quickStatsMap[c.symbol] && (
+                  <div className="alpha-notes-box" style={{ borderColor: 'rgba(0, 245, 212, 0.28)', background: 'rgba(0, 245, 212, 0.06)' }}>
+                    <span className="alpha-notes-text mono" style={{ color: 'var(--accent-cyan)' }}>
+                      1Y Best Fit: {String(quickStatsMap[c.symbol].strategy || '').toUpperCase()} · Return {quickStatsMap[c.symbol].total_return_pct}% · SR {quickStatsMap[c.symbol].sharpe_ratio} · WR {quickStatsMap[c.symbol].win_rate}% · Half-Kelly {quickStatsMap[c.symbol].half_kelly_pct}%
+                    </span>
+                  </div>
+                )}
+
+                <div className="alpha-card-footer" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ fontSize: '11.5px', padding: '7px 10px' }}
+                    onClick={() => handleLoadQuickStats(c.symbol)}
+                    disabled={quickStatsLoading === c.symbol}
+                  >
+                    {quickStatsLoading === c.symbol ? 'Scanning...' : '1Y Quant Fit'}
+                  </button>
                   <button
                     type="button"
                     className="alpha-trade-btn"

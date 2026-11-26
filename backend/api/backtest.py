@@ -178,6 +178,42 @@ async def optimize_parameters_endpoint(req: OptimizeRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+class DirectionCompareRequest(BaseModel):
+    symbol: str = Field("RELIANCE")
+    strategy_type: str = Field("ema_cross")
+    from_date: Optional[str] = Field(None)
+    to_date: Optional[str] = Field(None)
+    initial_capital: float = Field(100000.0)
+    segment: str = Field("delivery")
+    params: Dict[str, Any] = Field(default_factory=dict)
+
+
+@router.post("/compare-directions")
+async def compare_directions_endpoint(req: DirectionCompareRequest):
+    """Compare Long-Only vs Short-Only vs Long+Short on the same symbol and strategy."""
+    res = await backtest_engine.compare_directions(
+        symbol=req.symbol,
+        strategy_type=req.strategy_type,
+        from_date=req.from_date,
+        to_date=req.to_date,
+        initial_capital=req.initial_capital,
+        segment=req.segment,
+        params=req.params,
+    )
+    if "error" in res:
+        raise HTTPException(status_code=400, detail=res["error"])
+    return res
+
+
+@router.get("/quick-stats")
+async def quick_stats_endpoint(symbol: str = "RELIANCE"):
+    """Rapid 1Y multi-strategy fit & Half-Kelly sizing stats for a symbol."""
+    res = await backtest_engine.quick_stats(symbol=symbol)
+    if "error" in res:
+        raise HTTPException(status_code=400, detail=res["error"])
+    return res
+
+
 @router.post("/universe/start")
 async def start_universe_scan(req: UniverseStartRequest):
     """Launches automated cross-instrument multi-strategy backtesting in the background."""

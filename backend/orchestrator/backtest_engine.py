@@ -1155,6 +1155,106 @@ class BacktestEngine:
             "leaderboard": leaderboard
         })
 
+    async def compare_directions(
+        self,
+        symbol: str = "RELIANCE",
+        strategy_type: str = "ema_cross",
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        initial_capital: float = 100000.0,
+        segment: str = "delivery",
+        params: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Compare longonly vs shortonly vs both on the same symbol & strategy vs NIFTY 50."""
+        today = datetime.date.today()
+        to_dt = datetime.datetime.strptime(to_date, "%Y-%m-%d").date() if to_date else today
+        from_dt = datetime.datetime.strptime(from_date, "%Y-%m-%d").date() if from_date else (to_dt - datetime.timedelta(days=3 * 365))
+
+        df = await self.data_service.get_stock_history(symbol, from_dt, to_dt)
+        if df.empty or len(df) < 30:
+            return {"error": f"Insufficient historical candle data available for {symbol}"}
+        df = df.dropna(subset=["CLOSE"]).copy()
+        bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
+
+        rows: List[Dict[str, Any]] = []
+        for d_mode in ("longonly", "shortonly", "both"):
+            res = await self.run_backtest(
+                symbol=symbol,
+                strategy_type=strategy_type,
+                from_date=from_date,
+                to_date=to_date,
+                initial_capital=initial_capital,
+                params=params,
+                preloaded_df=df,
+                preloaded_bm_df=bm_df,
+                segment=segment,
+                direction=d_mode,
+            )
+            if res.get("status") == "success":
+                m = res.get("metrics", {})
+                rows.append({
+                    "direction": d_mode,
+                    "label": {"longonly": "Long Only", "shortonly": "Short Only", "both": "Long + Short"}[d_mode],
+                    "total_return_pct": m.get("total_return_pct", 0.0),
+                    "cagr": m.get("cagr", 0.0),
+                    "sharpe_ratio": m.get("sharpe_ratio", 0.0),
+                    "sortino_ratio": m.get("sortino_ratio", 0.0),
+                    "max_drawdown_pct": m.get("max_drawdown_pct", 0.0),
+                    "win_rate": m.get("win_rate", 0.0),
+                    "profit_factor": m.get("profit_factor", 0.0),
+                    "total_trades": m.get("total_trades", 0),
+                })
+
+        bm_curve = self._compute_benchmark_curve(bm_df, df, initial_capital)
+        bm_ret = round(((bm_curve[-1]["benchmark_value"] / initial_capital) - 1.0) * 100.0, 2) if bm_curve else 0.0
+        return sanitize_json_values({
+            "status": "success",
+            "symbol": symbol,
+            "strategy": strategy_type,
+            "segment": segment,
+            "directions": rows,
+            "benchmark": {"symbol": "NIFTY 50", "total_return_pct": bm_ret},
+        })
+
+    async def quick_stats(self, symbol: str = "RELIANCE") -> Dict[str, Any]:
+        """Rapid 1-year multi-strategy fit & Half-Kelly check for a single symbol."""
+        to_dt = datetime.date.today()
+        from_dt = to_dt - datetime.timedelta(days=365)
+        df = await self.data_service.get_stock_history(symbol, from_dt, to_dt)
+        if df.empty or len(df) < 30:
+            return {"error": f"Insufficient 1Y data for {symbol}"}
+        df = df.dropna(subset=["CLOSE"]).copy()
+        bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
+
+        best: Optional[Dict[str, Any]] = None
+        for strat in ("ema_cross", "rsi", "donchian", "supertrend"):
+            res = await self.run_backtest(
+                symbol=symbol,
+                strategy_type=strat,
+                from_date=from_dt.strftime("%Y-%m-%d"),
+                to_date=to_dt.strftime("%Y-%m-%d"),
+                initial_capital=100000.0,
+                preloaded_df=df,
+                preloaded_bm_df=bm_df,
+            )
+            if res.get("status") != "success":
+                continue
+            m = res.get("metrics", {})
+            cand = {
+                "strategy": strat,
+                "total_return_pct": m.get("total_return_pct", 0.0),
+                "sharpe_ratio": m.get("sharpe_ratio", 0.0),
+                "win_rate": m.get("win_rate", 0.0),
+                "max_drawdown_pct": m.get("max_drawdown_pct", 0.0),
+                "half_kelly_pct": m.get("half_kelly_pct", 0.0),
+                "total_trades": m.get("total_trades", 0),
+                "alpha_vs_nifty": m.get("alpha_vs_benchmark", 0.0),
+            }
+            if best is None or (cand["sharpe_ratio"], cand["total_return_pct"]) > (best["sharpe_ratio"], best["total_return_pct"]):
+                best = cand
+
+        return sanitize_json_values({"status": "success", "symbol": symbol, "best_1y": best or {}})
+
     # ── Automated Strategy & Regime Inference Engine ──────────────────────────
 
     async def infer_best_strategy(

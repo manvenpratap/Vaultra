@@ -3,6 +3,7 @@ import {
   runBacktest, 
   compareStrategies, 
   optimizeBacktestParams,
+  compareDirections,
   inferStrategy,
   BacktestRunRequest, 
   InferredStrategyResponse,
@@ -45,6 +46,10 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   const [targetPct, setTargetPct] = useState<number | "">(10);
   const [slippagePct, setSlippagePct] = useState(0.05);
   const [brokerage] = useState(20);
+  const [segment, setSegment] = useState<'delivery' | 'intraday' | 'futures' | 'options'>('delivery');
+  const [direction, setDirection] = useState<'longonly' | 'shortonly' | 'both'>('longonly');
+  const [directionCompareData, setDirectionCompareData] = useState<any>(null);
+  const [dirCompareLoading, setDirCompareLoading] = useState(false);
   
   // Dynamic Strategy Parameters
   const [paramFast, setParamFast] = useState(20);
@@ -234,6 +239,8 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
         target_pct: targetPct === "" ? undefined : Number(targetPct),
         slippage_pct: slippagePct,
         brokerage_per_trade: brokerage,
+        segment,
+        direction,
       });
       setOptimizeData(res);
     } catch (e: any) {
@@ -312,6 +319,8 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
         slippage_pct: slippagePct,
         brokerage_per_trade: brokerage,
         noise_filter: noiseFilterEnabled,
+        segment,
+        direction,
         params: {
           fast_period: paramFast,
           slow_period: paramSlow,
@@ -1068,6 +1077,33 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
               onChange={(e) => setCapital(Number(e.target.value))}
               className="config-input mono" 
             />
+          </div>
+
+          <div className="config-group">
+            <label>SEGMENT &amp; FEES</label>
+            <select
+              value={segment}
+              onChange={(e) => setSegment(e.target.value as any)}
+              className="config-select"
+            >
+              <option value="delivery">Delivery Equity (CNC)</option>
+              <option value="intraday">Intraday (MIS)</option>
+              <option value="futures">Futures (NRML · Lot-Sized)</option>
+              <option value="options">Options (NRML · Lot-Sized)</option>
+            </select>
+          </div>
+
+          <div className="config-group">
+            <label>DIRECTION</label>
+            <select
+              value={direction}
+              onChange={(e) => setDirection(e.target.value as any)}
+              className="config-select"
+            >
+              <option value="longonly">Long Only</option>
+              <option value="shortonly">Short Only</option>
+              <option value="both">Long + Short</option>
+            </select>
           </div>
         </div>
 
@@ -2332,12 +2368,88 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   <button
                     type="button"
                     className={`universe-subnav-btn ${compareSubTab === 'single' ? 'active' : ''}`}
-                    onClick={() => setCompareSubTab('single')}
+                    onClick={() => {
+                      setCompareSubTab('single');
+                      if (!directionCompareData) {
+                        setDirCompareLoading(true);
+                        compareDirections({ symbol, strategy_type: strategyType, from_date: fromDate || undefined, to_date: toDate || undefined, initial_capital: capital, segment })
+                          .then(setDirectionCompareData)
+                          .finally(() => setDirCompareLoading(false));
+                      }
+                    }}
                   >
                     <Target size={14} color="var(--accent-amber)" /> Single-Asset ({symbol})
                   </button>
                 </div>
               </div>
+
+              {/* Long-Only vs Short-Only vs Long+Short Matrix */}
+              {compareSubTab === 'single' && (
+                <div className="glass-card" style={{ padding: '16px', marginBottom: '18px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                    <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                      Direction Matrix: Long Only vs Short Only vs Both ({symbol} · {strategyType.toUpperCase()})
+                    </strong>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ fontSize: '11px', padding: '5px 10px' }}
+                      disabled={dirCompareLoading}
+                      onClick={() => {
+                        setDirCompareLoading(true);
+                        compareDirections({ symbol, strategy_type: strategyType, from_date: fromDate || undefined, to_date: toDate || undefined, initial_capital: capital, segment })
+                          .then(setDirectionCompareData)
+                          .finally(() => setDirCompareLoading(false));
+                      }}
+                    >
+                      {dirCompareLoading ? 'Comparing...' : 'Refresh Long/Short Matrix'}
+                    </button>
+                  </div>
+                  {directionCompareData?.directions && (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                        <thead>
+                          <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
+                            <th style={{ padding: '7px' }}>Direction</th>
+                            <th style={{ padding: '7px', textAlign: 'right' }}>Return %</th>
+                            <th style={{ padding: '7px', textAlign: 'right' }}>CAGR</th>
+                            <th style={{ padding: '7px', textAlign: 'right' }}>Sharpe</th>
+                            <th style={{ padding: '7px', textAlign: 'right' }}>Sortino</th>
+                            <th style={{ padding: '7px', textAlign: 'right' }}>Max DD</th>
+                            <th style={{ padding: '7px', textAlign: 'right' }}>Win Rate</th>
+                            <th style={{ padding: '7px', textAlign: 'right' }}>Trades</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {directionCompareData.directions.map((d: any) => (
+                            <tr key={d.direction} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                              <td style={{ padding: '7px', fontWeight: 700, color: 'var(--accent-cyan)' }}>{d.label}</td>
+                              <td className="mono" style={{ padding: '7px', textAlign: 'right', color: d.total_return_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                                {d.total_return_pct >= 0 ? '+' : ''}{d.total_return_pct}%
+                              </td>
+                              <td className="mono" style={{ padding: '7px', textAlign: 'right' }}>{d.cagr}%</td>
+                              <td className="mono" style={{ padding: '7px', textAlign: 'right' }}>{d.sharpe_ratio}</td>
+                              <td className="mono" style={{ padding: '7px', textAlign: 'right' }}>{d.sortino_ratio}</td>
+                              <td className="mono" style={{ padding: '7px', textAlign: 'right', color: 'var(--loss-red)' }}>-{d.max_drawdown_pct}%</td>
+                              <td className="mono" style={{ padding: '7px', textAlign: 'right' }}>{d.win_rate}%</td>
+                              <td className="mono" style={{ padding: '7px', textAlign: 'right' }}>{d.total_trades}</td>
+                            </tr>
+                          ))}
+                          {directionCompareData.benchmark && (
+                            <tr style={{ background: 'rgba(255, 171, 0, 0.06)' }}>
+                              <td style={{ padding: '7px', fontWeight: 700, color: 'var(--accent-amber)' }}>NIFTY 50 Benchmark</td>
+                              <td className="mono" style={{ padding: '7px', textAlign: 'right', color: 'var(--accent-amber)' }}>
+                                {directionCompareData.benchmark.total_return_pct >= 0 ? '+' : ''}{directionCompareData.benchmark.total_return_pct}%
+                              </td>
+                              <td className="mono" colSpan={6} style={{ padding: '7px', textAlign: 'right', color: 'var(--text-muted)' }}>Buy &amp; Hold Benchmark</td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* MODE 1: CROSS-UNIVERSE AUTOMATED PATTERN ENGINE */}
               {compareSubTab === 'universe' && (
