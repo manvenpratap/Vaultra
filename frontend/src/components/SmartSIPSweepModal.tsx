@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   X, 
   Sparkles, 
@@ -254,7 +255,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   const sipId = sip.sip_id || (sip as any).sipId || 'N/A';
   const brokerName = sip.broker || 'ZERODHA';
 
-  return (
+  const modalContent = (
     <div className="sip-sweep-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="sip-sweep-title">
       <div className="sip-sweep-container" onClick={e => e.stopPropagation()}>
         {/* ── Modal Header ── */}
@@ -694,4 +695,6 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
