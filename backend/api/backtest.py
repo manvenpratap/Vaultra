@@ -34,6 +34,8 @@ class BacktestRunRequest(BaseModel):
     slippage_pct: float = Field(0.05, description="Slippage percentage per trade")
     brokerage_per_trade: float = Field(20.0, description="Brokerage fee per trade in INR")
     noise_filter: bool = Field(False, description="Enable automated noise and whipsaw reduction filter")
+    segment: str = Field("delivery", description="delivery, intraday, futures, options")
+    direction: str = Field("longonly", description="longonly, shortonly, both")
     params: Dict[str, Any] = Field(default_factory=dict, description="Strategy-specific indicator parameters")
 
 
@@ -77,7 +79,9 @@ async def run_backtest(req: BacktestRunRequest):
             slippage_pct=req.slippage_pct,
             brokerage_per_trade=req.brokerage_per_trade,
             params=req.params,
-            noise_filter=req.noise_filter
+            noise_filter=req.noise_filter,
+            segment=req.segment,
+            direction=req.direction,
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])

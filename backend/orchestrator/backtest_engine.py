@@ -22,7 +22,27 @@ import pandas as pd
 import numpy as np
 
 from market_data.historical import HistoricalDataService
+from market_data.symbols import FNO_LOT_SIZES
 from orchestrator.quant_analytics import compute_sharpe_diagnostics, compute_kelly_sizing
+
+SEGMENT_TO_PRODUCT: Dict[str, str] = {
+    "delivery": "CNC",
+    "intraday": "MIS",
+    "futures": "NRML",
+    "options": "NRML",
+}
+
+
+def resolve_segment_and_lot(symbol: str, segment: str = "delivery") -> Tuple[str, int]:
+    """Map trading segment to broker product code and SEBI lot-size granularity."""
+    seg = (segment or "delivery").strip().lower()
+    product = SEGMENT_TO_PRODUCT.get(seg, "CNC")
+    if seg in ("futures", "options"):
+        sym_norm = (symbol or "").strip().upper().replace("NIFTY 50", "NIFTY").replace("NIFTY BANK", "BANKNIFTY")
+        for key, lot in FNO_LOT_SIZES.items():
+            if sym_norm == key or sym_norm.startswith(key):
+                return product, int(lot)
+    return product, 1
 
 logger = logging.getLogger(__name__)
 
@@ -64,11 +84,17 @@ class BacktestEngine:
         params: Optional[Dict[str, Any]] = None,
         noise_filter: bool = False,
         preloaded_df: Optional[pd.DataFrame] = None,
-        preloaded_bm_df: Optional[pd.DataFrame] = None
+        preloaded_bm_df: Optional[pd.DataFrame] = None,
+        segment: str = "delivery",
+        direction: str = "longonly",
     ) -> Dict[str, Any]:
         """Runs strategy backtest and returns full institutional analytics suite."""
         params = params or {}
         noise_filter = noise_filter or bool(params.get("noise_filter", False))
+        product, lot_size = resolve_segment_and_lot(symbol, segment)
+        dir_norm = (direction or "longonly").strip().lower()
+        if dir_norm not in ("longonly", "shortonly", "both"):
+            dir_norm = "longonly"
 
         # 1. Parse Dates (default: 3 years back)
         today = datetime.date.today()
@@ -101,9 +127,9 @@ class BacktestEngine:
             bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
 
         # 2. Compute Technical Indicators & Signals with exrem cleaning and noise reduction
-        df = self._generate_signals(df, strategy_type, params, bm_df=bm_df, noise_filter=noise_filter)
+        df = self._generate_signals(df, strategy_type, params, bm_df=bm_df, noise_filter=noise_filter, direction=dir_norm)
 
-        # 3. Simulate Execution with Zero Look-Ahead Bias & Indian Fees
+        # 3. Simulate Execution with Zero Look-Ahead Bias, SEBI Lot Granularity & Indian Statutory Fees
         trade_log, equity_curve = self._simulate_trading(
             df=df,
             initial_capital=initial_capital,
@@ -111,7 +137,10 @@ class BacktestEngine:
             stop_loss_pct=stop_loss_pct,
             target_pct=target_pct,
             slippage_pct=slippage_pct,
-            brokerage_per_trade=brokerage_per_trade
+            brokerage_per_trade=brokerage_per_trade,
+            product=product,
+            lot_size=lot_size,
+            direction=dir_norm,
         )
 
         # 4. Compute Benchmark Buy & Hold Series
@@ -169,7 +198,11 @@ class BacktestEngine:
             "walk_forward": walk_forward,
             "monthly_matrix": monthly_matrix,
             "price_history": price_df.to_dict("records"),  # type: ignore
-            "noise_filter_applied": noise_filter
+            "noise_filter_applied": noise_filter,
+            "segment": segment,
+            "product": product,
+            "lot_size": lot_size,
+            "direction": dir_norm,
         }
         return sanitize_json_values(res)
 
@@ -265,7 +298,8 @@ class BacktestEngine:
         strategy: str, 
         params: Dict[str, Any],
         bm_df: Optional[pd.DataFrame] = None,
-        noise_filter: bool = False
+        noise_filter: bool = False,
+        direction: str = "longonly",
     ) -> pd.DataFrame:
         noise_filter = noise_filter or bool(params.get("noise_filter", False))
         df = df.copy()
@@ -465,26 +499,42 @@ class BacktestEngine:
             buy_cond, sell_cond = self._apply_noise_filter(df, buy_cond, sell_cond, strategy)
 
         # Clean signals via exrem state machine
-        df["signal"] = self._exrem(buy_cond.fillna(False), sell_cond.fillna(False))
+        df["signal"] = self._exrem(buy_cond.fillna(False), sell_cond.fillna(False), direction=direction)
         return df
 
-    def _exrem(self, buy_series: pd.Series, sell_series: pd.Series) -> pd.Series:
+    def _exrem(self, buy_series: pd.Series, sell_series: pd.Series, direction: str = "longonly") -> pd.Series:
         """
         Suppresses redundant consecutive Buy or Sell signals via fast numpy booleans.
-        Returns a Series of 1 (Buy), -1 (Sell), and 0 (Hold).
+        Returns a Series of 1 (Buy/Cover), -1 (Sell/Short), and 0 (Hold).
         """
         b_arr = buy_series.to_numpy(dtype=bool)
         s_arr = sell_series.to_numpy(dtype=bool)
         n = len(b_arr)
         signals = np.zeros(n, dtype=np.int8)
-        in_pos = False
+        dir_norm = (direction or "longonly").strip().lower()
+        pos = 0  # 0 = flat, 1 = long, -1 = short
         for i in range(n):
-            if b_arr[i] and not in_pos:
-                signals[i] = 1
-                in_pos = True
-            elif s_arr[i] and in_pos:
-                signals[i] = -1
-                in_pos = False
+            if dir_norm == "longonly":
+                if b_arr[i] and pos == 0:
+                    signals[i] = 1
+                    pos = 1
+                elif s_arr[i] and pos == 1:
+                    signals[i] = -1
+                    pos = 0
+            elif dir_norm == "shortonly":
+                if s_arr[i] and pos == 0:
+                    signals[i] = -1
+                    pos = -1
+                elif b_arr[i] and pos == -1:
+                    signals[i] = 1
+                    pos = 0
+            else:  # "both"
+                if b_arr[i] and pos != 1:
+                    signals[i] = 1
+                    pos = 1
+                elif s_arr[i] and pos != -1:
+                    signals[i] = -1
+                    pos = -1
         return pd.Series(list(signals), index=buy_series.index)
 
     # ── Zero Look-Ahead Bias Trading Simulator ────────────────────────────────
@@ -497,29 +547,94 @@ class BacktestEngine:
         stop_loss_pct: Optional[float],
         target_pct: Optional[float],
         slippage_pct: float,
-        brokerage_per_trade: float
+        brokerage_per_trade: float,
+        product: str = "CNC",
+        lot_size: int = 1,
+        direction: str = "longonly",
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
         Simulates execution with Point-in-Time Zero Look-Ahead Bias.
         Signals generated at bar t are executed at bar t+1 OPEN price.
-        Intraday Stop-Loss and Target Profit triggers are evaluated on High/Low.
+        Supports longonly, shortonly, both directions, SEBI lot-size granularity,
+        and segment-accurate Indian statutory costs (CNC/MIS/NRML).
         """
-        capital = initial_capital
         cash = initial_capital
-        in_position = False
+        pos_dir = 0  # 0 = flat, 1 = long, -1 = short
         entry_price = 0.0
         entry_date = ""
         entry_fees = 0.0
         qty = 0
+        lot_step = max(1, int(lot_size or 1))
+        dir_norm = (direction or "longonly").strip().lower()
 
         trade_log: List[Dict[str, Any]] = []
         equity_curve: List[Dict[str, Any]] = []
 
         slippage_factor = slippage_pct / 100.0
-        pending_order = None  # None | "BUY" | "SELL"
+        pending_order: Optional[str] = None  # None | "BUY" | "SELL"
 
         records = df.to_dict(orient="records")
         n = len(records)
+
+        def _calc_qty(exec_price: float, avail_cash: float) -> int:
+            alloc = avail_cash * (position_size_pct / 100.0)
+            raw = int((alloc / 1.0015) // max(exec_price, 1e-6))
+            return (raw // lot_step) * lot_step
+
+        def _close_position(exit_exec_price: float, date_str: str, reason: str) -> None:
+            nonlocal cash, pos_dir, qty, entry_price, entry_date, entry_fees
+            turnover = qty * exit_exec_price
+            exit_side = "SELL" if pos_dir == 1 else "BUY"
+            fee_dict = calculate_indian_statutory_costs(turnover, side=exit_side, product=product, brokerage_fixed=brokerage_per_trade)
+            exit_fees = fee_dict["total"]
+            total_fees = entry_fees + exit_fees
+
+            if pos_dir == 1:
+                gross_pnl = (qty * exit_exec_price) - (qty * entry_price)
+                cash += turnover - exit_fees
+            else:
+                gross_pnl = (qty * entry_price) - (qty * exit_exec_price)
+                cash += (qty * entry_price) + gross_pnl - exit_fees
+
+            net_pnl = gross_pnl - total_fees
+            pnl_pct = (net_pnl / (qty * entry_price)) * 100.0 if entry_price > 0 else 0.0
+            side_label = "BUY" if pos_dir == 1 else "SELL"
+            pos_dir = 0
+
+            trade_log.append({
+                "trade_id": f"TRD-{len(trade_log)+1:03d}",
+                "entry_date": entry_date,
+                "exit_date": date_str,
+                "side": side_label,
+                "qty": qty,
+                "entry_price": round(entry_price, 2),
+                "exit_price": round(exit_exec_price, 2),
+                "gross_pnl": round(gross_pnl, 2),
+                "statutory_fees": round(total_fees, 2),
+                "pnl": round(net_pnl, 2),
+                "pnl_pct": round(pnl_pct, 2),
+                "reason": reason,
+                "duration_days": (datetime.datetime.strptime(date_str, "%Y-%m-%d") - datetime.datetime.strptime(entry_date, "%Y-%m-%d")).days if entry_date else 0,
+            })
+
+        def _open_position(new_dir: int, open_price: float, date_str: str) -> None:
+            nonlocal cash, pos_dir, qty, entry_price, entry_date, entry_fees
+            exec_price = open_price * (1.0 + slippage_factor) if new_dir == 1 else open_price * (1.0 - slippage_factor)
+            calc_q = _calc_qty(exec_price, cash)
+            if calc_q <= 0:
+                return
+            turnover = calc_q * exec_price
+            entry_side = "BUY" if new_dir == 1 else "SELL"
+            fee_dict = calculate_indian_statutory_costs(turnover, side=entry_side, product=product, brokerage_fixed=brokerage_per_trade)
+            fees = fee_dict["total"]
+            cost_basis = turnover + fees
+            if cash >= cost_basis:
+                cash -= cost_basis
+                pos_dir = new_dir
+                qty = calc_q
+                entry_price = exec_price
+                entry_date = date_str
+                entry_fees = fees
 
         for i in range(n):
             row = records[i]
@@ -531,117 +646,62 @@ class BacktestEngine:
             sig = int(row.get("signal", 0))
 
             # 1. Execute Pending Market Orders at Today's OPEN (Zero Look-Ahead Bias)
-            if pending_order == "BUY" and not in_position:
-                alloc_cash = cash * (position_size_pct / 100.0)
-                entry_exec_price = open_price * (1.0 + slippage_factor)
-                # Budget statutory taxes & fees buffer (~0.15% + brokerage) to avoid zero-margin cash shortfalls
-                est_fee_rate = 0.0015
-                qty = int((alloc_cash / (1.0 + est_fee_rate)) // entry_exec_price)
-
-                if qty > 0:
-                    turnover = qty * entry_exec_price
-                    fee_dict = calculate_indian_statutory_costs(turnover, side="BUY", brokerage_fixed=brokerage_per_trade)
-                    entry_fees = fee_dict["total"]
-                    cost_basis = turnover + entry_fees
-
-                    if cash >= cost_basis:
-                        cash -= cost_basis
-                        in_position = True
-                        entry_price = entry_exec_price
-                        entry_date = date_str
-
+            if pending_order == "BUY":
+                if pos_dir == -1:
+                    _close_position(open_price * (1.0 + slippage_factor), date_str, "SIGNAL_EXIT")
+                if pos_dir == 0 and dir_norm in ("longonly", "both"):
+                    _open_position(1, open_price, date_str)
                 pending_order = None
 
-            elif pending_order == "SELL" and in_position:
-                exit_exec_price = open_price * (1.0 - slippage_factor)
-                turnover = qty * exit_exec_price
-                fee_dict = calculate_indian_statutory_costs(turnover, side="SELL", brokerage_fixed=brokerage_per_trade)
-                exit_fees = fee_dict["total"]
-                total_fees = entry_fees + exit_fees
-
-                gross_pnl = (qty * exit_exec_price) - (qty * entry_price)
-                net_pnl = gross_pnl - total_fees
-                pnl_pct = (net_pnl / (qty * entry_price)) * 100.0 if entry_price > 0 else 0.0
-
-                cash += turnover - exit_fees
-                in_position = False
-
-                trade_log.append({
-                    "trade_id": f"TRD-{len(trade_log)+1:03d}",
-                    "entry_date": entry_date,
-                    "exit_date": date_str,
-                    "side": "BUY",
-                    "qty": qty,
-                    "entry_price": round(entry_price, 2),
-                    "exit_price": round(exit_exec_price, 2),
-                    "gross_pnl": round(gross_pnl, 2),
-                    "statutory_fees": round(total_fees, 2),
-                    "pnl": round(net_pnl, 2),
-                    "pnl_pct": round(pnl_pct, 2),
-                    "reason": "SIGNAL_EXIT",
-                    "duration_days": (datetime.datetime.strptime(date_str, "%Y-%m-%d") - datetime.datetime.strptime(entry_date, "%Y-%m-%d")).days if entry_date else 0
-                })
+            elif pending_order == "SELL":
+                if pos_dir == 1:
+                    _close_position(open_price * (1.0 - slippage_factor), date_str, "SIGNAL_EXIT")
+                if pos_dir == 0 and dir_norm in ("shortonly", "both"):
+                    _open_position(-1, open_price, date_str)
                 pending_order = None
 
             # 2. Check Intraday Risk Rails (Stop-Loss / Target) if currently holding
-            if in_position:
+            if pos_dir != 0:
                 intraday_exit_reason = None
                 intraday_exit_price = None
 
-                # Stop loss trigger check
-                if stop_loss_pct and stop_loss_pct > 0:
-                    sl_level = entry_price * (1.0 - (stop_loss_pct / 100.0))
-                    if low_price <= sl_level:
-                        # Realistic Gap-Down Execution: if market opened below stop-loss, execute at open_price or lower
-                        effective_exit = min(open_price, sl_level)
-                        intraday_exit_price = effective_exit * (1.0 - slippage_factor)
-                        intraday_exit_reason = "STOP_LOSS"
-
-                # Take profit target check
-                if not intraday_exit_reason and target_pct and target_pct > 0:
-                    tp_level = entry_price * (1.0 + (target_pct / 100.0))
-                    if high_price >= tp_level:
-                        intraday_exit_price = tp_level * (1.0 - slippage_factor)
-                        intraday_exit_reason = "TARGET"
+                if pos_dir == 1:
+                    if stop_loss_pct and stop_loss_pct > 0:
+                        sl_level = entry_price * (1.0 - (stop_loss_pct / 100.0))
+                        if low_price <= sl_level:
+                            intraday_exit_price = min(open_price, sl_level) * (1.0 - slippage_factor)
+                            intraday_exit_reason = "STOP_LOSS"
+                    if not intraday_exit_reason and target_pct and target_pct > 0:
+                        tp_level = entry_price * (1.0 + (target_pct / 100.0))
+                        if high_price >= tp_level:
+                            intraday_exit_price = tp_level * (1.0 - slippage_factor)
+                            intraday_exit_reason = "TARGET"
+                else:  # Short position
+                    if stop_loss_pct and stop_loss_pct > 0:
+                        sl_level = entry_price * (1.0 + (stop_loss_pct / 100.0))
+                        if high_price >= sl_level:
+                            intraday_exit_price = max(open_price, sl_level) * (1.0 + slippage_factor)
+                            intraday_exit_reason = "STOP_LOSS"
+                    if not intraday_exit_reason and target_pct and target_pct > 0:
+                        tp_level = entry_price * (1.0 - (target_pct / 100.0))
+                        if low_price <= tp_level:
+                            intraday_exit_price = tp_level * (1.0 + slippage_factor)
+                            intraday_exit_reason = "TARGET"
 
                 if intraday_exit_reason and intraday_exit_price:
-                    turnover = qty * intraday_exit_price
-                    fee_dict = calculate_indian_statutory_costs(turnover, side="SELL", brokerage_fixed=brokerage_per_trade)
-                    exit_fees = fee_dict["total"]
-                    total_fees = entry_fees + exit_fees
-
-                    gross_pnl = (qty * intraday_exit_price) - (qty * entry_price)
-                    net_pnl = gross_pnl - total_fees
-                    pnl_pct = (net_pnl / (qty * entry_price)) * 100.0
-
-                    cash += turnover - exit_fees
-                    in_position = False
-
-                    trade_log.append({
-                        "trade_id": f"TRD-{len(trade_log)+1:03d}",
-                        "entry_date": entry_date,
-                        "exit_date": date_str,
-                        "side": "BUY",
-                        "qty": qty,
-                        "entry_price": round(entry_price, 2),
-                        "exit_price": round(intraday_exit_price, 2),
-                        "gross_pnl": round(gross_pnl, 2),
-                        "statutory_fees": round(total_fees, 2),
-                        "pnl": round(net_pnl, 2),
-                        "pnl_pct": round(pnl_pct, 2),
-                        "reason": intraday_exit_reason,
-                        "duration_days": (datetime.datetime.strptime(date_str, "%Y-%m-%d") - datetime.datetime.strptime(entry_date, "%Y-%m-%d")).days if entry_date else 0
-                    })
+                    _close_position(intraday_exit_price, date_str, intraday_exit_reason)
 
             # 3. Queue Strategy Signals at end of bar for execution at t+1 Open
-            if sig == 1 and not in_position and pending_order != "BUY":
+            if sig == 1 and pos_dir != 1 and pending_order != "BUY":
                 pending_order = "BUY"
-            elif sig == -1 and in_position and pending_order != "SELL":
+            elif sig == -1 and pos_dir != -1 and pending_order != "SELL":
                 pending_order = "SELL"
 
             # 4. Mark-to-Market Valuation at Today's Close
-            if in_position:
+            if pos_dir == 1:
                 current_portfolio_val = cash + (qty * close_price)
+            elif pos_dir == -1:
+                current_portfolio_val = cash + (qty * entry_price) + (qty * (entry_price - close_price))
             else:
                 current_portfolio_val = cash
 
@@ -649,39 +709,13 @@ class BacktestEngine:
                 "date": date_str,
                 "portfolio_value": round(current_portfolio_val, 2),
                 "cash": round(cash, 2),
-                "in_position": in_position
+                "in_position": pos_dir != 0,
             })
 
         # Close any lingering position at end-of-data using final bar's close
-        if in_position and records:
+        if pos_dir != 0 and records:
             last_row = records[-1]
-            last_date_str = str(last_row["DATE"])
-            last_close = float(last_row["CLOSE"])
-            turnover = qty * last_close
-            fee_dict = calculate_indian_statutory_costs(turnover, side="SELL", brokerage_fixed=brokerage_per_trade)
-            exit_fees = fee_dict["total"]
-            total_fees = entry_fees + exit_fees
-            gross_pnl = (qty * last_close) - (qty * entry_price)
-            net_pnl = gross_pnl - total_fees
-            pnl_pct = (net_pnl / (qty * entry_price)) * 100.0 if entry_price > 0 else 0.0
-
-            cash += turnover - exit_fees
-            in_position = False
-            trade_log.append({
-                "trade_id": f"TRD-{len(trade_log)+1:03d}",
-                "entry_date": entry_date,
-                "exit_date": last_date_str,
-                "side": "BUY",
-                "qty": qty,
-                "entry_price": round(entry_price, 2),
-                "exit_price": round(last_close, 2),
-                "gross_pnl": round(gross_pnl, 2),
-                "statutory_fees": round(total_fees, 2),
-                "pnl": round(net_pnl, 2),
-                "pnl_pct": round(pnl_pct, 2),
-                "reason": "END_OF_DATA",
-                "duration_days": (datetime.datetime.strptime(last_date_str, "%Y-%m-%d") - datetime.datetime.strptime(entry_date, "%Y-%m-%d")).days if entry_date else 0
-            })
+            _close_position(float(last_row["CLOSE"]), str(last_row["DATE"]), "END_OF_DATA")
 
         return trade_log, equity_curve
 
