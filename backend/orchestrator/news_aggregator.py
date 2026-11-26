@@ -159,17 +159,25 @@ class NewsAggregator:
     for item in news_items:
       text = f"{item['title']} {item['summary']}".lower()
 
-      # Match affected holdings
-      affected = [sym for sym in holding_symbols if sym.lower() in text or symbol_to_name.get(sym, '').lower() in text]
+      # Match affected holdings using word boundaries to avoid false substring hits (e.g. NSE in Sensex, ACE in space)
+      affected = [
+        sym for sym in holding_symbols
+        if re.search(rf"\b{re.escape(sym.lower())}\b", text)
+        or (
+          symbol_to_name.get(sym, "").strip()
+          and len(symbol_to_name.get(sym, "").strip()) >= 3
+          and re.search(rf"\b{re.escape(symbol_to_name[sym].strip().lower())}\b", text)
+        )
+      ]
 
-      # Check sector keywords if no direct stock symbol matches
+      # Check sector keywords if no direct stock symbol matches (word-bounded to avoid matching 'it' in 'equity'/'capital'/'profit')
       if not affected:
-        if "bank" in text or "repo" in text or "npa" in text:
-          affected = [sym for sym, sec in symbol_to_sector.items() if "bank" in sec.lower() or "finan" in sec.lower()]
-        elif "it" in text or "software" in text or "cloud" in text:
-          affected = [sym for sym, sec in symbol_to_sector.items() if "it" in sec.lower() or "tech" in sec.lower()]
-        elif "oil" in text or "energy" in text or "power" in text:
-          affected = [sym for sym, sec in symbol_to_sector.items() if "energy" in sec.lower() or "oil" in sec.lower()]
+        if re.search(r"\b(bank|banks|banking|repo|npa|rbi)\b", text):
+          affected = [sym for sym, sec in symbol_to_sector.items() if re.search(r"\b(bank|banks|banking|finan\w*)\b", sec.lower())]
+        elif re.search(r"\b(it|software|cloud|tech|technology)\b", text):
+          affected = [sym for sym, sec in symbol_to_sector.items() if re.search(r"\b(it|tech|technology|software)\b", sec.lower())]
+        elif re.search(r"\b(oil|energy|power|crude)\b", text):
+          affected = [sym for sym, sec in symbol_to_sector.items() if re.search(r"\b(energy|oil|power)\b", sec.lower())]
 
       # Sentiment Calculation
       bullish_hits = sum(1 for kw in BULLISH_KEYWORDS if kw in text)
@@ -250,11 +258,36 @@ class NewsAggregator:
       for sym in affected:
         holding_impact_map[sym].append(item_analysis)
 
+    # Deduplicate rebalance suggestions by symbol: prefer actionable signals, then highest confidence
+    action_rank = {"LONG_TERM_ADD": 2, "ACCUMULATE": 2, "PROTECT_OR_BOOK_PROFIT": 2, "HEDGE_OR_TRIM": 2, "HOLD_CONVICTION": 1}
+    deduped_map: Dict[str, Dict[str, Any]] = {}
+    catalyst_counts: Dict[str, int] = {}
+    for sug in rebalance_suggestions:
+      sym = sug["symbol"]
+      catalyst_counts[sym] = catalyst_counts.get(sym, 0) + 1
+      prev = deduped_map.get(sym)
+      if prev is None:
+        deduped_map[sym] = sug
+      else:
+        sug_key = (action_rank.get(sug.get("action", ""), 0), sug.get("confidence", 0), sug.get("long_term_relevance_score", 0))
+        prev_key = (action_rank.get(prev.get("action", ""), 0), prev.get("confidence", 0), prev.get("long_term_relevance_score", 0))
+        if sug_key > prev_key:
+          deduped_map[sym] = sug
+
+    deduped_suggestions = [
+      {**sug, "catalyst_count": catalyst_counts.get(sym, 1)}
+      for sym, sug in deduped_map.items()
+    ]
+    deduped_suggestions.sort(
+      key=lambda s: (action_rank.get(s.get("action", ""), 0), s.get("confidence", 0)),
+      reverse=True,
+    )
+
     return {
       "verified_sources_count": len(VERIFIED_NEWS_FEEDS),
       "total_news_analyzed": len(analyzed_news),
       "holding_specific_news": [n for n in analyzed_news if n["affected_holdings"]],
       "all_news": analyzed_news,
-      "rebalance_suggestions": rebalance_suggestions,
+      "rebalance_suggestions": deduped_suggestions,
       "holding_impact_map": holding_impact_map,
     }

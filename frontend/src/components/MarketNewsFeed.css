@@ -201,3 +201,129 @@
   }
 }
 
+/* AI Rebalancing Signals Table */
+.rebalance-signals-panel {
+  background: rgba(255, 171, 0, 0.06);
+  border: 1px solid rgba(255, 171, 0, 0.45);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.rebalance-signals-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rebalance-signals-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(12, 16, 29, 0.72);
+}
+
+.rebalance-signals-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.rebalance-signals-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #94a3b8);
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+.rebalance-signals-table th.num,
+.rebalance-signals-table td.num {
+  text-align: right;
+}
+
+.rebalance-signals-table th.act,
+.rebalance-signals-table td.act {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rebalance-signals-table td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.rebalance-signals-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.rebalance-signals-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.rebalance-sym-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.rebalance-sym {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-cyan, #00f5d4);
+}
+
+.rebalance-catalyst-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 171, 0, 0.16);
+  color: var(--accent-amber, #ffab00);
+  border: 1px solid rgba(255, 171, 0, 0.3);
+}
+
+.rebalance-reason {
+  font-size: 11.5px;
+  color: var(--text-secondary, #cbd5e1);
+  line-height: 1.4;
+}
+
+.rebalance-catalyst-title {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--text-muted, #64748b);
+  line-height: 1.3;
+}
+
+.rebalance-hold-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+}
+
+[data-theme="light"] .rebalance-signals-table-wrap {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .rebalance-signals-table th {
+  background: rgba(0, 0, 0, 0.03);
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .rebalance-signals-table td {
+  border-bottom-color: rgba(0, 0, 0, 0.05);
+}
+

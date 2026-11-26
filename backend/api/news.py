@@ -83,7 +83,7 @@ async def execute_ai_news_rebalance(
   """
   orchestrator = request.app.state.orchestrator
   sym = req.symbol.strip().upper()
-  tx_type = "BUY" if req.action in ("ACCUMULATE", "BUY") else "SELL"
+  tx_type = "BUY" if req.action in ("ACCUMULATE", "BUY", "LONG_TERM_ADD") else "SELL"
 
   # Fetch live price via authenticated broker or yfinance
   last_price = 0.0

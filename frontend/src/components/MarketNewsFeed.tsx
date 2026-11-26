@@ -173,7 +173,36 @@ export function MarketNewsFeed() {
 
   const allNews: NewsItem[] = newsData.all_news || [];
   const holdingNews: NewsItem[] = newsData.holding_specific_news || [];
-  const suggestions = newsData.rebalance_suggestions || [];
+  const rawSuggestions = newsData.rebalance_suggestions || [];
+
+  // Deduplicate rebalancing signals by symbol (prefer actionable over hold, then highest confidence)
+  const actionPriority = (act: string) =>
+    act === 'LONG_TERM_ADD' || act === 'ACCUMULATE' || act === 'PROTECT_OR_BOOK_PROFIT' || act === 'HEDGE_OR_TRIM' ? 2 : 1;
+  const suggestionMap = new Map<string, any>();
+  const catalystCounts = new Map<string, number>();
+  for (const sug of rawSuggestions) {
+    const sym = (sug?.symbol || '').toUpperCase();
+    if (!sym) continue;
+    catalystCounts.set(sym, (catalystCounts.get(sym) || 0) + (sug.catalyst_count || 1));
+    const prev = suggestionMap.get(sym);
+    if (
+      !prev ||
+      actionPriority(sug.action) > actionPriority(prev.action) ||
+      (actionPriority(sug.action) === actionPriority(prev.action) && (sug.confidence || 0) > (prev.confidence || 0))
+    ) {
+      suggestionMap.set(sym, sug);
+    }
+  }
+  const suggestions = Array.from(suggestionMap.entries()).map(([sym, sug]) => ({
+    ...sug,
+    catalyst_count: catalystCounts.get(sym) || 1,
+  }));
+
+  const getSignalBadgeClass = (action: string) => {
+    if (action === 'ACCUMULATE' || action === 'LONG_TERM_ADD' || action === 'BUY') return 'badge-success';
+    if (action === 'PROTECT_OR_BOOK_PROFIT' || action === 'HEDGE_OR_TRIM' || action === 'SELL') return 'badge-danger';
+    return 'badge-secondary';
+  };
 
   const filteredItems = allNews.filter(item => {
     if (filterMode === 'holdings_only') return item.affected_holdings && item.affected_holdings.length > 0;
@@ -214,49 +243,84 @@ export function MarketNewsFeed() {
         </div>
       )}
 
-      {/* AI Rebalancing Recommendations Carousel Banner */}
+      {/* AI Rebalancing Recommendations Table */}
       {suggestions.length > 0 && (
-        <div style={{ background: 'rgba(255, 171, 0, 0.08)', border: '1px solid var(--accent-amber)', borderRadius: '12px', padding: '16px', marginBottom: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+        <div className="rebalance-signals-panel">
+          <div className="rebalance-signals-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Sparkles size={18} color="var(--accent-amber)" />
               <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--accent-amber)' }}>
                 AI News-Driven Portfolio Rebalancing Signals ({suggestions.length})
               </h3>
             </div>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Correlated with active portfolio holdings</span>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Deduplicated per holding · Correlated with active portfolio</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
-            {suggestions.map((sug: any) => (
-              <div key={sug.id} style={{ background: 'rgba(12, 16, 29, 0.7)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span className="mono" style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{sug.symbol}</span>
-                    <span className={`badge ${sug.action === 'ACCUMULATE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
-                      {sug.action} ({sug.rebalance_pct > 0 ? '+' : ''}{sug.rebalance_pct}%)
-                    </span>
-                  </div>
-                  <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: '0 0 10px 0', lineHeight: 1.4 }}>
-                    {sug.reasoning}
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                    Rec. Rebalance Amt: <strong className="mono" style={{ color: 'var(--text-primary)' }}>{formatCurrency(sug.suggested_amount)}</strong>
-                  </div>
-                  <button
-                    className="btn-primary"
-                    style={{ padding: '4px 10px', fontSize: '11px' }}
-                    onClick={() => handleExecuteRebalance(sug)}
-                    disabled={executingId === sug.id}
-                  >
-                    <Zap size={12} /> {executingId === sug.id ? 'Rebalancing...' : 'Execute Trade'}
-                  </button>
-                </div>
-              </div>
-            ))}
+          <div className="rebalance-signals-table-wrap">
+            <table className="rebalance-signals-table">
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Signal</th>
+                  <th>Confidence</th>
+                  <th>AI Reasoning &amp; Catalyst</th>
+                  <th className="num">Rec. Amount</th>
+                  <th className="act">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {suggestions.map((sug: any) => {
+                  const isHold = sug.action === 'HOLD_CONVICTION' || !sug.suggested_amount || sug.suggested_amount <= 0;
+                  return (
+                    <tr key={sug.symbol}>
+                      <td>
+                        <div className="rebalance-sym-cell">
+                          <span className="mono rebalance-sym">{sug.symbol}</span>
+                          {sug.catalyst_count > 1 && (
+                            <span className="rebalance-catalyst-pill" title={`${sug.catalyst_count} supporting news catalysts`}>
+                              {sug.catalyst_count} news
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`badge ${getSignalBadgeClass(sug.action)}`} style={{ fontSize: '10px', whiteSpace: 'nowrap' }}>
+                          {sug.action.replace(/_/g, ' ')} ({sug.rebalance_pct > 0 ? '+' : ''}{sug.rebalance_pct}%)
+                        </span>
+                      </td>
+                      <td className="mono" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
+                        {sug.confidence ?? '-'}%
+                      </td>
+                      <td>
+                        <div className="rebalance-reason">{sug.reasoning}</div>
+                        {sug.news_title && (
+                          <div className="rebalance-catalyst-title">
+                            {sug.source ? `${sug.source}: ` : ''}{sug.news_title}
+                          </div>
+                        )}
+                      </td>
+                      <td className="num mono" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                        {sug.suggested_amount > 0 ? formatCurrency(sug.suggested_amount) : '-'}
+                      </td>
+                      <td className="act">
+                        {isHold ? (
+                          <span className="rebalance-hold-label">Hold</span>
+                        ) : (
+                          <button
+                            className="btn-primary"
+                            style={{ padding: '5px 10px', fontSize: '11px', whiteSpace: 'nowrap' }}
+                            onClick={() => handleExecuteRebalance(sug)}
+                            disabled={executingId === sug.id}
+                          >
+                            <Zap size={12} /> {executingId === sug.id ? 'Rebalancing...' : 'Execute Trade'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
