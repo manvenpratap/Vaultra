@@ -1955,28 +1955,34 @@ SMART_ETF_UNIVERSE = [
 
 
 def _match_mf_to_etf(fund_name: str) -> Dict[str, Any]:
+    import re
     u = (fund_name or "").upper()
     is_direct = "DIRECT" in u
     specialized_active_keywords = ("SMALL CAP", "SMALLCAP", "FLEXI", "MULTI CAP", "MULTICAP", "CONTRA", "FOCUSED", "DEFENCE", "MANUFACTURING", "BUSINESS CYCLE", "BALANCED ADVANTAGE", "DYNAMIC")
     has_active_alpha_mandate = any(k in u for k in specialized_active_keywords)
 
     matched = None
-    # Match specialized/factor/sectoral ETFs first before generic Nifty 50 fallback (e.g. "NIFTY 500 VALUE 50" -> NV20BEES)
+    # Word-boundary matching prevents false hits like "IT" in "QUALITY"/"EQUITY" or "US" in "FOCUSED"/"BUSINESS"
     for etf in reversed(SMART_ETF_UNIVERSE):
-        if any(tag in u for tag in etf["match_tags"]):
+        if any(re.search(rf"\b{re.escape(tag)}\b", u) for tag in etf["match_tags"]):
             if etf["symbol"] == "NIFTYBEES" and "NIFTY 500" in u:
                 continue
             matched = etf
             break
 
-    if has_active_alpha_mandate and (matched is None or matched["symbol"] == "NIFTYBEES"):
+    if has_active_alpha_mandate and (matched is None or matched["symbol"] == "NIFTYBEES" or "QUALITY" in u or "SMALLCAP" in u or "SMALL CAP" in u):
+        is_etf_fof = "ETF FOF" in u or "FOF" in u
+        extra_fof_note = (
+            " Note: Since this is an ETF FoF, if the exact underlying ETF is liquid on NSE/BSE you can buy that exact ETF directly to save the FoF wrapper TER, rather than switching to an unrelated index ETF."
+            if is_etf_fof else ""
+        )
         return {
             "verdict": "KEEP_SPECIALIZED_MF",
             "matched_symbol": matched["symbol"] if matched else "MID150BEES",
             "reason": (
-                "This SIP targets a specialized active/alpha mandate (Small Cap / Flexi / Contra / Thematic) "
-                "with higher return potential than a plain Nifty 50 Index ETF. Do not switch to a generic "
-                "Index ETF unless you are only migrating from a Regular plan to a Direct plan."
+                "This SIP targets a specialized active/factor mandate (Smallcap / Quality / Flexi / Contra / Thematic) "
+                "with higher return potential than a plain Index ETF. Do not switch to an unrelated Index ETF."
+                + extra_fof_note
             ),
             "is_direct": is_direct,
         }
