@@ -153,7 +153,7 @@ class BacktestEngine:
         trade_pnls = [float(t["pnl"]) for t in trade_log]
         monte_carlo = self._run_monte_carlo(trade_pnls, n_simulations=1000, initial_capital=initial_capital)
 
-        # 7. Walk-Forward Analysis (70% In-Sample / 30% Out-of-Sample)
+        # 7. Walk-Forward Analysis (70/30 + Rolling Folds) & Deployment Gate
         walk_forward = self._run_walk_forward_analysis(
             df=df,
             strategy_type=strategy_type,
@@ -165,7 +165,11 @@ class BacktestEngine:
             slippage_pct=slippage_pct,
             brokerage_per_trade=brokerage_per_trade,
             bm_df=bm_df,
-            noise_filter=noise_filter
+            noise_filter=noise_filter,
+            product=product,
+            lot_size=lot_size,
+            direction=dir_norm,
+            metrics=metrics,
         )
 
         # 8. Generate Monthly Returns Heatmap Matrix
@@ -971,11 +975,15 @@ class BacktestEngine:
         slippage_pct: float,
         brokerage_per_trade: float,
         bm_df: Optional[pd.DataFrame] = None,
-        noise_filter: bool = False
+        noise_filter: bool = False,
+        product: str = "CNC",
+        lot_size: int = 1,
+        direction: str = "longonly",
+        metrics: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
-        Partitions historical dataset into 70% In-Sample (training)
-        and 30% Out-of-Sample (validation) to quantify Walk-Forward Efficiency (WFE).
+        Partitions historical dataset into 70% In-Sample / 30% Out-of-Sample plus
+        3 rolling [Train][Test] Walk-Forward folds, and evaluates the Deployment Gate.
         """
         n = len(df)
         if n < 60:
@@ -984,33 +992,25 @@ class BacktestEngine:
                 "verdict": "INSUFFICIENT_DATA",
                 "description": "Insufficient candle depth for walk-forward partition.",
                 "train_cagr": 0.0,
-                "test_cagr": 0.0
+                "test_cagr": 0.0,
+                "rolling_folds": [],
+                "deployment_gate": {"approved": False, "reason": "Insufficient history (<60 bars)", "look_ahead_guard": "NEXT_BAR_OPEN_EXECUTION"},
             }
 
         split_idx = int(n * 0.70)
-        # Compute signals continuously across the full history to preserve indicator warmup across boundaries
-        full_signals = self._generate_signals(df, strategy_type, params, bm_df=bm_df, noise_filter=noise_filter)
+        full_signals = self._generate_signals(df, strategy_type, params, bm_df=bm_df, noise_filter=noise_filter, direction=direction)
         train_signals = full_signals.iloc[:split_idx].copy()
         test_signals = full_signals.iloc[split_idx:].copy()
 
         train_tl, train_eq = self._simulate_trading(
-            df=train_signals,
-            initial_capital=initial_capital,
-            position_size_pct=position_size_pct,
-            stop_loss_pct=stop_loss_pct,
-            target_pct=target_pct,
-            slippage_pct=slippage_pct,
-            brokerage_per_trade=brokerage_per_trade
+            df=train_signals, initial_capital=initial_capital, position_size_pct=position_size_pct,
+            stop_loss_pct=stop_loss_pct, target_pct=target_pct, slippage_pct=slippage_pct,
+            brokerage_per_trade=brokerage_per_trade, product=product, lot_size=lot_size, direction=direction,
         )
-
         test_tl, test_eq = self._simulate_trading(
-            df=test_signals,
-            initial_capital=initial_capital,
-            position_size_pct=position_size_pct,
-            stop_loss_pct=stop_loss_pct,
-            target_pct=target_pct,
-            slippage_pct=slippage_pct,
-            brokerage_per_trade=brokerage_per_trade
+            df=test_signals, initial_capital=initial_capital, position_size_pct=position_size_pct,
+            stop_loss_pct=stop_loss_pct, target_pct=target_pct, slippage_pct=slippage_pct,
+            brokerage_per_trade=brokerage_per_trade, product=product, lot_size=lot_size, direction=direction,
         )
 
         def _get_cagr(eq: List[Dict[str, Any]]) -> float:
@@ -1040,6 +1040,50 @@ class BacktestEngine:
             verdict = "OVERFIT_RISK"
             desc = "High curve-fitting risk: Strategy performance degraded significantly in out-of-sample data."
 
+        # 3 Rolling Walk-Forward Windows ([Train][Test])
+        rolling_folds: List[Dict[str, Any]] = []
+        fold_specs = [(0.0, 0.50, 0.67), (0.17, 0.67, 0.83), (0.33, 0.83, 1.0)]
+        for f_idx, (s_frac, m_frac, e_frac) in enumerate(fold_specs, start=1):
+            i0, i1, i2 = int(n * s_frac), int(n * m_frac), int(n * e_frac)
+            if (i1 - i0) < 20 or (i2 - i1) < 10:
+                continue
+            _, f_tr_eq = self._simulate_trading(
+                df=full_signals.iloc[i0:i1].copy(), initial_capital=initial_capital, position_size_pct=position_size_pct,
+                stop_loss_pct=stop_loss_pct, target_pct=target_pct, slippage_pct=slippage_pct,
+                brokerage_per_trade=brokerage_per_trade, product=product, lot_size=lot_size, direction=direction,
+            )
+            f_te_tl, f_te_eq = self._simulate_trading(
+                df=full_signals.iloc[i1:i2].copy(), initial_capital=initial_capital, position_size_pct=position_size_pct,
+                stop_loss_pct=stop_loss_pct, target_pct=target_pct, slippage_pct=slippage_pct,
+                brokerage_per_trade=brokerage_per_trade, product=product, lot_size=lot_size, direction=direction,
+            )
+            f_tr_cagr = _get_cagr(f_tr_eq)
+            f_te_cagr = _get_cagr(f_te_eq)
+            f_wfe = (f_te_cagr / f_tr_cagr * 100.0) if f_tr_cagr > 0 else (100.0 if f_te_cagr >= 0 else 0.0)
+            rolling_folds.append({
+                "fold": f"Fold {f_idx}",
+                "train_window": f"{full_signals['DATE'].iloc[i0]} to {full_signals['DATE'].iloc[i1 - 1]}",
+                "test_window": f"{full_signals['DATE'].iloc[i1]} to {full_signals['DATE'].iloc[i2 - 1]}",
+                "train_cagr": round(f_tr_cagr, 2),
+                "test_cagr": round(f_te_cagr, 2),
+                "wfe_ratio": round(f_wfe, 1),
+                "test_trades": len(f_te_tl),
+            })
+
+        m_ref = metrics or {}
+        dsr_prob = float(m_ref.get("deflated_sharpe_prob", 0.5))
+        max_dd = float(m_ref.get("max_drawdown_pct", 0.0))
+        wfe_ok = wfe_ratio >= 50.0
+        dsr_ok = dsr_prob >= 0.50
+        dd_ok = max_dd <= 25.0
+        gate_reasons = []
+        if not wfe_ok:
+            gate_reasons.append(f"WFE {wfe_ratio:.1f}% < 50%")
+        if not dsr_ok:
+            gate_reasons.append(f"DSR {dsr_prob:.2f} < 0.50")
+        if not dd_ok:
+            gate_reasons.append(f"MaxDD {max_dd:.1f}% > 25%")
+
         return {
             "train_period": f"{train_signals['DATE'].iloc[0]} to {train_signals['DATE'].iloc[-1]}",
             "test_period": f"{test_signals['DATE'].iloc[0]} to {test_signals['DATE'].iloc[-1]}",
@@ -1049,7 +1093,16 @@ class BacktestEngine:
             "verdict": verdict,
             "description": desc,
             "train_trades": len(train_tl),
-            "test_trades": len(test_tl)
+            "test_trades": len(test_tl),
+            "rolling_folds": rolling_folds,
+            "deployment_gate": {
+                "approved": wfe_ok and dsr_ok and dd_ok,
+                "wfe_passed": wfe_ok,
+                "dsr_passed": dsr_ok,
+                "drawdown_passed": dd_ok,
+                "look_ahead_guard": "NEXT_BAR_OPEN_EXECUTION",
+                "reason": "All institutional robustness checks passed." if not gate_reasons else "; ".join(gate_reasons),
+            },
         }
 
     # ── Monthly Returns Matrix ────────────────────────────────────────────────

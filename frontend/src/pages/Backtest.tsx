@@ -2184,6 +2184,54 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   {walkForward.description}
                 </p>
               </div>
+
+              {/* Rolling Walk-Forward Folds & Deployment Gate */}
+              {walkForward.deployment_gate && (
+                <div className="glass-card" style={{ padding: '14px 16px', marginTop: '16px', borderColor: walkForward.deployment_gate.approved ? 'rgba(0, 245, 160, 0.35)' : 'rgba(255, 171, 0, 0.35)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                    <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                      Institutional Deployment Gate ({walkForward.deployment_gate.look_ahead_guard})
+                    </strong>
+                    <span className={`badge ${walkForward.deployment_gate.approved ? 'badge-success' : 'badge-warning'} mono`} style={{ fontSize: '11px' }}>
+                      {walkForward.deployment_gate.approved ? 'APPROVED FOR DEPLOYMENT' : 'HOLD / REVIEW'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    {walkForward.deployment_gate.reason}
+                  </div>
+                </div>
+              )}
+
+              {Array.isArray(walkForward.rolling_folds) && walkForward.rolling_folds.length > 0 && (
+                <div style={{ overflowX: 'auto', marginTop: '16px' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '8px' }}>Fold</th>
+                        <th style={{ padding: '8px' }}>Train Window</th>
+                        <th style={{ padding: '8px' }}>Test Window</th>
+                        <th style={{ padding: '8px', textAlign: 'right' }}>Train CAGR</th>
+                        <th style={{ padding: '8px', textAlign: 'right' }}>Test CAGR</th>
+                        <th style={{ padding: '8px', textAlign: 'right' }}>WFE %</th>
+                        <th style={{ padding: '8px', textAlign: 'right' }}>OOS Trades</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {walkForward.rolling_folds.map((f: any) => (
+                        <tr key={f.fold} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                          <td className="mono" style={{ padding: '8px', fontWeight: 700, color: 'var(--accent-cyan)' }}>{f.fold}</td>
+                          <td className="mono" style={{ padding: '8px', color: 'var(--text-secondary)' }}>{f.train_window}</td>
+                          <td className="mono" style={{ padding: '8px', color: 'var(--text-secondary)' }}>{f.test_window}</td>
+                          <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>{f.train_cagr}%</td>
+                          <td className="mono" style={{ padding: '8px', textAlign: 'right', color: f.test_cagr >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>{f.test_cagr}%</td>
+                          <td className="mono" style={{ padding: '8px', textAlign: 'right', fontWeight: 700 }}>{f.wfe_ratio}%</td>
+                          <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>{f.test_trades}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 
