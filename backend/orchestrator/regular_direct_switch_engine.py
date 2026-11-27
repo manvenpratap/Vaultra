@@ -139,23 +139,23 @@ class RegularToDirectSwitchEngine:
 
             folio_num = str(h.get("folio") or h.get("folio_number") or "FOLIO-UNKNOWN")
             cur_val = float(h.get("current_value") or h.get("currentValue") or 0.0)
-            invested = float(h.get("invested_amount") or h.get("investedAmount") or (cur_val * 0.85))
+            invested = float(h.get("invested_amount") or h.get("investedAmount") or 0.0)
             units = float(h.get("quantity") or h.get("qty") or h.get("units") or 0.0)
-            nav = float(h.get("last_nav") or h.get("lastNav") or h.get("nav") or (cur_val / units if units > 0 else 100.0))
+            nav = float(h.get("last_nav") or h.get("lastNav") or h.get("nav") or (cur_val / units if units > 0 else 0.0))
             raw_pnl = h.get("pnl")
-            pnl = float(raw_pnl) if raw_pnl is not None else float(cur_val - invested)
+            pnl = float(raw_pnl) if raw_pnl is not None else (float(cur_val - invested) if invested > 0 else 0.0)
             isin = str(h.get("isin") or h.get("symbol") or "")
             account_id = str(h.get("account_id") or h.get("accountId") or "external_cas")
             broker = str(h.get("broker") or "EXTERNAL_CAS")
 
-            # Holding period estimation (default to mature > 365 days if unstated)
-            holding_days = int(h.get("holding_days") or 400)
-            has_exit_load = holding_days <= 365
+            # Holding period from lot/CAS metadata (0 if unknown rather than fabricating 400 days)
+            holding_days = int(h.get("holding_days") or 0)
+            has_exit_load = holding_days <= 365 if holding_days > 0 else False
             exit_load_pct = 1.0 if has_exit_load else 0.0
             exit_load_amount = round(cur_val * (exit_load_pct / 100.0), 2)
 
             # Capital Gains Tax classification
-            gross_gain = round(cur_val - invested, 2)
+            gross_gain = round(cur_val - invested, 2) if invested > 0 else 0.0
             if holding_days <= 365:
                 gain_type = "STCG"
                 tax_rate_pct = 20.0

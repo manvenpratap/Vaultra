@@ -175,7 +175,7 @@ class MFSIPModifyRequest(BaseModel):
 
 @router.get("/instruments")
 async def get_mf_instruments(request: Request):
-    """Fetch Mutual Funds scheme master list with automatic zero-cost fallback."""
+    """Fetch Mutual Funds scheme master list from Kite or live AMFI NAVAll.txt."""
     broker = _get_zerodha_broker(request)
     if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
         try:
@@ -183,8 +183,13 @@ async def get_mf_instruments(request: Request):
             if instruments:
                 return {"status": "success", "count": len(instruments), "data": instruments[:250]}
         except Exception as e:
-            logger.warning(f"Kite MF instruments live fetch failed ({e}), falling back to direct schemes master")
-    return {"status": "success", "count": len(FALLBACK_MF_INSTRUMENTS), "data": FALLBACK_MF_INSTRUMENTS}
+            logger.warning(f"Kite MF instruments live fetch failed ({e}), querying live AMFI master")
+
+    from market_data.amfi_mf_client import get_amfi_client
+    amfi_list = await asyncio.to_thread(get_amfi_client().get_scheme_list, 250)
+    if amfi_list:
+        return {"status": "success", "count": len(amfi_list), "data": amfi_list}
+    return {"status": "unavailable", "count": 0, "data": [], "message": "Live MF scheme master unavailable."}
 
 
 @router.get("/orders")
@@ -1999,6 +2004,38 @@ def _cosine_similarity(vec_a: Dict[str, float], vec_b: Dict[str, float]) -> floa
     return dot / (norm_a * norm_b)
 
 
+_ETF_NSE_INDEX_MAP = {
+    "NIFTYBEES": "NIFTY 50",
+    "JUNIORBEES": "NIFTY NEXT 50",
+    "MID150BEES": "NIFTY MIDCAP 150",
+    "BANKBEES": "NIFTY BANK",
+    "ITBEES": "NIFTY IT",
+    "PHARMABEES": "NIFTY PHARMA",
+}
+
+
+def _get_etf_live_constituents(etf: Dict[str, Any]) -> Tuple[Dict[str, float], Dict[str, float]]:
+    """Fetch live NSE index constituent weights for index ETFs when available."""
+    idx_name = _ETF_NSE_INDEX_MAP.get(etf.get("symbol", ""))
+    if idx_name:
+        try:
+            from market_data.nse_client import get_nse_client
+            payload = get_nse_client().get_index_constituents(idx_name)
+            rows = [
+                r for r in ((payload or {}).get("data") or [])
+                if str(r.get("symbol", "")).upper() != idx_name
+            ]
+            if rows:
+                ffmc_list = [(str(r["symbol"]).upper(), float(r.get("ffmc") or 0.0)) for r in rows if r.get("symbol")]
+                tot_ffmc = sum(w for _, w in ffmc_list)
+                if tot_ffmc > 0:
+                    weights = {sym: round((w / tot_ffmc) * 100.0, 2) for sym, w in ffmc_list[:15]}
+                    return weights, etf.get("sectors", {})
+        except Exception:
+            pass
+    return etf.get("constituents", {}), etf.get("sectors", {})
+
+
 def _compute_etf_similarity_scores(fund_name: str) -> Tuple[str, Dict[str, Any]]:
     from orchestrator.mf_overlap_engine import _resolve_fund_constituents
     mf_cat, mf_holdings = _resolve_fund_constituents(fund_name)
@@ -2012,29 +2049,10 @@ def _compute_etf_similarity_scores(fund_name: str) -> Tuple[str, Dict[str, Any]]
             mf_weights[sym] = mf_weights.get(sym, 0.0) + w
             mf_sectors[sec] = mf_sectors.get(sec, 0.0) + w
 
-    u = (fund_name or "").upper()
-    if "GOLD" in u:
-        mf_cat = "Gold Commodity"
-        mf_weights = {"GOLD_BULLION": 100.0}
-        mf_sectors = {"Commodities": 100.0}
-    elif "NASDAQ" in u:
-        mf_cat = "US Mega-Cap Tech"
-        mf_weights = {"AAPL": 9.1, "MSFT": 8.6, "NVDA": 8.2, "AMZN": 5.4, "META": 4.8}
-        mf_sectors = {"US Technology": 58.0, "Communication": 16.0}
-    elif "VALUE 50" in u or "VALUE 20" in u or "VALUE" in u:
-        mf_cat = "Value Factor Index"
-        mf_weights = {"ITC": 10.5, "COALINDIA": 8.8, "ONGC": 8.2, "POWERGRID": 7.6, "NTPC": 7.4, "INFY": 9.2, "TCS": 8.4, "HCLTECH": 6.8, "SBIN": 6.2, "HINDALCO": 5.1}
-        mf_sectors = {"Energy": 22.0, "Utilities": 18.0, "Technology": 24.4, "FMCG": 12.5, "Metals": 11.0, "Financials": 12.1}
-    elif "MOMENTUM" in u and "SMALL" not in u:
-        mf_cat = "Momentum Factor"
-        mf_weights = {"TRENT": 6.0, "BEL": 5.6, "HAL": 5.2, "BAJAJ-AUTO": 4.9, "M&M": 4.7, "DIXON": 4.4, "PERSISTENT": 4.2}
-        mf_sectors = {"Industrials": 28.0, "Auto": 18.0, "Consumer": 16.0, "Technology": 12.0, "Financials": 12.0}
-
     sim_map: Dict[str, float] = {}
     detail_map: Dict[str, Dict[str, Any]] = {}
     for etf in SMART_ETF_UNIVERSE:
-        etf_c = etf.get("constituents", {})
-        etf_s = etf.get("sectors", {})
+        etf_c, etf_s = _get_etf_live_constituents(etf)
         stock_sim = _cosine_similarity(mf_weights, etf_c)
         sector_sim = _cosine_similarity(mf_sectors, etf_s)
         combined_pct = round((0.70 * stock_sim + 0.30 * sector_sim) * 100.0, 1)

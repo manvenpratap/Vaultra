@@ -189,23 +189,44 @@ DEFAULT_CATEGORY_TEMPLATES = {
 }
 
 def _resolve_fund_constituents(fund_name: str) -> Tuple[str, List[Dict[str, Any]]]:
-    """Find or generate realistic top holdings for any Indian mutual fund scheme."""
+    """Resolve top holdings from verified factsheet map or live NSE index constituents; never fabricates templates."""
     name_clean = fund_name.lower().strip()
-    
-    # Direct match in knowledge base
+
+    # 1. Direct match in factsheet-derived constituent map
     for key, data in MF_PORTFOLIO_CONSTITUENTS.items():
         if key in name_clean:
             return data["category"], data["top_holdings"]
-            
-    # Keyword fallback
-    if "small" in name_clean:
-        return "Small Cap", DEFAULT_CATEGORY_TEMPLATES["small"]
-    elif "mid" in name_clean:
-        return "Mid Cap", DEFAULT_CATEGORY_TEMPLATES["mid"]
-    elif "flexi" in name_clean or "multi" in name_clean:
-        return "Flexi Cap", DEFAULT_CATEGORY_TEMPLATES["flexi"]
-    else:
-        return "Large Cap / Multi Asset", DEFAULT_CATEGORY_TEMPLATES["large"]
+
+    # 2. Live NSE index constituents for index funds
+    index_map = {
+        "nifty 50": ("Large Cap (Nifty 50)", "NIFTY 50"),
+        "nifty next 50": ("Large / Next 50", "NIFTY NEXT 50"),
+        "midcap 150": ("Mid Cap (Nifty Midcap 150)", "NIFTY MIDCAP 150"),
+        "nifty bank": ("Banking & Financials", "NIFTY BANK"),
+        "nifty it": ("IT & Technology", "NIFTY IT"),
+    }
+    for kw, (cat_label, idx_name) in index_map.items():
+        if kw in name_clean:
+            try:
+                from market_data.nse_client import get_nse_client
+                payload = get_nse_client().get_index_constituents(idx_name)
+                rows = [r for r in ((payload or {}).get("data") or []) if str(r.get("symbol", "")).upper() != idx_name]
+                tot_ffmc = sum(float(r.get("ffmc") or 0.0) for r in rows)
+                if rows and tot_ffmc > 0:
+                    top = [
+                        {
+                            "symbol": str(r["symbol"]).upper(),
+                            "name": str(r.get("meta", {}).get("companyName") or r["symbol"]),
+                            "weight": round((float(r.get("ffmc") or 0.0) / tot_ffmc) * 100.0, 2),
+                            "sector": str(r.get("meta", {}).get("industry") or "Other"),
+                        }
+                        for r in rows[:15]
+                    ]
+                    return cat_label, top
+            except Exception:
+                pass
+
+    return "Unmapped Scheme (No Factsheet Disclosure)", []
 
 
 def _match_sip_to_fund(sip: Dict[str, Any], fund_profile: Dict[str, Any]) -> bool:

@@ -184,10 +184,17 @@ class RiskManager:
         eq_total_return = weighted_avg(eq_returns)
         mf_total_return = weighted_avg(mf_returns)
 
-        # Annualise: equities assume 2yr hold → CAGR = (1+r)^(1/2) - 1
-        eq_cagr = ((1 + eq_total_return) ** 0.5 - 1) * 100 if eq_total_return > -1 else 0.0
-        # MFs assume avg 3yr hold
-        mf_cagr = ((1 + mf_total_return) ** (1 / 3) - 1) * 100 if mf_total_return > -1 else 0.0
+        # Use actual holding duration when available; avoid fabricating 2Y/3Y horizons
+        def _avg_years(holdings: List[Dict[str, Any]]) -> float:
+            days_list = [int(h.get("holding_days") or 0) for h in holdings if int(h.get("holding_days") or 0) > 0]
+            if days_list:
+                return max(0.08, sum(days_list) / len(days_list) / 365.0)
+            return 1.0
+
+        eq_years = _avg_years(stock_holdings)
+        mf_years = _avg_years(mf_holdings)
+        eq_cagr = ((1 + eq_total_return) ** (1.0 / eq_years) - 1) * 100 if eq_total_return > -1 else 0.0
+        mf_cagr = ((1 + mf_total_return) ** (1.0 / mf_years) - 1) * 100 if mf_total_return > -1 else 0.0
 
         total_eq_val = sum(
             (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
