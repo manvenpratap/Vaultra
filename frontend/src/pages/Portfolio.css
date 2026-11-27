@@ -42,12 +42,11 @@
   content: '';
   position: absolute;
   top: 0;
-  left: 20%;
-  right: 20%;
+  left: 15%;
+  right: 15%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent-violet, #9d4edd) 50%, transparent);
-  box-shadow: 0 0 12px var(--accent-violet, #9d4edd);
-  animation: portfolioShimmerBeam 4s ease-in-out infinite alternate;
+  background: linear-gradient(90deg, transparent, var(--accent-violet, #818cf8) 50%, transparent);
+  opacity: 0.65;
   pointer-events: none;
   z-index: 3;
 }

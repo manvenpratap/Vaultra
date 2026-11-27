@@ -86,10 +86,7 @@
 }
 
 .backtest-hero-title-accent {
-  background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--accent-cyan, #38bdf8) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--accent-cyan, #06b6d4);
 }
 
 .backtest-hero-subtitle {

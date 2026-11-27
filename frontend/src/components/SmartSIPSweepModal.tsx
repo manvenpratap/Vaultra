@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, 
-  Sparkles, 
   TrendingUp, 
   ShieldCheck, 
   ArrowRight, 
@@ -266,7 +265,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
           <div className="sip-sweep-title-stack">
             <div className="sip-sweep-badge-row">
               <span className="sip-sweep-pill-badge amber">
-                <Sparkles size={11} /> SMART SIP SWEEP ROUTER
+                <TrendingUp size={11} /> SMART SIP SWEEP ROUTER
               </span>
               <span className="sip-sweep-pill-badge cyan">
                 <ShieldCheck size={11} /> ZERO EXPENSE DRAG
@@ -844,7 +843,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                     </>
                   ) : (
                     <>
-                      <Sparkles size={14} />
+                      <TrendingUp size={14} />
                       <span>Authorize Smart SIP Sweep</span>
                     </>
                   )}

@@ -291,7 +291,7 @@ export const SECTION_HELP_DATA: Record<string, SectionHelpContent> = {
     ],
     tips: [
       'Keep pairwise overlap below 30% to ensure true diversification across fund managers and market caps.',
-      'Use the "Consolidate" button on high-overlap pairs (>50%) to switch into the lower expense-ratio fund seamlessly.'
+      'Use the "Consolidate" button on high-overlap pairs (>50%) to switch directly into the lower expense-ratio fund.'
     ]
   }
 };

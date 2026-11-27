@@ -234,7 +234,7 @@ export function SmartOrderRouterStrip({
           <div className="sor-tel-lat-row mono">
             <span>WAFP: ₹{transactionType === 'BUY' ? Math.min(zWafp, uWafp).toFixed(2) : Math.max(zWafp, uWafp).toFixed(2)}</span>
             <span className="sor-sep">•</span>
-            <span>⚡ -{latAdv}ms Ping</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Zap size={11} /> -{latAdv}ms Ping</span>
           </div>
           <div className="sor-tel-sub mono gold">
             {depthAdvRupees > 0 
@@ -297,7 +297,7 @@ export function SmartOrderRouterStrip({
                         <span className="sor-depth-cell qty mono text-right">{b.quantity.toLocaleString('en-IN')}</span>
                         <span className="sor-depth-cell price mono bid-text text-right">
                           ₹{b.price.toFixed(2)}
-                          {isTargetLevel && <span className="fill-marker">🎯</span>}
+                          {isTargetLevel && <span className="fill-marker" title="Target Fill">●</span>}
                         </span>
                       </div>
                     );
@@ -321,7 +321,7 @@ export function SmartOrderRouterStrip({
                         />
                         <span className="sor-depth-cell price mono ask-text text-left">
                           ₹{a.price.toFixed(2)}
-                          {isTargetLevel && <span className="fill-marker">🎯</span>}
+                          {isTargetLevel && <span className="fill-marker" title="Target Fill">●</span>}
                         </span>
                         <span className="sor-depth-cell qty mono text-right">{a.quantity.toLocaleString('en-IN')}</span>
                         <span className="sor-depth-cell orders mono text-right">{a.orders}</span>
@@ -371,7 +371,7 @@ export function SmartOrderRouterStrip({
                         <span className="sor-depth-cell qty mono text-right">{b.quantity.toLocaleString('en-IN')}</span>
                         <span className="sor-depth-cell price mono bid-text text-right">
                           ₹{b.price.toFixed(2)}
-                          {isTargetLevel && <span className="fill-marker">🎯</span>}
+                          {isTargetLevel && <span className="fill-marker" title="Target Fill">●</span>}
                         </span>
                       </div>
                     );
@@ -395,7 +395,7 @@ export function SmartOrderRouterStrip({
                         />
                         <span className="sor-depth-cell price mono ask-text text-left">
                           ₹{a.price.toFixed(2)}
-                          {isTargetLevel && <span className="fill-marker">🎯</span>}
+                          {isTargetLevel && <span className="fill-marker" title="Target Fill">●</span>}
                         </span>
                         <span className="sor-depth-cell qty mono text-right">{a.quantity.toLocaleString('en-IN')}</span>
                         <span className="sor-depth-cell orders mono text-right">{a.orders}</span>

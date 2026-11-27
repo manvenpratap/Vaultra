@@ -878,11 +878,11 @@
 }
 
 .dc-action-cell-content.protection {
-  border-left: 3px solid var(--accent-cyan, #00f5d4);
+  border: 1px solid var(--accent-cyan, #00f5d4);
 }
 
 .dc-action-cell-content.maximization {
-  border-left: 3px solid var(--accent-amber, #f59e0b);
+  border: 1px solid var(--accent-amber, #f59e0b);
 }
 
 .dc-rec-strat-name {
@@ -1125,11 +1125,11 @@
   }
 
   .dc-pmc-action-row.protection {
-    border-left: 3px solid var(--accent-cyan, #00f5d4);
+    border: 1px solid var(--accent-cyan, #00f5d4);
   }
 
   .dc-pmc-action-row.maximization {
-    border-left: 3px solid var(--accent-amber, #f59e0b);
+    border: 1px solid var(--accent-amber, #f59e0b);
   }
 
   .dc-pmc-action-meta {

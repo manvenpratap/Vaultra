@@ -1,7 +1,7 @@
 # Anti-AI-Slop Implementation Plan: Vaultra MultiTrader
 
 > **Audit Date:** 2026-11-27  
-> **Status:** Ready for Execution  
+> **Status:** Executed & Verified (Batches 1-5)  
 > **AI-Slop Score:** 10/30 patterns triggered (2 Critical, 4 High, 3 Medium, 1 Low)  
 > **Target Viewports:** Desktop (1440px / 1024px) & Mobile (390px / 375px)  
 > **Design Philosophy:** Institutional Multi-Broker Quant & Wealth Command Center — Precision, Restraint, Zero Magic
@@ -44,14 +44,14 @@ However, the UI layer still carries 10 active AI-slop patterns (including unexec
 ## 2. Actionable Task Checklist
 
 ### Batch 1: Foundational Tokens & Surfaces (Priority 1)
-- [ ] **Task 1.1: Un-alias `--accent-cyan` from Indigo `#6366f1` in Dusk theme**
+- [x] **Task 1.1: Un-alias `--accent-cyan` from Indigo `#6366f1` in Dusk theme**
   - **Pattern:** #13 (Generic purple-and-black palette)
   - **Location:** `frontend/src/tokens.css:37-53`
   - **Problem:** `--accent-cyan: #6366f1;` overrides the institutional cyan identity with generic SaaS indigo.
   - **Fix:** Set `--accent-cyan: #06b6d4;` (or `#22d3ee`) while keeping `--accent-violet: #818cf8` strictly for derivatives/options accents per `DESIGN.md`.
   - **Verification:** Run `cd frontend && npm run build`; verify cyan/indigo separation across Dashboard and Trading.
 
-- [ ] **Task 1.2: Remove full-screen decorative dot grid and infinite `.border-beam` spin**
+- [x] **Task 1.2: Remove full-screen decorative dot grid and infinite `.border-beam` spin**
   - **Pattern:** #17 (Decorative dot grids) & #18 (Pointless animations)
   - **Location:** `frontend/src/App.tsx:83` & `frontend/src/index.css:3485-3519`
   - **Problem:** Fixed full-viewport radial dot pattern and 10s infinite `conic-gradient` spin add visual noise and GPU work.
@@ -59,45 +59,45 @@ However, the UI layer still carries 10 active AI-slop patterns (including unexec
   - **Verification:** Inspect rendered app shell; verify clean solid `#0a0e17` canvas.
 
 ### Batch 2: Hero Orbs, Shimmer Beams & Gradient Text (Priority 1)
-- [ ] **Task 2.1: Disable all 11 floating hero ambient glow blobs**
+- [x] **Task 2.1: Disable all 11 floating hero ambient glow blobs**
   - **Pattern:** #2 (Floating gradient orbs)
   - **Location:** `Dashboard.css:71`, `Portfolio.css:73`, `QuantLab.css:78`, `VaultsManagement.css:54`, `Backtest.css:36`, `Reports.css:59`, `AICommand.css:52`, `Accounts.css:55`, `RiskCenter.css:36`, `Settings.css:52`, `TradingTerminal.css:1091`
   - **Fix:** Set `display: none;` (or remove the elements) on all `*-hero-ambient-glow` classes.
   - **Verification:** Inspect hero headers at 1440px and 375px.
 
-- [ ] **Task 2.2: Remove infinite `*ShimmerBeam` hero animations**
+- [x] **Task 2.2: Remove infinite `*ShimmerBeam` hero animations**
   - **Pattern:** #18 (Pointless animations)
   - **Location:** `Dashboard.css:48-53`, `Portfolio.css:50-55`, `QuantLab.css:55-60`, `VaultsManagement.css:43-48`
   - **Fix:** Replace `animation: *ShimmerBeam 4s ease-in-out infinite alternate;` with a static `border-top: 1px solid var(--border-color);`.
   - **Verification:** Confirm 0 idle animation repaints in DevTools Performance.
 
-- [ ] **Task 2.3: Replace gradient-clipped hero headlines with solid high-contrast text**
+- [x] **Task 2.3: Replace gradient-clipped hero headlines with solid high-contrast text**
   - **Pattern:** #5 (Gradient text headlines)
   - **Location:** `frontend/src/pages/Backtest.css:88-94` & `frontend/src/pages/Reports.css:111-117`
   - **Fix:** Remove `-webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;` and use `color: var(--accent-cyan);` / `color: var(--profit-green);`.
   - **Verification:** Verify WCAG AA/AAA contrast >= 4.5:1.
 
 ### Batch 3: Icons, Emojis & Copy De-Slopping (Priority 1 / 2)
-- [ ] **Task 3.1: Purge `<Sparkles>` from `StateView.tsx`, `navRoutes.ts`, and operational components**
+- [x] **Task 3.1: Purge `<Sparkles>` from `StateView.tsx`, `navRoutes.ts`, and operational components**
   - **Pattern:** #27 (Unnecessary sparkle icons)
   - **Location:** `StateView.tsx:68`, `navRoutes.ts:121`, `FamilyRebalancingSection.tsx:319,390,1059`, `TaxDeductionOptimizerView.tsx:376`, `BrokerPerks194RSieveView.tsx:316,695`, `SmartSIPSweepModal.tsx:269,847`, `MFOverlapAnalyzer.tsx:529,1040,1321,1939,2666`, `TradingViewChart.tsx:943`, `CommandPalette.tsx:435,486,589`, `MobileConnectModal.tsx:179`
   - **Fix:** Replace with domain-grounded Lucide icons (`ArrowRight`, `Activity`, `Cpu`, `Layers`, `ArrowLeftRight`, `RefreshCw`).
   - **Verification:** `grep -rn "Sparkles" frontend/src/` returns 0 operational usages.
 
-- [ ] **Task 3.2: Replace UI emojis (`⚡`, `🎯`, `🔥`) with crisp Lucide SVGs**
+- [x] **Task 3.2: Replace UI emojis (`⚡`, `🎯`, `🔥`) with crisp Lucide SVGs**
   - **Pattern:** #15 (Emojis as feature icons)
   - **Location:** `OrderForm.tsx:1340`, `SmartOrderRouterStrip.tsx:237,300,324,374,398`, `MFOverlapAnalyzer.tsx:511`
   - **Fix:** Replace `⚡` with `<Zap size={11} />`, `🎯` with `<Target size={11} />`, `🔥` with `<Flame size={12} />` or semantic `DIP ACTIVE` badge.
   - **Verification:** Inspect OrderForm, SmartOrderRouterStrip, and MFOverlapAnalyzer.
 
-- [ ] **Task 3.3: Clean up copy filler (`"seamlessly"`)**
+- [x] **Task 3.3: Clean up copy filler (`"seamlessly"`)**
   - **Pattern:** #1 (Generic marketing copy)
   - **Location:** `frontend/src/content/sectionHelpData.ts:294`
   - **Fix:** Replace `"switch into the lower expense-ratio fund seamlessly."` with `"switch directly into the lower expense-ratio plan."`
   - **Verification:** Search for `"seamlessly"`, `"empower"`, `"unlock your"`.
 
 ### Batch 4: Card Borders & Liquid Glass Restraint (Priority 2)
-- [ ] **Task 4.1: Replace 3px/4px `border-left` card stripes with perimeter borders & status pills**
+- [x] **Task 4.1: Replace 3px/4px `border-left` card stripes with perimeter borders & status pills**
   - **Pattern:** #30 (Color-left-border cards)
   - **Location:** `AlgoMarketplace.css:2706`, `MFOverlapAnalyzer.css:452,464,886,3366-3374,4272`, `EventCalendarWidget.css:106`, `DerivativesHedgingConsole.css:881,885,1128,1132`, `SMCScanner.css:233,237`, `TdsTcs206AbSieveView.css:170-187`, `Schedule112ATaxExporterView.css:134,138`, `GiftTaxSieveView.css:185-193`, `VdaTds194sSieveView.css:170-184`, `RegularToDirectSwitchModal.css:612,616`
   - **Fix:** Replace thick left borders with `border: 1px solid var(--border-color)` + subtle background tint or status badge, matching `DESIGN.md` Section 4.
@@ -110,7 +110,7 @@ However, the UI layer still carries 10 active AI-slop patterns (including unexec
   - **Verification:** Verify text legibility and scroll performance.
 
 ### Batch 5: Complete 10 Vital States Coverage (Priority 2)
-- [ ] **Task 5.1: Replace raw `LOADING MODULE…` Suspense fallback and raw `animate-spin` loaders**
+- [x] **Task 5.1: Replace raw `LOADING MODULE…` Suspense fallback and raw `animate-spin` loaders**
   - **Pattern:** #26 (The 10 Vital States Failure — State 2: Loading)
   - **Location:** `App.tsx:91-95`, `BrokerPerks194RSieveView.tsx:230`, `TransferPricing92ESieveView.tsx:247`, `Schedule112ATaxExporterView.tsx:365`, `PairBasketModal.tsx:364`, `FamilyRebalancingSection.tsx:314`, `SmartSIPSweepModal.tsx:842`
   - **Fix:** Use `<LoadingState />` from `StateView.tsx` (or a compact skeleton/telemetric stepper) in `App.tsx` Suspense and full-panel loading views.

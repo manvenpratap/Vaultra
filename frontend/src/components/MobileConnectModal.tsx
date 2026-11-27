@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   Smartphone, X, Copy, Check, ExternalLink, Wifi, 
-  Share2, PlusSquare, Sparkles, ShieldCheck 
+  Share2, PlusSquare, ShieldCheck 
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { apiFetch } from '../utils/api';
@@ -176,7 +176,7 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
           {/* 3-Step iPhone Instructions */}
           <div className="mobile-qr-steps-card">
             <div className="mobile-qr-steps-header">
-              <Sparkles size={13} className="text-cyan" />
+              <Wifi size={13} className="text-cyan" />
               <span>QUICK IPHONE SETUP (30 SECONDS)</span>
             </div>
 

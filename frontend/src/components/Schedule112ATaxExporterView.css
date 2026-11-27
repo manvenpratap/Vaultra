@@ -131,11 +131,11 @@
 }
 
 .itr-kpi-card.highlight-green {
-  border-left: 3px solid var(--profit-green, #10b981);
+  border: 1px solid var(--profit-green, #10b981);
 }
 
 .itr-kpi-card.highlight-amber {
-  border-left: 3px solid var(--accent-amber, #f59e0b);
+  border: 1px solid var(--accent-amber, #f59e0b);
 }
 
 .itr-kpi-lbl {

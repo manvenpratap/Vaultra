@@ -182,15 +182,15 @@
 }
 
 .gift-tax-kpi-exempt {
-  border-left: 3px solid #10b981;
+  border: 1px solid #10b981;
 }
 
 .gift-tax-kpi-taxable {
-  border-left: 3px solid #ef4444;
+  border: 1px solid #ef4444;
 }
 
 .gift-tax-kpi-score {
-  border-left: 3px solid #f59e0b;
+  border: 1px solid #f59e0b;
 }
 
 /* Filter Row */

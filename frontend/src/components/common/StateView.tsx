@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { 
   AlertCircle, RefreshCw, WifiOff, Clock, Search, ShieldAlert, 
   Lock, ArrowRight, CheckCircle2, Copy, Check, ChevronDown, ChevronUp,
-  Sparkles, Zap, Compass, TrendingUp, AlertTriangle, X
+  Zap, Compass, TrendingUp, AlertTriangle, X
 } from 'lucide-react';
 import './StateView.css';
 
@@ -65,7 +65,7 @@ export function EmptyState({
               className="btn-primary state-primary-btn" 
               onClick={primaryAction.onClick}
             >
-              {primaryAction.icon || <Sparkles size={14} />}
+              {primaryAction.icon || <ArrowRight size={14} />}
               <span>{primaryAction.label}</span>
             </button>
           )}
@@ -837,7 +837,7 @@ export function SuccessStateModal({
               </button>
             )}
             <button type="button" className="btn-primary next-step-btn primary-step" onClick={onNewTrade}>
-              <Sparkles size={13} />
+              <ArrowRight size={13} />
               <span>Execute Another Order</span>
             </button>
           </div>

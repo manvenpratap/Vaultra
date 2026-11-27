@@ -609,11 +609,11 @@
 }
 
 .recon-batch-card.settled {
-  border-left: 3px solid var(--profit-green, #10b981);
+  border: 1px solid var(--profit-green, #10b981);
 }
 
 .recon-batch-card.in-flight {
-  border-left: 3px solid var(--accent-cyan, #06b6d4);
+  border: 1px solid var(--accent-cyan, #06b6d4);
 }
 
 .recon-batch-header {

@@ -6,7 +6,6 @@ import {
   Trash2,
   RefreshCw,
   Clock,
-  Sparkles,
   X,
   Scale,
   Layers,
@@ -373,7 +372,7 @@ export const TaxDeductionOptimizerView: React.FC<TaxDeductionOptimizerViewProps>
               <div className="ded-card-header">
                 <div className="ded-card-title-stack">
                   <div className="ded-card-title-flex">
-                    <Sparkles size={16} className="text-amber-400" />
+                    <ShieldCheck size={16} className="text-amber-400" />
                     <h4>Recommended Direct ELSS Allocations (Exhaust Remaining 80C Cap)</h4>
                   </div>
                   <span className="ded-card-sub">

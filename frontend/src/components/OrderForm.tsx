@@ -1337,7 +1337,7 @@ export function OrderForm({
             <div className="tc-header">
               <span className="tc-title">Required margin</span>
               <span className="tc-badge mono" style={{ fontSize: '10px' }}>
-                {marginSource === 'upstox_live' ? '⚡ Upstox SPAN' : (marginSource === 'kite_live' ? '⚡ Kite SPAN' : product)}
+                {marginSource === 'upstox_live' ? 'Upstox SPAN' : (marginSource === 'kite_live' ? 'Kite SPAN' : product)}
               </span>
             </div>
             <div className="mono tc-value margin">

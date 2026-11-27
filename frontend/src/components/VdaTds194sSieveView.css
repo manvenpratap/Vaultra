@@ -167,25 +167,25 @@
 }
 
 .card-monitored {
-  border-left: 3px solid #a78bfa;
+  border: 1px solid #a78bfa;
 }
 
 .card-alert {
-  border-left: 3px solid #f87171;
+  border: 1px solid #f87171;
   background: rgba(239, 68, 68, 0.04);
 }
 
 .card-warning {
-  border-left: 3px solid #fbbf24;
+  border: 1px solid #fbbf24;
   background: rgba(245, 158, 11, 0.04);
 }
 
 .card-neutral {
-  border-left: 3px solid #94a3b8;
+  border: 1px solid #94a3b8;
 }
 
 .card-compliant {
-  border-left: 3px solid #34d399;
+  border: 1px solid #34d399;
 }
 
 .card-label {

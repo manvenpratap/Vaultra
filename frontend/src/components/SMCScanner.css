@@ -230,11 +230,11 @@
 }
 
 .smc-metric-card.bullish {
-  border-left: 3px solid var(--accent-emerald, #10b981);
+  border: 1px solid var(--accent-emerald, #10b981);
 }
 
 .smc-metric-card.bearish {
-  border-left: 3px solid var(--accent-rose, #f43f5e);
+  border: 1px solid var(--accent-rose, #f43f5e);
 }
 
 .smc-metric-label {

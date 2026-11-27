@@ -16,7 +16,7 @@ import {
 } from 'lightweight-charts';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
-  Sparkles, 
+  Activity, 
   Sliders, 
   Maximize2, 
   Minimize2, 
@@ -940,7 +940,7 @@ export function TradingViewChart({
       >
         {loadingHistory && (
           <div className="chart-loading-overlay mono">
-            <Sparkles size={16} className="spin" style={{ color: 'var(--accent-cyan)', marginRight: 8 }} />
+            <Activity size={16} style={{ color: 'var(--accent-cyan)', marginRight: 8 }} />
             Loading {symbol} candlestick data...
           </div>
         )}

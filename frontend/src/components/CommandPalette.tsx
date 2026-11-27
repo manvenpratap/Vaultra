@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, 
-  Sparkles, 
   ShieldAlert, 
   Users, 
   FileText, 
@@ -432,7 +431,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         subtitle: 'Trigger multi-agent quantitative scan across 110+ liquid equities',
         badge: 'AI SCAN',
         keywords: ['ai scan', 'quant scan', 'radar', 'signals', 'multi agent'],
-        icon: Sparkles,
+        icon: Activity,
         perform: () => navigate('/lab/signals'),
       },
       {
@@ -483,7 +482,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
           subtitle: `Run institutional valuation, regime detection, and news sentiment`,
           badge: 'AI',
           keywords: [trimmed.toLowerCase(), 'analyze', 'signals'],
-          icon: Sparkles,
+          icon: Activity,
           perform: () => navigate('/lab/signals', { state: { symbol: trimmed } }),
         },
         {
@@ -586,7 +585,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         <div className="command-palette-list" ref={listRef} role="listbox">
           {filteredItems.length === 0 ? (
             <div className="command-empty-state">
-              <Sparkles size={24} className="command-empty-icon" />
+              <Search size={24} className="command-empty-icon" />
               <div className="command-empty-title">No matching commands found</div>
               <div className="command-empty-desc">
                 Try searching for any menu item (e.g. "GTT", "Depth", "Tax", "SMC", "Hedge", "Rebalance"), a vault name, or a stock ticker (e.g. "TCS").

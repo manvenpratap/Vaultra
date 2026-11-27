@@ -12,7 +12,7 @@ import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { SessionMonitorBanner } from './components/SessionMonitorBanner';
 import { InvestmentProfileWizard } from './components/InvestmentProfileWizard';
-import { NoInternetBanner } from './components/common/StateView';
+import { NoInternetBanner, LoadingState } from './components/common/StateView';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 // Layout components (thin wrappers, not lazy)
@@ -91,7 +91,6 @@ function AppInner() {
         />
       )}
       <div className="app-layout">
-        <div className="app-ambient-grid" aria-hidden="true" />
         <Sidebar />
         <div className="main-content">
           <NoInternetBanner />
@@ -100,8 +99,12 @@ function AppInner() {
           <MobileBreadcrumbBack />
           <ErrorBoundary>
             <Suspense fallback={
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '320px', color: 'var(--text-muted)' }}>
-                <span className="mono" style={{ fontSize: '12px', letterSpacing: '0.05em' }}>LOADING MODULE…</span>
+              <div style={{ padding: '32px 20px' }}>
+                <LoadingState
+                  compact
+                  title="Loading Terminal Module"
+                  telemetrySteps={['Resolving route bundle…', 'Hydrating vault context…', 'Preparing live canvas…']}
+                />
               </div>
             }>
               <Routes>

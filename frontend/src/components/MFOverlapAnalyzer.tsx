@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  Layers, AlertTriangle, PieChart, Sparkles,
+  Layers, AlertTriangle, PieChart,
   CheckCircle2, TrendingUp,
   Info, RefreshCw, Filter, ShieldAlert,
   Briefcase, Zap, Clock, HelpCircle, Scale,
@@ -508,7 +508,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
           className={`mf-tab-btn ${activeTab === 'smart_sip' ? 'active' : ''}`}
           onClick={() => setActiveTab('smart_sip')}
         >
-          <Activity size={14} aria-hidden="true" /> Smart SIP Dip-Catcher {marketCondition?.is_dip_active ? '🔥' : ''}
+          <Activity size={14} aria-hidden="true" /> Smart SIP Dip-Catcher {marketCondition?.is_dip_active ? <span className="mf-dip-badge">ACTIVE</span> : null}
         </button>
         <button
           type="button"
@@ -526,7 +526,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
           className={`mf-tab-btn ${activeTab === 'observations' ? 'active' : ''}`}
           onClick={() => setActiveTab('observations')}
         >
-          <Sparkles size={14} aria-hidden="true" /> Diagnostic Observations ({observations.length})
+          <Activity size={14} aria-hidden="true" /> Diagnostic Observations ({observations.length})
         </button>
       </div>
 
@@ -1037,7 +1037,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
               <div className="blueprint-header-row">
                 <div className="blueprint-title-stack">
                   <span className="blueprint-pill">
-                    <Sparkles size={11} /> SECTOR REBALANCING BLUEPRINT
+                    <Activity size={11} /> SECTOR REBALANCING BLUEPRINT
                   </span>
                   <strong className="blueprint-heading">
                     Overweight {sector_rebalancing_blueprint.top_overweight_sector} Detected
@@ -1318,7 +1318,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
               <div className="mcap-blueprint-header">
                 <div className="blueprint-title-stack">
                   <span className="blueprint-pill amber">
-                    <Sparkles size={11} /> INFLOW STEERING DIRECTIVE
+                    <Activity size={11} /> INFLOW STEERING DIRECTIVE
                   </span>
                   <strong className="mcap-blueprint-heading">
                     {market_cap_distribution.rebalancing_blueprint.excess_small_cap_pct > 0
@@ -1936,7 +1936,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                     {/* Dynamic Dip-Catcher Card */}
                     <div className="sim-card dynamic">
                       <div className="card-top-badge">
-                        <Sparkles size={11} /> <strong>MOMENTUM DIP-CATCHER</strong>
+                        <Activity size={11} /> <strong>MOMENTUM DIP-CATCHER</strong>
                       </div>
                       <div className="sim-card-body">
                         <div className="sim-metric-row">
@@ -2663,7 +2663,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                 <div className="suggestions-list">
                   {optimization_suggestions.map((sug: any, i: number) => (
                     <div key={i} className="sug-item">
-                      <Sparkles size={16} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <Activity size={16} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '2px' }}>
                           {sug.action.replace('_', ' ')}: {sug.fund_a} ⟷ {sug.fund_b}

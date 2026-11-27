@@ -11,7 +11,6 @@ import {
   Scale,
   Layers,
   ArrowLeftRight,
-  Sparkles,
   Lock,
   Loader2,
   Orbit
@@ -316,7 +315,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                 </>
               ) : (
                 <>
-                  <Sparkles size={13} className="text-amber" />
+                  <TrendingUp size={13} className="text-amber" />
                   <span>Auto-Align Drift</span>
                 </>
               )}
@@ -387,7 +386,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                 onClick={handleCoreSatellite}
                 title="Apply 60% Core Anchor to largest vault, 40% Satellite split"
               >
-                <Sparkles size={11} /> 60/40 Core
+                <ArrowLeftRight size={11} /> 60/40 Core
               </button>
               <span className="spectra-total-val mono">
                 Total: <strong>{formatCurrency(totalHoldingsValue)}</strong>
@@ -1056,7 +1055,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
               disabled={isGeneratingPlan || !isTargetSumValid}
               title="Review actionable rebalance order basket across all family vaults"
             >
-              <Sparkles size={13} />
+              <TrendingUp size={13} />
               <span>Review Rebalance Orders</span>
             </button>
           </div>

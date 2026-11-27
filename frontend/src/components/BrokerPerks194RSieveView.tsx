@@ -10,7 +10,6 @@ import {
   BookOpen,
   ShieldCheck,
   CheckCircle2,
-  Sparkles,
 } from 'lucide-react';
 import {
   getBrokerPerks194RList,
@@ -313,7 +312,7 @@ export const BrokerPerks194RSieveView: React.FC = () => {
           className={`perks-tab-btn ${activeTab === 'CIRCULAR_12_DECISION' ? 'active' : ''}`}
           onClick={() => setActiveTab('CIRCULAR_12_DECISION')}
         >
-          <Sparkles className="w-4 h-4" />
+          <CheckCircle2 className="w-4 h-4" />
           CBDT Circular 12/2022 Rules
         </button>
       </div>
@@ -692,7 +691,7 @@ export const BrokerPerks194RSieveView: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="perks-card">
             <h3 className="text-lg font-bold text-rose-400 mb-2 flex items-center gap-2">
-              <Sparkles className="w-5 h-5" />
+              <ShieldCheck className="w-5 h-5" />
               CBDT Circular No. 12/2022 &amp; Circular No. 18/2022 Decision Matrix
             </h3>
             <p className="text-sm text-slate-400 mb-4">

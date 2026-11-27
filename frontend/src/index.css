@@ -3481,60 +3481,14 @@ input[type="radio"] {
   animation: radarSweep 8s linear infinite;
 }
 
-/* ── Magic UI / Aceternity Ambient Grid & Border Beam Toolkits ── */
-.app-ambient-grid {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 26px 26px;
-  mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, black 25%, transparent 85%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, black 25%, transparent 85%);
-  z-index: 0;
-}
-
-[data-theme="light"] .app-ambient-grid {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+/* ── Structural Hero & Card Restraint (Anti-AI-Slop) ── */
+[class*="-hero-ambient-glow"] {
+  display: none !important;
 }
 
 .border-beam {
   position: relative;
-  overflow: hidden;
-}
-
-.border-beam::before {
-  content: '';
-  position: absolute;
-  inset: -150%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    var(--accent-cyan, #06b6d4) 40deg,
-    var(--accent-emerald, #10b981) 80deg,
-    transparent 120deg
-  );
-  animation: borderBeamSpin 10s linear infinite;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.border-beam::after {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  background: inherit;
-  border-radius: inherit;
-  z-index: 0;
-}
-
-.border-beam > * {
-  position: relative;
-  z-index: 1;
-}
-
-@keyframes borderBeamSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  border: 1px solid var(--border-color);
 }
 
 /* ==========================================================================
