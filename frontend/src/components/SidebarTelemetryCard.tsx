@@ -138,7 +138,9 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
             <span className={`telemetry-pulse-dot ${isWsConnected ? '' : 'offline'}`} />
             <span className={`telemetry-pulse-ring ${isWsConnected ? '' : 'offline'}`} />
           </span>
-          <span className="telemetry-online-title">Vaultra Online</span>
+          <span className="telemetry-online-title">
+            {isWsConnected ? 'Vaultra Online' : 'Vaultra Offline'}
+          </span>
         </div>
 
         <div className="telemetry-header-actions">
