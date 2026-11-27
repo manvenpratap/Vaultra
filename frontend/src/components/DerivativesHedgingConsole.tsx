@@ -6,6 +6,7 @@ import {
 import { fetchDerivativesOIAnalysis, fetchPortfolioHedgeWizard, placeOrder } from '../utils/api';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from './common/TablePagination';
 import './DerivativesHedgingConsole.css';
@@ -17,7 +18,12 @@ interface DerivativesHedgingConsoleProps {
 
 type ConsoleTab = 'protection' | 'maximization' | 'matrix' | 'oi_chain';
 
-export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: DerivativesHedgingConsoleProps) {
+export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOrder }: DerivativesHedgingConsoleProps) {
+  const { selectedAccountId, accounts } = usePortfolioScope();
+  const effectiveAccountId = propAccountId ?? selectedAccountId;
+  const activeVault = effectiveAccountId !== 'ALL'
+    ? accounts.find(a => a.id === effectiveAccountId || a.userId === effectiveAccountId)
+    : undefined;
   const [activeTab, setActiveTab] = useState<ConsoleTab>('protection');
   const [underlying, setUnderlying] = useState<'NIFTY' | 'BANKNIFTY'>('NIFTY');
   const [hedgeTargetPct, setHedgeTargetPct] = useState<number>(100);
@@ -40,7 +46,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
     try {
       const [oiRes, hedgeRes] = await Promise.all([
         fetchDerivativesOIAnalysis(underlying),
-        fetchPortfolioHedgeWizard(accountId, hedgeTargetPct)
+        fetchPortfolioHedgeWizard(effectiveAccountId, hedgeTargetPct)
       ]);
       setOiData(oiRes);
       setHedgeData(hedgeRes);
@@ -53,7 +59,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
 
   useEffect(() => {
     loadData();
-  }, [underlying, accountId, hedgeTargetPct]);
+  }, [underlying, effectiveAccountId, hedgeTargetPct]);
 
   const executeOrderDeployment = async (strategyId: string, orderPayload: any, label: string) => {
     setDeployingId(strategyId);
@@ -64,7 +70,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
         transactionType: orderPayload.transaction_type,
         orderType: orderPayload.order_type || 'MARKET',
         product: orderPayload.product || 'NRML',
-        accounts: accountId === 'ALL' ? 'ALL' : [accountId]
+        accounts: effectiveAccountId === 'ALL' ? 'ALL' : [effectiveAccountId]
       });
       setDispatchToast({
         message: `Order deployed: ${orderPayload.transaction_type} ${orderPayload.quantity} shares of ${orderPayload.symbol} (${label})`,
@@ -113,9 +119,9 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
         estTotalValue: estTotal,
         allocations: [
           {
-            accountId: accountId === 'ALL' ? 'ALL' : accountId,
-            label: accountId === 'ALL' ? 'Family Vaults (All)' : `Vault ${accountId}`,
-            broker: 'Zerodha',
+            accountId: effectiveAccountId === 'ALL' ? 'ALL' : effectiveAccountId,
+            label: effectiveAccountId === 'ALL' ? 'Family Vaults (All)' : (activeVault?.label || `Vault ${effectiveAccountId}`),
+            broker: activeVault?.broker || 'Zerodha',
             qty: orderPayload.quantity,
             weight: 100,
             estValue: estTotal

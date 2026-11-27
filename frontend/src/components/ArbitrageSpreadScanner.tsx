@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { ArrowLeftRight, RefreshCw, ShieldCheck, Zap, X, CheckCircle2 } from 'lucide-react';
 import { fetchCrossVaultArbitrage, executeCrossVaultArbitrage } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from './common/TablePagination';
 import './ArbitrageSpreadScanner.css';
@@ -10,7 +11,9 @@ interface ArbitrageSpreadScannerProps {
   accountId?: string;
 }
 
-export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadScannerProps) {
+export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSpreadScannerProps) {
+  const { selectedAccountId } = usePortfolioScope();
+  const effectiveAccountId = propAccountId ?? selectedAccountId;
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [filterMode, setFilterMode] = useState<string>('ALL');
@@ -24,7 +27,7 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await fetchCrossVaultArbitrage(accountId);
+      const res = await fetchCrossVaultArbitrage(effectiveAccountId);
       setData(res);
     } catch (err) {
       console.error('Failed to load arbitrage data:', err);
@@ -35,7 +38,7 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
 
   useEffect(() => {
     loadData();
-  }, [accountId]);
+  }, [effectiveAccountId]);
 
   const handleOpenExecution = async (opp: any, type: string) => {
     setSelectedOpp(opp);
