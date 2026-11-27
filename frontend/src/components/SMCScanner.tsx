@@ -40,7 +40,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
   const [setupType, setSetupType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG'>('ALL');
   const [minScore, setMinScore] = useState<number>(50);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>(isCockpit ? 'scatter' : 'grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>(isCockpit ? 'scatter' : 'table');
   const [hoveredSetup, setHoveredSetup] = useState<SMCSetup | null>(null);
 
   // Sync with shared search from parent cockpit if provided
@@ -512,6 +512,56 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
         </>
       )}
 
+      {/* Overall Market Structure Summary Strip (Progressive Disclosure) */}
+      {!isCockpit && filteredSetups.length > 0 && (() => {
+        const bullCount = filteredSetups.filter(s => s.direction === 'BULLISH').length;
+        const bullPct = Math.round((bullCount / filteredSetups.length) * 100);
+        const obCount = filteredSetups.filter(s => s.setup_type === 'ORDER_BLOCK').length;
+        const fvgCount = filteredSetups.length - obCount;
+        const nearCount = filteredSetups.filter(s => Math.abs(s.distance_pct) <= 1.0).length;
+        const avgScore = Math.round(filteredSetups.reduce((acc, s) => acc + s.score, 0) / filteredSetups.length);
+        return (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+            padding: '10px 14px',
+            marginBottom: '12px',
+            borderRadius: '8px',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-color)',
+            fontSize: '12px',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 260px' }}>
+              <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                Liquidity Bias
+              </span>
+              <div style={{ flex: 1, maxWidth: '180px', height: '6px', borderRadius: '3px', background: 'rgba(244, 63, 94, 0.35)', overflow: 'hidden' }}>
+                <div style={{ width: `${bullPct}%`, height: '100%', background: 'var(--profit-green, #10b981)' }} />
+              </div>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)' }}>{bullPct}% Demand</span>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--loss-red)' }}>{100 - bullPct}% Supply</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                OB: <strong>{obCount}</strong> · FVG: <strong>{fvgCount}</strong>
+              </span>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber, #f59e0b)' }}>
+                Near Zone (≤1%): <strong>{nearCount}</strong>
+              </span>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                Avg Score: <strong>{avgScore}/100</strong>
+              </span>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Click any row to inspect zone details
+              </span>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Main Content Area */}
       {error && (
         <div className="smc-error-banner">
@@ -532,8 +582,9 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
           <p>Try lowering the minimum score or switching to a higher timeframe like 1h or 1D.</p>
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="smc-cards-grid">
-          {filteredSetups.map(setup => {
+        <>
+          <div className="smc-cards-grid">
+            {setupsPagination.paginatedItems.map(setup => {
             const isBull = setup.direction === 'BULLISH';
             return (
               <div key={setup.id} className={`smc-card ${isBull ? 'bullish-card' : 'bearish-card'}`}>
@@ -606,7 +657,18 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               </div>
             );
           })}
-        </div>
+          </div>
+          {filteredSetups.length > 0 && (
+            <TablePagination
+              currentPage={setupsPagination.currentPage}
+              totalItems={setupsPagination.totalItems}
+              pageSize={setupsPagination.pageSize}
+              onPageChange={setupsPagination.setCurrentPage}
+              onPageSizeChange={setupsPagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100]}
+            />
+          )}
+        </>
       ) : viewMode === 'table' ? (
         <div className="smc-table-wrapper">
           <table className="smc-table">
@@ -628,7 +690,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               {setupsPagination.paginatedItems.map(setup => {
                 const isBull = setup.direction === 'BULLISH';
                 return (
-                  <tr key={setup.id}>
+                  <tr key={setup.id} onClick={() => setPreviewSetup(setup)} style={{ cursor: 'pointer' }}>
                     <td className="font-bold">{setup.symbol}</td>
                     <td>
                       <span className="smc-type-pill">
@@ -665,7 +727,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                         </button>
                         <button
                           className="smc-table-btn trade"
-                          onClick={() => handleLaunchTrade(setup)}
+                          onClick={(e) => { e.stopPropagation(); handleLaunchTrade(setup); }}
                           title="Quick Trade"
                         >
                           <Zap size={13} />
