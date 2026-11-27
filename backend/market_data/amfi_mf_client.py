@@ -17,7 +17,7 @@ import requests
 logger = logging.getLogger(__name__)
 
 _AMFI_NAV_URL = "https://www.amfiindia.com/spages/NAVAll.txt"
-_KUVERA_ISIN_URL = "https://mf.captnemo.in/kuvera/{isin}"
+_MFAPI_SCHEME_URL = "https://api.mfapi.in/mf/{scheme_code}"
 
 
 class AMFIMutualFundClient:
@@ -46,6 +46,8 @@ class AMFIMutualFundClient:
                 by_isin: Dict[str, Dict[str, Any]] = {}
                 rows: List[Dict[str, Any]] = []
                 current_amc = ""
+                nav_idx = 6
+                date_idx = 7
                 for line in resp.text.splitlines():
                     line = line.strip()
                     if not line:
@@ -54,18 +56,26 @@ class AMFIMutualFundClient:
                         if not line.startswith("Scheme Code") and not line.startswith("Open Ended"):
                             current_amc = line
                         continue
-                    parts = line.split(";")
-                    if len(parts) < 6 or not parts[0].strip().isdigit():
+                    parts = [p.strip() for p in line.split(";")]
+                    if parts[0].lower() == "scheme code":
+                        for i, col in enumerate(parts):
+                            cl = col.lower()
+                            if "net asset value" in cl:
+                                nav_idx = i
+                            elif cl == "date":
+                                date_idx = i
                         continue
-                    code = parts[0].strip()
-                    isin_growth = parts[1].strip()
-                    isin_reinv = parts[2].strip()
-                    name = parts[3].strip()
+                    if len(parts) <= max(nav_idx, date_idx) or not parts[0].isdigit():
+                        continue
+                    code = parts[0]
+                    isin_growth = parts[1]
+                    isin_reinv = parts[2]
+                    name = parts[3]
                     try:
-                        nav = float(parts[4].strip())
+                        nav = float(parts[nav_idx])
                     except ValueError:
                         continue
-                    nav_date = parts[5].strip()
+                    nav_date = parts[date_idx]
                     rec = {
                         "scheme_code": code,
                         "tradingsymbol": isin_growth if isin_growth != "-" else code,
@@ -92,7 +102,7 @@ class AMFIMutualFundClient:
         return self._nav_list[:limit]
 
     def get_scheme_factsheet(self, isin: str) -> Optional[Dict[str, Any]]:
-        """Fetch live scheme factsheet metadata (TER, AUM, category, exit load) by ISIN."""
+        """Fetch live scheme metadata & latest NAV from AMFI master + MFAPI by ISIN."""
         isin_u = (isin or "").strip().upper()
         if not isin_u.startswith("INF"):
             return None
@@ -102,30 +112,34 @@ class AMFIMutualFundClient:
         if cached and (now - cached[0]) < 86400.0:
             return cached[1]
 
-        try:
-            resp = requests.get(_KUVERA_ISIN_URL.format(isin=isin_u), timeout=8)
-            if resp.status_code == 200:
-                raw = resp.json()
-                item = raw[0] if isinstance(raw, list) and raw else (raw if isinstance(raw, dict) else None)
-                if item:
-                    parsed = {
-                        "isin": isin_u,
-                        "name": item.get("name"),
-                        "category": item.get("category") or item.get("fund_category"),
-                        "ter": float(item["expense_ratio"]) if item.get("expense_ratio") is not None else None,
-                        "aum": item.get("aum"),
-                        "exit_load": item.get("detail_info"),
-                        "crisil_rating": item.get("crisil_rating"),
-                        "fund_manager": item.get("fund_manager"),
-                        "nav": float(item["nav"]["nav"]) if isinstance(item.get("nav"), dict) and item["nav"].get("nav") else None,
-                    }
-                    self._kuvera_cache[isin_u] = (now, parsed)
-                    return parsed
-        except Exception as e:
-            logger.debug(f"Kuvera factsheet fetch failed for {isin_u}: {e}")
+        amfi_rec = self.get_amfi_master().get(isin_u)
+        scheme_code = amfi_rec.get("scheme_code") if amfi_rec else None
+        if not scheme_code:
+            return None
 
-        self._kuvera_cache[isin_u] = (now, None)
-        return None
+        parsed: Dict[str, Any] = {
+            "isin": isin_u,
+            "scheme_code": scheme_code,
+            "name": amfi_rec.get("name"),
+            "amc": amfi_rec.get("amc"),
+            "nav": amfi_rec.get("last_price"),
+            "nav_date": amfi_rec.get("nav_date"),
+            "category": None,
+            "ter": None,
+        }
+        try:
+            resp = requests.get(_MFAPI_SCHEME_URL.format(scheme_code=scheme_code), timeout=8)
+            if resp.status_code == 200:
+                raw = resp.json() or {}
+                meta = raw.get("meta") or {}
+                parsed["category"] = meta.get("scheme_category")
+                parsed["scheme_type"] = meta.get("scheme_type")
+                parsed["amc"] = meta.get("fund_house") or parsed["amc"]
+        except Exception as e:
+            logger.debug(f"MFAPI fetch failed for {isin_u} ({scheme_code}): {e}")
+
+        self._kuvera_cache[isin_u] = (now, parsed)
+        return parsed
 
 
 _amfi_client: Optional[AMFIMutualFundClient] = None

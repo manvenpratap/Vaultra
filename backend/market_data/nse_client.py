@@ -86,12 +86,25 @@ class NSEClient:
             sym = "NIFTY"
         elif sym in ("NIFTY BANK", "BANK NIFTY"):
             sym = "BANKNIFTY"
-        endpoint = (
-            f"/api/option-chain-indices?symbol={sym}"
-            if sym in _INDEX_SYMBOLS
-            else f"/api/option-chain-equities?symbol={sym}"
+        oc_type = "Indices" if sym in _INDEX_SYMBOLS else "Equity"
+        info = self._get_json(f"/api/option-chain-contract-info?symbol={sym}", ttl=300.0)
+        exps = (info or {}).get("expiryDates") or []
+        if not exps:
+            return None
+        data = self._get_json(
+            f"/api/option-chain-v3?type={oc_type}&symbol={sym}&expiry={exps[0]}",
+            ttl=45.0,
         )
-        return self._get_json(endpoint, ttl=45.0)
+        if isinstance(data, dict) and isinstance(data.get("records"), dict):
+            data["records"].setdefault("expiryDates", exps)
+            for row in data["records"].get("data") or []:
+                if "expiryDate" not in row and "expiryDates" in row:
+                    row["expiryDate"] = row["expiryDates"]
+                for side in ("CE", "PE"):
+                    leg = row.get(side)
+                    if isinstance(leg, dict) and "pChange" not in leg and "PChange" in leg:
+                        leg["pChange"] = leg["PChange"]
+        return data
 
     def get_all_indices(self) -> Optional[Dict[str, Any]]:
         return self._get_json("/api/allIndices", ttl=60.0)
