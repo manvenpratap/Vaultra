@@ -11,6 +11,8 @@ import {
   StressTestSimulationResult 
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './CrisisStressSimulator.css';
 
 interface CrisisStressSimulatorProps {
@@ -23,6 +25,7 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
   const [shockMultiplier, setShockMultiplier] = useState<number>(1.0);
   const [stressResult, setStressResult] = useState<StressTestSimulationResult | null>(null);
   const [loadingStress, setLoadingStress] = useState<boolean>(false);
+  const sectorImpactsPagination = useTablePagination<any>(stressResult?.sector_impacts || [], 10);
 
   const runSimulation = useCallback(async (scenarioId: string, multiplier: number) => {
     setLoadingStress(true);
@@ -287,7 +290,7 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
                 </tr>
               </thead>
               <tbody>
-                {activeStress.sector_impacts.map((sec: any) => {
+                {sectorImpactsPagination.paginatedItems.map((sec: any) => {
                   const isGain = sec.simulated_shock_pct > 0;
                   return (
                     <tr key={sec.sector}>
@@ -311,6 +314,16 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
               </tbody>
             </table>
           </div>
+          {(activeStress?.sector_impacts?.length || 0) > 0 && (
+            <TablePagination
+              currentPage={sectorImpactsPagination.currentPage}
+              totalItems={sectorImpactsPagination.totalItems}
+              pageSize={sectorImpactsPagination.pageSize}
+              onPageChange={sectorImpactsPagination.setCurrentPage}
+              onPageSizeChange={sectorImpactsPagination.setPageSize}
+              pageSizeOptions={[10, 25, 50]}
+            />
+          )}
         </div>
       )}
 

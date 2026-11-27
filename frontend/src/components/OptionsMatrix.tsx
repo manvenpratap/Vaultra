@@ -13,6 +13,8 @@ import {
 import { formatCurrency, formatNumber } from '../utils/formatters';
 import { useQuickTrade } from '../context/QuickTradeContext';
 import { VolatilitySurface3D } from './common/VolatilitySurface3D';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './OptionsMatrix.css';
 
 type MatrixSubView = 'clock' | 'apex' | 'chain' | 'carry' | 'rsi' | 'volsurf';
@@ -65,6 +67,10 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
   const [chainData, setChainData] = useState<any>(null);
   const [carryData, setCarryData] = useState<any>(null);
   const [rsiData, setRsiData] = useState<any>(null);
+  const apexPagination = useTablePagination<any>(apexData?.bars || [], 15);
+  const chainPagination = useTablePagination<any>(chainData?.chain || [], 15);
+  const carryPagination = useTablePagination<any>(carryData?.contracts || [], 15);
+  const rsiPagination = useTablePagination<any>(rsiData?.items || [], 15);
   
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -717,7 +723,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                 </tr>
               </thead>
               <tbody>
-                {apexData.bars.map((bar: any) => {
+                {apexPagination.paginatedItems.map((bar: any) => {
                   const ceOi = bar.ce?.oi ?? 0;
                   const ceDeltaOi = bar.ce?.delta_oi ?? 0;
                   const peOi = bar.pe?.oi ?? 0;
@@ -753,6 +759,16 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               </tbody>
             </table>
           </div>
+          {(apexData?.bars?.length || 0) > 0 && (
+            <TablePagination
+              currentPage={apexPagination.currentPage}
+              totalItems={apexPagination.totalItems}
+              pageSize={apexPagination.pageSize}
+              onPageChange={apexPagination.setCurrentPage}
+              onPageSizeChange={apexPagination.setPageSize}
+              pageSizeOptions={[15, 25, 50, 100]}
+            />
+          )}
         </div>
       )}
 
@@ -825,7 +841,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                 </tr>
               </thead>
               <tbody>
-                {chainData.chain.map((row: any) => {
+                {chainPagination.paginatedItems.map((row: any) => {
                   const isAtm = row.is_atm;
                   const isMaxPain = row.strike === chainData.max_pain_strike;
                   const isCallWall = row.strike === chainWalls.callWall;
@@ -877,6 +893,16 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               </tbody>
             </table>
           </div>
+          {(chainData?.chain?.length || 0) > 0 && (
+            <TablePagination
+              currentPage={chainPagination.currentPage}
+              totalItems={chainPagination.totalItems}
+              pageSize={chainPagination.pageSize}
+              onPageChange={chainPagination.setCurrentPage}
+              onPageSizeChange={chainPagination.setPageSize}
+              pageSizeOptions={[15, 25, 50, 100]}
+            />
+          )}
         </div>
       )}
 
@@ -925,7 +951,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                 </tr>
               </thead>
               <tbody>
-                {carryData.contracts.map((c: any) => {
+                {carryPagination.paginatedItems.map((c: any) => {
                   const isPrem = c.basis >= 0;
                   return (
                     <tr key={c.symbol}>
@@ -963,6 +989,16 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               </tbody>
             </table>
           </div>
+          {(carryData?.contracts?.length || 0) > 0 && (
+            <TablePagination
+              currentPage={carryPagination.currentPage}
+              totalItems={carryPagination.totalItems}
+              pageSize={carryPagination.pageSize}
+              onPageChange={carryPagination.setCurrentPage}
+              onPageSizeChange={carryPagination.setPageSize}
+              pageSizeOptions={[15, 25, 50, 100]}
+            />
+          )}
         </div>
       )}
 
@@ -1023,7 +1059,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                 </tr>
               </thead>
               <tbody>
-                {rsiData.items.map((item: any) => {
+                {rsiPagination.paginatedItems.map((item: any) => {
                   const getRsiColorClass = (val: number) => {
                     if (val >= 70) return 'rsi-overbought';
                     if (val >= 60) return 'rsi-bullish';
@@ -1103,6 +1139,16 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               </tbody>
             </table>
           </div>
+          {(rsiData?.items?.length || 0) > 0 && (
+            <TablePagination
+              currentPage={rsiPagination.currentPage}
+              totalItems={rsiPagination.totalItems}
+              pageSize={rsiPagination.pageSize}
+              onPageChange={rsiPagination.setCurrentPage}
+              onPageSizeChange={rsiPagination.setPageSize}
+              pageSizeOptions={[15, 25, 50, 100]}
+            />
+          )}
         </div>
       )}
 

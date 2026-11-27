@@ -16,6 +16,8 @@ import {
 
 import { fetchMarketNews, executeNewsRebalanceAction } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './MarketNewsFeed.css';
 
 interface NewsItem {
@@ -197,6 +199,7 @@ export function MarketNewsFeed() {
     ...sug,
     catalyst_count: catalystCounts.get(sym) || 1,
   }));
+  const suggestionsPagination = useTablePagination(suggestions, 10);
 
   const getSignalBadgeClass = (action: string) => {
     if (action === 'ACCUMULATE' || action === 'LONG_TERM_ADD' || action === 'BUY') return 'badge-success';
@@ -269,7 +272,7 @@ export function MarketNewsFeed() {
                 </tr>
               </thead>
               <tbody>
-                {suggestions.map((sug: any) => {
+                {suggestionsPagination.paginatedItems.map((sug: any) => {
                   const isHold = sug.action === 'HOLD_CONVICTION' || !sug.suggested_amount || sug.suggested_amount <= 0;
                   return (
                     <tr key={sug.symbol}>
@@ -321,6 +324,16 @@ export function MarketNewsFeed() {
                 })}
               </tbody>
             </table>
+            {suggestions.length > 0 && (
+              <TablePagination
+                currentPage={suggestionsPagination.currentPage}
+                totalItems={suggestionsPagination.totalItems}
+                pageSize={suggestionsPagination.pageSize}
+                onPageChange={suggestionsPagination.setCurrentPage}
+                onPageSizeChange={suggestionsPagination.setPageSize}
+                pageSizeOptions={[10, 25, 50, 100]}
+              />
+            )}
           </div>
         </div>
       )}

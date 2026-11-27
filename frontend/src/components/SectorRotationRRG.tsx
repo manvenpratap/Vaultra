@@ -4,6 +4,8 @@ import {
   Activity, ShieldAlert, BarChart2
 } from 'lucide-react';
 import { playMicroTickSound } from '../utils/soundService';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './SectorRotationRRG.css';
 
 interface RRGTrailPoint {
@@ -154,6 +156,8 @@ export function SectorRotationRRG() {
       default: return 'var(--text-muted, #94a3b8)';
     }
   };
+
+  const rrgPagination = useTablePagination<SectorRRGDetail>(rotationData?.sectors || [], 10);
 
   if (loading && !rotationData) {
     return (
@@ -535,7 +539,7 @@ export function SectorRotationRRG() {
             </tr>
           </thead>
           <tbody>
-            {rotationData?.sectors.map(sec => (
+            {rrgPagination.paginatedItems.map(sec => (
               <tr key={sec.key}>
                 <td>
                   <strong>{sec.label}</strong>
@@ -564,6 +568,16 @@ export function SectorRotationRRG() {
             ))}
           </tbody>
         </table>
+        {(rotationData?.sectors?.length || 0) > 0 && (
+          <TablePagination
+            currentPage={rrgPagination.currentPage}
+            totalItems={rrgPagination.totalItems}
+            pageSize={rrgPagination.pageSize}
+            onPageChange={rrgPagination.setCurrentPage}
+            onPageSizeChange={rrgPagination.setPageSize}
+            pageSizeOptions={[10, 25, 50, 100]}
+          />
+        )}
       </div>
     </div>
   );

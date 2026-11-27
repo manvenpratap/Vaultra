@@ -6,6 +6,8 @@ import {
 import { fetchDerivativesOIAnalysis, fetchPortfolioHedgeWizard, placeOrder } from '../utils/api';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './DerivativesHedgingConsole.css';
 
 interface DerivativesHedgingConsoleProps {
@@ -167,6 +169,9 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
     }
     return true;
   });
+
+  const positionsPagination = useTablePagination(filteredPositions, 10);
+  const oiChainPagination = useTablePagination<any>(oiData?.chain || [], 15);
 
   const protectionCount = hedgeData?.capital_protection_strategies?.length || 0;
   const gainCount = hedgeData?.gain_maximization_strategies?.length || 0;
@@ -678,7 +683,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
                     </td>
                   </tr>
                 ) : (
-                  filteredPositions.map((pos: any, idx: number) => {
+                  positionsPagination.paginatedItems.map((pos: any, idx: number) => {
                     const isEquity = pos.asset_class === 'EQUITY';
                     const isDeployingProt = deployingId === `${pos.symbol}_prot`;
                     const isDeployingMax = deployingId === `${pos.symbol}_max`;
@@ -769,6 +774,16 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
               </tbody>
             </table>
           </div>
+          {filteredPositions.length > 0 && (
+            <TablePagination
+              currentPage={positionsPagination.currentPage}
+              totalItems={positionsPagination.totalItems}
+              pageSize={positionsPagination.pageSize}
+              onPageChange={positionsPagination.setCurrentPage}
+              onPageSizeChange={positionsPagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100]}
+            />
+          )}
 
           {/* Native High-Density Mobile Cards (Zero Sideways Scroll) */}
           <div className="dc-matrix-mobile-cards">
@@ -777,7 +792,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
                 No positions matched your search query.
               </div>
             ) : (
-              filteredPositions.map((pos: any, idx: number) => {
+              positionsPagination.paginatedItems.map((pos: any, idx: number) => {
                 const isEquity = pos.asset_class === 'EQUITY';
                 const isDeployingProt = deployingId === `${pos.symbol}_prot`;
                 const isDeployingMax = deployingId === `${pos.symbol}_max`;
@@ -880,7 +895,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
                 </tr>
               </thead>
               <tbody>
-                {(oiData?.chain || []).map((row: any, idx: number) => {
+                {oiChainPagination.paginatedItems.map((row: any, idx: number) => {
                   const isAtm = row.is_atm;
                   const isMaxPain = row.strike === oiData?.max_pain_strike;
 
@@ -919,6 +934,16 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
               </tbody>
             </table>
           </div>
+          {(oiData?.chain?.length || 0) > 0 && (
+            <TablePagination
+              currentPage={oiChainPagination.currentPage}
+              totalItems={oiChainPagination.totalItems}
+              pageSize={oiChainPagination.pageSize}
+              onPageChange={oiChainPagination.setCurrentPage}
+              onPageSizeChange={oiChainPagination.setPageSize}
+              pageSizeOptions={[15, 25, 50, 100]}
+            />
+          )}
         </div>
       )}
       {/* Pre-Flight Order Verification Modal */}

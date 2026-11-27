@@ -38,6 +38,8 @@ import {
   squareOffPaperPosition,
   cancelAlgoStrategy
 } from '../utils/api';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './AlgoMarketplace.css';
 
 // Type definitions for portfolio dataset
@@ -614,6 +616,9 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     });
   }, [slipData?.strategies, strategySortCol, strategySortAsc]);
 
+  const paperPositionsPagination = useTablePagination<any>(sortedPaperPositions, 10);
+  const slipStrategiesPagination = useTablePagination<any>(sortedSlipStrategies, 15);
+
   // Formatter helpers
   const formatInr = (val: number) => {
     const sign = val < 0 ? '-' : '';
@@ -896,7 +901,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 </tr>
               </thead>
               <tbody>
-                {sortedPaperPositions.map((pos: any, idx: number) => {
+                {paperPositionsPagination.paginatedItems.map((pos: any, idx: number) => {
                   const isProfit = (pos.pnl || 0) >= 0;
                   return (
                     <tr key={pos.position_id || idx}>
@@ -952,6 +957,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 })}
               </tbody>
             </table>
+            {sortedPaperPositions.length > 0 && (
+              <TablePagination
+                currentPage={paperPositionsPagination.currentPage}
+                totalItems={paperPositionsPagination.totalItems}
+                pageSize={paperPositionsPagination.pageSize}
+                onPageChange={paperPositionsPagination.setCurrentPage}
+                onPageSizeChange={paperPositionsPagination.setPageSize}
+                pageSizeOptions={[10, 25, 50, 100]}
+              />
+            )}
           </div>
         ) : (
           <div className="paper-empty-blotter">
@@ -1498,7 +1513,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedSlipStrategies.map(s => {
+                  {slipStrategiesPagination.paginatedItems.map(s => {
                     const card = algoData.strategyCards.find(c => c.code === s.code);
                     return (
                       <tr key={s.code} onClick={() => card && setSelectedStrategyModal(card)} className="clickable-row">
@@ -1526,6 +1541,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                   })}
                 </tbody>
               </table>
+              {sortedSlipStrategies.length > 0 && (
+                <TablePagination
+                  currentPage={slipStrategiesPagination.currentPage}
+                  totalItems={slipStrategiesPagination.totalItems}
+                  pageSize={slipStrategiesPagination.pageSize}
+                  onPageChange={slipStrategiesPagination.setCurrentPage}
+                  onPageSizeChange={slipStrategiesPagination.setPageSize}
+                  pageSizeOptions={[15, 25, 50]}
+                />
+              )}
             </div>
           </div>
         </div>

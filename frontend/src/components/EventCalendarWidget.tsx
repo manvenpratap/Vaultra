@@ -3,11 +3,14 @@ import {
   Calendar, AlertTriangle, Clock, AlertCircle, RefreshCw
 } from 'lucide-react';
 import { fetchEventCalendar, EventCalendarReport } from '../utils/api';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './EventCalendarWidget.css';
 
 export function EventCalendarWidget() {
   const [data, setData] = useState<EventCalendarReport | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const eventsPagination = useTablePagination(data?.upcoming_events || [], 10);
 
   const loadData = async () => {
     setLoading(true);
@@ -122,7 +125,7 @@ export function EventCalendarWidget() {
             </thead>
             <tbody>
               {report.upcoming_events && report.upcoming_events.length > 0 ? (
-                report.upcoming_events.map((ev, idx) => (
+                eventsPagination.paginatedItems.map((ev, idx) => (
                   <tr key={idx}>
                     <td className="font-mono" style={{ whiteSpace: 'nowrap' }}>{ev.date}</td>
                     <td style={{ fontWeight: 600 }}>{ev.title}</td>
@@ -149,6 +152,17 @@ export function EventCalendarWidget() {
               )}
             </tbody>
           </table>
+          {(data?.upcoming_events?.length || 0) > 0 && (
+            <TablePagination
+              currentPage={eventsPagination.currentPage}
+              totalItems={eventsPagination.totalItems}
+              pageSize={eventsPagination.pageSize}
+              onPageChange={eventsPagination.setCurrentPage}
+              onPageSizeChange={eventsPagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100]}
+              compact
+            />
+          )}
         </div>
       </div>
     </div>

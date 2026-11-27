@@ -11,6 +11,8 @@ import {
 } from '../utils/api';
 import { Account } from '../types';
 import { BrokerLogo } from './BrokerLogo';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 
 export function GTTManager() {
   const [gttOrders, setGttOrders] = useState<any[]>([]);
@@ -19,6 +21,7 @@ export function GTTManager() {
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
+  const gttPagination = useTablePagination(gttOrders, 10);
 
   // Form State
   const [accountId, setAccountId] = useState('');
@@ -398,7 +401,7 @@ export function GTTManager() {
             ) : gttOrders.length === 0 ? (
               <tr><td colSpan={11} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>No GTT orders found</td></tr>
             ) : (
-              gttOrders.map((gtt, idx) => {
+              gttPagination.paginatedItems.map((gtt, idx) => {
                 const order = gtt.orders?.[0] || {};
                 const t1 = gtt.trigger_values?.[0];
                 const t2 = gtt.trigger_values?.[1];
@@ -468,6 +471,16 @@ export function GTTManager() {
             )}
           </tbody>
         </table>
+        {gttOrders.length > 0 && (
+          <TablePagination
+            currentPage={gttPagination.currentPage}
+            totalItems={gttPagination.totalItems}
+            pageSize={gttPagination.pageSize}
+            onPageChange={gttPagination.setCurrentPage}
+            onPageSizeChange={gttPagination.setPageSize}
+            pageSizeOptions={[10, 25, 50, 100]}
+          />
+        )}
       </div>
     </div>
   );

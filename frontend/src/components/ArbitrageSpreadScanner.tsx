@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { ArrowLeftRight, RefreshCw, ShieldCheck, Zap, X, CheckCircle2 } from 'lucide-react';
 import { fetchCrossVaultArbitrage, executeCrossVaultArbitrage } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './ArbitrageSpreadScanner.css';
 
 interface ArbitrageSpreadScannerProps {
@@ -82,6 +84,7 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
     return true;
   });
 
+  const arbPagination = useTablePagination(filtered, 10);
   const summary = data?.summary || {};
 
   return (
@@ -204,7 +207,7 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
                 </td>
               </tr>
             ) : (
-              filtered.map((opp, idx) => (
+              arbPagination.paginatedItems.map((opp, idx) => (
                 <tr key={idx}>
                   <td>
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -286,6 +289,16 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
             )}
           </tbody>
         </table>
+        {filtered.length > 0 && (
+          <TablePagination
+            currentPage={arbPagination.currentPage}
+            totalItems={arbPagination.totalItems}
+            pageSize={arbPagination.pageSize}
+            onPageChange={arbPagination.setCurrentPage}
+            onPageSizeChange={arbPagination.setPageSize}
+            pageSizeOptions={[10, 25, 50, 100]}
+          />
+        )}
       </div>
 
       {/* Execution Drawer / Modal */}

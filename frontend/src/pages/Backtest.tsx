@@ -26,6 +26,8 @@ import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
 import { useMorphPolyline } from '../hooks/useMorphPolyline';
 import { MonteCarloFiberRibbon } from '../components/common/MonteCarloFiberRibbon';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from '../components/common/TablePagination';
 import './Backtest.css';
 
 export interface BacktestProps {
@@ -150,6 +152,14 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
       return leadSortAsc ? valA - valB : valB - valA;
     });
   }, [inferredData?.leaderboard, leadSortCol, leadSortAsc]);
+
+  const leaderboardPagination = useTablePagination(sortedLeaderboard, 10);
+  const comparisonPagination = useTablePagination<any>(comparisonData?.leaderboard || [], 10);
+  const filteredUniverseStrategies = useMemo(
+    () => (universeResults?.ranked_strategies || []).filter((s: any) => selectedRegimeFilter === 'ALL' || s.category === selectedRegimeFilter),
+    [universeResults?.ranked_strategies, selectedRegimeFilter]
+  );
+  const universeRankedPagination = useTablePagination<any>(filteredUniverseStrategies, 10);
 
   // Fetch universe backtest results & background status
   const fetchUniverseData = async () => {
@@ -433,6 +443,11 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
 
   const metrics = result?.metrics || {};
   const tradeLog = result?.trade_log || [];
+  const filteredTradeLog = useMemo(
+    () => tradeLog.filter((t: any) => !tradeSearch || t.entry_date.includes(tradeSearch) || t.exit_date.includes(tradeSearch) || t.reason.toLowerCase().includes(tradeSearch.toLowerCase())),
+    [tradeLog, tradeSearch]
+  );
+  const tradeLogPagination = useTablePagination<any>(filteredTradeLog, 15);
   const monthlyMatrix = result?.monthly_matrix || [];
   const equityCurve = result?.equity_curve || [];
   const benchmarkCurve = result?.benchmark_curve || [];
@@ -1488,7 +1503,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedLeaderboard.map((item) => (
+                  {leaderboardPagination.paginatedItems.map((item) => (
                     <tr key={item.strategy_id} className={item.rank === 1 ? 'champion-row' : ''}>
                       <td>
                         <span className={`rank-pill ${item.rank === 1 ? 'rank-gold' : ''}`}>
@@ -1524,6 +1539,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   ))}
                 </tbody>
               </table>
+              {sortedLeaderboard.length > 0 && (
+                <TablePagination
+                  currentPage={leaderboardPagination.currentPage}
+                  totalItems={leaderboardPagination.totalItems}
+                  pageSize={leaderboardPagination.pageSize}
+                  onPageChange={leaderboardPagination.setCurrentPage}
+                  onPageSizeChange={leaderboardPagination.setPageSize}
+                  pageSizeOptions={[10, 25, 50]}
+                />
+              )}
             </div>
           )}
         </div>
@@ -2766,9 +2791,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                               </tr>
                             </thead>
                             <tbody>
-                              {universeResults.ranked_strategies
-                                ?.filter((s: any) => selectedRegimeFilter === 'ALL' || s.category === selectedRegimeFilter)
-                                .map((row: any, rIdx: number) => (
+                              {universeRankedPagination.paginatedItems.map((row: any, rIdx: number) => (
                                 <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                                   <td style={{ padding: '12px 14px' }} className="mono bold">#{row.rank}</td>
                                   <td style={{ padding: '12px 14px' }}>
@@ -2819,9 +2842,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
 
                         {/* Mobile Cards View */}
                         <div className="mobile-cards-view">
-                          {universeResults.ranked_strategies
-                            ?.filter((s: any) => selectedRegimeFilter === 'ALL' || s.category === selectedRegimeFilter)
-                            .map((row: any, rIdx: number) => (
+                          {universeRankedPagination.paginatedItems.map((row: any, rIdx: number) => (
                             <div key={rIdx} className="mobile-strategy-card">
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -2854,6 +2875,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                             </div>
                           ))}
                         </div>
+                        {filteredUniverseStrategies.length > 0 && (
+                          <TablePagination
+                            currentPage={universeRankedPagination.currentPage}
+                            totalItems={universeRankedPagination.totalItems}
+                            pageSize={universeRankedPagination.pageSize}
+                            onPageChange={universeRankedPagination.setCurrentPage}
+                            onPageSizeChange={universeRankedPagination.setPageSize}
+                            pageSizeOptions={[10, 25, 50]}
+                          />
+                        )}
                       </div>
 
                       {/* Asset Archetype Champions ("Which Strategy Works Best Where") */}
@@ -3031,7 +3062,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                             </tr>
                           </thead>
                           <tbody>
-                            {comparisonData.leaderboard.map((row: any, rIdx: number) => (
+                            {comparisonPagination.paginatedItems.map((row: any, rIdx: number) => (
                               <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                                 <td style={{ padding: '12px 14px' }} className="mono bold">#{rIdx + 1}</td>
                                 <td style={{ padding: '12px 14px' }}>
@@ -3083,7 +3114,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
 
                       {/* Mobile Cards View */}
                       <div className="mobile-cards-view">
-                        {comparisonData.leaderboard.map((row: any, rIdx: number) => (
+                        {comparisonPagination.paginatedItems.map((row: any, rIdx: number) => (
                           <div key={rIdx} className="mobile-strategy-card">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -3122,6 +3153,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                           </div>
                         ))}
                       </div>
+                      {comparisonData.leaderboard.length > 0 && (
+                        <TablePagination
+                          currentPage={comparisonPagination.currentPage}
+                          totalItems={comparisonPagination.totalItems}
+                          pageSize={comparisonPagination.pageSize}
+                          onPageChange={comparisonPagination.setCurrentPage}
+                          onPageSizeChange={comparisonPagination.setPageSize}
+                          pageSizeOptions={[10, 25, 50]}
+                        />
+                      )}
                     </>
                   ) : (
                     <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
@@ -3167,9 +3208,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   </thead>
                   <tbody>
                     {tradeLog.length > 0 ? (
-                      tradeLog
-                        .filter((t: any) => !tradeSearch || t.entry_date.includes(tradeSearch) || t.exit_date.includes(tradeSearch) || t.reason.toLowerCase().includes(tradeSearch.toLowerCase()))
-                        .map((t: any, i: number) => (
+                      tradeLogPagination.paginatedItems.map((t: any, i: number) => (
                         <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                           <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-muted)' }} className="mono">{t.trade_id}</td>
                           <td style={{ padding: '14px 16px', fontSize: '12px' }}>{t.entry_date}</td>
@@ -3203,9 +3242,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
               {/* Mobile Cards View */}
               <div className="mobile-cards-view">
                 {tradeLog.length > 0 ? (
-                  tradeLog
-                    .filter((t: any) => !tradeSearch || t.entry_date.includes(tradeSearch) || t.exit_date.includes(tradeSearch) || t.reason.toLowerCase().includes(tradeSearch.toLowerCase()))
-                    .map((t: any, i: number) => (
+                  tradeLogPagination.paginatedItems.map((t: any, i: number) => (
                     <div key={i} className="mobile-trade-card">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -3242,6 +3279,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   </div>
                 )}
               </div>
+              {filteredTradeLog.length > 0 && (
+                <TablePagination
+                  currentPage={tradeLogPagination.currentPage}
+                  totalItems={tradeLogPagination.totalItems}
+                  pageSize={tradeLogPagination.pageSize}
+                  onPageChange={tradeLogPagination.setCurrentPage}
+                  onPageSizeChange={tradeLogPagination.setPageSize}
+                  pageSizeOptions={[15, 25, 50, 100]}
+                />
+              )}
             </div>
           )}
 

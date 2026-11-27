@@ -6,6 +6,8 @@ import {
 import { fetchSMCScanner } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { useQuickTrade } from '../context/QuickTradeContext';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './SMCScanner.css';
 
 export interface SMCSetup {
@@ -162,6 +164,8 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
 
     return list;
   }, [setups, direction, scatterFilterType, scatterSearch, searchQuery, scatterDedupe]);
+
+  const setupsPagination = useTablePagination(filteredSetups, 10);
 
   // Deterministic pseudo-random jitter based on setup id
   const getJitter = (id: string, seed: number = 0) => {
@@ -621,7 +625,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               </tr>
             </thead>
             <tbody>
-              {filteredSetups.map(setup => {
+              {setupsPagination.paginatedItems.map(setup => {
                 const isBull = setup.direction === 'BULLISH';
                 return (
                   <tr key={setup.id}>
@@ -674,6 +678,16 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               })}
             </tbody>
           </table>
+          {filteredSetups.length > 0 && (
+            <TablePagination
+              currentPage={setupsPagination.currentPage}
+              totalItems={setupsPagination.totalItems}
+              pageSize={setupsPagination.pageSize}
+              onPageChange={setupsPagination.setCurrentPage}
+              onPageSizeChange={setupsPagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100]}
+            />
+          )}
         </div>
       ) : (
         <div className="smc-scatter-container">

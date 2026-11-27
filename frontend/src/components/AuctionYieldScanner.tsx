@@ -3,6 +3,8 @@ import { Gavel, RefreshCw, Clock, Zap } from 'lucide-react';
 import { fetchAuctionOpportunities, AuctionOpportunity } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { AuctionComboModal } from './AuctionComboModal';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './AuctionYieldScanner.css';
 
 interface AuctionYieldScannerProps {
@@ -14,6 +16,7 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedOpp, setSelectedOpp] = useState<AuctionOpportunity | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const auctionPagination = useTablePagination<AuctionOpportunity>(auctionData?.opportunities || [], 10);
 
   const loadData = async () => {
     setLoading(true);
@@ -115,7 +118,7 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                 </td>
               </tr>
             ) : (
-              (auctionData?.opportunities || []).map((item: AuctionOpportunity, idx: number) => {
+              auctionPagination.paginatedItems.map((item: AuctionOpportunity, idx: number) => {
               const isHeld = item.is_held_in_demat;
               const vaultEntries = Object.entries(item.vault_distribution || {});
               const netYieldPct = item.net_yield_pct ?? 0;
@@ -207,6 +210,16 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
             }))}
           </tbody>
         </table>
+        {(auctionData?.opportunities?.length || 0) > 0 && (
+          <TablePagination
+            currentPage={auctionPagination.currentPage}
+            totalItems={auctionPagination.totalItems}
+            pageSize={auctionPagination.pageSize}
+            onPageChange={auctionPagination.setCurrentPage}
+            onPageSizeChange={auctionPagination.setPageSize}
+            pageSizeOptions={[10, 25, 50, 100]}
+          />
+        )}
       </div>
 
       {/* Combination Order Modal */}
