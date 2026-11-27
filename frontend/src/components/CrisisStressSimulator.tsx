@@ -382,7 +382,7 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
             <button
               type="button"
               className="blueprint-cta-btn"
-              onClick={() => navigate('/trading?tab=hedge')}
+              onClick={() => navigate('/lab/hedge')}
             >
               <span>Open Derivatives Hedging Terminal</span>
               <ArrowRight size={13} />

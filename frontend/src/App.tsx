@@ -49,6 +49,7 @@ const AlphaScreeners = lazy(() => import('./components/AlphaScreeners').then(m =
 const SectorRotationRRG = lazy(() => import('./components/SectorRotationRRG').then(m => ({ default: m.SectorRotationRRG })));
 const BrokerChargesComparison = lazy(() => import('./components/BrokerChargesComparison').then(m => ({ default: m.BrokerChargesComparison })));
 const EventCalendarWidget = lazy(() => import('./components/EventCalendarWidget').then(m => ({ default: m.EventCalendarWidget })));
+const DerivativesHedgingConsole = lazy(() => import('./components/DerivativesHedgingConsole').then(m => ({ default: m.DerivativesHedgingConsole })));
 
 // Vaults tool routes
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
@@ -117,7 +118,7 @@ function AppInner() {
                   <Route path="trailing_stop" element={<Trading />} />
                   <Route path="gtt" element={<Trading />} />
                   <Route path="market_depth" element={<Trading />} />
-                  <Route path="hedge" element={<Trading />} />
+                  <Route path="hedge" element={<Navigate to="/lab/hedge" replace />} />
                   <Route path="audit_log" element={<Trading />} />
                 </Route>
 
@@ -152,6 +153,7 @@ function AppInner() {
                   <Route path="rrg" element={<SectorRotationRRG />} />
                   <Route path="charges" element={<BrokerChargesComparison />} />
                   <Route path="calendar" element={<EventCalendarWidget />} />
+                  <Route path="hedge" element={<div style={{ maxWidth: '1400px', margin: '0 auto', padding: '20px' }}><DerivativesHedgingConsole /></div>} />
                   <Route path="cockpit" element={<CockpitView />} />
                 </Route>
 

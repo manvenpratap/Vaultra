@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
-import { Send, Target, Repeat, BarChart3, Shield, BookOpen } from 'lucide-react';
+import { Send, Target, Repeat, BarChart3, BookOpen } from 'lucide-react';
 import './TradingTerminal.css';
 
 const TOOL_DESCRIPTIONS: Record<string, string> = {
@@ -9,7 +9,6 @@ const TOOL_DESCRIPTIONS: Record<string, string> = {
   trailing_stop: 'Dynamic trailing stop-loss with ATR volatility-adjusted trigger distances, protecting unrealized intraday and swing profits automatically.',
   gtt: 'Good-Till-Triggered order manager for persistent entry, exit, and stop-loss levels monitored server-side without keeping broker terminals open.',
   market_depth: 'Level 2 market depth matrix visualizing real-time top-5 bid/ask orders, cumulative book imbalances, and market liquidity.',
-  hedge: 'Beta-neutral hedging console calculating index put options and futures contracts required to insulate family capital against market shocks.',
   audit_log: 'Unified execution blotter and statutory order book logging all submitted, modified, filled, and rejected orders across connected accounts.',
 };
 
@@ -50,9 +49,6 @@ export function TradingIndex() {
             </Link>
             <Link to="/trading/market_depth" className="trading-btn-hero-secondary">
               <BarChart3 size={14} /> L2 Market Depth
-            </Link>
-            <Link to="/trading/hedge" className="trading-btn-hero-secondary">
-              <Shield size={14} /> Beta Hedge
             </Link>
             <Link to="/trading/audit_log" className="trading-btn-hero-secondary">
               <BookOpen size={14} /> Order Blotter

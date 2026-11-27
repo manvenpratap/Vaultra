@@ -9,7 +9,6 @@ import { MultiChartGrid } from '../components/MultiChartGrid';
 import { MarketDepthMatrix } from '../components/MarketDepthMatrix';
 import { MarketTicker } from '../components/MarketTicker';
 import { GTTManager } from '../components/GTTManager';
-import { DerivativesHedgingConsole } from '../components/DerivativesHedgingConsole';
 import { EmptyState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
@@ -58,7 +57,7 @@ interface ExecutionRecord {
 }
 
 type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
-type DockTab = 'order_form' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log' | 'hedge';
+type DockTab = 'order_form' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log';
 
 const DEFAULT_BENCHMARKS = [
   'NIFTY50', 'NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX',
@@ -837,17 +836,6 @@ export function Trading() {
         );
       case 'audit_log':
         return renderUnifiedOrderBook();
-      case 'hedge':
-        return (
-          <div className="trading-hedge-dock-container">
-            <DerivativesHedgingConsole
-              onDeployOrder={(orderPayload) => {
-                handleSelectTradeSymbol(orderPayload.symbol || 'NIFTY 50');
-                setActiveDockTab('order_form');
-              }}
-            />
-          </div>
-        );
       default:
         return null;
     }
@@ -2394,12 +2382,6 @@ export function Trading() {
                 >
                   <BarChart2 size={14} /> L2 Market Depth
                 </button>
-                <button
-                  className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
-                  onClick={() => handleDockTabChange('hedge')}
-                >
-                  <ShieldCheck size={14} /> Beta Hedge
-                </button>
               </div>
 
               <div className="dock-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -2492,12 +2474,6 @@ export function Trading() {
                   onClick={() => handleDockTabChange('market_depth')}
                 >
                   <BarChart2 size={14} /> L2 Market Depth
-                </button>
-                <button
-                  className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
-                  onClick={() => handleDockTabChange('hedge')}
-                >
-                  <ShieldCheck size={14} /> Beta Hedge
                 </button>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

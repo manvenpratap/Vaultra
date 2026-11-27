@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { LoadingState, EmptyState } from '../components/common/StateView';
-import { 
-  AlertTriangle, 
+import {
+  AlertTriangle,
   Info,
   AlertCircle,
   X,
@@ -22,22 +22,22 @@ import {
   DollarSign,
   HelpCircle
 } from 'lucide-react';
-import { 
-  Chart as ChartJS, 
-  CategoryScale, 
-  LinearScale, 
-  PointElement, 
-  LineElement, 
-  Title, 
-  Tooltip, 
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
   Legend,
   Filler
 } from 'chart.js';
 import { fetchDeepRiskProfile, fetchRiskTrajectory } from '../utils/api';
-import { 
-  formatCurrency, 
-  getMonthlySipEquivalent, 
-  getFrequencySuffix 
+import {
+  formatCurrency,
+  getMonthlySipEquivalent,
+  getFrequencySuffix
 } from '../utils/formatters';
 import { useNavigate } from 'react-router-dom';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
@@ -93,7 +93,7 @@ interface SipProjection {
   cagr: number;
 }
 
-export type RiskDrawerType = 
+export type RiskDrawerType =
   | 'score_detail'
   | 'hhi_detail'
   | 'cagr_detail'
@@ -119,9 +119,9 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
   const needleX = 100 + needleLength * Math.cos(rad);
   const needleY = 95 + needleLength * Math.sin(rad);
 
-  const levelColor = 
+  const levelColor =
     level === 'HIGH_RISK' || level === 'HIGH' ? 'var(--loss-red, #ef4444)' :
-    level === 'MODERATE' ? 'var(--accent-amber, #f59e0b)' : 'var(--profit-green, #10b981)';
+      level === 'MODERATE' ? 'var(--accent-amber, #f59e0b)' : 'var(--profit-green, #10b981)';
 
   const svgWidth = size === 'lg' ? '170px' : size === 'sm' ? '110px' : '136px';
   const svgHeight = size === 'lg' ? '105px' : size === 'sm' ? '68px' : '84px';
@@ -201,16 +201,16 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
           {normalizedScore}
           <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>/100</span>
         </div>
-        <div style={{ 
-          display: 'inline-flex', 
-          alignItems: 'center', 
-          gap: '4px', 
-          padding: '2px 8px', 
-          borderRadius: '4px', 
-          background: `${levelColor}18`, 
-          color: levelColor, 
-          fontSize: '11px', 
-          fontWeight: 800, 
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '4px',
+          padding: '2px 8px',
+          borderRadius: '4px',
+          background: `${levelColor}18`,
+          color: levelColor,
+          fontSize: '11px',
+          fontWeight: 800,
           letterSpacing: '0.6px',
           marginTop: '4px',
           border: `1px solid ${levelColor}35`
@@ -370,11 +370,11 @@ function MultiFactorRiskRadar({ subScores }: { subScores: any[] }) {
     { name: 'Cash Buffer', score: 93, max: 3 }
   ];
 
-  const factors = subScores && subScores.length > 0 
+  const factors = subScores && subScores.length > 0
     ? subScores.map((s: any) => ({
-        name: s.name || s.label || s.key,
-        pct: Math.min(100, Math.max(0, s.score !== undefined ? s.score : Math.round((s.rawScore / (s.rawMax || 20)) * 100)))
-      }))
+      name: s.name || s.label || s.key,
+      pct: Math.min(100, Math.max(0, s.score !== undefined ? s.score : Math.round((s.rawScore / (s.rawMax || 20)) * 100)))
+    }))
     : defaultFactors.map(f => ({ name: f.name, pct: Math.min(100, Math.round((f.score / f.max) * 100)) }));
 
   const totalAxes = factors.length;
@@ -499,7 +499,7 @@ function MultiFactorRiskRadar({ subScores }: { subScores: any[] }) {
 function ParetoLorenzCurve({ holdings }: { holdings: any[] }) {
   const sorted = [...(holdings || [])].sort((a, b) => (b.weight_pct || 0) - (a.weight_pct || 0));
   const totalHoldings = Math.max(1, sorted.length);
-  
+
   let cumulative = 0;
   const points: { pctHoldings: number; pctWeight: number }[] = [{ pctHoldings: 0, pctWeight: 0 }];
   sorted.forEach((h, idx) => {
@@ -933,7 +933,7 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
   useEffect(() => {
     setActiveSection(defaultSection);
   }, [defaultSection]);
-  
+
   const [riskProfile, setRiskProfile] = useState<any>(null);
   const [rawProfileData, setRawProfileData] = useState<any>(null);
   const [trajectory, setTrajectory] = useState<any>(null);
@@ -1066,9 +1066,9 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
   if (!riskProfile || !trajectory) {
     return (
       <div className="risk-center" style={{ padding: '60px 20px', display: 'flex', justifyContent: 'center' }}>
-        <EmptyState 
-          title="No Risk Profile Data" 
-          description="Authenticate your broker account in Vaults to load live portfolio analytics." 
+        <EmptyState
+          title="No Risk Profile Data"
+          description="Authenticate your broker account in Vaults to load live portfolio analytics."
         />
       </div>
     );
@@ -1229,333 +1229,333 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
         <>
           {/* Dynamic Exposure Coach & 5-Vault Circuit Sentinel */}
           <section style={{ maxWidth: '1400px', margin: '0 auto 24px auto', padding: '0 20px', width: '100%' }}>
-            <ExposureCoachWidget 
-              onOpenTrading={(sym, qty) => navigate(`/trading?symbol=${encodeURIComponent(sym)}${qty ? `&qty=${qty}` : ''}`)} 
+            <ExposureCoachWidget
+              onOpenTrading={(sym, qty) => navigate(`/trading?symbol=${encodeURIComponent(sym)}${qty ? `&qty=${qty}` : ''}`)}
             />
           </section>
 
           {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
           <section className="risk-bento-section">
-        <div className="risk-section-header">
-          <div>
-            <h2 className="risk-section-title">Institutional Attribution Matrix</h2>
-            <div className="risk-section-desc">
-              Gapless multi-dimensional risk scorecard, concentration gauges, and hedging triggers.
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              Risk Level: <strong style={{ color: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>{riskProfile.level}</strong> · Score: <strong style={{ color: 'var(--text-primary)' }}>{riskProfile.score}/100</strong>
-            </span>
-          </div>
-        </div>
-
-        <div className="risk-bento-grid">
-          {/* Cell 1: Institutional Risk Gauge & Attribution Radar (Cols 1-8, Rows 1-2 = 16 units) */}
-          <div className="risk-bento-card risk-card-gauge">
-            <div>
-              <div className="risk-bento-title">
-                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ShieldCheck size={14} color="var(--accent-amber)" />
-                  INSTITUTIONAL RISK GAUGE &amp; ATTRIBUTION RADAR
-                </span>
-                <span className={`risk-badge ${getBadgeClass(riskProfile.level)}`} style={{ fontSize: '11px', padding: '3px 10px' }}>
-                  {riskProfile.level} RISK
+            <div className="risk-section-header">
+              <div>
+                <h2 className="risk-section-title">Institutional Attribution Matrix</h2>
+                <div className="risk-section-desc">
+                  Gapless multi-dimensional risk scorecard, concentration gauges, and hedging triggers.
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Risk Level: <strong style={{ color: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>{riskProfile.level}</strong> · Score: <strong style={{ color: 'var(--text-primary)' }}>{riskProfile.score}/100</strong>
                 </span>
               </div>
+            </div>
 
-              <div className="risk-gauge-metrics-layout">
-                <div
-                  className="clickable-risk-card"
-                  onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
-                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', padding: '12px 14px', background: 'transparent', borderRadius: 0, border: 'none', borderRight: '1px solid var(--border-subtle)', transition: 'all 0.2s ease' }}
-                >
-                  <SpeedometerGauge score={riskProfile.score} level={riskProfile.level} size="md" />
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginTop: '6px', letterSpacing: '0.5px' }}>
-                    Continuous 8-Factor Model
+            <div className="risk-bento-grid">
+              {/* Cell 1: Institutional Risk Gauge & Attribution Radar (Cols 1-8, Rows 1-2 = 16 units) */}
+              <div className="risk-bento-card risk-card-gauge">
+                <div>
+                  <div className="risk-bento-title">
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <ShieldCheck size={14} color="var(--accent-amber)" />
+                      INSTITUTIONAL RISK GAUGE &amp; ATTRIBUTION RADAR
+                    </span>
+                    <span className={`risk-badge ${getBadgeClass(riskProfile.level)}`} style={{ fontSize: '11px', padding: '3px 10px' }}>
+                      {riskProfile.level} RISK
+                    </span>
+                  </div>
+
+                  <div className="risk-gauge-metrics-layout">
+                    <div
+                      className="clickable-risk-card"
+                      onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
+                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', padding: '12px 14px', background: 'transparent', borderRadius: 0, border: 'none', borderRight: '1px solid var(--border-subtle)', transition: 'all 0.2s ease' }}
+                    >
+                      <SpeedometerGauge score={riskProfile.score} level={riskProfile.level} size="md" />
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginTop: '6px', letterSpacing: '0.5px' }}>
+                        Continuous 8-Factor Model
+                      </span>
+                    </div>
+
+                    <div className="risk-gauge-submetrics-grid">
+                      <div
+                        className="clickable-risk-card"
+                        onClick={() => setActiveDrawer({ type: 'cagr_detail', title: 'Portfolio CAGR & Yield Analysis', data: rawProfileData })}
+                        style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Portfolio CAGR</span>
+                          <TrendingUp size={12} color="var(--profit-green)" />
+                        </div>
+                        <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--profit-green)' }}>
+                          +{riskProfile.cagr}%
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%
+                        </div>
+                      </div>
+
+                      <div
+                        className="clickable-risk-card"
+                        onClick={() => setActiveDrawer({ type: 'cash_detail', title: 'Cash Buffer & Liquidity Breakdown', data: rawProfileData })}
+                        style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Cash Component</span>
+                          <DollarSign size={12} color="var(--accent-cyan)" />
+                        </div>
+                        <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--accent-cyan)' }}>
+                          {riskProfile.cashPercent}%
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          Liquid margin buffer
+                        </div>
+                      </div>
+
+                      <div
+                        className="clickable-risk-card"
+                        onClick={() => setActiveDrawer({ type: 'drawdown_detail', title: 'Drawdown & Loss Analysis', data: rawProfileData })}
+                        style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown / Return</span>
+                          <Activity size={12} color={riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+                        </div>
+                        <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                          {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          Worst Single: {riskProfile.worstSymbol || 'None'}
+                        </div>
+                      </div>
+
+                      <div
+                        className="clickable-risk-card"
+                        onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
+                        style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Top Sector Exposure</span>
+                          <PieChart size={12} color="var(--accent-amber)" />
+                        </div>
+                        <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--text-primary)' }}>
+                          {riskProfile.sectors[0]?.weight || 0}%
+                        </div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          {riskProfile.sectors[0]?.name || 'Diversified'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+                  <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Sub-scores tracked: <strong style={{ color: 'var(--text-primary)' }}>{riskProfile.subScores.length} Factors</strong> · Sectors: <strong style={{ color: 'var(--accent-amber)' }}>{riskProfile.sectors.length}</strong>
                   </span>
-                </div>
-
-                <div className="risk-gauge-submetrics-grid">
-                  <div
-                    className="clickable-risk-card"
-                    onClick={() => setActiveDrawer({ type: 'cagr_detail', title: 'Portfolio CAGR & Yield Analysis', data: rawProfileData })}
-                    style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                  <button
+                    type="button"
+                    onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Portfolio CAGR</span>
-                      <TrendingUp size={12} color="var(--profit-green)" />
-                    </div>
-                    <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--profit-green)' }}>
-                      +{riskProfile.cagr}%
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%
-                    </div>
-                  </div>
-
-                  <div
-                    className="clickable-risk-card"
-                    onClick={() => setActiveDrawer({ type: 'cash_detail', title: 'Cash Buffer & Liquidity Breakdown', data: rawProfileData })}
-                    style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Cash Component</span>
-                      <DollarSign size={12} color="var(--accent-cyan)" />
-                    </div>
-                    <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--accent-cyan)' }}>
-                      {riskProfile.cashPercent}%
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      Liquid margin buffer
-                    </div>
-                  </div>
-
-                  <div
-                    className="clickable-risk-card"
-                    onClick={() => setActiveDrawer({ type: 'drawdown_detail', title: 'Drawdown & Loss Analysis', data: rawProfileData })}
-                    style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown / Return</span>
-                      <Activity size={12} color={riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
-                    </div>
-                    <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                      {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      Worst Single: {riskProfile.worstSymbol || 'None'}
-                    </div>
-                  </div>
-
-                  <div
-                    className="clickable-risk-card"
-                    onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
-                    style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Top Sector Exposure</span>
-                      <PieChart size={12} color="var(--accent-amber)" />
-                    </div>
-                    <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--text-primary)' }}>
-                      {riskProfile.sectors[0]?.weight || 0}%
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      {riskProfile.sectors[0]?.name || 'Diversified'}
-                    </div>
-                  </div>
+                    Inspect Score Breakdown <ArrowRight size={12} />
+                  </button>
                 </div>
               </div>
-            </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
-              <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Sub-scores tracked: <strong style={{ color: 'var(--text-primary)' }}>{riskProfile.subScores.length} Factors</strong> · Sectors: <strong style={{ color: 'var(--accent-amber)' }}>{riskProfile.sectors.length}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
-                style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              {/* Cell 2: Tail Risk & Concentration Attribution Card (Cols 9-12, Rows 1-2 = 8 units) */}
+              <div className="risk-bento-card risk-card-tail">
+                <div>
+                  <div className="risk-bento-title">
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Zap size={14} color="var(--accent-cyan)" />
+                      TAIL RISK &amp; CONCENTRATION
+                    </span>
+                    <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      SEBI Mandate
+                    </span>
+                  </div>
+
+                  {/* HHI Spectrum Bar Gauge */}
+                  <div style={{ marginBottom: '14px', padding: '8px 0', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>HHI Spectrum Scale</span>
+                      <span className="mono" style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{riskProfile.hhi} pts</span>
+                    </div>
+                    <HHISpectrumBar hhi={riskProfile.hhi} />
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div
+                      className="clickable-risk-card"
+                      onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    >
+                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>CR-5 Concentration</span>
+                      <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                        {riskProfile.cr5 || '8.4'}% <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>(Top 5)</span>
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Worst Loss Asset</span>
+                      <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--loss-red)' }}>
+                        {riskProfile.worstSymbol || 'None'} <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({riskProfile.worstLoss}%)</span>
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active SIPs</span>
+                      <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--profit-green)' }}>
+                        {riskProfile.sipProjections.length} Schemes
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active Warnings</span>
+                      <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: riskProfile.alerts.length > 0 ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
+                        {riskProfile.alerts.length} Alerts
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Status: Verified Healthy
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    Inspect HHI Details <ArrowRight size={12} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Cell 3: Multi-Horizon Trajectory Quick Trigger (Cols 1-3, Row 3 = 3 units) */}
+              <div
+                className="risk-bento-card risk-card-trajectory"
+                style={{ cursor: 'pointer' }}
+                onClick={() => {
+                  setActiveDrawer({
+                    type: 'trajectory_detail',
+                    title: 'Historical & Projected Trajectory Table',
+                    data: rawTrajectoryData
+                  });
+                }}
               >
-                Inspect Score Breakdown <ArrowRight size={12} />
-              </button>
-            </div>
-          </div>
-
-          {/* Cell 2: Tail Risk & Concentration Attribution Card (Cols 9-12, Rows 1-2 = 8 units) */}
-          <div className="risk-bento-card risk-card-tail">
-            <div>
-              <div className="risk-bento-title">
-                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Zap size={14} color="var(--accent-cyan)" />
-                  TAIL RISK &amp; CONCENTRATION
-                </span>
-                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  SEBI Mandate
-                </span>
+                <div className="risk-bento-title">
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <TrendingUp size={14} color="var(--profit-green)" />
+                    MULTI-HORIZON TRAJECTORY
+                  </span>
+                  <ArrowRight size={12} color="var(--text-muted)" />
+                </div>
+                <WealthConeSparkline />
+                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
+                  10Y: ₹3.42 Cr · 20Y: ₹11.85 Cr
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Monte Carlo compounding simulations and wealth cone projections.
+                </div>
               </div>
 
-              {/* HHI Spectrum Bar Gauge */}
-              <div style={{ marginBottom: '14px', padding: '8px 0', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>HHI Spectrum Scale</span>
-                  <span className="mono" style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{riskProfile.hhi} pts</span>
-                </div>
-                <HHISpectrumBar hhi={riskProfile.hhi} />
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <div
-                  className="clickable-risk-card"
-                  onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
-                >
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>CR-5 Concentration</span>
-                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
-                    {riskProfile.cr5 || '8.4'}% <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>(Top 5)</span>
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Worst Loss Asset</span>
-                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--loss-red)' }}>
-                    {riskProfile.worstSymbol || 'None'} <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({riskProfile.worstLoss}%)</span>
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active SIPs</span>
-                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--profit-green)' }}>
-                    {riskProfile.sipProjections.length} Schemes
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active Warnings</span>
-                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: riskProfile.alerts.length > 0 ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
-                    {riskProfile.alerts.length} Alerts
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Status: Verified Healthy
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
-                style={{ background: 'none', border: 'none', color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              {/* Cell 4: Mutual Fund Overlap Quick Trigger (Cols 4-6, Row 3 = 3 units) */}
+              <div
+                className="risk-bento-card risk-card-overlap"
+                style={{ cursor: 'pointer' }}
+                onClick={openOverlapDrawer}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openOverlapDrawer();
+                  }
+                }}
+                aria-label="Inspect Mutual Fund Overlap Matrix"
               >
-                Inspect HHI Details <ArrowRight size={12} />
-              </button>
-            </div>
-          </div>
+                <div className="risk-bento-title">
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Layers size={14} color="var(--accent-cyan)" />
+                    MUTUAL FUND OVERLAP
+                  </span>
+                  <ArrowRight size={12} color="var(--text-muted)" />
+                </div>
+                <VennOverlapPreview />
+                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
+                  21 Overlaps · 3 Dual Active SIPs
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Detect hidden stock duplication across equity and hybrid scheme portfolios.
+                </div>
+              </div>
 
-          {/* Cell 3: Multi-Horizon Trajectory Quick Trigger (Cols 1-3, Row 3 = 3 units) */}
-          <div
-            className="risk-bento-card risk-card-trajectory"
-            style={{ cursor: 'pointer' }}
-            onClick={() => {
-              setActiveDrawer({
-                type: 'trajectory_detail',
-                title: 'Historical & Projected Trajectory Table',
-                data: rawTrajectoryData
-              });
-            }}
-          >
-            <div className="risk-bento-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <TrendingUp size={14} color="var(--profit-green)" />
-                MULTI-HORIZON TRAJECTORY
-              </span>
-              <ArrowRight size={12} color="var(--text-muted)" />
-            </div>
-            <WealthConeSparkline />
-            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
-              10Y: ₹3.42 Cr · 20Y: ₹11.85 Cr
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Monte Carlo compounding simulations and wealth cone projections.
-            </div>
-          </div>
+              {/* Cell 5: Derivatives Hedging Console Quick Trigger (Cols 7-9, Row 3 = 3 units) */}
+              <div
+                className="risk-bento-card risk-card-hedging"
+                style={{ cursor: 'pointer' }}
+                onClick={openHedgingDrawer}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openHedgingDrawer();
+                  }
+                }}
+                aria-label="Inspect Derivatives Hedging Console"
+              >
+                <div className="risk-bento-title">
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <ShieldCheck size={14} color="var(--accent-amber)" />
+                    DERIVATIVES HEDGING
+                  </span>
+                  <ArrowRight size={12} color="var(--text-muted)" />
+                </div>
+                <BetaSensitivityMeter beta={1.08} />
+                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
+                  Beta: 1.08 · 4 Lots NIFTY Put
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Size delta-neutral index puts and futures to hedge market tail risk.
+                </div>
+              </div>
 
-          {/* Cell 4: Mutual Fund Overlap Quick Trigger (Cols 4-6, Row 3 = 3 units) */}
-          <div
-            className="risk-bento-card risk-card-overlap"
-            style={{ cursor: 'pointer' }}
-            onClick={openOverlapDrawer}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openOverlapDrawer();
-              }
-            }}
-            aria-label="Inspect Mutual Fund Overlap Matrix"
-          >
-            <div className="risk-bento-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Layers size={14} color="var(--accent-cyan)" />
-                MUTUAL FUND OVERLAP
-              </span>
-              <ArrowRight size={12} color="var(--text-muted)" />
+              {/* Cell 6: Live Priority Risk Alerts Quick Trigger (Cols 10-12, Row 3 = 3 units) */}
+              <div
+                className="risk-bento-card risk-card-alerts"
+                style={{ cursor: 'pointer' }}
+                onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
+              >
+                <div className="risk-bento-title">
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <AlertTriangle size={14} color="var(--loss-red)" />
+                    LIVE RISK ALERTS
+                  </span>
+                  <ArrowRight size={12} color="var(--text-muted)" />
+                </div>
+                <div style={{ display: 'flex', gap: '6px', margin: '6px 0 8px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: 'var(--loss-red)', border: '1px solid rgba(239,68,68,0.3)' }}>
+                    3 HIGH
+                  </span>
+                  <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(245,158,11,0.15)', color: 'var(--accent-amber)', border: '1px solid rgba(245,158,11,0.3)' }}>
+                    2 MED
+                  </span>
+                  <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(59,130,246,0.15)', color: 'var(--accent-blue, #3b82f6)', border: '1px solid rgba(59,130,246,0.3)' }}>
+                    1 INFO
+                  </span>
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '2px' }}>
+                  {riskProfile.alerts.length} Action Items
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Actionable alerts for sector over-allocation, single-stock caps, and cash drag.
+                </div>
+              </div>
             </div>
-            <VennOverlapPreview />
-            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
-              21 Overlaps · 3 Dual Active SIPs
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Detect hidden stock duplication across equity and hybrid scheme portfolios.
-            </div>
-          </div>
-
-          {/* Cell 5: Derivatives Hedging Console Quick Trigger (Cols 7-9, Row 3 = 3 units) */}
-          <div
-            className="risk-bento-card risk-card-hedging"
-            style={{ cursor: 'pointer' }}
-            onClick={openHedgingDrawer}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openHedgingDrawer();
-              }
-            }}
-            aria-label="Inspect Derivatives Hedging Console"
-          >
-            <div className="risk-bento-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <ShieldCheck size={14} color="var(--accent-amber)" />
-                DERIVATIVES HEDGING
-              </span>
-              <ArrowRight size={12} color="var(--text-muted)" />
-            </div>
-            <BetaSensitivityMeter beta={1.08} />
-            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
-              Beta: 1.08 · 4 Lots NIFTY Put
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Size delta-neutral index puts and futures to hedge market tail risk.
-            </div>
-          </div>
-
-          {/* Cell 6: Live Priority Risk Alerts Quick Trigger (Cols 10-12, Row 3 = 3 units) */}
-          <div
-            className="risk-bento-card risk-card-alerts"
-            style={{ cursor: 'pointer' }}
-            onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
-          >
-            <div className="risk-bento-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <AlertTriangle size={14} color="var(--loss-red)" />
-                LIVE RISK ALERTS
-              </span>
-              <ArrowRight size={12} color="var(--text-muted)" />
-            </div>
-            <div style={{ display: 'flex', gap: '6px', margin: '6px 0 8px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: 'var(--loss-red)', border: '1px solid rgba(239,68,68,0.3)' }}>
-                3 HIGH
-              </span>
-              <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(245,158,11,0.15)', color: 'var(--accent-amber)', border: '1px solid rgba(245,158,11,0.3)' }}>
-                2 MED
-              </span>
-              <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(59,130,246,0.15)', color: 'var(--accent-blue, #3b82f6)', border: '1px solid rgba(59,130,246,0.3)' }}>
-                1 INFO
-              </span>
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '2px' }}>
-              {riskProfile.alerts.length} Action Items
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              Actionable alerts for sector over-allocation, single-stock caps, and cash drag.
-            </div>
-          </div>
-        </div>
-      </section>
+          </section>
         </>
       )}
 
@@ -1565,287 +1565,287 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
           {/* 8 Subscores Grid */}
           {activeSection === 'overview' && (
             <div className="subscores-section-wrap">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h3 style={{ fontSize: 15, margin: 0, fontWeight: 700, color: 'var(--text-primary)' }}>8-Factor Institutional Sub-scores</h3>
-              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
-            </div>
-            <div className="subscores-grid">
-              {riskProfile.subScores.map((score: SubScore) => (
-                <div 
-                  key={score.id} 
-                  className="subscore-card clickable-risk-card"
-                  onClick={() => setActiveDrawer({ type: 'subscore_detail', title: score.name, data: { score, profile: rawProfileData } })}
-                >
-                  <div className="subscore-header">
-                    <span>{score.name}</span>
-                    <span style={{ color: score.color, fontWeight: 'bold' }}>{score.score}/{score.max}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <h3 style={{ fontSize: 15, margin: 0, fontWeight: 700, color: 'var(--text-primary)' }}>8-Factor Institutional Sub-scores</h3>
+                <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
+              </div>
+              <div className="subscores-grid">
+                {riskProfile.subScores.map((score: SubScore) => (
+                  <div
+                    key={score.id}
+                    className="subscore-card clickable-risk-card"
+                    onClick={() => setActiveDrawer({ type: 'subscore_detail', title: score.name, data: { score, profile: rawProfileData } })}
+                  >
+                    <div className="subscore-header">
+                      <span>{score.name}</span>
+                      <span style={{ color: score.color, fontWeight: 'bold' }}>{score.score}/{score.max}</span>
+                    </div>
+                    <div className="progress-bg">
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${(score.score / score.max) * 100}%`, backgroundColor: score.color }}
+                      />
+                    </div>
+                    <div className="subscore-desc">{score.description}</div>
                   </div>
-                  <div className="progress-bg">
-                    <div 
-                      className="progress-fill" 
-                      style={{ width: `${(score.score / score.max) * 100}%`, backgroundColor: score.color }}
-                    />
-                  </div>
-                  <div className="subscore-desc">{score.description}</div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
           )}
 
-      {/* 2. Sectors, Alerts & SIP Sub-Page */}
-      {activeSection === 'sectors' && (
-        <>
-      {/* Full-Width Growth Trajectory & Multi-Horizon Asset Valuation */}
-      <div className="trajectory-fullwidth-row">
-        <GrowthTrajectoryChart
-          data={rawTrajectoryData}
-          onOpenDrawer={() => setActiveDrawer({
-            type: 'trajectory_detail',
-            title: 'Historical & Projected Trajectory Table',
-            data: rawTrajectoryData
-          })}
-        />
-      </div>
+          {/* 2. Sectors, Alerts & SIP Sub-Page */}
+          {activeSection === 'sectors' && (
+            <>
+              {/* Full-Width Growth Trajectory & Multi-Horizon Asset Valuation */}
+              <div className="trajectory-fullwidth-row">
+                <GrowthTrajectoryChart
+                  data={rawTrajectoryData}
+                  onOpenDrawer={() => setActiveDrawer({
+                    type: 'trajectory_detail',
+                    title: 'Historical & Projected Trajectory Table',
+                    data: rawTrajectoryData
+                  })}
+                />
+              </div>
 
-      {/* Sectors & Intelligence Row */}
-      <div className="risk-secondary-row">
-        <div 
-          className="sectors-card clickable-risk-card"
-          onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData });
-            }
-          }}
-        >
-          <div className="sectors-card-header">
-            <div className="sectors-card-title-group">
-              <span className="sectors-radar-tag">Portfolio Allocation Radar</span>
-              <h3 className="sectors-card-title">Sector Risk Breakdown</h3>
-              <p className="sectors-card-subtitle">
-                {riskProfile.sectors.length} sectors tracked · Max: {riskProfile.sectors[0]?.name || 'N/A'} ({riskProfile.sectors[0]?.weight || 0}%)
-              </p>
-            </div>
-            <button 
-              type="button" 
-              className="sectors-inspect-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData });
-              }}
-              aria-label="Inspect sector concentration matrix"
-            >
-              <span>Inspect Matrix</span>
-              <ArrowUpRight size={13} aria-hidden="true" />
-            </button>
-          </div>
+              {/* Sectors & Intelligence Row */}
+              <div className="risk-secondary-row">
+                <div
+                  className="sectors-card clickable-risk-card"
+                  onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData });
+                    }
+                  }}
+                >
+                  <div className="sectors-card-header">
+                    <div className="sectors-card-title-group">
+                      <span className="sectors-radar-tag">Portfolio Allocation Radar</span>
+                      <h3 className="sectors-card-title">Sector Risk Breakdown</h3>
+                      <p className="sectors-card-subtitle">
+                        {riskProfile.sectors.length} sectors tracked · Max: {riskProfile.sectors[0]?.name || 'N/A'} ({riskProfile.sectors[0]?.weight || 0}%)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="sectors-inspect-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData });
+                      }}
+                      aria-label="Inspect sector concentration matrix"
+                    >
+                      <span>Inspect Matrix</span>
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </button>
+                  </div>
 
-          {/* Allocation Spectrum Bar */}
-          <div className="sectors-spectrum-bar" role="img" aria-label="Sector allocation distribution">
-            {riskProfile.sectors.slice(0, 8).map((sector: SectorRisk, idx: number) => (
-              <div 
-                key={sector.name} 
-                className={`spectrum-segment tier-${sector.riskLevel.toLowerCase()}`}
-                style={{ 
-                  width: `${Math.max(sector.weight, 4)}%`,
-                  opacity: Math.max(0.45, 1 - (idx * 0.08))
-                }}
-                title={`${sector.name}: ${sector.weight}% (${formatCurrency(sector.value)})`}
-              />
-            ))}
-          </div>
+                  {/* Allocation Spectrum Bar */}
+                  <div className="sectors-spectrum-bar" role="img" aria-label="Sector allocation distribution">
+                    {riskProfile.sectors.slice(0, 8).map((sector: SectorRisk, idx: number) => (
+                      <div
+                        key={sector.name}
+                        className={`spectrum-segment tier-${sector.riskLevel.toLowerCase()}`}
+                        style={{
+                          width: `${Math.max(sector.weight, 4)}%`,
+                          opacity: Math.max(0.45, 1 - (idx * 0.08))
+                        }}
+                        title={`${sector.name}: ${sector.weight}% (${formatCurrency(sector.value)})`}
+                      />
+                    ))}
+                  </div>
 
-          {/* Ranked List of Top Sectors */}
-          <div className="sectors-ranked-list">
-            {riskProfile.sectors.slice(0, 6).map((sector: SectorRisk, idx: number) => {
-              const isHigh = sector.riskLevel === 'HIGH';
-              const isMedium = sector.riskLevel === 'MEDIUM';
-              const tierClass = isHigh ? 'tier-high' : isMedium ? 'tier-medium' : 'tier-low';
-              const tierLabel = isHigh ? 'High Risk (>25%)' : isMedium ? 'Moderate (10-25%)' : 'Balanced (<10%)';
+                  {/* Ranked List of Top Sectors */}
+                  <div className="sectors-ranked-list">
+                    {riskProfile.sectors.slice(0, 6).map((sector: SectorRisk, idx: number) => {
+                      const isHigh = sector.riskLevel === 'HIGH';
+                      const isMedium = sector.riskLevel === 'MEDIUM';
+                      const tierClass = isHigh ? 'tier-high' : isMedium ? 'tier-medium' : 'tier-low';
+                      const tierLabel = isHigh ? 'High Risk (>25%)' : isMedium ? 'Moderate (10-25%)' : 'Balanced (<10%)';
 
-              return (
-                <div key={sector.name} className="sector-ranked-row">
-                  <div className="sector-row-left">
-                    <span className="sector-rank-index">0{idx + 1}</span>
-                    <div className="sector-info-stack">
-                      <div className="sector-name-row">
-                        <span className="sector-name-label">{sector.name}</span>
-                        <span className="sector-stocks-pill">{sector.stocksCount} {sector.stocksCount === 1 ? 'stock' : 'stocks'}</span>
-                      </div>
-                      <div className="sector-progress-track">
-                        <div 
-                          className={`sector-progress-fill ${tierClass}`}
-                          style={{ width: `${Math.min(sector.weight * 3, 100)}%` }} 
-                        />
-                        <div className="sector-safe-cap-line" title="25% concentration ceiling" />
-                      </div>
+                      return (
+                        <div key={sector.name} className="sector-ranked-row">
+                          <div className="sector-row-left">
+                            <span className="sector-rank-index">0{idx + 1}</span>
+                            <div className="sector-info-stack">
+                              <div className="sector-name-row">
+                                <span className="sector-name-label">{sector.name}</span>
+                                <span className="sector-stocks-pill">{sector.stocksCount} {sector.stocksCount === 1 ? 'stock' : 'stocks'}</span>
+                              </div>
+                              <div className="sector-progress-track">
+                                <div
+                                  className={`sector-progress-fill ${tierClass}`}
+                                  style={{ width: `${Math.min(sector.weight * 3, 100)}%` }}
+                                />
+                                <div className="sector-safe-cap-line" title="25% concentration ceiling" />
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="sector-row-right">
+                            <div className="sector-val-stack">
+                              <span className="sector-val-inr mono">{formatCurrency(sector.value)}</span>
+                              <span className="sector-weight-pct mono">{sector.weight.toFixed(2)}%</span>
+                            </div>
+                            <span className={`sector-risk-badge ${tierClass}`}>{tierLabel}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Footer overview */}
+                  <div className="sectors-card-footer">
+                    <span className="sectors-footer-summary">
+                      {riskProfile.sectors.length > 6
+                        ? `+${riskProfile.sectors.length - 6} more sectors (${formatCurrency(riskProfile.sectors.slice(6).reduce((acc: number, s: SectorRisk) => acc + s.value, 0))}) accounting for ${riskProfile.sectors.slice(6).reduce((acc: number, s: SectorRisk) => acc + s.weight, 0).toFixed(2)}% AUM`
+                        : 'All sectors within regulatory safety thresholds'}
+                    </span>
+                    <span className="sectors-footer-action">
+                      View All {riskProfile.sectors.length} Sectors &amp; Constituents →
+                    </span>
+                  </div>
+                </div>
+
+                {/* Side Stack: Alerts & SIP Projection */}
+                <div className="risk-side-cards-col">
+                  <div
+                    className="alerts-card clickable-risk-card"
+                    onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
+                  >
+                    <div className="alerts-card-header">
+                      <h3>Live Risk Alerts</h3>
+                      <span className="alerts-count-badge">{riskProfile.alerts.length} Active</span>
+                    </div>
+                    <div className="alerts-list">
+                      {riskProfile.alerts.map((alert: Alert) => (
+                        <div key={alert.id} className={`alert-item alert-${alert.priority}`}>
+                          <div className="alert-icon">
+                            {alert.priority === 'high' ? <AlertTriangle size={15} /> :
+                              alert.priority === 'medium' ? <AlertCircle size={15} /> :
+                                <Info size={15} />}
+                          </div>
+                          <div className="alert-content">
+                            <h4>{alert.title}</h4>
+                            <p>{alert.message}</p>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
-                  <div className="sector-row-right">
-                    <div className="sector-val-stack">
-                      <span className="sector-val-inr mono">{formatCurrency(sector.value)}</span>
-                      <span className="sector-weight-pct mono">{sector.weight.toFixed(2)}%</span>
+                  <div
+                    className="sip-table-card clickable-risk-card"
+                    onClick={() => setActiveDrawer({ type: 'sip_detail', title: 'SIP Future Value & Trajectory Projection', data: rawTrajectoryData })}
+                  >
+                    <div className="sip-table-header">
+                      <h3>12-Month SIP Projection</h3>
+                      <span className="sip-count-badge mono">{riskProfile.sipProjections.length} Schemes</span>
                     </div>
-                    <span className={`sector-risk-badge ${tierClass}`}>{tierLabel}</span>
+                    <div className="table-responsive sip-table-wrapper">
+                      <table className="sip-table">
+                        <thead>
+                          <tr>
+                            <th>Instrument</th>
+                            <th>Monthly SIP</th>
+                            <th>Proj. 12M Corpus</th>
+                            <th>CAGR</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {riskProfile.sipProjections.map((sip: SipProjection) => (
+                            <tr key={sip.name}>
+                              <td className="mono bold">{sip.name}</td>
+                              <td className="mono">₹{sip.monthlySip.toLocaleString('en-IN')}</td>
+                              <td className="mono">₹{sip.projectedCorpus.toLocaleString('en-IN')}</td>
+                              <td className="mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>{sip.cagr}%</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            </>
+          )}
 
-          {/* Footer overview */}
-          <div className="sectors-card-footer">
-            <span className="sectors-footer-summary">
-              {riskProfile.sectors.length > 6 
-                ? `+${riskProfile.sectors.length - 6} more sectors (${formatCurrency(riskProfile.sectors.slice(6).reduce((acc: number, s: SectorRisk) => acc + s.value, 0))}) accounting for ${riskProfile.sectors.slice(6).reduce((acc: number, s: SectorRisk) => acc + s.weight, 0).toFixed(2)}% AUM` 
-                : 'All sectors within regulatory safety thresholds'}
-            </span>
-            <span className="sectors-footer-action">
-              View All {riskProfile.sectors.length} Sectors &amp; Constituents →
-            </span>
-          </div>
-        </div>
-
-        {/* Side Stack: Alerts & SIP Projection */}
-        <div className="risk-side-cards-col">
-          <div 
-            className="alerts-card clickable-risk-card"
-            onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
-          >
-            <div className="alerts-card-header">
-              <h3>Live Risk Alerts</h3>
-              <span className="alerts-count-badge">{riskProfile.alerts.length} Active</span>
+          {/* 3. Crisis Stress Simulator & Tail Risk VaR Sub-Page */}
+          {activeSection === 'stress' && (
+            <div className="risk-stress-section" style={{ marginTop: '8px', marginBottom: '24px' }}>
+              <CrisisStressSimulator accountId={selectedAccountId} />
             </div>
-            <div className="alerts-list">
-              {riskProfile.alerts.map((alert: Alert) => (
-                <div key={alert.id} className={`alert-item alert-${alert.priority}`}>
-                  <div className="alert-icon">
-                    {alert.priority === 'high' ? <AlertTriangle size={15} /> : 
-                     alert.priority === 'medium' ? <AlertCircle size={15} /> : 
-                     <Info size={15} />}
+          )}
+
+          {/* 4. Hedging & Overlap Sub-Page */}
+          {activeSection === 'hedging' && (
+            <>
+              <div style={{ marginBottom: '24px' }}>
+                <DerivativesHedgingConsole
+                  accountId={selectedAccountId}
+                  onDeployOrder={() => navigate('/lab/hedge')}
+                />
+              </div>
+
+              {/* Mutual Fund Overlap & Concentration Link Card */}
+              <div id="mf-overlap-analyzer" className="risk-hub-link-card">
+                <div className="risk-hub-link-left">
+                  <div className="risk-hub-link-icon-box">
+                    <PieChart size={20} />
                   </div>
-                  <div className="alert-content">
-                    <h4>{alert.title}</h4>
-                    <p>{alert.message}</p>
+                  <div>
+                    <div className="risk-hub-link-title">Mutual Fund Concentration &amp; Overlap Matrix</div>
+                    <div className="risk-hub-link-subtitle">
+                      Deep-dive fund overlap, underlying stock intersections, and portfolio concentration analytics are unified in the Mutual Funds hub.
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
+                <button
+                  type="button"
+                  className="risk-hub-link-btn"
+                  onClick={() => navigate('/portfolio?tab=mf')}
+                >
+                  <span>Open Fund Overlap Hub</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
 
-          <div 
-            className="sip-table-card clickable-risk-card"
-            onClick={() => setActiveDrawer({ type: 'sip_detail', title: 'SIP Future Value & Trajectory Projection', data: rawTrajectoryData })}
-          >
-            <div className="sip-table-header">
-              <h3>12-Month SIP Projection</h3>
-              <span className="sip-count-badge mono">{riskProfile.sipProjections.length} Schemes</span>
-            </div>
-            <div className="table-responsive sip-table-wrapper">
-              <table className="sip-table">
-                <thead>
-                  <tr>
-                    <th>Instrument</th>
-                    <th>Monthly SIP</th>
-                    <th>Proj. 12M Corpus</th>
-                    <th>CAGR</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {riskProfile.sipProjections.map((sip: SipProjection) => (
-                    <tr key={sip.name}>
-                      <td className="mono bold">{sip.name}</td>
-                      <td className="mono">₹{sip.monthlySip.toLocaleString('en-IN')}</td>
-                      <td className="mono">₹{sip.projectedCorpus.toLocaleString('en-IN')}</td>
-                      <td className="mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>{sip.cagr}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-        </>
-      )}
+              {/* Institutional Derivatives & Tail Risk Hedging Link Card */}
+              <div id="derivatives-hedging-console" className="risk-hub-link-card">
+                <div className="risk-hub-link-left">
+                  <div className="risk-hub-link-icon-box">
+                    <Zap size={20} />
+                  </div>
+                  <div>
+                    <div className="risk-hub-link-title">Institutional Derivatives &amp; Tail Risk Hedging</div>
+                    <div className="risk-hub-link-subtitle">
+                      Portfolio beta sensitivity, delta-neutral hedging recommendations, and direct F&amp;O order routing are managed in the Execution Terminal.
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="risk-hub-link-btn"
+                  onClick={() => navigate('/lab/hedge')}
+                >
+                  <span>Open Hedging Console</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </>
+          )}
 
-      {/* 3. Crisis Stress Simulator & Tail Risk VaR Sub-Page */}
-      {activeSection === 'stress' && (
-        <div className="risk-stress-section" style={{ marginTop: '8px', marginBottom: '24px' }}>
-          <CrisisStressSimulator accountId={selectedAccountId} />
-        </div>
-      )}
-
-      {/* 4. Hedging & Overlap Sub-Page */}
-      {activeSection === 'hedging' && (
-        <>
-          <div style={{ marginBottom: '24px' }}>
-            <DerivativesHedgingConsole
-              accountId={selectedAccountId}
-              onDeployOrder={() => navigate('/trading?tab=hedge')}
+          {/* Contextual Detail Drawer */}
+          {activeDrawer && (
+            <RiskDetailDrawer
+              drawer={activeDrawer}
+              onClose={() => setActiveDrawer(null)}
             />
-          </div>
-
-          {/* Mutual Fund Overlap & Concentration Link Card */}
-          <div id="mf-overlap-analyzer" className="risk-hub-link-card">
-        <div className="risk-hub-link-left">
-          <div className="risk-hub-link-icon-box">
-            <PieChart size={20} />
-          </div>
-          <div>
-            <div className="risk-hub-link-title">Mutual Fund Concentration &amp; Overlap Matrix</div>
-            <div className="risk-hub-link-subtitle">
-              Deep-dive fund overlap, underlying stock intersections, and portfolio concentration analytics are unified in the Mutual Funds hub.
-            </div>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="risk-hub-link-btn"
-          onClick={() => navigate('/portfolio?tab=mf')}
-        >
-          <span>Open Fund Overlap Hub</span>
-          <ArrowRight size={15} />
-        </button>
-      </div>
-
-      {/* Institutional Derivatives & Tail Risk Hedging Link Card */}
-      <div id="derivatives-hedging-console" className="risk-hub-link-card">
-        <div className="risk-hub-link-left">
-          <div className="risk-hub-link-icon-box">
-            <Zap size={20} />
-          </div>
-          <div>
-            <div className="risk-hub-link-title">Institutional Derivatives &amp; Tail Risk Hedging</div>
-            <div className="risk-hub-link-subtitle">
-              Portfolio beta sensitivity, delta-neutral hedging recommendations, and direct F&amp;O order routing are managed in the Execution Terminal.
-            </div>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="risk-hub-link-btn"
-          onClick={() => navigate('/trading?tab=hedge')}
-        >
-          <span>Open Hedging Console</span>
-          <ArrowRight size={15} />
-        </button>
-      </div>
-        </>
-      )}
-
-      {/* Contextual Detail Drawer */}
-      {activeDrawer && (
-        <RiskDetailDrawer 
-          drawer={activeDrawer}
-          onClose={() => setActiveDrawer(null)}
-        />
-      )}
+          )}
         </div>
       </section>
 
@@ -1860,11 +1860,11 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
 }
 
 /* ── Contextual Risk Detail Drawer Component ────────────────────────────── */
-function RiskDetailDrawer({ 
-  drawer, 
-  onClose 
-}: { 
-  drawer: { type: RiskDrawerType; title: string; data?: any }; 
+function RiskDetailDrawer({
+  drawer,
+  onClose
+}: {
+  drawer: { type: RiskDrawerType; title: string; data?: any };
   onClose: () => void;
 }) {
   const { type, title, data } = drawer;
@@ -1891,7 +1891,7 @@ function RiskDetailDrawer({
       <div className="risk-drawer-content" onClick={(e) => e.stopPropagation()}>
         {/* Accent Strip */}
         <div style={{ height: 3, background: `linear-gradient(90deg, ${accentColor}, transparent)`, flexShrink: 0 }} />
-        
+
         {/* Header */}
         <div className="risk-drawer-header">
           <div style={{ minWidth: 0 }}>
@@ -1923,7 +1923,7 @@ function RiskDetailDrawer({
                 className="btn-secondary"
                 onClick={() => {
                   onClose();
-                  navigate('/trading?tab=hedge');
+                  navigate('/lab/hedge');
                 }}
                 style={{ fontSize: 12, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}
                 title="Open in Trading Terminal"
@@ -1932,7 +1932,7 @@ function RiskDetailDrawer({
                 <ArrowUpRight size={13} />
               </button>
             )}
-            <button 
+            <button
               onClick={onClose}
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px 8px', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s ease', flexShrink: 0 }}
               onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; }}
@@ -1963,11 +1963,11 @@ function RiskDetailDrawer({
           )}
           {type === 'hedging_detail' && (
             <div className="risk-drawer-component-wrap">
-              <DerivativesHedgingConsole 
-                accountId={data?.accountId || 'ALL'} 
+              <DerivativesHedgingConsole
+                accountId={data?.accountId || 'ALL'}
                 onDeployOrder={() => {
                   onClose();
-                  navigate('/trading?tab=hedge');
+                  navigate('/lab/hedge');
                 }}
               />
             </div>
@@ -1979,26 +1979,26 @@ function RiskDetailDrawer({
           <span className="desktop-kbd-hint" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Press <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.08)', borderRadius: 4, fontSize: 10 }}>ESC</kbd> to close</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {type === 'mf_overlap' && (
-              <button 
-                type="button" 
-                className="btn-primary" 
+              <button
+                type="button"
+                className="btn-primary"
                 onClick={() => {
                   onClose();
                   navigate('/portfolio?tab=mf');
-                }} 
+                }}
                 style={{ fontSize: 12, padding: '6px 14px' }}
               >
                 Open in Portfolio Hub ↗
               </button>
             )}
             {type === 'hedging_detail' && (
-              <button 
-                type="button" 
-                className="btn-primary" 
+              <button
+                type="button"
+                className="btn-primary"
                 onClick={() => {
                   onClose();
-                  navigate('/trading?tab=hedge');
-                }} 
+                  navigate('/lab/hedge');
+                }}
                 style={{ fontSize: 12, padding: '6px 14px' }}
               >
                 Open in Execution Terminal ↗
@@ -3010,9 +3010,9 @@ function AlertsDetailPanel({ data }: { data: any }) {
           // Determine suggested action label based on message
           const msg = (a.message || '').toLowerCase();
           const actionText = msg.includes('sector') ? 'Rebalance Sector Cap' :
-                             msg.includes('cash') ? 'Replenish SIP Cash Buffer' :
-                             msg.includes('overlap') || msg.includes('sip') ? 'Consolidate Mutual Funds' :
-                             msg.includes('leverage') || msg.includes('delta') ? 'Hedge Beta with Put' : 'Apply Automated Mitigation';
+            msg.includes('cash') ? 'Replenish SIP Cash Buffer' :
+              msg.includes('overlap') || msg.includes('sip') ? 'Consolidate Mutual Funds' :
+                msg.includes('leverage') || msg.includes('delta') ? 'Hedge Beta with Put' : 'Apply Automated Mitigation';
 
           return (
             <div key={i} style={{ background: bgColor, border: `1px solid ${borderColor}`, padding: '16px 20px', borderRadius: 12, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -3077,7 +3077,7 @@ function SectorsDetailPanel({ data }: { data: any }) {
   const sortedByVal = [...sectors].sort((a, b) => (b.value || 0) - (a.value || 0));
   const topSector = sortedByVal[0];
   const maxPct = topSector ? topSector.pct : 0;
-  
+
   const highRiskCount = sectors.filter((s: any) => s.risk_level === 'HIGH').length;
   const medRiskCount = sectors.filter((s: any) => s.risk_level === 'MEDIUM').length;
   const lowRiskCount = sectors.filter((s: any) => s.risk_level === 'LOW').length;
@@ -3094,7 +3094,7 @@ function SectorsDetailPanel({ data }: { data: any }) {
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       const matchSector = s.sector.toLowerCase().includes(q);
-      const matchStock = (s.stocks || []).some((stk: any) => 
+      const matchStock = (s.stocks || []).some((stk: any) =>
         (stk.symbol || '').toLowerCase().includes(q) || (stk.name || '').toLowerCase().includes(q)
       );
       return matchSector || matchStock;
@@ -3168,9 +3168,9 @@ function SectorsDetailPanel({ data }: { data: any }) {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
           {searchTerm && (
-            <button 
-              type="button" 
-              className="sectors-search-clear" 
+            <button
+              type="button"
+              className="sectors-search-clear"
               onClick={() => setSearchTerm('')}
               aria-label="Clear search"
             >
@@ -3242,8 +3242,8 @@ function SectorsDetailPanel({ data }: { data: any }) {
           <Info size={28} className="empty-icon" />
           <p className="empty-title">No sectors match your criteria</p>
           <p className="empty-desc">Try resetting your search query or switching risk tier filters.</p>
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="empty-reset-btn"
             onClick={() => { setSearchTerm(''); setRiskFilter('ALL'); }}
           >
@@ -3257,8 +3257,8 @@ function SectorsDetailPanel({ data }: { data: any }) {
             const tierClass = riskTier === 'HIGH' ? 'tier-high' : riskTier === 'MEDIUM' ? 'tier-medium' : 'tier-low';
             const tierLabel = riskTier === 'HIGH' ? 'Overweight Risk (>25%)' : riskTier === 'MEDIUM' ? 'Moderate Exposure (10-25%)' : 'Balanced (<10%)';
             const stocks = s.stocks || [];
-            const hasQueryMatch = !!searchTerm && stocks.some((stk: any) => 
-              (stk.symbol || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
+            const hasQueryMatch = !!searchTerm && stocks.some((stk: any) =>
+              (stk.symbol || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
               (stk.name || '').toLowerCase().includes(searchTerm.toLowerCase())
             );
             const isExpanded = !!expandedSectors[s.sector] || hasQueryMatch;
@@ -3287,7 +3287,7 @@ function SectorsDetailPanel({ data }: { data: any }) {
                 {/* Progress Bar & Benchmark Guidance */}
                 <div className="sector-matrix-bar-stack">
                   <div className="sector-matrix-progress-track">
-                    <div 
+                    <div
                       className={`sector-matrix-progress-fill ${tierClass}`}
                       style={{ width: `${Math.min(s.pct * 4, 100)}%` }}
                     />
