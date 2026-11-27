@@ -242,8 +242,8 @@ class BacktestEngine:
         atr14 = tr.rolling(window=14).mean().fillna(1.0)
         up_move = high - high.shift()
         down_move = low.shift() - low
-        plus_dm = pd.Series(np.where((up_move > down_move) & (up_move > 0), up_move, 0.0), index=df.index)
-        minus_dm = pd.Series(np.where((down_move > up_move) & (down_move > 0), down_move, 0.0), index=df.index)
+        plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0)
+        minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0)
         plus_di = 100 * (plus_dm.rolling(14).mean() / (atr14 + 1e-9))
         minus_di = 100 * (minus_dm.rolling(14).mean() / (atr14 + 1e-9))
         dx = 100 * ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9))
@@ -1357,8 +1357,8 @@ class BacktestEngine:
         atr14 = tr.rolling(window=14).mean().fillna(1.0)
         up_move = high - high.shift()
         down_move = low.shift() - low
-        plus_dm = pd.Series(np.where((up_move > down_move) & (up_move > 0), up_move, 0.0), index=df.index)
-        minus_dm = pd.Series(np.where((down_move > up_move) & (down_move > 0), down_move, 0.0), index=df.index)
+        plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0)
+        minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0)
         plus_di = 100 * (plus_dm.rolling(14).mean() / (atr14 + 1e-9))
         minus_di = 100 * (minus_dm.rolling(14).mean() / (atr14 + 1e-9))
         dx = 100 * ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9))
