@@ -18,6 +18,9 @@ logger = logging.getLogger(__name__)
 
 _AMFI_NAV_URL = "https://www.amfiindia.com/spages/NAVAll.txt"
 _MFAPI_SCHEME_URL = "https://api.mfapi.in/mf/{scheme_code}"
+_GROWW_SEARCH_URL = "https://groww.in/v1/api/search/v1/entity"
+_GROWW_DETAIL_URL = "https://groww.in/v1/api/data/mf/web/v4/scheme/search/{slug}"
+_HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
 
 
 class AMFIMutualFundClient:
@@ -140,6 +143,102 @@ class AMFIMutualFundClient:
 
         self._kuvera_cache[isin_u] = (now, parsed)
         return parsed
+
+    def get_scheme_factsheet_by_query(self, fund_name: str, isin: str = "") -> Optional[Dict[str, Any]]:
+        """Fetch live AMC factsheet (TER, AUM, NAV, and monthly portfolio holdings) via Groww public scheme API."""
+        query = (isin or "").strip() or (fund_name or "").strip()
+        if not query:
+            return None
+        cache_key = f"q:{query.upper()}"
+        now = time.time()
+        cached = self._kuvera_cache.get(cache_key)
+        if cached and (now - cached[0]) < 86400.0:
+            return cached[1]
+
+        try:
+            search_q = (fund_name or isin or "").replace(" - Direct Plan", "").replace(" - Regular Plan", "").strip()
+            r_search = requests.get(
+                _GROWW_SEARCH_URL,
+                params={"app": "false", "entity_type": "scheme", "q": search_q or query},
+                headers=_HTTP_HEADERS,
+                timeout=8,
+            )
+            if r_search.status_code != 200:
+                return None
+            hits = (r_search.json() or {}).get("content") or []
+            if not hits and isin:
+                r_search = requests.get(
+                    _GROWW_SEARCH_URL,
+                    params={"app": "false", "entity_type": "scheme", "q": isin},
+                    headers=_HTTP_HEADERS,
+                    timeout=8,
+                )
+                hits = (r_search.json() or {}).get("content") or []
+            if not hits:
+                self._kuvera_cache[cache_key] = (now, None)
+                return None
+
+            # Prefer exact ISIN match or Direct/Regular plan match
+            is_reg = "REGULAR" in (fund_name or "").upper()
+            chosen = None
+            if isin:
+                chosen = next((h for h in hits if str(h.get("isin") or "").upper() == isin.upper()), None)
+            if not chosen:
+                chosen = next(
+                    (
+                        h for h in hits
+                        if ("regular" in str(h.get("id") or "").lower()) == is_reg
+                    ),
+                    hits[0],
+                )
+            slug = chosen.get("search_id") or chosen.get("id")
+            if not slug:
+                return None
+
+            r_det = requests.get(_GROWW_DETAIL_URL.format(slug=slug), headers=_HTTP_HEADERS, timeout=8)
+            if r_det.status_code != 200:
+                return None
+            d = r_det.json() or {}
+            ter_raw = d.get("expense_ratio")
+            ter_val = float(ter_raw) if ter_raw is not None else None
+
+            holdings_norm: List[Dict[str, Any]] = []
+            portfolio_date = None
+            for h in d.get("holdings") or []:
+                if not portfolio_date and h.get("portfolio_date"):
+                    portfolio_date = str(h["portfolio_date"])[:10]
+                comp = str(h.get("company_name") or "").strip()
+                w = float(h.get("corpus_per") or 0.0)
+                sec = str(h.get("sector_name") or "Other").strip()
+                sid = str(h.get("stock_search_id") or "").strip()
+                # Derive clean NSE-style symbol from stock_search_id or company_name
+                sym = sid.split("-")[0].upper() if sid else comp.split()[0].upper()
+                if comp and w > 0:
+                    holdings_norm.append({
+                        "symbol": sym,
+                        "name": comp,
+                        "weight": round(w, 2),
+                        "sector": sec,
+                    })
+
+            parsed = {
+                "isin": d.get("isin") or isin,
+                "scheme_name": d.get("scheme_name") or fund_name,
+                "ter": ter_val,
+                "aum": d.get("aum"),
+                "nav": float(d["nav"]) if d.get("nav") is not None else None,
+                "nav_date": d.get("nav_date"),
+                "exit_load": d.get("exit_load"),
+                "category": d.get("sub_category") or d.get("category"),
+                "benchmark": d.get("benchmark_name") or d.get("benchmark"),
+                "portfolio_date": portfolio_date,
+                "holdings": holdings_norm,
+            }
+            self._kuvera_cache[cache_key] = (now, parsed)
+            return parsed
+        except Exception as e:
+            logger.debug(f"Groww factsheet lookup failed for {query}: {e}")
+        return None
 
 
 _amfi_client: Optional[AMFIMutualFundClient] = None

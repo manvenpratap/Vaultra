@@ -2036,9 +2036,17 @@ def _get_etf_live_constituents(etf: Dict[str, Any]) -> Tuple[Dict[str, float], D
     return etf.get("constituents", {}), etf.get("sectors", {})
 
 
-def _compute_etf_similarity_scores(fund_name: str) -> Tuple[str, Dict[str, Any]]:
+def _compute_etf_similarity_scores(
+    fund_name: str,
+    live_holdings: Optional[List[Dict[str, Any]]] = None,
+    live_category: Optional[str] = None,
+) -> Tuple[str, Dict[str, Any]]:
     from orchestrator.mf_overlap_engine import _resolve_fund_constituents
-    mf_cat, mf_holdings = _resolve_fund_constituents(fund_name)
+    if live_holdings:
+        mf_cat = live_category or "AMC Factsheet Disclosure"
+        mf_holdings = live_holdings
+    else:
+        mf_cat, mf_holdings = _resolve_fund_constituents(fund_name)
     mf_weights: Dict[str, float] = {}
     mf_sectors: Dict[str, float] = {}
     for h in mf_holdings:
@@ -2074,10 +2082,14 @@ def _compute_etf_similarity_scores(fund_name: str) -> Tuple[str, Dict[str, Any]]
     return mf_cat, {"sim_map": sim_map, "detail_map": detail_map}
 
 
-def _match_mf_to_etf(fund_name: str) -> Dict[str, Any]:
+def _match_mf_to_etf(
+    fund_name: str,
+    live_holdings: Optional[List[Dict[str, Any]]] = None,
+    live_category: Optional[str] = None,
+) -> Dict[str, Any]:
     u = (fund_name or "").upper()
     is_direct = "DIRECT" in u
-    mf_cat, sim_bundle = _compute_etf_similarity_scores(fund_name)
+    mf_cat, sim_bundle = _compute_etf_similarity_scores(fund_name, live_holdings=live_holdings, live_category=live_category)
     sim_map = sim_bundle["sim_map"]
     detail_map = sim_bundle["detail_map"]
 
@@ -2202,20 +2214,31 @@ def _evaluate_etf_universe_sync(monthly_amount: float, source_ter: float) -> Lis
 async def get_smart_sip_sweep_advisor(
     fund_name: str = Query(..., description="Source Mutual Fund scheme name"),
     monthly_amount: float = Query(5000.0, ge=100.0),
-    source_ter: float = Query(1.85, ge=0.0, le=5.0),
+    source_ter: Optional[float] = Query(None, ge=0.0, le=5.0),
+    isin: Optional[str] = Query(None, description="Optional scheme ISIN for exact factsheet lookup"),
 ):
     """
     Intelligent Smart SIP Sweep Advisor:
-    1) Matches specialized MF SIPs to category/factor-aligned ETFs (or warns to keep specialized alpha funds).
-    2) Evaluates live ETF market price vs fair-value anchor, slippage/liquidity, and flags Discount/Glitch opportunities.
+    1) Fetches live AMC factsheet (TER & monthly portfolio holdings) for the source MF.
+    2) Matches MF holdings/sectors to category/factor-aligned ETFs (or warns to keep specialized alpha funds).
+    3) Evaluates live ETF market price vs fair-value anchor, slippage/liquidity, and flags Discount/Glitch opportunities.
     """
-    match_info = _match_mf_to_etf(fund_name)
-    etfs = await asyncio.to_thread(_evaluate_etf_universe_sync, monthly_amount, source_ter)
+    from market_data.amfi_mf_client import get_amfi_client
+    factsheet = await asyncio.to_thread(get_amfi_client().get_scheme_factsheet_by_query, fund_name, isin or "")
+    live_ter = factsheet.get("ter") if factsheet else None
+    effective_ter = float(source_ter) if source_ter is not None else (float(live_ter) if live_ter is not None else 0.0)
+
+    match_info = _match_mf_to_etf(
+        fund_name,
+        live_holdings=factsheet.get("holdings") if factsheet else None,
+        live_category=factsheet.get("category") if factsheet else None,
+    )
+    etfs = await asyncio.to_thread(_evaluate_etf_universe_sync, monthly_amount, effective_ter)
     sim_map = match_info.get("sim_map", {})
     detail_map = match_info.get("detail_map", {})
     for e in etfs:
         e["holdings_similarity_pct"] = sim_map.get(e["symbol"], 0.0)
-        e["ter_saving_pct"] = round(max(0.0, source_ter - e["ter"]), 2)
+        e["ter_saving_pct"] = round(max(0.0, effective_ter - e["ter"]), 2)
         e["overlap_detail"] = detail_map.get(e["symbol"], {})
     etfs.sort(key=lambda x: x.get("holdings_similarity_pct", 0.0), reverse=True)
 
@@ -2244,6 +2267,9 @@ async def get_smart_sip_sweep_advisor(
         "best_similarity_pct": match_info.get("best_similarity_pct", 0.0),
         "advisor_reason": advisor_reason,
         "is_direct_plan": match_info["is_direct"],
+        "source_ter": live_ter if source_ter is None else float(source_ter),
+        "source_ter_is_live": live_ter is not None and source_ter is None,
+        "factsheet_portfolio_date": factsheet.get("portfolio_date") if factsheet else None,
         "etfs": etfs,
         "glitch_opportunities": glitches,
     }

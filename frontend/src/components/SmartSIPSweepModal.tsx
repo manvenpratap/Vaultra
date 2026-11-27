@@ -81,7 +81,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   const [selectedVaultId, setSelectedVaultId] = useState<string>('');
   const [pauseSourceSip, setPauseSourceSip] = useState(true);
   const [expectedCagr, setExpectedCagr] = useState<number>(12.0);
-  const [sourceExpenseRatio, setSourceExpenseRatio] = useState<number>(1.85);
+  const [sourceExpenseRatio, setSourceExpenseRatio] = useState<number>(0);
 
   const [isExecuting, setIsExecuting] = useState(false);
   const [executionResult, setExecutionResult] = useState<any | null>(null);
@@ -104,14 +104,16 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
       setExecutionError(null);
       setIsExecuting(false);
       const fd = resolveSipFundDisplay(sip);
-      const isDirect = fd.displayName.toUpperCase().includes('DIRECT');
-      const initTer = isDirect ? 0.85 : 1.85;
-      setSourceExpenseRatio(initTer);
+      setSourceExpenseRatio(0);
       const amt = sip.installment_amount ?? (sip as any).installmentAmount ?? 5000;
+      const isin = sip.tradingsymbol || (sip as any).isin || '';
       setAdvisorLoading(true);
-      fetchSipSweepAdvisor(fd.displayName, amt, initTer)
+      fetchSipSweepAdvisor(fd.displayName, amt, null, isin)
         .then((res) => {
           setAdvisorData(res);
+          if (typeof res?.source_ter === 'number' && res.source_ter >= 0) {
+            setSourceExpenseRatio(res.source_ter);
+          }
           if (res?.matched_etf_symbol) {
             setSelectedEtfSymbol(res.matched_etf_symbol);
           }
@@ -377,7 +379,9 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                   </div>
 
                   <div className="source-ter-box">
-                    <span className="ter-label">EST. EXPENSE RATIO (TER)</span>
+                    <span className="ter-label">
+                      {advisorData?.source_ter_is_live ? 'LIVE FACTSHEET TER' : 'EXPENSE RATIO (TER)'}
+                    </span>
                     <div className="ter-input-wrap">
                       <input 
                         type="number" 

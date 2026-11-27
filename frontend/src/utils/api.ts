@@ -8065,14 +8065,31 @@ export interface SipSweepAdvisorResponse {
   best_similarity_pct?: number;
   advisor_reason: string;
   is_direct_plan: boolean;
+  source_ter?: number | null;
+  source_ter_is_live?: boolean;
+  factsheet_portfolio_date?: string | null;
   etfs: SmartEtfEvaluation[];
   glitch_opportunities: SmartEtfEvaluation[];
 }
 
-export const fetchSipSweepAdvisor = (fundName: string, monthlyAmount: number, sourceTer: number) =>
-  apiFetch<SipSweepAdvisorResponse>(
-    `/mf/sip/sweep-advisor?fund_name=${encodeURIComponent(fundName)}&monthly_amount=${monthlyAmount}&source_ter=${sourceTer}`
-  );
+export const fetchSipSweepAdvisor = (
+  fundName: string,
+  monthlyAmount: number,
+  sourceTer?: number | null,
+  isin?: string
+) => {
+  const params = new URLSearchParams({
+    fund_name: fundName,
+    monthly_amount: String(monthlyAmount),
+  });
+  if (sourceTer !== undefined && sourceTer !== null) {
+    params.set('source_ter', String(sourceTer));
+  }
+  if (isin) {
+    params.set('isin', isin);
+  }
+  return apiFetch<SipSweepAdvisorResponse>(`/mf/sip/sweep-advisor?${params.toString()}`);
+};
 
 
 
