@@ -27,9 +27,9 @@ import {
 } from 'lucide-react';
 import { SectionHelpModal } from './common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
-import algoDataRaw from '../data/algoPortfolioData.json';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { 
+  apiFetch,
   fetchAlgoDeploymentStatus,
   fetchAlgoPaperPositions,
   fetchFamilyVaultsPreview,
@@ -180,7 +180,7 @@ interface ConfigSlipData {
   }>;
 }
 
-const algoData = algoDataRaw as unknown as {
+type AlgoCatalogData = {
   _meta: {
     version: string;
     window: { start: string; end: string; months: number; partialYear: string; partialMonths: number };
@@ -202,6 +202,26 @@ const algoData = algoDataRaw as unknown as {
   };
   strategyCards: StrategyCard[];
   configurations: Record<string, Configuration>;
+};
+
+const EMPTY_ALGO_DATA: AlgoCatalogData = {
+  _meta: {
+    version: '',
+    window: { start: '', end: '', months: 0, partialYear: '', partialMonths: 0 },
+    strategyCount: 0,
+    configurationCount: 0,
+  },
+  correlation: {
+    pairCount: 0,
+    min: 0,
+    max: 0,
+    avg: 0,
+    targetRange: '',
+    groups: [],
+    standalone: [],
+  },
+  strategyCards: [],
+  configurations: {},
 };
 
 const CAPITAL_TIERS = [
@@ -241,6 +261,27 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
       setActiveSection(initialSection);
     }
   }, [initialSection]);
+  const [algoData, setAlgoData] = useState<AlgoCatalogData>(EMPTY_ALGO_DATA);
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<AlgoCatalogData>('/algos/catalog')
+      .then(data => {
+        if (!active) return;
+        if (data && data.configurations) {
+          setAlgoData(data);
+          setCatalogStatus('ready');
+        } else {
+          setCatalogStatus('error');
+        }
+      })
+      .catch(() => {
+        if (active) setCatalogStatus('error');
+      });
+    return () => { active = false; };
+  }, []);
+
   const [selectedCapital, setSelectedCapital] = useState<number>(500000);
   const [selectedStyle, setSelectedStyle] = useState<'Defensive' | 'Conservative' | 'Balanced'>('Balanced');
   const [slippage, setSlippage] = useState<'0%' | '1%'>('0%');
@@ -516,7 +557,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
   const configKey = `${selectedStyle}_${currentTier}`;
   const config = algoData.configurations[configKey] || algoData.configurations['Balanced_5L'];
-  const slipData = config.slip[slippage] || config.slip['0%'];
+  const slipData = config?.slip?.[slippage] || config?.slip?.['0%'];
 
   const sortedSlipStrategies = useMemo(() => {
     if (!slipData?.strategies) return [];
@@ -602,7 +643,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
       }
       return true;
     });
-  }, [filterIndex, filterDay, filterType]);
+  }, [filterIndex, filterDay, filterType, algoData.strategyCards]);
 
   const renderSchedulerBanner = () => {
     if (!schedulerStatus?.is_armed) return null;
@@ -952,6 +993,18 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
       </div>
     );
   };
+
+  if (!config || !slipData) {
+    return (
+      <div className={`algo-marketplace-container ${embedded ? 'embedded-mode' : ''}`}>
+        <div className="algo-empty-state" style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+          {catalogStatus === 'error'
+            ? 'Algo portfolio catalog is currently unavailable from the backend.'
+            : 'Loading algo portfolio catalog...'}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`algo-marketplace-container ${embedded ? 'embedded-mode' : ''}`}>

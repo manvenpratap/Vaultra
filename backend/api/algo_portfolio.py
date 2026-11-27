@@ -56,6 +56,15 @@ class DeployRequest(BaseModel):
     family_allocations: Optional[List[FamilyVaultAllocation]] = None
 
 
+@router.get("/catalog")
+async def get_full_catalog():
+    """Returns the algo portfolio dataset dynamically so the frontend does not bundle static JSON."""
+    data = load_data()
+    if not data:
+        raise HTTPException(status_code=503, detail="Algo portfolio catalog unavailable")
+    return data
+
+
 @router.get("/overview")
 async def get_overview():
     """Returns high-level metadata and portfolio summary."""

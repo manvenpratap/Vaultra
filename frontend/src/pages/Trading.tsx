@@ -25,8 +25,8 @@ import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { MobileExecutionBottomSheet, MobileExecSheetTab } from '../components/MobileExecutionBottomSheet';
 import { playKillSwitchSound, playRiskAlertSound } from '../utils/soundService';
 import { ShimmerPrice } from '../components/common/ShimmerPrice';
-import { 
-  CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
+import {
+  CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2,
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
   TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X,
   Layers, BookOpen, Clock,
@@ -92,7 +92,7 @@ export function Trading() {
     setAvailableSymbols(prev => prev.includes(cleanSym) ? prev : [cleanSym, ...prev]);
     setTickerSymbols(prev => prev.includes(cleanSym) ? prev : [cleanSym, ...prev]);
   };
-  
+
   // Workspace Modes: 'standard' | 'chart_pro' | 'split_exec' | 'surveillance'
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(() => {
     return (localStorage.getItem('vaultra_workspace_mode') as WorkspaceMode) || 'standard';
@@ -220,7 +220,7 @@ export function Trading() {
   useEffect(() => {
     fetchAccounts().then(accs => {
       if (Array.isArray(accs)) setAccountsList(accs);
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   // Strict mutual exclusivity: Real vs Paper trades
@@ -730,7 +730,7 @@ export function Trading() {
       const syms = Array.isArray(holdingsData)
         ? holdingsData.map((h: any) => (h.symbol || h.tradingsymbol || '').toUpperCase()).filter(Boolean)
         : [];
-      
+
       if (syms.length > 0) {
         setHoldingSymbols(syms);
       }
@@ -754,7 +754,7 @@ export function Trading() {
 
       setAvailableSymbols(combined);
       setTickerSymbols(Array.from(new Set([tradeSymbol, ...DEFAULT_BENCHMARKS, ...syms])));
-      
+
       if (urlSymbol) {
         setTradeSymbol(urlSymbol.toUpperCase());
       }
@@ -792,7 +792,7 @@ export function Trading() {
 
   // Active Symbol Metrics
   const normalizedKey = (tradeSymbol || 'NIFTY50').toUpperCase();
-  const activeQuote = quotes[normalizedKey] || 
+  const activeQuote = quotes[normalizedKey] ||
     (normalizedKey === 'NIFTY50' ? quotes['NIFTY 50'] : normalizedKey === 'NIFTY 50' ? quotes['NIFTY50'] : undefined);
   const currentLtp = activeQuote?.ltp || (ohlcHistory.length ? ohlcHistory[ohlcHistory.length - 1].close : (normalizedKey.startsWith('NIFTY') ? 25044.65 : 1335.0));
   const changePct = activeQuote?.changePct || 0;
@@ -806,8 +806,8 @@ export function Trading() {
     switch (activeDockTab) {
       case 'order_form':
         return (
-          <OrderForm 
-            initialSymbol={tradeSymbol} 
+          <OrderForm
+            initialSymbol={tradeSymbol}
             initialPrice={currentLtp}
             availableSymbols={availableSymbols}
             initialSide={urlSide}
@@ -829,9 +829,9 @@ export function Trading() {
         );
       case 'market_depth':
         return (
-          <MarketDepthMatrix 
-            symbol={tradeSymbol} 
-            currentPrice={currentLtp} 
+          <MarketDepthMatrix
+            symbol={tradeSymbol}
+            currentPrice={currentLtp}
             onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
           />
         );
@@ -840,7 +840,7 @@ export function Trading() {
       case 'hedge':
         return (
           <div className="trading-hedge-dock-container">
-            <DerivativesHedgingConsole 
+            <DerivativesHedgingConsole
               onDeployOrder={(orderPayload) => {
                 handleSelectTradeSymbol(orderPayload.symbol || 'NIFTY 50');
                 setActiveDockTab('order_form');
@@ -1011,16 +1011,16 @@ export function Trading() {
                 badge={orderBookSubView.toUpperCase()}
                 title={
                   orderBookSubView === 'open' ? 'No Open or Pending Orders' :
-                  orderBookSubView === 'executed' ? 'No Executed Trades Today' :
-                  orderBookSubView === 'failed' ? 'Zero Cancelled or Rejected Orders' :
-                  'No Orders Found for Today'
+                    orderBookSubView === 'executed' ? 'No Executed Trades Today' :
+                      orderBookSubView === 'failed' ? 'Zero Cancelled or Rejected Orders' :
+                        'No Orders Found for Today'
                 }
                 description={
                   orderBookSearch ? `No orders match filter "${orderBookSearch}".` :
-                  orderBookSubView === 'open' ? 'All broker execution queues are clear. Use the Order Router dock to deploy new limit or trigger orders.' :
-                  orderBookSubView === 'executed' ? 'No orders have been filled yet during this session.' :
-                  orderBookSubView === 'failed' ? 'All dispatched orders have executed smoothly without exchange rejections.' :
-                  'No orders logged for the current trading session.'
+                    orderBookSubView === 'open' ? 'All broker execution queues are clear. Use the Order Router dock to deploy new limit or trigger orders.' :
+                      orderBookSubView === 'executed' ? 'No orders have been filled yet during this session.' :
+                        orderBookSubView === 'failed' ? 'All dispatched orders have executed smoothly without exchange rejections.' :
+                          'No orders logged for the current trading session.'
                 }
                 primaryAction={orderBookSubView === 'open' ? {
                   label: "Open Order Router",
@@ -1253,14 +1253,14 @@ export function Trading() {
                           style={{
                             fontSize: '10px',
                             background: isComplete ? 'rgba(16, 185, 129, 0.15)' :
-                                        isOpen ? 'rgba(245, 158, 11, 0.15)' :
-                                        isRejected ? 'rgba(239, 68, 68, 0.15)' : 'rgba(148, 163, 184, 0.15)',
+                              isOpen ? 'rgba(245, 158, 11, 0.15)' :
+                                isRejected ? 'rgba(239, 68, 68, 0.15)' : 'rgba(148, 163, 184, 0.15)',
                             color: isComplete ? 'var(--profit-green)' :
-                                   isOpen ? 'var(--accent-amber)' :
-                                   isRejected ? 'var(--accent-rose)' : 'var(--text-muted)',
+                              isOpen ? 'var(--accent-amber)' :
+                                isRejected ? 'var(--accent-rose)' : 'var(--text-muted)',
                             borderColor: isComplete ? 'var(--profit-green)' :
-                                         isOpen ? 'var(--accent-amber)' :
-                                         isRejected ? 'var(--accent-rose)' : 'var(--text-muted)'
+                              isOpen ? 'var(--accent-amber)' :
+                                isRejected ? 'var(--accent-rose)' : 'var(--text-muted)'
                           }}
                         >
                           {ord.status}
@@ -1920,7 +1920,7 @@ export function Trading() {
           </div>
 
           <div className="trading-hero-actions v-hero-actions">
-            <button 
+            <button
               className="trading-btn-hero-primary"
               onClick={() => {
                 setActiveDockTab('order_form');
@@ -1930,7 +1930,7 @@ export function Trading() {
             >
               <Zap size={16} /> Order Router
             </button>
-            <button 
+            <button
               className="trading-btn-hero-secondary"
               onClick={handlePromptCancelAll}
             >
@@ -2003,7 +2003,7 @@ export function Trading() {
                     </div>
 
                     <div className="trading-radar-quick-actions" onClick={e => e.stopPropagation()}>
-                      <button 
+                      <button
                         type="button"
                         className="trading-fast-buy-btn"
                         onClick={() => handleQuickTrade(tradeSymbol, 'BUY', currentLtp)}
@@ -2011,7 +2011,7 @@ export function Trading() {
                       >
                         <TrendingUp size={13} /> Quick BUY
                       </button>
-                      <button 
+                      <button
                         type="button"
                         className="trading-fast-sell-btn"
                         onClick={() => handleQuickTrade(tradeSymbol, 'SELL', currentLtp)}
@@ -2029,11 +2029,11 @@ export function Trading() {
                       <span>High: {formatCurrency(highPrice)}</span>
                     </div>
                     <div className="trading-channel-track">
-                      <div 
-                        className="trading-channel-fill" 
-                        style={{ 
-                          width: `${Math.max(10, Math.min(95, highPrice > lowPrice ? ((currentLtp - lowPrice) / (highPrice - lowPrice)) * 100 : 50))}%` 
-                        }} 
+                      <div
+                        className="trading-channel-fill"
+                        style={{
+                          width: `${Math.max(10, Math.min(95, highPrice > lowPrice ? ((currentLtp - lowPrice) / (highPrice - lowPrice)) * 100 : 50))}%`
+                        }}
                       />
                     </div>
                   </div>
@@ -2356,7 +2356,7 @@ export function Trading() {
             {/* Right Surveillance Sidebar */}
             {isRightPanelOpen && (
               <div className="terminal-pane-watchlist" style={{ minWidth: 0, width: '100%' }}>
-                <WatchlistManager 
+                <WatchlistManager
                   onSelectSymbol={handleSelectTradeSymbol}
                   onQuickTrade={handleQuickTrade}
                   holdings={holdingsList}
@@ -2455,7 +2455,7 @@ export function Trading() {
           {isRightPanelOpen && (
             <div className="chart-pro-surveillance-row" style={{ width: '100%' }}>
               <div className="terminal-pane-watchlist" style={{ width: '100%' }}>
-                <WatchlistManager 
+                <WatchlistManager
                   onSelectSymbol={handleSelectTradeSymbol}
                   onQuickTrade={handleQuickTrade}
                   holdings={holdingsList}
@@ -2556,8 +2556,8 @@ export function Trading() {
                 </div>
               </div>
               <div className="dock-body">
-                <OrderForm 
-                  initialSymbol={tradeSymbol} 
+                <OrderForm
+                  initialSymbol={tradeSymbol}
                   initialPrice={currentLtp}
                   availableSymbols={availableSymbols}
                   initialSide={urlSide}
@@ -2577,7 +2577,7 @@ export function Trading() {
 
           {/* Right Split: Watchlist & Quick Execution */}
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
-            <WatchlistManager 
+            <WatchlistManager
               onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
               holdings={holdingsList}
@@ -2592,7 +2592,7 @@ export function Trading() {
         <div className="terminal-layout-surveillance">
           {/* Col 1: Watchlist Manager */}
           <div style={{ minWidth: 0, width: '100%' }}>
-            <WatchlistManager 
+            <WatchlistManager
               onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
               holdings={holdingsList}
@@ -2602,9 +2602,9 @@ export function Trading() {
 
           {/* Col 2: L2 Market Depth & Technicals */}
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-            <MarketDepthMatrix 
-              symbol={tradeSymbol} 
-              currentPrice={currentLtp} 
+            <MarketDepthMatrix
+              symbol={tradeSymbol}
+              currentPrice={currentLtp}
               onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
             />
           </div>
@@ -2619,8 +2619,8 @@ export function Trading() {
                 <span className="acb-exchange-tag mono">{tradeSymbol}</span>
               </div>
               <div className="dock-body">
-                <OrderForm 
-                  initialSymbol={tradeSymbol} 
+                <OrderForm
+                  initialSymbol={tradeSymbol}
                   initialPrice={currentLtp}
                   availableSymbols={availableSymbols}
                   initialSide={urlSide}
@@ -2679,8 +2679,8 @@ export function Trading() {
         </div>
 
         <div className="mobile-bar-trade-actions">
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="mobile-bar-buy-btn"
             onClick={() => {
               handleQuickTrade(tradeSymbol, 'BUY', currentLtp);
@@ -2688,8 +2688,8 @@ export function Trading() {
           >
             <TrendingUp size={14} /> BUY
           </button>
-          <button 
-            type="button" 
+          <button
+            type="button"
             className="mobile-bar-sell-btn"
             onClick={() => {
               handleQuickTrade(tradeSymbol, 'SELL', currentLtp);
@@ -2730,10 +2730,10 @@ export function Trading() {
                 <AlertOctagon size={20} />
                 <span style={{ fontWeight: 800, fontSize: '14px', letterSpacing: '0.04em' }}>EMERGENCY KILL-SWITCH: CANCEL ALL ORDERS</span>
               </div>
-              <button 
-                type="button" 
-                className="btn-secondary" 
-                style={{ padding: '4px', border: 'none', background: 'transparent' }} 
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ padding: '4px', border: 'none', background: 'transparent' }}
                 onClick={() => setShowPanicModal(false)}
               >
                 <X size={16} />
@@ -2769,17 +2769,17 @@ export function Trading() {
             </div>
 
             <div className="panic-modal-actions">
-              <button 
-                type="button" 
-                className="btn-secondary" 
+              <button
+                type="button"
+                className="btn-secondary"
                 onClick={() => setShowPanicModal(false)}
                 disabled={isCancellingAll}
               >
                 Cancel &amp; Keep Orders Active
               </button>
-              <button 
-                type="button" 
-                className="btn-panic-confirm" 
+              <button
+                type="button"
+                className="btn-panic-confirm"
                 onClick={handleCancelAllOrders}
                 disabled={isCancellingAll}
               >
