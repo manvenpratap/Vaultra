@@ -794,14 +794,16 @@ export function OrderForm({
         <span className="chips-label">{product === 'NRML' ? 'F&O Hot:' : 'Popular:'}</span>
         <div className="chips-scroll">
           {(product === 'NRML'
-            ? ['NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT', 'FINNIFTY26NOVFUT', 'RELIANCE26NOVFUT', 'NIFTY26N0323050CE', 'NIFTY26N0323050PE']
-            : Array.from(new Set([
-                ...availableSymbols.filter(s => {
+            ? availableSymbols.filter(s => {
+                const u = s.toUpperCase();
+                return u.endsWith('FUT') || u.endsWith('CE') || u.endsWith('PE');
+              })
+            : Array.from(new Set(
+                availableSymbols.filter(s => {
                   const u = s.toUpperCase();
                   return !u.startsWith('NIFTY') && !u.startsWith('BANKNIFTY') && !u.startsWith('FINNIFTY') && !u.startsWith('SENSEX') && !u.startsWith('MIDCP') && !u.endsWith('FUT') && !u.endsWith('CE') && !u.endsWith('PE');
-                }),
-                ...DEFAULT_POPULAR_CHIPS
-              ]))
+                })
+              ))
           )
             .slice(0, 6)
             .map(sym => (

@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Loader2,
-  Sparkles,
   Check,
   ArrowRight
 } from 'lucide-react';
@@ -23,161 +22,12 @@ interface CASImporterModalProps {
   accounts?: Account[];
 }
 
-const DEMO_CAS_STATEMENT: CASParseResult = {
-  success: true,
-  metadata: {
-    investor_name: 'Manven Pratap Singh',
-    investor_pan: 'LV5439PANX',
-    rta: 'CAMS eCAS Consolidated',
-    total_schemes_found: 5,
-    regular_schemes_count: 2,
-    direct_schemes_count: 3
-  },
-  summary: {
-    total_valuation: 845200.0,
-    total_invested: 672000.0,
-    total_pnl: 173200.0,
-    total_pnl_pct: 25.77,
-    annual_regular_ter_drag_rupee: 2890.0,
-    ten_year_compounded_drag_rupee: 41250.0,
-    has_regular_plan_drag: true
-  },
-  folios: [
-    {
-      folio_number: '12498701/92',
-      scheme_name: 'Parag Parikh Flexi Cap Fund - Direct Plan - Growth',
-      raw_scheme_name: 'PPFAS Flexi Cap Fund Direct Growth',
-      amc: 'Parag Parikh Mutual Fund',
-      isin: 'INF846K01EW2',
-      symbol: 'INF846K01EW2',
-      tradingsymbol: 'INF846K01EW2',
-      units: 2450.125,
-      quantity: 2450.125,
-      nav: 84.12,
-      last_nav: 84.12,
-      invested_amount: 150000.0,
-      current_value: 206104.51,
-      pnl: 56104.51,
-      pnl_pct: 37.4,
-      plan_type: 'DIRECT',
-      is_regular_plan: false,
-      option: 'GROWTH',
-      asset_class: 'Equity',
-      annual_ter_drag_rupee: 0.0,
-      ten_year_compounded_drag_rupee: 0.0,
-      rta: 'CAMS',
-      source: 'EXTERNAL_CAS'
-    },
-    {
-      folio_number: '98432104/11',
-      scheme_name: 'Mirae Asset Large & Midcap Fund - Regular Plan - Growth',
-      raw_scheme_name: 'Mirae Asset Large & Midcap Regular Growth',
-      amc: 'Mirae Asset Mutual Fund',
-      isin: 'INF769K01EY8',
-      symbol: 'INF769K01EY8',
-      tradingsymbol: 'INF769K01EY8',
-      units: 1420.5,
-      quantity: 1420.5,
-      nav: 125.4,
-      last_nav: 125.4,
-      invested_amount: 140000.0,
-      current_value: 178130.7,
-      pnl: 38130.7,
-      pnl_pct: 27.24,
-      plan_type: 'REGULAR',
-      is_regular_plan: true,
-      option: 'GROWTH',
-      asset_class: 'Equity',
-      annual_ter_drag_rupee: 1514.11,
-      ten_year_compounded_drag_rupee: 21500.0,
-      rta: 'KFintech',
-      source: 'EXTERNAL_CAS'
-    },
-    {
-      folio_number: '55612344/08',
-      scheme_name: 'HDFC Mid-Cap Opportunities Fund - Regular Plan - Growth',
-      raw_scheme_name: 'HDFC Mid-Cap Opportunities Regular Growth',
-      amc: 'HDFC Mutual Fund',
-      isin: 'INF179K01965',
-      symbol: 'INF179K01965',
-      tradingsymbol: 'INF179K01965',
-      units: 890.25,
-      quantity: 890.25,
-      nav: 182.3,
-      last_nav: 182.3,
-      invested_amount: 132000.0,
-      current_value: 162292.58,
-      pnl: 30292.58,
-      pnl_pct: 22.95,
-      plan_type: 'REGULAR',
-      is_regular_plan: true,
-      option: 'GROWTH',
-      asset_class: 'Equity',
-      annual_ter_drag_rupee: 1379.49,
-      ten_year_compounded_drag_rupee: 19750.0,
-      rta: 'CAMS',
-      source: 'EXTERNAL_CAS'
-    },
-    {
-      folio_number: '77210984/33',
-      scheme_name: 'UTI Nifty 50 Index Fund - Direct Plan - Growth',
-      raw_scheme_name: 'UTI Nifty 50 Index Fund Direct Growth',
-      amc: 'UTI Mutual Fund',
-      isin: 'INF209K01164',
-      symbol: 'INF209K01164',
-      tradingsymbol: 'INF209K01164',
-      units: 1080.0,
-      quantity: 1080.0,
-      nav: 184.2,
-      last_nav: 184.2,
-      invested_amount: 150000.0,
-      current_value: 198936.0,
-      pnl: 48936.0,
-      pnl_pct: 32.62,
-      plan_type: 'DIRECT',
-      is_regular_plan: false,
-      option: 'GROWTH',
-      asset_class: 'Equity',
-      annual_ter_drag_rupee: 0.0,
-      ten_year_compounded_drag_rupee: 0.0,
-      rta: 'CAMS',
-      source: 'EXTERNAL_CAS'
-    },
-    {
-      folio_number: '44109822/15',
-      scheme_name: 'Quant Small Cap Fund - Direct Plan - Growth',
-      raw_scheme_name: 'Quant Small Cap Fund Direct Growth',
-      amc: 'Quant Mutual Fund',
-      isin: 'INF966L01AA3',
-      symbol: 'INF966L01AA3',
-      tradingsymbol: 'INF966L01AA3',
-      units: 420.0,
-      quantity: 420.0,
-      nav: 237.47,
-      last_nav: 237.47,
-      invested_amount: 100000.0,
-      current_value: 99736.21,
-      pnl: -263.79,
-      pnl_pct: -0.26,
-      plan_type: 'DIRECT',
-      is_regular_plan: false,
-      option: 'GROWTH',
-      asset_class: 'Equity',
-      annual_ter_drag_rupee: 0.0,
-      ten_year_compounded_drag_rupee: 0.0,
-      rta: 'KFintech',
-      source: 'EXTERNAL_CAS'
-    }
-  ]
-};
-
 export const CASImporterModal: React.FC<CASImporterModalProps> = ({
   isOpen,
   onClose,
   onImportSuccess,
   accounts = []
 }) => {
-  const [activeTab, setActiveTab] = useState<'upload' | 'demo'>('upload');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [panPassword, setPanPassword] = useState('');
   const [isDragActive, setIsDragActive] = useState(false);
@@ -230,13 +80,6 @@ export const CASImporterModal: React.FC<CASImporterModalProps> = ({
     } finally {
       setIsParsing(false);
     }
-  };
-
-  const handleLoadDemo = () => {
-    setParsedResult(DEMO_CAS_STATEMENT);
-    const allKeys = new Set(DEMO_CAS_STATEMENT.folios.map(f => `${f.folio_number}_${f.symbol}`));
-    setSelectedFolios(allKeys);
-    setParseError(null);
   };
 
   const handleToggleFolio = (key: string) => {
@@ -317,26 +160,6 @@ export const CASImporterModal: React.FC<CASImporterModalProps> = ({
             <X size={18} />
           </button>
         </div>
-
-        {/* Tab Switcher */}
-        {!parsedResult && (
-          <div className="cas-tab-switcher">
-            <button
-              type="button"
-              className={`cas-tab-btn ${activeTab === 'upload' ? 'active' : ''}`}
-              onClick={() => { setActiveTab('upload'); setParseError(null); }}
-            >
-              <FileText size={13} /> Upload Statement
-            </button>
-            <button
-              type="button"
-              className={`cas-tab-btn ${activeTab === 'demo' ? 'active' : ''}`}
-              onClick={() => { setActiveTab('demo'); handleLoadDemo(); }}
-            >
-              <Sparkles size={13} color="var(--accent-amber)" /> Load CAMS Demo Statement
-            </button>
-          </div>
-        )}
 
         {/* Body */}
         <div className="cas-importer-body">

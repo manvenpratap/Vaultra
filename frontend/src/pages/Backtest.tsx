@@ -36,7 +36,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   // Config state
   const [symbol, setSymbol] = useState("NIFTY 50");
   const [quickSymbols, setQuickSymbols] = useState<string[]>([
-    "NIFTY 50", "BANKNIFTY", "NIFTY26NOVFUT", "BANKNIFTY26NOVFUT", "RELIANCE"
+    "NIFTY 50", "BANKNIFTY"
   ]);
   const [strategyType, setStrategyType] = useState("sma_cross");
   const [fromDate, setFromDate] = useState("");
@@ -270,7 +270,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
           const syms = data.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean);
           if (syms.length > 0) {
             setSymbol(syms[0]);
-            setQuickSymbols(Array.from(new Set([...syms.slice(0, 8), "NIFTY 50", "BANKNIFTY", "NIFTY26NOVFUT", "BANKNIFTY26NOVFUT"])));
+            setQuickSymbols(Array.from(new Set([...syms.slice(0, 8), "NIFTY 50", "BANKNIFTY"])));
           }
         }
       })

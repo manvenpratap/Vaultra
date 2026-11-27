@@ -65,20 +65,6 @@ const DEFAULT_BENCHMARKS = [
   'NIFTY IT', 'NIFTY AUTO', 'NIFTY PHARMA', 'NIFTY FMCG', 'NIFTY METAL'
 ];
 
-const DEFAULT_POPULAR_EQUITIES = [
-  'RELIANCE', 'TCS', 'HDFCBANK', 'ICICIBANK', 'INFY', 'BHARTIARTL',
-  'ITC', 'SBIN', 'LT', 'KOTAKBANK', 'AXISBANK', 'BAJFINANCE',
-  'TATAMOTORS', 'MARUTI', 'SUNPHARMA', 'TITAN', 'BAJAJFINSV',
-  'ADANIENT', 'ADANIPORTS', 'TATASTEEL', 'JSWSTEEL', 'POWERGRID',
-  'NTPC', 'ONGC', 'COALINDIA', 'HCLTECH', 'WIPRO', 'TECHM',
-  'ULTRACEMCO', 'ASIANPAINT', 'BEL', 'HAL', 'ZOMATO', 'IRFC', 'BSE', 'CDSL'
-];
-
-const DEFAULT_HOT_DERIVATIVES = [
-  'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT', 'FINNIFTY26NOVFUT', 
-  'RELIANCE26NOVFUT', 'NIFTY26N0323050CE', 'NIFTY26N0323050PE'
-];
-
 export function Trading() {
   const [tradeSymbol, setTradeSymbol] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -89,13 +75,11 @@ export function Trading() {
     return 'RELIANCE';
   });
   const [availableSymbols, setAvailableSymbols] = useState<string[]>([
-    ...DEFAULT_BENCHMARKS,
-    ...DEFAULT_HOT_DERIVATIVES,
-    ...DEFAULT_POPULAR_EQUITIES
+    ...DEFAULT_BENCHMARKS
   ]);
   const [holdingSymbols, setHoldingSymbols] = useState<string[]>([]);
   const [tickerSymbols, setTickerSymbols] = useState<string[]>([
-    'NIFTY50', 'NIFTY 50', 'BANKNIFTY', 'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT'
+    'NIFTY50', 'NIFTY 50', 'BANKNIFTY'
   ]);
   const { quotes } = useMarketData(tickerSymbols);
   const { openQuickTrade } = useQuickTrade();
@@ -764,14 +748,12 @@ export function Trading() {
 
       const combined = Array.from(new Set([
         ...DEFAULT_BENCHMARKS,
-        ...DEFAULT_HOT_DERIVATIVES,
         ...syms,
-        ...wlSyms,
-        ...DEFAULT_POPULAR_EQUITIES
+        ...wlSyms
       ]));
 
       setAvailableSymbols(combined);
-      setTickerSymbols(Array.from(new Set([tradeSymbol, ...DEFAULT_BENCHMARKS, 'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT', ...syms])));
+      setTickerSymbols(Array.from(new Set([tradeSymbol, ...DEFAULT_BENCHMARKS, ...syms])));
       
       if (urlSymbol) {
         setTradeSymbol(urlSymbol.toUpperCase());

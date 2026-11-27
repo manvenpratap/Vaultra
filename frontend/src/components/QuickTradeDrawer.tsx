@@ -29,8 +29,6 @@ export interface QuickTradeDrawerProps {
   initialAccount?: string;
 }
 
-const POPULAR_TICKERS = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'SBIN'];
-
 export function QuickTradeDrawer({ 
   isOpen, 
   onClose,
@@ -456,18 +454,6 @@ export function QuickTradeDrawer({
                 placeholder="Search symbol e.g. RELIANCE, TCS"
                 size="normal"
               />
-              <div className="quick-ticker-chips" aria-label="Popular symbols">
-                {POPULAR_TICKERS.map(t => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`ticker-chip-btn ${symbol === t ? 'active' : ''}`}
-                    onClick={() => setSymbol(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
 
               {spotIndexInfo && (
                 <div className="non-tradable-index-banner" role="alert" style={{ marginTop: '10px' }}>

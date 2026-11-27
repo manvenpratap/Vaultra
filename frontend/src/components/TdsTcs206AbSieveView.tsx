@@ -71,24 +71,24 @@ export const TdsTcs206AbSieveView: React.FC<TdsTcs206AbSieveViewProps> = ({ pan 
   // Ingest Modal
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newRecord, setNewRecord] = useState({
-    taxpayer_name: 'Manvendra Pratap Singh',
+    taxpayer_name: '',
     taxpayer_pan: pan !== 'ALL' ? pan : '',
-    relevant_ay: '2024-25',
-    itr_filed: true,
-    itr_filing_date: '2024-07-28',
-    itr_ack_number: '281920391823901',
-    itr_form: 'ITR-3',
-    itr_section: '139(1)',
-    prior_year_tds_tcs_aggregate: 145000.0,
-    deductor_name: 'RELIANCE INDUSTRIES LIMITED (KFintech RTA)',
-    deductor_tan: 'MUMR01234F',
-    section_code: '194',
-    income_nature: 'Dividend on Equity Shares',
-    gross_amount: 100000.0,
-    normal_rate_pct: 10.0,
-    actual_rate_deducted_pct: 20.0,
-    declaration_reference: 'DECL-206AB-2025-01',
-    notes: 'Higher 20% TDS deducted despite timely ITR-V filing.'
+    relevant_ay: '',
+    itr_filed: false,
+    itr_filing_date: '',
+    itr_ack_number: '',
+    itr_form: '',
+    itr_section: '',
+    prior_year_tds_tcs_aggregate: 0,
+    deductor_name: '',
+    deductor_tan: '',
+    section_code: '',
+    income_nature: '',
+    gross_amount: 0,
+    normal_rate_pct: 0,
+    actual_rate_deducted_pct: 0,
+    declaration_reference: '',
+    notes: ''
   });
 
   const loadData = async () => {

@@ -651,8 +651,8 @@ class UpstoxClient(BrokerClient):
         # Normalize AMO configuration across brokers
         is_amo = bool(kwargs.get("is_amo", False) or str(kwargs.get("variety", "")).strip().lower() == "amo")
 
-        # Handle Mock Mode
-        if token == "mock_upstox_token" or (DEV_MODE and not token):
+        # Handle Mock Mode (strictly gated behind DEV_MODE)
+        if DEV_MODE and (token == "mock_upstox_token" or not token):
             amo_pfx = "AMO-" if is_amo else ""
             mock_id = f"UPSTOX-{amo_pfx}MOCK-{int(time.time() * 1000) % 1000000}"
             status = "OPEN" if is_amo else ("COMPLETE" if ot_upper == "MARKET" else "OPEN")
