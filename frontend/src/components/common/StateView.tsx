@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  AlertCircle, RefreshCw, WifiOff, Clock, Search, ShieldAlert, 
+import {
+  AlertCircle, RefreshCw, WifiOff, Clock, Search, ShieldAlert,
   Lock, ArrowRight, CheckCircle2, Copy, Check, ChevronDown, ChevronUp,
   Zap, Compass, TrendingUp, AlertTriangle, X
 } from 'lucide-react';
@@ -44,7 +44,7 @@ export function EmptyState({
   return (
     <div className={`vault-state-card empty-state-card ${compact ? 'is-compact' : ''}`}>
       <div className="state-radar-backdrop" aria-hidden="true" />
-      
+
       <div className="state-header-badge mono">
         <span className="state-badge-dot" />
         {badge}
@@ -60,9 +60,9 @@ export function EmptyState({
       {(primaryAction || secondaryAction) && (
         <div className="state-actions-row">
           {primaryAction && (
-            <button 
-              type="button" 
-              className="btn-primary state-primary-btn" 
+            <button
+              type="button"
+              className="btn-primary state-primary-btn"
               onClick={primaryAction.onClick}
             >
               {primaryAction.icon || <ArrowRight size={14} />}
@@ -70,9 +70,9 @@ export function EmptyState({
             </button>
           )}
           {secondaryAction && (
-            <button 
-              type="button" 
-              className="btn-secondary state-secondary-btn" 
+            <button
+              type="button"
+              className="btn-secondary state-secondary-btn"
               onClick={secondaryAction.onClick}
             >
               <span>{secondaryAction.label}</span>
@@ -159,7 +159,7 @@ export function LoadingState({
   return (
     <div className={`vault-state-card loading-state-card ${compact ? 'is-compact' : ''}`}>
       <div className="state-scanline-beam" aria-hidden="true" />
-      
+
       <div className="loading-meter-header">
         <span className="loading-badge mono">
           <span className="pulse-dot active" />
@@ -169,9 +169,9 @@ export function LoadingState({
       </div>
 
       <div className="loading-progress-track">
-        <div 
-          className="loading-progress-fill" 
-          style={{ width: `${progress}%` }} 
+        <div
+          className="loading-progress-fill"
+          style={{ width: `${progress}%` }}
         />
       </div>
 
@@ -261,9 +261,9 @@ export function ErrorState({
           </button>
         )}
         {technicalDetails && (
-          <button 
-            type="button" 
-            className="btn-ghost mono text-btn" 
+          <button
+            type="button"
+            className="btn-ghost mono text-btn"
             onClick={() => setShowDetails(!showDetails)}
           >
             {showDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
@@ -345,18 +345,18 @@ export function NoInternetBanner() {
       </div>
 
       <div className="banner-right">
-        <button 
-          type="button" 
-          className="banner-reconnect-btn mono" 
+        <button
+          type="button"
+          className="banner-reconnect-btn mono"
           onClick={handleTestConnection}
           disabled={reconnecting}
         >
           <RefreshCw size={12} className={reconnecting ? 'spin' : ''} />
           <span>{reconnecting ? 'Pinging Link…' : 'Check Link'}</span>
         </button>
-        <button 
-          type="button" 
-          className="banner-dismiss-btn" 
+        <button
+          type="button"
+          className="banner-dismiss-btn"
           onClick={() => setDismissed(true)}
           aria-label="Dismiss offline banner"
         >
@@ -637,9 +637,9 @@ export function SessionExpiredModal({
         )}
 
         <div className="state-actions-row modal-actions">
-          <button 
-            type="button" 
-            className="btn-primary sem-reauth-btn" 
+          <button
+            type="button"
+            className="btn-primary sem-reauth-btn"
             onClick={() => onReauthenticate(accountId)}
           >
             <Zap size={14} />

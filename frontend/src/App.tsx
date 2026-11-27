@@ -120,9 +120,9 @@ function AppInner() {
                   <Route path="sips" element={<Portfolio defaultTab="sips" />} />
                   <Route path="analyzer" element={<Portfolio defaultTab="analyzer" />} />
                   <Route path="risk" element={<Navigate to="/vaults/risk" replace />} />
-                  <Route path="arbitrage" element={<Portfolio defaultTab="arbitrage" />} />
+                  <Route path="arbitrage" element={<Navigate to="/lab/arbitrage" replace />} />
                   <Route path="auctions" element={<Portfolio defaultTab="auctions" />} />
-                  <Route path="tax" element={<Portfolio defaultTab="tax" />} />
+                  <Route path="tax" element={<Navigate to="/vaults/accounting" replace />} />
                 </Route>
 
                 {/* ── Multi-Vault Order Flow (monolithic Trading) ── */}
@@ -143,7 +143,7 @@ function AppInner() {
                   <Route path="risk" element={<RiskCenter embedded defaultSection="overview" />} />
                   <Route path="sectors" element={<RiskCenter embedded defaultSection="sectors" />} />
                   <Route path="stress" element={<RiskCenter embedded defaultSection="stress" />} />
-                  <Route path="hedging" element={<RiskCenter embedded defaultSection="hedging" />} />
+                  <Route path="hedging" element={<Navigate to="/lab/hedge" replace />} />
                   <Route path="vaults" element={<Accounts embedded />} />
                   <Route path="accounting" element={<Reports embedded defaultTab="harvesting" />} />
                   <Route path="system" element={<Settings mode="system" embedded />} />
@@ -179,7 +179,7 @@ function AppInner() {
                 <Route path="/risk" element={<Navigate to="/vaults/risk" replace />} />
                 <Route path="/algos" element={<Navigate to="/lab/algos" replace />} />
                 <Route path="/marketplace" element={<Navigate to="/lab/algos" replace />} />
-                <Route path="/reports" element={<Navigate to="/portfolio/tax" replace />} />
+                <Route path="/reports" element={<Navigate to="/vaults/accounting" replace />} />
                 <Route path="/quant" element={<Navigate to="/lab" replace />} />
 
                 {/* ── Wildcard Catch-All ── */}

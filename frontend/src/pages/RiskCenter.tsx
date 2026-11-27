@@ -916,7 +916,7 @@ function WealthConeDetailChart({ future, summary }: { future: any[]; summary: an
 }
 
 
-export type RiskSection = 'overview' | 'sectors' | 'stress' | 'hedging';
+export type RiskSection = 'overview' | 'sectors' | 'stress';
 
 interface RiskCenterProps {
   embedded?: boolean;
@@ -1191,7 +1191,6 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
             { id: 'overview', label: 'Exposure & Attribution', path: '/vaults/risk' },
             { id: 'sectors', label: 'Sectors, Alerts & SIP', path: '/vaults/sectors' },
             { id: 'stress', label: 'Crisis Stress & VaR', path: '/vaults/stress' },
-            { id: 'hedging', label: 'Hedging & Overlap', path: '/vaults/hedging' },
           ] as Array<{ id: RiskSection; label: string; path: string }>
         ).map(tab => {
           const isActive = activeSection === tab.id;
@@ -1779,64 +1778,6 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
             <div className="risk-stress-section" style={{ marginTop: '8px', marginBottom: '24px' }}>
               <CrisisStressSimulator accountId={selectedAccountId} />
             </div>
-          )}
-
-          {/* 4. Hedging & Overlap Sub-Page */}
-          {activeSection === 'hedging' && (
-            <>
-              <div style={{ marginBottom: '24px' }}>
-                <DerivativesHedgingConsole
-                  accountId={selectedAccountId}
-                  onDeployOrder={() => navigate('/lab/hedge')}
-                />
-              </div>
-
-              {/* Mutual Fund Overlap & Concentration Link Card */}
-              <div id="mf-overlap-analyzer" className="risk-hub-link-card">
-                <div className="risk-hub-link-left">
-                  <div className="risk-hub-link-icon-box">
-                    <PieChart size={20} />
-                  </div>
-                  <div>
-                    <div className="risk-hub-link-title">Mutual Fund Concentration &amp; Overlap Matrix</div>
-                    <div className="risk-hub-link-subtitle">
-                      Deep-dive fund overlap, underlying stock intersections, and portfolio concentration analytics are unified in the Mutual Funds hub.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="risk-hub-link-btn"
-                  onClick={() => navigate('/portfolio/mf')}
-                >
-                  <span>Open Fund Overlap Hub</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
-
-              {/* Institutional Derivatives & Tail Risk Hedging Link Card */}
-              <div id="derivatives-hedging-console" className="risk-hub-link-card">
-                <div className="risk-hub-link-left">
-                  <div className="risk-hub-link-icon-box">
-                    <Zap size={20} />
-                  </div>
-                  <div>
-                    <div className="risk-hub-link-title">Institutional Derivatives &amp; Tail Risk Hedging</div>
-                    <div className="risk-hub-link-subtitle">
-                      Portfolio beta sensitivity, delta-neutral hedging recommendations, and direct F&amp;O order routing are managed in the Execution Terminal.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="risk-hub-link-btn"
-                  onClick={() => navigate('/lab/hedge')}
-                >
-                  <span>Open Hedging Console</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
-            </>
           )}
 
           {/* Contextual Detail Drawer */}

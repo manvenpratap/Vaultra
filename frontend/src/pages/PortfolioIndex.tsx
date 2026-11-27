@@ -57,8 +57,8 @@ export function PortfolioIndex() {
             <Link to="/vaults/risk" className="portfolio-btn-hero-secondary">
               <ShieldAlert size={14} /> Risk &amp; Hedging
             </Link>
-            <Link to="/portfolio/tax" className="portfolio-btn-hero-secondary">
-              <Receipt size={14} /> Tax Harvesting
+            <Link to="/vaults/accounting" className="portfolio-btn-hero-secondary">
+              <Receipt size={14} /> Tax &amp; Accounting
             </Link>
           </div>
 
