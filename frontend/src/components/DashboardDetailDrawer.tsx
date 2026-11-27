@@ -8,9 +8,9 @@ import {
 } from 'lucide-react';
 import {
   fetchHoldings, fetchMFHoldings, fetchSips, fetchOpenOrders,
-  fetchPositions, fetchPortfolioRiskScore
+  fetchPositions, fetchPortfolioRiskScore, fetchDeepRiskProfile
 } from '../utils/api';
-import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent, getFrequencySuffix, resolveSipFundDisplay } from '../utils/formatters';
+import { formatCurrency, formatPercent, getPnlClass, getMonthlySipEquivalent, getFrequencySuffix, resolveSipFundDisplay } from '../utils/formatters';
 import { PortfolioSummary, Holding, MFHolding, SIPItem, OpenOrder, Position, Account, MarginInfo } from '../types';
 import { BrokerLogo } from './BrokerLogo';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -419,101 +419,111 @@ function PnLChartPanel({ summary }: { summary: PortfolioSummary | null }) {
 
 function RiskGaugePanel({ analyzerData: _analyzerData }: { analyzerData: any }) {
   const [riskData, setRiskData] = useState<any>(null);
-  const [sips, setSips] = useState<SIPItem[]>([]);
-  const [orders, setOrders] = useState<OpenOrder[]>([]);
+  const [deepRisk, setDeepRisk] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
+    Promise.allSettled([
       fetchPortfolioRiskScore(),
-      fetchSips(),
-      fetchOpenOrders(),
-    ]).then(([r, s, o]) => {
-      setRiskData(r);
-      setSips(s);
-      setOrders(o);
+      fetchDeepRiskProfile(),
+    ]).then(([rRes, dRes]) => {
+      if (rRes.status === 'fulfilled') setRiskData(rRes.value);
+      if (dRes.status === 'fulfilled') setDeepRisk(dRes.value);
     }).finally(() => setLoading(false));
   }, []);
 
-  const riskScore = riskData?.risk_score || riskData?.score || 0;
-  const riskLabel = riskScore <= 30 ? 'LOW RISK' : riskScore <= 60 ? 'MODERATE' : riskScore <= 80 ? 'HIGH RISK' : 'CRITICAL';
+  const riskScore = Number(riskData?.risk_score ?? riskData?.score ?? 0);
+  const riskLabel = riskData?.risk_level
+    ? `${String(riskData.risk_level).toUpperCase()} (${riskScore <= 30 ? 'LOW RISK' : riskScore <= 60 ? 'MODERATE' : riskScore <= 80 ? 'HIGH RISK' : 'CRITICAL'})`
+    : (riskScore <= 30 ? 'LOW RISK' : riskScore <= 60 ? 'MODERATE' : riskScore <= 80 ? 'HIGH RISK' : 'CRITICAL');
   const riskColor = riskScore <= 30 ? 'var(--profit-green)' : riskScore <= 60 ? 'var(--accent-amber)' : riskScore <= 80 ? '#ff9d1c' : 'var(--loss-red)';
 
-  const activeSips    = sips.filter(s => s.status === 'ACTIVE');
-  const sipCommitment = calculateSipCommitment(activeSips);
-  const openOrders    = orders.filter(o => ['OPEN', 'PENDING'].includes(o.status?.toUpperCase()));
+  const subScoresObj: Record<string, number> = riskData?.sub_scores || riskData?.factors || {};
+  const deepSubScores: any[] = Array.isArray(deepRisk?.sub_scores) ? deepRisk.sub_scores : [];
+  const deepAlerts: any[] = Array.isArray(deepRisk?.alerts) ? deepRisk.alerts : [];
 
   return (
     <div>
       <div style={{ background: `linear-gradient(135deg, rgba(${riskScore > 60 ? '255,42,109' : '0,245,212'},0.12), transparent)`, border: `1px solid rgba(${riskScore > 60 ? '255,42,109' : '0,245,212'},0.2)`, borderRadius: 16, padding: '20px 24px', marginBottom: 20 }}>
-        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4, fontWeight: 600 }}>PORTFOLIO RISK SCORE</div>
-        <div className="mono" style={{ fontSize: 40, fontWeight: 800, color: riskColor }}>{riskScore.toFixed(0)}</div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: riskColor, marginTop: 4 }}>{riskLabel}</div>
+        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4, fontWeight: 600 }}>PORTFOLIO RISK SCORE (0 – 100)</div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          <div className="mono" style={{ fontSize: 40, fontWeight: 800, color: riskColor }}>{riskScore.toFixed(0)}</div>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>/ 100</span>
+        </div>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: riskColor, marginTop: 4 }}>{riskLabel}</div>
         <div style={{ marginTop: 10, background: 'rgba(255,255,255,0.07)', borderRadius: 6, height: 8, overflow: 'hidden' }}>
           <div style={{ width: '100%', height: '100%', background: `linear-gradient(90deg, var(--profit-green), ${riskColor})`, borderRadius: 6, transform: `scaleX(${Math.min(riskScore / 100, 1)})`, transformOrigin: 'left', transition: 'transform 1s ease' }} />
-
         </div>
       </div>
 
-      {!loading && riskData && (
+      {loading ? (
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: 20 }}>Computing live risk breakdown…</div>
+      ) : (
         <>
-          <SectionHeader icon={<AlertTriangle size={14} />} title="Risk Factors" color={riskColor} />
-          {riskData.factors && Object.entries(riskData.factors).map(([k, v]: [string, any]) => (
-            <div key={k} style={{ marginBottom: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                <span style={{ color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{k.replace(/_/g, ' ')}</span>
-                <span className="mono" style={{ color: typeof v === 'number' ? (v > 50 ? 'var(--loss-red)' : 'var(--profit-green)') : 'var(--text-primary)', fontWeight: 700 }}>
-                  {typeof v === 'number' ? v.toFixed(1) : String(v)}
-                </span>
-              </div>
-              {typeof v === 'number' && <MiniBar pct={v} color={v > 50 ? 'var(--loss-red)' : 'var(--profit-green)'} />}
+          <SectionHeader icon={<BarChart3 size={14} />} title="Score Breakdown (4 × 25 pts)" color={riskColor} />
+          {Object.keys(subScoresObj).length > 0 ? (
+            Object.entries(subScoresObj).map(([k, rawVal]) => {
+              const v = Number(rawVal || 0);
+              const pctOfCap = Math.min(100, (v / 25) * 100);
+              const barColor = pctOfCap > 65 ? 'var(--loss-red)' : pctOfCap > 35 ? 'var(--accent-amber)' : 'var(--profit-green)';
+              return (
+                <div key={k} style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                    <span style={{ color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{k.replace(/_/g, ' ')}</span>
+                    <span className="mono" style={{ color: barColor, fontWeight: 700 }}>
+                      {v.toFixed(1)} / 25
+                    </span>
+                  </div>
+                  <MiniBar pct={pctOfCap} color={barColor} />
+                </div>
+              );
+            })
+          ) : (
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 0 12px' }}>Sub-score breakdown unavailable.</div>
+          )}
+
+          <SectionHeader icon={<ShieldCheck size={14} />} title="Concentration & Exposure" color="var(--accent-cyan)" />
+          <StatRow label="Top Sector Weight" value={`${Number(riskData?.top_sector_pct ?? 0).toFixed(1)}%`} />
+          <StatRow label="Max Single-Stock Weight" value={`${Number(riskData?.max_stock_pct ?? 0).toFixed(1)}%`} />
+          <StatRow label="Direct Equity Share" value={`${Number(riskData?.equity_ratio_pct ?? 0).toFixed(1)}%`} />
+          <StatRow
+            label="Diversification Breadth"
+            value={`${riskData?.stock_count ?? 0} Stocks · ${riskData?.mf_count ?? 0} MFs`}
+            sub={`${riskData?.positions_count ?? 0} open F&O`}
+          />
+          {deepRisk?.hhi_score !== undefined && (
+            <StatRow label="Herfindahl Index (HHI)" value={String(deepRisk.hhi_score)} sub={deepRisk.hhi_label || ''} />
+          )}
+
+          {deepSubScores.length > 0 && (
+            <>
+              <SectionHeader icon={<Layers size={14} />} title="8-Factor Institutional Sub-scores" color="var(--accent-violet)" />
+              {deepSubScores.slice(0, 6).map((s: any) => (
+                <div key={s.id || s.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: 12 }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>{s.name}</span>
+                  <span className="mono" style={{ fontWeight: 700, color: s.color || 'var(--accent-cyan)' }}>
+                    {s.score}/{s.max}
+                  </span>
+                </div>
+              ))}
+            </>
+          )}
+
+          <SectionHeader icon={<AlertTriangle size={14} />} title="Active Risk Alerts" color="var(--accent-amber)" />
+          {deepAlerts.length === 0 ? (
+            <div style={{ fontSize: 12, color: 'var(--profit-green)', padding: '8px 12px', background: 'rgba(16,185,129,0.08)', borderRadius: 8 }}>
+              No active concentration, drawdown, or leverage breaches detected.
             </div>
-          ))}
+          ) : (
+            deepAlerts.slice(0, 4).map((a: any, idx: number) => (
+              <div key={a.id || idx} style={{ padding: '8px 12px', background: 'rgba(255,159,28,0.06)', borderRadius: 8, marginBottom: 6, fontSize: 12 }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{a.title}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{a.message}</div>
+              </div>
+            ))
+          )}
         </>
       )}
-
-      <SectionHeader icon={<Calendar size={14} />} title="SIP Commitments" color="var(--accent-violet)" />
-      <StatRow label="Active SIPs" value={`${activeSips.length}`} />
-      <StatRow 
-        label={`Active Commitment (${sipCommitment.label})`} 
-        value={`${formatCurrency(sipCommitment.rawTotal)} ${sipCommitment.suffix}${sipCommitment.suffix !== '/ mo' ? ` (~${formatCurrency(sipCommitment.monthlyTotal)}/mo)` : ''}`} 
-      />
-      {activeSips.slice(0, 5).map(s => {
-        const fundDisplay = resolveSipFundDisplay(s);
-        return (
-          <div key={s.sip_id} style={{ padding: '8px 12px', background: 'rgba(157,78,221,0.06)', borderRadius: 8, marginBottom: 6, display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-            <div>
-              <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 11 }}>{fundDisplay.displayName}</div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>
-                {fundDisplay.showSymbolTag && (
-                  <span className="mono" style={{ color: 'var(--accent-amber)', marginRight: 6 }}>{fundDisplay.displaySymbol}</span>
-                )}
-                {s.frequency} · Next: {s.next_trigger_date || s.nextTriggerDate || '-'}
-                {(s.frequency || '').toUpperCase() === 'WEEKLY' && (
-                  <span style={{ marginLeft: 4, color: 'var(--accent-amber)' }}>
-                    (~{formatCurrency(getMonthlySipEquivalent(s.installment_amount || s.installmentAmount, s.frequency))}/mo)
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="mono" style={{ color: 'var(--accent-violet)', fontWeight: 700 }}>
-              {formatCurrency(s.installment_amount || s.installmentAmount)}{getFrequencySuffix(s.frequency)}
-            </div>
-          </div>
-        );
-      })}
-
-      <SectionHeader icon={<Clock size={14} />} title="Open Orders" color="var(--accent-amber)" />
-      <StatRow label="Pending Orders" value={`${openOrders.length}`} />
-      {openOrders.slice(0, 5).map(o => (
-        <div key={o.order_id} style={{ padding: '8px 12px', background: 'rgba(255,159,28,0.05)', borderRadius: 8, marginBottom: 6, display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-          <div>
-            <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{o.symbol}</span>
-            <span style={{ marginLeft: 8, fontSize: 10, color: o.transaction_type === 'BUY' ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 700 }}>{o.transaction_type || o.transactionType}</span>
-          </div>
-          <div className="mono" style={{ color: 'var(--text-secondary)' }}>{o.quantity || o.qty} @ {formatCurrency(o.price)}</div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -673,14 +683,14 @@ function AccountDetailPanel({ account, margin }: { account: Account; margin?: Ma
 
 // ─── Drawer meta ──────────────────────────────────────────────────────────────
 
-const DRAWER_META: Record<DrawerType, { title: string; icon: React.ReactNode; color: string }> = {
-  asset_value:    { title: 'Total Asset Value', icon: <Wallet size={18} />,      color: 'var(--accent-amber)'  },
-  pnl:            { title: 'P&L Breakdown',     icon: <BarChart3 size={18} />,   color: 'var(--profit-green)'  },
-  return_pct:     { title: 'Return Analysis',   icon: <Percent size={18} />,     color: 'var(--accent-violet)' },
-  active_vaults:  { title: 'Family Vaults',     icon: <ShieldCheck size={18} />, color: 'var(--accent-cyan)'   },
-  pnl_chart:      { title: 'Portfolio Trajectory', icon: <TrendingUp size={18} />, color: 'var(--profit-green)' },
-  risk_gauge:     { title: 'Risk & SIP Engine', icon: <AlertTriangle size={18} />, color: 'var(--loss-red)'   },
-  account_detail: { title: 'Account Detail',    icon: <ShieldCheck size={18} />, color: 'var(--accent-cyan)'   },
+const DRAWER_META: Record<DrawerType, { title: string; icon: React.ReactNode; color: string; fullViewHref: string }> = {
+  asset_value:    { title: 'Total Asset Value',       icon: <Wallet size={18} />,        color: 'var(--accent-amber)',  fullViewHref: '/portfolio' },
+  pnl:            { title: 'P&L Breakdown',           icon: <BarChart3 size={18} />,     color: 'var(--profit-green)',  fullViewHref: '/portfolio' },
+  return_pct:     { title: 'Return Analysis',         icon: <Percent size={18} />,       color: 'var(--accent-violet)', fullViewHref: '/portfolio/analyzer' },
+  active_vaults:  { title: 'Family Vaults',           icon: <ShieldCheck size={18} />,   color: 'var(--accent-cyan)',   fullViewHref: '/vaults/vaults' },
+  pnl_chart:      { title: 'Portfolio Trajectory',    icon: <TrendingUp size={18} />,    color: 'var(--profit-green)',  fullViewHref: '/portfolio/analyzer' },
+  risk_gauge:     { title: 'Portfolio Risk Breakdown',icon: <AlertTriangle size={18} />, color: 'var(--loss-red)',      fullViewHref: '/vaults/risk' },
+  account_detail: { title: 'Account Detail',          icon: <ShieldCheck size={18} />,   color: 'var(--accent-cyan)',   fullViewHref: '/vaults/vaults' },
 };
 
 // ─── Main Drawer ──────────────────────────────────────────────────────────────
@@ -799,7 +809,7 @@ export function DashboardDetailDrawer({
         {/* Footer */}
         <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
           <span className="desktop-kbd-hint" style={{ fontSize: 10, color: 'var(--text-muted)' }}>Press <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.08)', borderRadius: 4, fontSize: 10 }}>ESC</kbd> to close</span>
-          <a href="/portfolio" style={{ fontSize: 11, color: meta.color, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 700 }}>
+          <a href={meta.fullViewHref} style={{ fontSize: 11, color: meta.color, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 700 }}>
             Open Full View <ChevronRight size={13} />
           </a>
         </div>
