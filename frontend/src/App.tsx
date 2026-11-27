@@ -167,7 +167,7 @@ function AppInner() {
                   <Route path="rrg" element={<SectorRotationRRG />} />
                   <Route path="charges" element={<BrokerChargesComparison />} />
                   <Route path="calendar" element={<EventCalendarWidget />} />
-                  <Route path="hedge" element={<div style={{ maxWidth: '1400px', margin: '0 auto', padding: '20px' }}><DerivativesHedgingConsole /></div>} />
+                  <Route path="hedge" element={<DerivativesHedgingConsole />} />
                   <Route path="cockpit" element={<CockpitView />} />
                 </Route>
 
