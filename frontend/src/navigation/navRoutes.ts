@@ -70,7 +70,6 @@ export const NAV_SECTIONS: NavSectionItem[] = [
       { id: 'mf', tabKey: 'mf', path: '/portfolio/mf', label: 'Mutual Funds', icon: PieChart },
       { id: 'sips', tabKey: 'sips', path: '/portfolio/sips', label: 'Active SIPs', icon: Calendar },
       { id: 'analyzer', tabKey: 'analyzer', path: '/portfolio/analyzer', label: 'Allocation & Trajectory', icon: BarChart3 },
-      { id: 'risk', tabKey: 'risk', path: '/portfolio/risk', label: 'Institutional Risk Center', icon: ShieldAlert },
       { id: 'arbitrage', tabKey: 'arbitrage', path: '/portfolio/arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight, badge: 'Arbitrage' },
       { id: 'auctions', tabKey: 'auctions', path: '/portfolio/auctions', label: 'Auction Yields', icon: Gavel },
       { id: 'tax', tabKey: 'tax', path: '/portfolio/tax', label: 'Tax-Loss Harvesting', icon: Receipt, badge: 'Harvest' },
@@ -151,7 +150,6 @@ const EXTRA_PORTFOLIO_TABS: Record<string, string> = {
   arbitrage: 'Cross-Vault Arbitrage',
   analyzer: 'Allocation & Trajectory',
   auctions: 'Auction Yields',
-  risk: 'Institutional Risk Center',
 };
 
 export function getRouteWayfinding(pathname: string, tabParam?: string | null, taxSectionParam?: string | null) {

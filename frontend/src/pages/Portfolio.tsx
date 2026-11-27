@@ -14,7 +14,6 @@ import { FamilyRebalancingSection } from '../components/FamilyRebalancingSection
 import { SmartSIPSweepModal } from '../components/SmartSIPSweepModal';
 import { CASImporterModal } from '../components/CASImporterModal';
 import { RegularToDirectSwitchModal } from '../components/RegularToDirectSwitchModal';
-import { RiskCenter } from './RiskCenter';
 import { Reports } from './Reports';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useAppModal } from '../context/AppModalContext';
@@ -43,7 +42,7 @@ import {
   Layers, Activity, PieChart, BarChart3, Calendar, Plus,
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight, FileText, ArrowLeftRight, Sparkles, UploadCloud,
+  Wallet, Percent, ArrowDown, Scale, Zap, ArrowRight, FileText, ArrowLeftRight, Sparkles, UploadCloud,
   TrendingUp, TrendingDown, Minus, AlertTriangle
 } from 'lucide-react';
 import './Portfolio.css';
@@ -209,7 +208,7 @@ function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; f
   );
 }
 
-type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'risk' | 'rebalance' | 'auctions' | 'arbitrage' | 'tax';
+type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions' | 'arbitrage' | 'tax';
 
 interface PortfolioProps {
   defaultTab?: PortfolioTab;
@@ -242,7 +241,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const [isSavingTargets, setIsSavingTargets] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
-  type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'risk' | 'rebalance' | 'auctions' | 'arbitrage' | 'tax';
+  type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions' | 'arbitrage' | 'tax';
 
   const [activeTab, setActiveTab] = useState<PortfolioTab>(() => {
     if (defaultTab) return defaultTab;
@@ -1334,13 +1333,6 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                 >
                   <BarChart3 size={15} />
                   <span>Allocation &amp; Trajectory</span>
-                </button>
-                <button
-                  className={`portfolio-tab-btn ${activeTab === 'risk' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTabAndScroll('risk')}
-                >
-                  <ShieldAlert size={15} />
-                  <span>Institutional Risk Center</span>
                 </button>
                 <button
                   className={`portfolio-tab-btn ${activeTab === 'arbitrage' ? 'active' : ''}`}
@@ -2474,13 +2466,6 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
               {trajectoryData && (
                 <GrowthTrajectoryChart data={trajectoryData} />
               )}
-            </div>
-          )}
-
-          {/* Tab: Institutional Risk Matrix & Overlap */}
-          {activeTab === 'risk' && (
-            <div className="portfolio-risk-tab-wrap">
-              <RiskCenter embedded />
             </div>
           )}
 

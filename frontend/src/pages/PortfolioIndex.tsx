@@ -54,8 +54,8 @@ export function PortfolioIndex() {
             <Link to="/portfolio/analyzer" className="portfolio-btn-hero-secondary">
               <BarChart3 size={14} /> Allocation &amp; Trajectory
             </Link>
-            <Link to="/portfolio/risk" className="portfolio-btn-hero-secondary">
-              <ShieldAlert size={14} /> Risk Center
+            <Link to="/vaults/risk" className="portfolio-btn-hero-secondary">
+              <ShieldAlert size={14} /> Risk &amp; Hedging
             </Link>
             <Link to="/portfolio/tax" className="portfolio-btn-hero-secondary">
               <Receipt size={14} /> Tax Harvesting

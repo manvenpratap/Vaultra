@@ -104,7 +104,7 @@ function AppInner() {
                   <Route path="mf" element={<Portfolio defaultTab="mf" />} />
                   <Route path="sips" element={<Portfolio defaultTab="sips" />} />
                   <Route path="analyzer" element={<Portfolio defaultTab="analyzer" />} />
-                  <Route path="risk" element={<Portfolio defaultTab="risk" />} />
+                  <Route path="risk" element={<Navigate to="/vaults/risk" replace />} />
                   <Route path="arbitrage" element={<Portfolio defaultTab="arbitrage" />} />
                   <Route path="auctions" element={<Portfolio defaultTab="auctions" />} />
                   <Route path="tax" element={<Portfolio defaultTab="tax" />} />
