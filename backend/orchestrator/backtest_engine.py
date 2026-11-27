@@ -1381,8 +1381,8 @@ class BacktestEngine:
         if bm_df is not None and not bm_df.empty:
             merged_rets = pd.merge(df[["DATE", "CLOSE"]], bm_df[["DATE", "CLOSE"]], on="DATE", suffixes=("_stock", "_bm")).dropna()
             if len(merged_rets) > 20:
-                s_ret = merged_rets["CLOSE_stock"].pct_change().dropna().to_numpy(dtype=float)
-                b_ret = merged_rets["CLOSE_bm"].pct_change().dropna().to_numpy(dtype=float)
+                s_ret: List[float] = [float(x) for x in merged_rets["CLOSE_stock"].pct_change().dropna()]
+                b_ret: List[float] = [float(x) for x in merged_rets["CLOSE_bm"].pct_change().dropna()]
                 cov = np.cov(s_ret, b_ret)[0][1]
                 var_b = np.var(b_ret)
                 if var_b > 0:
