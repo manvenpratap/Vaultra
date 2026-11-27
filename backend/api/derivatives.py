@@ -1232,7 +1232,7 @@ async def get_futures_carry_screener(request: Request) -> Dict[str, Any]:
     except Exception as e:
         logger.warning(f"Live futures carry quote fetch failed: {e}")
 
-    results = []
+    results: List[Dict[str, Any]] = []
     for (sym, _, lot), s_key, f_key in zip(fno_symbols, spot_keys, fut_keys):
         sq = quotes.get(s_key) or quotes.get(sym)
         fq = quotes.get(f_key)
@@ -1262,13 +1262,13 @@ async def get_futures_carry_screener(request: Request) -> Dict[str, Any]:
             "bias": bias,
         })
 
-    results.sort(key=lambda x: x["annualized_carry_pct"], reverse=True)
+    results.sort(key=lambda x: float(x.get("annualized_carry_pct") or 0.0), reverse=True)
 
     payload = {
         "status": "success" if results else "unavailable",
         "total_contracts": len(results),
         "days_to_expiry": days_to_expiry,
-        "average_carry_pct": round(sum(float(r["annualized_carry_pct"]) for r in results) / len(results), 2) if results else 0.0,
+        "average_carry_pct": round(sum(float(r.get("annualized_carry_pct") or 0.0) for r in results) / len(results), 2) if results else 0.0,
         "contracts": results,
         "timestamp": datetime.datetime.now().isoformat(),
     }
