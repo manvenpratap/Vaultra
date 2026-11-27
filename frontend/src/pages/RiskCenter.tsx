@@ -916,15 +916,23 @@ function WealthConeDetailChart({ future, summary }: { future: any[]; summary: an
 }
 
 
-export interface RiskCenterProps {
+export type RiskSection = 'overview' | 'sectors' | 'stress' | 'hedging';
+
+interface RiskCenterProps {
   embedded?: boolean;
+  defaultSection?: RiskSection;
 }
 
-export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
+export function RiskCenter({ embedded = false, defaultSection = 'overview' }: RiskCenterProps = {}) {
   const { selectedAccountId } = usePortfolioScope();
   const navigate = useNavigate();
 
+  const [activeSection, setActiveSection] = useState<RiskSection>(defaultSection);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setActiveSection(defaultSection);
+  }, [defaultSection]);
   
   const [riskProfile, setRiskProfile] = useState<any>(null);
   const [rawProfileData, setRawProfileData] = useState<any>(null);
@@ -1165,15 +1173,69 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
         </section>
       )}
 
-      {/* Dynamic Exposure Coach & 5-Vault Circuit Sentinel */}
-      <section style={{ maxWidth: '1400px', margin: '0 auto 24px auto', padding: '0 20px', width: '100%' }}>
-        <ExposureCoachWidget 
-          onOpenTrading={(sym, qty) => navigate(`/trading?symbol=${encodeURIComponent(sym)}${qty ? `&qty=${qty}` : ''}`)} 
-        />
-      </section>
+      {/* Sub-Page Navigation Tabs (Splits Risk & Hedging into 4 focused views) */}
+      <nav
+        aria-label="Risk & Hedging sections"
+        style={{
+          maxWidth: '1400px',
+          margin: '0 auto 18px auto',
+          padding: '0 20px',
+          width: '100%',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '8px',
+        }}
+      >
+        {(
+          [
+            { id: 'overview', label: 'Exposure & Attribution', path: '/vaults/risk' },
+            { id: 'sectors', label: 'Sectors, Alerts & SIP', path: '/vaults/sectors' },
+            { id: 'stress', label: 'Crisis Stress & VaR', path: '/vaults/stress' },
+            { id: 'hedging', label: 'Hedging & Overlap', path: '/vaults/hedging' },
+          ] as Array<{ id: RiskSection; label: string; path: string }>
+        ).map(tab => {
+          const isActive = activeSection === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveSection(tab.id);
+                if (embedded) navigate(tab.path);
+              }}
+              style={{
+                padding: '8px 14px',
+                borderRadius: '8px',
+                border: isActive
+                  ? '1px solid rgba(0, 245, 212, 0.45)'
+                  : '1px solid rgba(255, 255, 255, 0.1)',
+                background: isActive
+                  ? 'rgba(0, 245, 212, 0.12)'
+                  : 'rgba(255, 255, 255, 0.03)',
+                color: isActive ? 'var(--accent-cyan, #00f5d4)' : 'var(--text-secondary)',
+                fontSize: '12.5px',
+                fontWeight: isActive ? 700 : 600,
+                cursor: 'pointer',
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
-      <section className="risk-bento-section">
+      {/* 1. Exposure & Attribution Sub-Page */}
+      {activeSection === 'overview' && (
+        <>
+          {/* Dynamic Exposure Coach & 5-Vault Circuit Sentinel */}
+          <section style={{ maxWidth: '1400px', margin: '0 auto 24px auto', padding: '0 20px', width: '100%' }}>
+            <ExposureCoachWidget 
+              onOpenTrading={(sym, qty) => navigate(`/trading?symbol=${encodeURIComponent(sym)}${qty ? `&qty=${qty}` : ''}`)} 
+            />
+          </section>
+
+          {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
+          <section className="risk-bento-section">
         <div className="risk-section-header">
           <div>
             <h2 className="risk-section-title">Institutional Attribution Matrix</h2>
@@ -1494,12 +1556,15 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
           </div>
         </div>
       </section>
+        </>
+      )}
 
       {/* Desire: Interactive Workspace Section */}
       <section id="risk-cockpit-workspace" className="risk-workspace-section">
         <div className="risk-center">
           {/* 8 Subscores Grid */}
-          <div className="subscores-section-wrap">
+          {activeSection === 'overview' && (
+            <div className="subscores-section-wrap">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h3 style={{ fontSize: 15, margin: 0, fontWeight: 700, color: 'var(--text-primary)' }}>8-Factor Institutional Sub-scores</h3>
               <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
@@ -1526,7 +1591,11 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
               ))}
             </div>
           </div>
+          )}
 
+      {/* 2. Sectors, Alerts & SIP Sub-Page */}
+      {activeSection === 'sectors' && (
+        <>
       {/* Full-Width Growth Trajectory & Multi-Horizon Asset Valuation */}
       <div className="trajectory-fullwidth-row">
         <GrowthTrajectoryChart
@@ -1702,14 +1771,28 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
           </div>
         </div>
       </div>
+        </>
+      )}
 
-      {/* Institutional Historical Crisis Stress Simulator & Tail Risk VaR */}
-      <div className="risk-stress-section" style={{ marginTop: '24px', marginBottom: '24px' }}>
-        <CrisisStressSimulator accountId={selectedAccountId} />
-      </div>
+      {/* 3. Crisis Stress Simulator & Tail Risk VaR Sub-Page */}
+      {activeSection === 'stress' && (
+        <div className="risk-stress-section" style={{ marginTop: '8px', marginBottom: '24px' }}>
+          <CrisisStressSimulator accountId={selectedAccountId} />
+        </div>
+      )}
 
-      {/* Mutual Fund Overlap & Concentration Link Card */}
-      <div id="mf-overlap-analyzer" className="risk-hub-link-card">
+      {/* 4. Hedging & Overlap Sub-Page */}
+      {activeSection === 'hedging' && (
+        <>
+          <div style={{ marginBottom: '24px' }}>
+            <DerivativesHedgingConsole
+              accountId={selectedAccountId}
+              onDeployOrder={() => navigate('/trading?tab=hedge')}
+            />
+          </div>
+
+          {/* Mutual Fund Overlap & Concentration Link Card */}
+          <div id="mf-overlap-analyzer" className="risk-hub-link-card">
         <div className="risk-hub-link-left">
           <div className="risk-hub-link-icon-box">
             <PieChart size={20} />
@@ -1753,6 +1836,8 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
           <ArrowRight size={15} />
         </button>
       </div>
+        </>
+      )}
 
       {/* Contextual Detail Drawer */}
       {activeDrawer && (

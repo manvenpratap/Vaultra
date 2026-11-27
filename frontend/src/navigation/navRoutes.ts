@@ -98,7 +98,10 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     defaultTab: 'guardrails',
     subItems: [
       { id: 'guardrails', tabKey: 'guardrails', path: '/vaults/guardrails', label: 'Execution Guardrails', icon: ShieldCheck, badge: 'Armed' },
-      { id: 'risk', tabKey: 'risk', path: '/vaults/risk', label: 'Risk & Hedging', icon: ShieldAlert },
+      { id: 'risk', tabKey: 'risk', path: '/vaults/risk', label: 'Risk & Attribution', icon: ShieldAlert },
+      { id: 'sectors', tabKey: 'sectors', path: '/vaults/sectors', label: 'Sectors, Alerts & SIP', icon: BarChart3 },
+      { id: 'stress', tabKey: 'stress', path: '/vaults/stress', label: 'Crisis Stress & VaR', icon: Activity },
+      { id: 'hedging', tabKey: 'hedging', path: '/vaults/hedging', label: 'Derivatives Hedging', icon: Zap },
       { id: 'vaults', tabKey: 'vaults', path: '/vaults/vaults', label: 'Connected Vaults', icon: Users },
       { id: 'accounting', tabKey: 'accounting', path: '/vaults/accounting', label: 'Statutory Tax & Accounting', icon: Landmark, badge: 'Ledger' },
       { id: 'system', tabKey: 'system', path: '/vaults/system', label: 'System Configuration', icon: Sliders },

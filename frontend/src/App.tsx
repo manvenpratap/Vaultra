@@ -125,7 +125,10 @@ function AppInner() {
                 <Route path="/vaults" element={<VaultsLayout />}>
                   <Route index element={<VaultsIndex />} />
                   <Route path="guardrails" element={<Settings mode="guardrails" embedded />} />
-                  <Route path="risk" element={<RiskCenter embedded />} />
+                  <Route path="risk" element={<RiskCenter embedded defaultSection="overview" />} />
+                  <Route path="sectors" element={<RiskCenter embedded defaultSection="sectors" />} />
+                  <Route path="stress" element={<RiskCenter embedded defaultSection="stress" />} />
+                  <Route path="hedging" element={<RiskCenter embedded defaultSection="hedging" />} />
                   <Route path="vaults" element={<Accounts embedded />} />
                   <Route path="accounting" element={<Reports embedded defaultTab="harvesting" />} />
                   <Route path="system" element={<Settings mode="system" embedded />} />
