@@ -501,24 +501,11 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
   return result;
 };
 
-export const fetchPortfolioAnalyzer = () => apiFetch<any>('/portfolio/analyzer', {}, {
-  asset_allocation: { equity: 75, mutual_funds: 20, cash: 5 },
-  risk_metrics: { beta: 1.05, sharpe_ratio: 1.8, max_drawdown: -12.4, var_95: 3.2 },
-  sector_exposure: { technology: 28, financial: 24, energy: 15, healthcare: 12, consumer: 11, others: 10 }
-});
+export const fetchPortfolioAnalyzer = () => apiFetch<any>('/portfolio/analyzer');
 
 export const fetchPortfolioRiskScore = (accountId?: string) => {
   const query = accountId ? `?account_id=${accountId}` : '';
-  return apiFetch<any>(`/portfolio/risk-score${query}`, {}, {
-    score: 28,
-    risk_level: 'Low-Moderate',
-    sub_scores: {
-      sector_concentration: 18,
-      stock_concentration: 15,
-      asset_volatility: 20.6,
-      leverage_margin: 2.5
-    }
-  });
+  return apiFetch<any>(`/portfolio/risk-score${query}`);
 };
 
 export const fetchMargins = async () => {
@@ -1645,19 +1632,7 @@ export const fetchSmartSIPMarketCondition = (testNiftyChange?: number, testRsi?:
   if (testNiftyChange !== undefined) params.append('test_nifty_change', testNiftyChange.toString());
   if (testRsi !== undefined) params.append('test_rsi', testRsi.toString());
   const query = params.toString() ? `?${params.toString()}` : '';
-  return apiFetch<SmartSIPMarketCondition>(`/mf/smart-sip/market-condition${query}`, {}, {
-    status: 'success',
-    nifty_ltp: 24180.0,
-    nifty_change_pct: -1.65,
-    rsi_14: 33.4,
-    india_vix: 15.2,
-    dip_level: 'MILD',
-    active_multiplier: 1.20,
-    boost_pct: 20.0,
-    urgency: 'MODERATE',
-    is_dip_active: true,
-    headline: 'Dip-Catcher Active: Nifty 50 at -1.65% triggers 1.20x dynamic installment boost.'
-  });
+  return apiFetch<SmartSIPMarketCondition>(`/mf/smart-sip/market-condition${query}`);
 };
 
 export const simulateSmartSIPDipYield = (req: SimulateDipYieldPayload) =>
@@ -2422,11 +2397,7 @@ export interface InvestmentProfile {
 
 export const fetchInvestmentProfile = (accountId?: string) => {
   const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<InvestmentProfile>(`/profile${params}`, {}, {
-    goal: 'WEALTH_CREATION', horizon: '5-10 YEARS', risk_reaction: 'HOLD_STEADY',
-    sector_preference: 'DIVERSIFIED', sip_budget: '25K-1L',
-    risk_tolerance: 'MODERATE', strategy_name: 'Balanced Alpha Creation', completed: false, version: 1
-  });
+  return apiFetch<InvestmentProfile>(`/profile${params}`);
 };
 
 export const fetchAllProfiles = () =>
@@ -2434,26 +2405,10 @@ export const fetchAllProfiles = () =>
 
 export const saveInvestmentProfile = (profile: Partial<InvestmentProfile>, accountId?: string) => {
   const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  const fallback = {
-    status: 'saved',
-    account_id: accountId || 'global',
-    profile: {
-      goal: 'WEALTH_CREATION',
-      horizon: '5-10 YEARS',
-      risk_reaction: 'HOLD_STEADY',
-      sector_preference: 'DIVERSIFIED',
-      sip_budget: '25K-1L',
-      risk_tolerance: 'MODERATE',
-      strategy_name: 'Balanced Alpha Creation',
-      ...profile,
-      completed: true,
-      version: 1,
-    }
-  };
   return apiFetch<any>(`/profile${params}`, {
     method: 'POST',
     body: JSON.stringify({ ...profile, account_id: accountId || profile.account_id })
-  }, fallback);
+  });
 };
 
 export const resetInvestmentProfile = (accountId?: string) => {
@@ -7702,41 +7657,10 @@ export interface InstitutionalFlowData {
 }
 
 export const fetchMarketRegime = (symbol = '^NSEI') =>
-  apiFetch<MarketRegimeData>(`/market-intel/regime?symbol=${encodeURIComponent(symbol)}`, {}, {
-    symbol: '^NSEI',
-    as_of_date: new Date().toISOString().split('T')[0],
-    current_price: 25144,
-    change_pct: 0,
-    sma21: 25000,
-    sma50: 24800,
-    sma200: 24200,
-    d5_count: 0,
-    d15_count: 1,
-    d25_count: 1,
-    total_active_dds: 1,
-    regime_state: 'CONFIRMED_UPTREND',
-    ftd_status: { ftd_confirmed: false, rally_day_count: 0 },
-    exposure_ceiling_pct: 100,
-    posture_label: 'Confirmed Uptrend (Baseline active)',
-    active_distribution_days: [],
-    all_distribution_records: []
-  });
+  apiFetch<MarketRegimeData>(`/market-intel/regime?symbol=${encodeURIComponent(symbol)}`);
 
 export const fetchInstitutionalFlow = () =>
-  apiFetch<InstitutionalFlowData>('/market-intel/institutional-flow', {}, {
-    as_of_date: new Date().toISOString().split('T')[0],
-    fii_cash_net_today_cr: -600,
-    dii_cash_net_today_cr: 2300,
-    fii_cash_5d_net_cr: 5800,
-    dii_cash_5d_net_cr: 6700,
-    fii_long_ratio_pct: 59.6,
-    fii_long_ratio_change_pct: -1.2,
-    sentiment_category: 'BULLISH',
-    composite_score: 21.2,
-    smart_money_bias: 'ACCUMULATION',
-    summary_text: 'FIIs net long at 59.6% with supportive domestic DII buying.',
-    recent_history: []
-  });
+  apiFetch<InstitutionalFlowData>('/market-intel/institutional-flow');
 
 export interface ContractionWave {
   number: number;
@@ -7821,25 +7745,7 @@ export const fetchStockbeeScreener = (forceRefresh = false) =>
   );
 
 export const fetchExposureCoach = () =>
-  apiFetch<ExposureCoachData>(
-    '/market-intel/risk/exposure-coach',
-    {},
-    {
-      as_of_date: new Date().toISOString().split('T')[0],
-      regime_state: 'CONFIRMED_UPTREND',
-      total_active_dds: 1,
-      fii_long_ratio_pct: 60.0,
-      fii_sentiment: 'BULLISH',
-      global_risk_posture: 'FULL_OFFENSE',
-      recommended_equity_exposure_pct: 100,
-      recommended_cash_cushion_pct: 0,
-      max_open_positions: 12,
-      risk_per_trade_pct: 1.0,
-      pyramiding_allowed: true,
-      account_circuits: {},
-      actionable_rules: ['Baseline Uptrend active. Full position sizing authorized.']
-    }
-  );
+  apiFetch<ExposureCoachData>('/market-intel/risk/exposure-coach');
 
 export const calculatePositionSize = (params: {
   account_id?: string;
@@ -7885,25 +7791,7 @@ export interface MarketBreadthData {
 }
 
 export const fetchMarketBreadth = (forceRefresh = false) =>
-  apiFetch<MarketBreadthData>(`/market-intel/market-breadth${forceRefresh ? '?force_refresh=true' : ''}`, {}, {
-    as_of_date: new Date().toISOString().split('T')[0],
-    breadth_health_score: 68.0,
-    status: 'SELECTIVE',
-    status_summary: 'Selective Rally: Healthy advance; high-RS leaders driving gains.',
-    pct_above_20dma: 68.4,
-    pct_above_50dma: 62.1,
-    pct_above_200dma: 58.7,
-    weighted_dma_participation: 62.0,
-    advances: 1420,
-    declines: 980,
-    mcclellan_oscillator: 28.5,
-    mcclellan_summation_index: 485.0,
-    new_highs_count: 74,
-    new_lows_count: 21,
-    zweig_breadth_thrust_active: false,
-    ad_divergence_detected: false,
-    divergence_flag: 'NONE'
-  });
+  apiFetch<MarketBreadthData>(`/market-intel/market-breadth${forceRefresh ? '?force_refresh=true' : ''}`);
 
 export const fetchSectorRotation = (forceRefresh = false) =>
   apiFetch<any>(`/market-intel/sector-rotation${forceRefresh ? '?force_refresh=true' : ''}`);
@@ -7955,14 +7843,7 @@ export interface PairTradingReport {
 export const fetchPairTradingSignals = (forceRefresh = false) =>
   apiFetch<PairTradingReport>(
     `/market-intel/pairs${forceRefresh ? '?force_refresh=true' : ''}`,
-    { signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined },
-    {
-      as_of_date: new Date().toISOString().split('T')[0],
-      pairs_evaluated_count: 5,
-      cointegrated_pairs_count: 4,
-      active_signals_count: 2,
-      pairs: []
-    }
+    { signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined }
   );
 
 export interface PairBasketExecutePayload {
@@ -8033,14 +7914,7 @@ export interface ExhaustionScanReport {
 export const fetchExhaustionReversals = (forceRefresh = false) =>
   apiFetch<ExhaustionScanReport>(
     `/market-intel/exhaustion-reversals${forceRefresh ? '?force_refresh=true' : ''}`,
-    { signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined },
-    {
-      as_of_date: new Date().toISOString().split('T')[0],
-      total_scanned: 25,
-      climax_tops_count: 2,
-      washout_bottoms_count: 1,
-      candidates: []
-    }
+    { signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined }
   );
 
 // ── Phase 6: 2026 Dalal Street Trading Costs & Event Calendar ──────────────
@@ -8128,29 +8002,10 @@ export const calculateBrokerCharges = (payload: {
   apiFetch<BrokerChargesComparisonResponse>('/market-intel/calculator/charges', {
     method: 'POST',
     body: JSON.stringify(payload)
-  }, {
-    segment: payload.segment,
-    buy_price: payload.buy_price,
-    sell_price: payload.sell_price,
-    qty: payload.qty,
-    brokers: {},
-    cheapest_broker: 'zerodha',
-    cheapest_broker_name: 'Zerodha',
-    highest_net_pnl_broker: 'zerodha',
-    savings_vs_most_expensive: 0
   });
 
 export const fetchEventCalendar = (horizonDays = 30) =>
-  apiFetch<EventCalendarReport>(`/market-intel/event-calendar?horizon_days=${horizonDays}`, {}, {
-    as_of_date: new Date().toISOString().split('T')[0],
-    risk_level: 'NORMAL',
-    posture_directive: 'Normal strategy execution permitted.',
-    imminent_high_impact_count: 0,
-    active_expiry_shifts_count: 0,
-    active_expiry_shifts: [],
-    upcoming_events: [],
-    weekly_expiries: []
-  });
+  apiFetch<EventCalendarReport>(`/market-intel/event-calendar?horizon_days=${horizonDays}`);
 
 export interface MFConvictionSignal {
   symbol: string;
@@ -8216,18 +8071,7 @@ export interface SipSweepAdvisorResponse {
 
 export const fetchSipSweepAdvisor = (fundName: string, monthlyAmount: number, sourceTer: number) =>
   apiFetch<SipSweepAdvisorResponse>(
-    `/mf/sip/sweep-advisor?fund_name=${encodeURIComponent(fundName)}&monthly_amount=${monthlyAmount}&source_ter=${sourceTer}`,
-    {},
-    {
-      status: 'fallback',
-      fund_name: fundName,
-      verdict: 'NO_EXACT_ETF',
-      matched_etf_symbol: 'NIFTYBEES',
-      advisor_reason: 'Advisor offline; showing default ETF universe.',
-      is_direct_plan: fundName.toUpperCase().includes('DIRECT'),
-      etfs: [],
-      glitch_opportunities: [],
-    }
+    `/mf/sip/sweep-advisor?fund_name=${encodeURIComponent(fundName)}&monthly_amount=${monthlyAmount}&source_ter=${sourceTer}`
   );
 
 

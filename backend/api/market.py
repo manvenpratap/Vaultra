@@ -2594,6 +2594,15 @@ async def _scan_cross_vault_arbitrage(
         except Exception as ue:
             logger.debug(f"Upstox quote fetch for arbitrage: {ue}")
 
+    # Fetch live near-month futures quotes from Zerodha if available
+    fut_quotes: Dict[str, Any] = {}
+    if zerodha_client and getattr(zerodha_client, "is_authenticated", False) and hasattr(zerodha_client, "get_quotes"):
+        try:
+            fut_syms = [f"NFO:{s.upper()}{exp_suffix}FUT" for s in symbols]
+            fut_quotes = await zerodha_client.get_quotes(fut_syms) or {}
+        except Exception as fe:
+            logger.debug(f"Zerodha futures quote fetch for arbitrage: {fe}")
+
     opportunities = []
 
     for sym in symbols:
@@ -2604,49 +2613,49 @@ async def _scan_cross_vault_arbitrage(
 
         p_z = float(getattr(z_q, "ltp", 0.0) or (z_q.get("ltp") if isinstance(z_q, dict) else 0.0) or 0.0)
         p_u = float(getattr(u_q, "ltp", 0.0) or (u_q.get("ltp") if isinstance(u_q, dict) else 0.0) or 0.0)
+        cached_ltp = float(cached_q.get("ltp", 0.0) or 0.0)
 
-        base_price = p_z or p_u or float(cached_q.get("ltp", 0.0) or 0.0) or _get_fallback_price(sym_u)
-        if base_price <= 0:
-            base_price = 1500.0
+        if p_z <= 0 and p_u <= 0 and cached_ltp <= 0:
+            # Skip symbol when no live spot quote is available
+            continue
 
-        if p_z <= 0 and p_u > 0:
-            p_z = p_u
-        elif p_u <= 0 and p_z > 0:
-            p_u = p_z
-        elif p_z <= 0 and p_u <= 0:
-            spread_bps = 5 + (abs(hash(sym_u)) % 15)
-            if hash(sym_u) % 2 == 0:
-                p_z = round(base_price, 2)
-                p_u = round(base_price * (1.0 + spread_bps / 10000.0), 2)
-            else:
-                p_u = round(base_price, 2)
-                p_z = round(base_price * (1.0 + spread_bps / 10000.0), 2)
+        if p_z > 0 and p_u > 0:
+            spot_ltp = round((p_z + p_u) / 2.0, 2)
+        else:
+            spot_ltp = round(p_z or p_u or cached_ltp, 2)
 
-        spot_ltp = round((p_z + p_u) / 2.0, 2)
-
-        # 1. Inter-broker price divergence
-        price_diff = round(abs(p_u - p_z), 2)
-        min_p = min(p_z, p_u)
-        inter_spread_pct = round((price_diff / min_p) * 100.0, 3) if min_p > 0 else 0.0
-        direction = "BUY_ZERODHA_SELL_UPSTOX" if p_z < p_u else ("BUY_UPSTOX_SELL_ZERODHA" if p_u < p_z else "PARITY")
+        # 1. Inter-broker price divergence (only when both live broker quotes exist)
+        if p_z > 0 and p_u > 0:
+            price_diff = round(abs(p_u - p_z), 2)
+            min_p = min(p_z, p_u)
+            inter_spread_pct = round((price_diff / min_p) * 100.0, 3) if min_p > 0 else 0.0
+            direction = "BUY_ZERODHA_SELL_UPSTOX" if p_z < p_u else ("BUY_UPSTOX_SELL_ZERODHA" if p_u < p_z else "PARITY")
+        else:
+            price_diff = 0.0
+            inter_spread_pct = 0.0
+            direction = "SINGLE_BROKER_ONLY"
 
         roundtrip_cost_pct = 0.22
-        net_inter_spread_pct = round(inter_spread_pct - roundtrip_cost_pct, 3)
+        net_inter_spread_pct = round(inter_spread_pct - roundtrip_cost_pct, 3) if (p_z > 0 and p_u > 0) else 0.0
 
-        # 2. Cash-and-carry basis
+        # 2. Cash-and-carry basis (strictly from live futures quote; never fabricated)
         fut_symbol = f"{sym_u}{exp_suffix}FUT"
-        annualized_basis_rate = 7.5 + ((abs(hash(sym_u + "basis")) % 35) / 10.0)
-        basis_factor = (annualized_basis_rate / 100.0) * (days_to_expiry / 365.0)
-        futures_ltp = round(spot_ltp * (1.0 + basis_factor), 2)
-        basis_points = round(futures_ltp - spot_ltp, 2)
-        gross_basis_yield_pct = round((basis_points / spot_ltp) * 100.0, 2) if spot_ltp > 0 else 0.0
-        gross_annualized_yield_pct = round(gross_basis_yield_pct * (365.0 / days_to_expiry), 2)
+        f_q = fut_quotes.get(f"NFO:{fut_symbol}") or fut_quotes.get(fut_symbol)
+        futures_ltp = float(getattr(f_q, "ltp", 0.0) or (f_q.get("ltp") if isinstance(f_q, dict) else 0.0) or 0.0)
+        if futures_ltp > 0 and spot_ltp > 0:
+            basis_points = round(futures_ltp - spot_ltp, 2)
+            gross_basis_yield_pct = round((basis_points / spot_ltp) * 100.0, 2)
+            gross_annualized_yield_pct = round(gross_basis_yield_pct * (365.0 / days_to_expiry), 2)
+        else:
+            basis_points = 0.0
+            gross_basis_yield_pct = 0.0
+            gross_annualized_yield_pct = 0.0
 
         is_covered = sym_u in demat_by_symbol
         demat_info = demat_by_symbol.get(sym_u, {})
         statutory_deduction = 0.05 if is_covered else 0.16
-        net_basis_yield_pct = max(0.0, round(gross_basis_yield_pct - statutory_deduction, 2))
-        net_annualized_yield_pct = round(net_basis_yield_pct * (365.0 / days_to_expiry), 2)
+        net_basis_yield_pct = max(0.0, round(gross_basis_yield_pct - statutory_deduction, 2)) if futures_ltp > 0 else 0.0
+        net_annualized_yield_pct = round(net_basis_yield_pct * (365.0 / days_to_expiry), 2) if futures_ltp > 0 else 0.0
 
         if is_covered and net_annualized_yield_pct >= 6.0:
             status = "ACTIONABLE"

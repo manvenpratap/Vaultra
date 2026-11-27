@@ -99,106 +99,6 @@ class ExhaustionReversalEngine:
         self._cache: Optional[Tuple[float, ExhaustionScanReport]] = None
         self._cache_ttl = 300.0  # 5 minutes cache
 
-    def _generate_synthetic_setups(self) -> ExhaustionScanReport:
-        """Realistic calibrated mock setups for testing or offline usage."""
-        today_str = datetime.date.today().isoformat()
-        sample_candidates = [
-            ExhaustionSetup(
-                symbol="TATAMOTORS",
-                ticker="TATAMOTORS.NS",
-                as_of_date=today_str,
-                pattern_type="CLIMAX_TOP",
-                pattern_label="Parabolic Buying Climax (Top Exhaustion)",
-                exhaustion_score=82.5,
-                current_price=1045.0,
-                change_pct=4.8,
-                volume_surge_multiple=3.4,
-                atr_extension_multiple=3.8,
-                wick_percentage=42.0,
-                trigger_price=1020.0,
-                stop_loss_price=1060.0,
-                target_1=995.0,
-                target_1_label="10 EMA Target",
-                target_2=965.0,
-                target_2_label="20 EMA Target",
-                risk_reward_ratio=2.0,
-                action_directive="Tighten GTT stop to ₹1020; sell-stop trigger for stock futures short on break below climax day low.",
-                fno_eligible=True,
-                notes=[
-                    "Price extended 3.8x ATR above 20 EMA",
-                    "Volume surged 3.4x 50-DMA with 42% upper rejection shadow",
-                    "Heavy profit taking by institutional desks near high"
-                ]
-            ),
-            ExhaustionSetup(
-                symbol="HDFCBANK",
-                ticker="HDFCBANK.NS",
-                as_of_date=today_str,
-                pattern_type="WASHOUT_BOTTOM",
-                pattern_label="Washout Capitulation Bottom (Spring Absorption)",
-                exhaustion_score=78.0,
-                current_price=1738.0,
-                change_pct=1.4,
-                volume_surge_multiple=2.8,
-                atr_extension_multiple=-2.9,
-                wick_percentage=54.0,
-                trigger_price=1748.0,
-                stop_loss_price=1715.0,
-                target_1=1785.0,
-                target_1_label="20 EMA Target",
-                target_2=1820.0,
-                target_2_label="50 DMA Target",
-                risk_reward_ratio=2.2,
-                action_directive="Enter Long on break above ₹1748 with protective stop at ₹1715 (1-tick below washout wick low).",
-                fno_eligible=True,
-                notes=[
-                    "Undercut prior 20-day swing low with volume surge 2.8x 50-DMA",
-                    "Long lower shadow (54% of day range) confirms seller exhaustion",
-                    "Closed in upper 30% of day's range indicating institutional demand"
-                ]
-            ),
-            ExhaustionSetup(
-                symbol="INFY",
-                ticker="INFY.NS",
-                as_of_date=today_str,
-                pattern_type="EARNINGS_REACTION_FAILURE",
-                pattern_label="News Reaction Failure (Trap Top)",
-                exhaustion_score=74.0,
-                current_price=1865.0,
-                change_pct=-1.2,
-                volume_surge_multiple=2.9,
-                atr_extension_multiple=2.6,
-                wick_percentage=48.0,
-                trigger_price=1855.0,
-                stop_loss_price=1905.0,
-                target_1=1820.0,
-                target_1_label="20 EMA Target",
-                target_2=1780.0,
-                target_2_label="50 DMA Target",
-                risk_reward_ratio=1.7,
-                action_directive="Fade the gap: Retail breakout trapped above ₹1900. Short trigger active below ₹1855.",
-                fno_eligible=True,
-                notes=[
-                    "Gapped up +2.8% on Q2 result headlines but sold off into the close",
-                    "Failed to hold opening range low, signaling institutional distribution",
-                    "Volume heaviest on the breakdown candle"
-                ]
-            )
-        ]
-
-        climax_cnt = sum(1 for c in sample_candidates if c.pattern_type in ["CLIMAX_TOP", "EARNINGS_REACTION_FAILURE"])
-        washout_cnt = sum(1 for c in sample_candidates if c.pattern_type == "WASHOUT_BOTTOM")
-
-        return ExhaustionScanReport(
-            as_of_date=today_str,
-            total_scanned=25,
-            climax_tops_count=climax_cnt,
-            washout_bottoms_count=washout_cnt,
-            candidates=sample_candidates,
-        )
-
-    _build_sample_report = _generate_synthetic_setups
-
     async def scan_exhaustion_reversals(self, force_refresh: bool = False) -> ExhaustionScanReport:
         """
         Scan NSE universe for parabolic climax tops and capitulation washout bottoms.
@@ -347,16 +247,13 @@ class ExhaustionReversalEngine:
             climax_c = sum(1 for c in candidates if c.pattern_type in ["CLIMAX_TOP", "EARNINGS_REACTION_FAILURE"])
             washout_c = sum(1 for c in candidates if c.pattern_type == "WASHOUT_BOTTOM")
 
-            if not candidates:
-                report = self._generate_synthetic_setups()
-            else:
-                report = ExhaustionScanReport(
-                    as_of_date=today.isoformat(),
-                    total_scanned=len(UNIVERSE_TICKERS),
-                    climax_tops_count=climax_c,
-                    washout_bottoms_count=washout_c,
-                    candidates=candidates,
-                )
+            report = ExhaustionScanReport(
+                as_of_date=today.isoformat(),
+                total_scanned=len(UNIVERSE_TICKERS),
+                climax_tops_count=climax_c,
+                washout_bottoms_count=washout_c,
+                candidates=candidates,
+            )
             self._cache = (now_ts, report)
             return report
 

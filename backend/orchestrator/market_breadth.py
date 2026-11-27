@@ -174,13 +174,13 @@ class NSEMarketBreadthEngine:
 
         return False, "NONE", None
 
-    def _generate_synthetic_breadth_snapshot(self, reason: str = "Insufficient live market data") -> BreadthSnapshot:
-        """Neutral fallback snapshot when live market feeds are unavailable."""
+    def _build_unavailable_snapshot(self, reason: str = "Insufficient live market data") -> BreadthSnapshot:
+        """Explicit unavailable snapshot when live market feeds are unreachable."""
         today_str = datetime.date.today().isoformat()
         return BreadthSnapshot(
             as_of_date=today_str,
-            breadth_health_score=50.0,
-            status="NEUTRAL",
+            breadth_health_score=0.0,
+            status="DATA_UNAVAILABLE",
             status_summary=f"Live Breadth Feed Offline: {reason}",
             pct_above_20dma=0.0,
             pct_above_50dma=0.0,
@@ -189,7 +189,7 @@ class NSEMarketBreadthEngine:
             advances=0,
             declines=0,
             unchanged=0,
-            advance_decline_ratio=1.0,
+            advance_decline_ratio=0.0,
             ad_line_cumulative=0.0,
             mcclellan_oscillator=0.0,
             mcclellan_summation_index=0.0,
@@ -277,10 +277,7 @@ class NSEMarketBreadthEngine:
                     logger.debug(f"Error checking breadth for {sym}: {ex}")
 
             if total_stocks < 10:
-                # Insufficient live data; return calibrated snapshot
-                snap = self._generate_synthetic_breadth_snapshot()
-                self._cache = (now_ts, snap)
-                return snap
+                return self._build_unavailable_snapshot()
 
             pct20 = round((float(n20_above) / float(total_stocks)) * 100.0, 1)
             pct50 = round((float(n50_above) / float(total_stocks)) * 100.0, 1)
@@ -361,6 +358,4 @@ class NSEMarketBreadthEngine:
 
         except Exception as e:
             logger.error(f"Error in evaluate_breadth: {e}", exc_info=True)
-            snap = self._generate_synthetic_breadth_snapshot()
-            self._cache = (now_ts, snap)
-            return snap
+            return self._build_unavailable_snapshot(str(e))

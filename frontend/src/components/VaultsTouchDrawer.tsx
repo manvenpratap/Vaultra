@@ -81,7 +81,9 @@ export function VaultsTouchDrawer({
   }, [accounts, isOpen]);
 
   // SEBI Kill Switch state
-  const [segments, setSegments] = useState<SegmentStatus[]>(DEFAULT_SEGMENTS);
+  const [segments, setSegments] = useState<SegmentStatus[]>(
+    DEFAULT_SEGMENTS.map(def => ({ ...def, isActive: false }))
+  );
   const [togglingSegment, setTogglingSegment] = useState<string | null>(null);
   const [panicConfirm, setPanicConfirm] = useState(false);
   const [isPanicFlushing, setIsPanicFlushing] = useState(false);
@@ -108,7 +110,9 @@ export function VaultsTouchDrawer({
           }
         })
         .catch(() => {
-          // Gracefully fallback to default compliant segments
+          if (!isMounted) return;
+          setSegments(DEFAULT_SEGMENTS.map(def => ({ ...def, isActive: false })));
+          showToast('Unable to fetch live SEBI kill-switch status from Upstox.');
         });
       return () => { isMounted = false; };
     }

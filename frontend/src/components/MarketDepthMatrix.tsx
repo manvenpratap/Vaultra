@@ -72,24 +72,23 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
     };
   }, [loadDepth]);
 
-  // Fallback computations if initial API fetch is still settling
-  const ltp = depthData?.ltp || (currentPrice > 0 ? currentPrice : 1000.0);
+  const ltp = depthData?.ltp || (currentPrice > 0 ? currentPrice : 0);
   const bids = depthData?.bids || [];
   const asks = depthData?.asks || [];
-  const totalBidQty = depthData?.total_bid_qty || (bids.reduce((s, b) => s + b.qty, 0) || 1);
-  const totalAskQty = depthData?.total_ask_qty || (asks.reduce((s, a) => s + a.qty, 0) || 1);
+  const totalBidQty = depthData?.total_bid_qty || bids.reduce((s, b) => s + b.qty, 0);
+  const totalAskQty = depthData?.total_ask_qty || asks.reduce((s, a) => s + a.qty, 0);
   const totalVolume = totalBidQty + totalAskQty;
-  const bidRatio = depthData?.bid_ratio ?? Math.round((totalBidQty / totalVolume) * 100);
+  const bidRatio = depthData?.bid_ratio ?? (totalVolume > 0 ? Math.round((totalBidQty / totalVolume) * 100) : 50);
   const askRatio = depthData?.ask_ratio ?? (100 - bidRatio);
-  const spread = depthData?.spread ?? (asks[0] && bids[0] ? Math.max(0, asks[0].price - bids[0].price) : 0.05);
+  const spread = depthData?.spread ?? (asks[0] && bids[0] ? Math.max(0, asks[0].price - bids[0].price) : 0);
   const midPrice = depthData?.mid_price ?? (asks[0] && bids[0] ? (asks[0].price + bids[0].price) / 2 : ltp);
-  const spreadBps = depthData?.spread_bps ?? ((spread / Math.max(0.01, midPrice)) * 10000);
+  const spreadBps = depthData?.spread_bps ?? (midPrice > 0 ? (spread / midPrice) * 10000 : 0);
   const microPrice = depthData?.micro_price ?? ltp;
   const imbalanceSide = depthData?.imbalance_side || 'BALANCED';
   const imbalancePct = depthData?.imbalance_pct ?? Math.abs(bidRatio - askRatio);
 
-  const bestBid = bids[0]?.price || ltp - 0.05;
-  const bestAsk = asks[0]?.price || ltp + 0.05;
+  const bestBid = bids[0]?.price || 0;
+  const bestAsk = asks[0]?.price || 0;
 
   const handlePriceClick = (price: number, side: 'BUY' | 'SELL') => {
     if (onSelectPrice) {

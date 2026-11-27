@@ -262,27 +262,37 @@ export function Header() {
                     <div className="pulse-index-chip">
                       <span className="pulse-index-name">NIFTY 50</span>
                       <span className="pulse-index-price mono">
-                        {regime?.current_price ? Number(regime.current_price).toLocaleString('en-IN') : '25,144'}
+                        {regime?.current_price ? Number(regime.current_price).toLocaleString('en-IN') : '--'}
                       </span>
                       <span className={`pulse-index-chg mono ${(regime?.change_pct || 0) < 0 ? 'neg' : 'pos'}`}>
-                        {(regime?.change_pct || 0) >= 0 ? '+' : ''}{(regime?.change_pct || 0.42).toFixed(2)}%
+                        {regime?.change_pct !== undefined && regime?.change_pct !== null
+                          ? `${regime.change_pct >= 0 ? '+' : ''}${Number(regime.change_pct).toFixed(2)}%`
+                          : '--'}
                       </span>
                     </div>
                     <div className="pulse-index-chip">
                       <span className="pulse-index-name">BANK NIFTY</span>
                       <span className="pulse-index-price mono">
-                        {indexQuotes['NIFTY BANK']?.ltp ? Number(indexQuotes['NIFTY BANK'].ltp).toLocaleString('en-IN') : '52,180'}
+                        {indexQuotes['NIFTY BANK']?.ltp ? Number(indexQuotes['NIFTY BANK'].ltp).toLocaleString('en-IN') : '--'}
                       </span>
                       <span className={`pulse-index-chg mono ${(indexQuotes['NIFTY BANK']?.change || 0) < 0 ? 'neg' : 'pos'}`}>
-                        {(indexQuotes['NIFTY BANK']?.change || 0) >= 0 ? '+' : ''}{(indexQuotes['NIFTY BANK']?.change || 0.58).toFixed(2)}%
+                        {indexQuotes['NIFTY BANK']?.change !== undefined && indexQuotes['NIFTY BANK']?.change !== null
+                          ? `${indexQuotes['NIFTY BANK'].change >= 0 ? '+' : ''}${Number(indexQuotes['NIFTY BANK'].change).toFixed(2)}%`
+                          : '--'}
                       </span>
                     </div>
                     <div className="pulse-index-chip">
                       <span className="pulse-index-name">INDIA VIX</span>
                       <span className="pulse-index-price mono">
-                        {indexQuotes['INDIA VIX']?.ltp ? Number(indexQuotes['INDIA VIX'].ltp).toFixed(2) : '12.80'}
+                        {indexQuotes['INDIA VIX']?.ltp ? Number(indexQuotes['INDIA VIX'].ltp).toFixed(2) : '--'}
                       </span>
-                      <span className="pulse-index-tag calm">Calm</span>
+                      {(() => {
+                        const vix = indexQuotes['INDIA VIX']?.ltp ? Number(indexQuotes['INDIA VIX'].ltp) : 0;
+                        if (vix <= 0) return <span className="pulse-index-tag">--</span>;
+                        if (vix < 15) return <span className="pulse-index-tag calm">Calm</span>;
+                        if (vix < 22) return <span className="pulse-index-tag">Moderate</span>;
+                        return <span className="pulse-index-tag" style={{ color: 'var(--loss-red)' }}>Elevated</span>;
+                      })()}
                     </div>
                   </div>
 

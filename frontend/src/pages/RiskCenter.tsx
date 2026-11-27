@@ -782,8 +782,8 @@ function WealthConeDetailChart({ future, summary }: { future: any[]; summary: an
   const toX = (month: number) => pLeft + (month / 240) * pWidth;
   const toY = (val: number) => pBottom - (Math.min(maxCorpus, val) / maxCorpus) * pHeight;
 
-  const monthlySip = summary?.monthly_sip_amount || 25000;
-  const initialCap = summary?.total_current || 8331000;
+  const monthlySip = summary?.monthly_sip_amount || 0;
+  const initialCap = summary?.total_current || 0;
 
   const points = [];
   for (let m = 0; m <= 240; m += 12) {
@@ -2746,7 +2746,7 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
             </thead>
             <tbody>
               {future.filter((f: any, idx: number) => [12, 36, 60, 120, 180, 240].includes(f.month) || idx === future.length - 1).map((f: any) => {
-                const inv = f.invested_track || (summary.total_invested || 1000000) + f.month * (summary.monthly_sip_amount || 25000);
+                const inv = f.invested_track || (summary.total_invested || 0) + f.month * (summary.monthly_sip_amount || 0);
                 const mult = inv > 0 ? (f.base_case / inv).toFixed(2) : '1.0';
                 const yearLabel = Math.round(f.month / 12);
                 return (

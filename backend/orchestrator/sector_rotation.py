@@ -199,109 +199,6 @@ class NSESectorRotationEngine:
         weekly = weekly.sort_values("DT")
         return weekly
 
-    def _generate_synthetic_rotation_report(self) -> SectorRotationReport:
-        """Realistic calibrated mock report for testing or when yfinance is unreachable."""
-        today_str = datetime.date.today().isoformat()
-        sectors_data = [
-            ("AUTO", "NIFTY AUTO", "^CNXAUTO", "cyclical", 23450.0, 1.45, 102.8, 101.4, 5.2, 14.1, 4),
-            ("METAL", "NIFTY METAL", "^CNXMETAL", "cyclical", 9480.0, 2.10, 103.5, 102.1, 4.8, 18.2, 6),
-            ("REALTY", "NIFTY REALTY", "^CNXREALTY", "cyclical", 1080.0, 0.85, 101.9, 98.6, 2.1, 8.4, 2),
-            ("PSUBANK", "NIFTY PSU BANK", "^CNXPSUBANK", "cyclical", 7120.0, 1.80, 104.2, 100.8, 6.1, 19.5, 5),
-            ("INFRA", "NIFTY INFRA", "^CNXINFRA", "cyclical", 8650.0, 0.95, 101.2, 100.5, 3.4, 11.2, 3),
-            ("BANK", "NIFTY BANK", "^NSEBANK", "financial", 51850.0, 0.65, 100.5, 99.2, 1.8, 6.5, 3),
-            ("FINSERV", "NIFTY FIN SERVICE", "NIFTY_FIN_SERVICE.NS", "financial", 24200.0, 0.50, 100.1, 99.0, 1.2, 5.8, 2),
-            ("ENERGY", "NIFTY ENERGY", "^CNXENERGY", "commodity", 39400.0, -0.40, 99.2, 98.5, -0.8, 4.1, 4),
-            ("IT", "NIFTY IT", "^CNXIT", "defensive", 41800.0, -1.20, 97.8, 98.4, -2.5, 7.2, 8),
-            ("PHARMA", "NIFTY PHARMA", "^CNXPHARMA", "defensive", 22100.0, -0.35, 98.4, 99.1, 0.5, 8.9, 3),
-            ("FMCG", "NIFTY FMCG", "^CNXFMCG", "defensive", 58900.0, -0.80, 96.5, 97.2, -3.1, 1.2, 10),
-            ("CONSUMPTION", "NIFTY CONSUMPTION", "^CNXCONSUM", "theme", 11200.0, 0.40, 100.2, 100.4, 1.5, 7.8, 2),
-        ]
-
-        details: List[SectorRRGDetail] = []
-        leading, improving, weakening, lagging = [], [], [], []
-
-        for key, label, ticker, group, price, chg, ratio, mom, d50, d200, weeks in sectors_data:
-            quad = self._determine_quadrant(ratio, mom)
-            if quad == "LEADING":
-                leading.append(label)
-            elif quad == "IMPROVING":
-                improving.append(label)
-            elif quad == "WEAKENING":
-                weakening.append(label)
-            else:
-                lagging.append(label)
-
-            # Generate 5-point trail
-            tail = []
-            for t in range(5, 0, -1):
-                past_ratio = round(ratio - (5 - t) * 0.4, 2)
-                past_mom = round(mom - (5 - t) * 0.3, 2)
-                p_date = (datetime.date.today() - datetime.timedelta(weeks=t)).isoformat()
-                tail.append(
-                    RRGTrailPoint(
-                        date=p_date,
-                        rs_ratio=past_ratio,
-                        rs_momentum=past_mom,
-                        quadrant=self._determine_quadrant(past_ratio, past_mom),
-                    )
-                )
-            tail.append(
-                RRGTrailPoint(
-                    date=today_str,
-                    rs_ratio=ratio,
-                    rs_momentum=mom,
-                    quadrant=quad,
-                )
-            )
-
-            score = round((ratio - 100.0) + (mom - 100.0), 2)
-            details.append(
-                SectorRRGDetail(
-                    key=key,
-                    label=label,
-                    ticker=ticker,
-                    group=group,
-                    current_price=price,
-                    change_pct=chg,
-                    rs_ratio=ratio,
-                    rs_momentum=mom,
-                    quadrant=quad,
-                    dma50_distance_pct=d50,
-                    dma200_distance_pct=d200,
-                    score=score,
-                    weeks_in_quadrant=weeks,
-                    tail=tail,
-                )
-            )
-
-        # Cyclical vs Defensive tilt calculation
-        cyc_ratios = [d.rs_ratio for d in details if d.group == "cyclical"]
-        def_ratios = [d.rs_ratio for d in details if d.group == "defensive"]
-        spread = statistics.fmean(cyc_ratios) - statistics.fmean(def_ratios)
-        tilt_val = round(max(-100.0, min(100.0, spread * 20.0)), 1)
-        if spread > 0.5:
-            tilt_lbl = "CYCLICAL_LEADERSHIP"
-            reason = "Cyclicals (Auto, Metal, PSU Bank, Infra) lead defensives; domestic risk-on appetite is robust."
-        elif spread < -0.5:
-            tilt_lbl = "DEFENSIVE_FLIGHT"
-            reason = "Defensives (IT, FMCG, Pharma) outperform cyclicals; institutional capital is hedging macro risk."
-        else:
-            tilt_lbl = "NEUTRAL"
-            reason = "No pronounced cyclical or defensive leadership; rotational equilibrium across Dalal Street."
-
-        return SectorRotationReport(
-            as_of_date=today_str,
-            benchmark=BENCHMARK_LABEL,
-            cyclical_vs_defensive_tilt=tilt_val,
-            tilt_label=tilt_lbl,
-            tilt_reason=reason,
-            leading_sectors=leading,
-            improving_sectors=improving,
-            weakening_sectors=weakening,
-            lagging_sectors=lagging,
-            sectors=details,
-        )
-
     async def evaluate_rotation(self, force_refresh: bool = False) -> SectorRotationReport:
         """
         Evaluate full RRG sector rotation across 12 NSE sectors against NIFTY 50.
@@ -320,10 +217,19 @@ class NSESectorRotationEngine:
             # 1. Fetch Benchmark NIFTY 50
             bench_df = await self.data_service.get_stock_history(BENCHMARK_TICKER, start_date, today)
             if bench_df.empty or len(bench_df) < 60:
-                logger.info("Insufficient live benchmark history; utilizing calibrated synthetic RRG report.")
-                report = self._generate_synthetic_rotation_report()
-                self._cache = (now_ts, report)
-                return report
+                logger.warning("Insufficient live benchmark history for Sector RRG.")
+                return SectorRotationReport(
+                    as_of_date=today.isoformat(),
+                    benchmark=BENCHMARK_LABEL,
+                    cyclical_vs_defensive_tilt=0.0,
+                    tilt_label="DATA_UNAVAILABLE",
+                    tilt_reason="Insufficient live benchmark history for Sector RRG.",
+                    leading_sectors=[],
+                    improving_sectors=[],
+                    weakening_sectors=[],
+                    lagging_sectors=[],
+                    sectors=[],
+                )
 
             bench_weekly = self._resample_to_weekly(bench_df)
             bench_closes = bench_weekly["CLOSE"].to_numpy(dtype=float).tolist()

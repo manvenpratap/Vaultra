@@ -1210,58 +1210,28 @@ async def optimize_swp_schedule(req: SWPPlanRequest, request: Request):
         except Exception as e:
             logger.debug(f"Error fetching live MF holdings for SWP: {e}")
 
-    # Fallback representative MF folios if live account has no MF holdings
     if not raw_holdings:
-        raw_holdings = [
-            {
-                "tradingsymbol": "INF209K01164",
-                "fund_name": "UTI Nifty 50 Index Fund - Growth",
-                "category": "Index Fund",
-                "current_value": 1450000.0,
-                "invested_value": 1180000.0,
-                "unrealized_gain": 270000.0,
-                "holding_days": 540,
-                "last_nav": 178.50,
-                "quantity": 8123.25,
-                "account_id": "default"
-            },
-            {
-                "tradingsymbol": "INF209K01157",
-                "fund_name": "Parag Parikh Flexi Cap Fund - Direct Growth",
-                "category": "Flexi Cap",
-                "current_value": 2200000.0,
-                "invested_value": 1650000.0,
-                "unrealized_gain": 550000.0,
-                "holding_days": 720,
-                "last_nav": 74.20,
-                "quantity": 29649.60,
-                "account_id": "default"
-            },
-            {
-                "tradingsymbol": "INF769K01100",
-                "fund_name": "Mirae Asset Large Cap Fund - Direct Growth",
-                "category": "Large Cap",
-                "current_value": 650000.0,
-                "invested_value": 610000.0,
-                "unrealized_gain": 40000.0,
-                "holding_days": 180,  # <= 365 days: 1.0% exit load & 20% STCG
-                "last_nav": 112.40,
-                "quantity": 5782.92,
-                "account_id": "default"
-            },
-            {
-                "tradingsymbol": "INF846K01EW2",
-                "fund_name": "Axis Small Cap Fund - Direct Growth",
-                "category": "Small Cap",
-                "current_value": 900000.0,
-                "invested_value": 720000.0,
-                "unrealized_gain": 180000.0,
-                "holding_days": 420,
-                "last_nav": 98.60,
-                "quantity": 9127.79,
-                "account_id": "default"
-            }
-        ]
+        return {
+            "status": "no_holdings",
+            "message": "No live mutual fund holdings found for SWP optimization.",
+            "monthly_target_cashflow": float(req.monthly_target_cashflow),
+            "withdrawal_day": req.withdrawal_day,
+            "portfolio_total_value": 0.0,
+            "burn_rate_pct": 0.0,
+            "sustainability_runway": "Unavailable",
+            "sustainability_runway_numeric": 0.0,
+            "gross_withdrawal": float(req.monthly_target_cashflow),
+            "smart_tax_drag": 0.0,
+            "smart_exit_load": 0.0,
+            "net_monthly_cashflow": 0.0,
+            "tax_shield_efficiency_pct": 0.0,
+            "naive_tax_drag": 0.0,
+            "naive_exit_load": 0.0,
+            "monthly_tax_savings": 0.0,
+            "annual_tax_savings": 0.0,
+            "section_112a_exemption_remaining": max(0.0, 125000.0 - float(req.annual_exemption_utilized or 0.0)),
+            "allocations": []
+        }
 
     # Process schemes
     schemes = []

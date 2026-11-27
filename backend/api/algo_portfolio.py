@@ -289,21 +289,13 @@ async def get_connected_family_accounts(request: Request) -> List[Dict[str, Any]
                 "total_account_value": dyn.get("total_account_value", a.get("total_account_value", 0.0))
             })
 
-    # If weights sum to 0 or accounts empty, provide default calibrated distribution
+    # Normalize weights so sum is 1.0
     if accounts:
         total_w = sum(a["weight"] for a in accounts)
         if total_w <= 0:
             even_w = 1.0 / len(accounts)
             for a in accounts:
                 a["weight"] = even_w
-    else:
-        # Default anonymous demo vault distribution when no broker accounts are linked
-        accounts = [
-            {"account_id": "vault_alpha", "user_id": "DEMO_VAULT_1", "broker": "zerodha", "label": "Primary Vault", "weight": 0.50, "is_authenticated": True, "cash_balance": 100000.0, "total_account_value": 5000000.0},
-            {"account_id": "vault_beta", "user_id": "DEMO_VAULT_2", "broker": "zerodha", "label": "Secondary Vault", "weight": 0.25, "is_authenticated": True, "cash_balance": 50000.0, "total_account_value": 2500000.0},
-            {"account_id": "vault_gamma", "user_id": "DEMO_VAULT_3", "broker": "zerodha", "label": "Tactical Vault", "weight": 0.15, "is_authenticated": True, "cash_balance": 25000.0, "total_account_value": 1500000.0},
-            {"account_id": "vault_delta", "user_id": "DEMO_VAULT_4", "broker": "zerodha", "label": "Hedge Vault", "weight": 0.10, "is_authenticated": True, "cash_balance": 10000.0, "total_account_value": 1000000.0}
-        ]
 
     # Normalize weights so sum is 1.0
     sum_w = sum(float(str(a.get("weight", 0.0))) for a in accounts) or 1.0
