@@ -8,7 +8,8 @@ import logging
 import os
 import sqlite3
 import threading
-from typing import Any, Dict, Iterator, List
+from collections.abc import Generator
+from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,7 @@ _INITIALIZED = False
 
 
 @contextlib.contextmanager
-def _get_conn() -> Iterator[sqlite3.Connection]:
+def _get_conn() -> Generator[sqlite3.Connection, None, None]:
     db_path = os.path.abspath(STATE_DB_PATH)
     db_dir = os.path.dirname(db_path)
     os.makedirs(db_dir, exist_ok=True)

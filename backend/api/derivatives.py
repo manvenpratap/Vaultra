@@ -363,6 +363,7 @@ async def get_oi_analysis(
     gex_input = [
         {"strike": c["strike"], "ce_oi": c["ce"]["oi"], "pe_oi": c["pe"]["oi"]}
         for c in chain
+        if isinstance(c, dict) and isinstance(c.get("ce"), dict) and isinstance(c.get("pe"), dict)
     ]
     gex_profile = compute_gex_profile(gex_input, spot_price, lot_size=lot_size)
 
@@ -1150,8 +1151,8 @@ async def get_option_apex(
             })
 
     # Summary counts
-    ce_buildups = [b["ce"]["buildup"] for b in bars_data if isinstance(b, dict) and isinstance(b.get("ce"), dict)]
-    pe_buildups = [b["pe"]["buildup"] for b in bars_data if isinstance(b, dict) and isinstance(b.get("pe"), dict)]
+    ce_buildups: List[str] = [str(b["ce"]["buildup"]) for b in bars_data if isinstance(b, dict) and isinstance(b.get("ce"), dict)]
+    pe_buildups: List[str] = [str(b["pe"]["buildup"]) for b in bars_data if isinstance(b, dict) and isinstance(b.get("pe"), dict)]
 
     return sanitize_json_values({
         "status": "success",
@@ -1275,7 +1276,6 @@ async def get_futures_carry_screener(request: Request) -> Dict[str, Any]:
         _CARRY_CACHE = (now_ts, sanitize_json_values(payload))
         state_db.set_state("snapshot_carry_cache", _CARRY_CACHE[1])
     return _CARRY_CACHE[1] if results else sanitize_json_values(payload)
-    return _CARRY_CACHE[1]
 
 
 @router.post("/spread-ev")

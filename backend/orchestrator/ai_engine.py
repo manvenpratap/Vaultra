@@ -358,7 +358,7 @@ class AIEngine:
         lookback_dd = min(n, 126)
         recent_close = close.iloc[-lookback_dd:]
         rolling_max = recent_close.cummax()
-        drawdown = ((recent_close - rolling_max) / rolling_max * 100)
+        drawdown = ((recent_close - rolling_max) / rolling_max) * 100.0
         max_drawdown = float(drawdown.min())
 
         # ─── 10. Weekly Trend (resample to weekly close) ─────────────────

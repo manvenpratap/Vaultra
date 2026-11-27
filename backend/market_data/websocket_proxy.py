@@ -237,9 +237,9 @@ class MarketDataBroadcaster:
                     total_invested_equity = 0.0
                     for h in holdings:
                         sym = h.get("symbol", "") if isinstance(h, dict) else getattr(h, "symbol", "")
-                        qty = float(h.get("qty", h.get("total_qty", 0.0)) if isinstance(h, dict) else getattr(h, "qty", 0.0))
-                        avg_p = float(h.get("avg_price", h.get("avgPrice", 0.0)) if isinstance(h, dict) else getattr(h, "avg_price", 0.0))
-                        default_p = float(h.get("current_price", h.get("currentPrice", avg_p)) if isinstance(h, dict) else getattr(h, "current_price", avg_p))
+                        qty = float((h.get("qty") or h.get("total_qty") or 0.0) if isinstance(h, dict) else (getattr(h, "qty", 0.0) or 0.0))
+                        avg_p = float((h.get("avg_price") or h.get("avgPrice") or 0.0) if isinstance(h, dict) else (getattr(h, "avg_price", 0.0) or 0.0))
+                        default_p = float((h.get("current_price") or h.get("currentPrice") or avg_p) if isinstance(h, dict) else (getattr(h, "current_price", avg_p) or avg_p))
                         cur_p = quotes_map.get(sym, default_p)
                         total_live_equity += (qty * cur_p)
                         total_invested_equity += (qty * avg_p)
@@ -252,9 +252,9 @@ class MarketDataBroadcaster:
                             positions = await self.portfolio_manager.get_consolidated_positions() or []
                             for p in positions:
                                 sym = p.get("symbol", "") if isinstance(p, dict) else getattr(p, "symbol", "")
-                                qty = float(p.get("qty", p.get("total_qty", 0.0)) if isinstance(p, dict) else getattr(p, "qty", 0.0))
-                                avg_p = float(p.get("avg_price", p.get("avgPrice", 0.0)) if isinstance(p, dict) else getattr(p, "avg_price", 0.0))
-                                default_p = float(p.get("current_price", p.get("currentPrice", avg_p)) if isinstance(p, dict) else getattr(p, "current_price", avg_p))
+                                qty = float((p.get("qty") or p.get("total_qty") or 0.0) if isinstance(p, dict) else (getattr(p, "qty", 0.0) or 0.0))
+                                avg_p = float((p.get("avg_price") or p.get("avgPrice") or 0.0) if isinstance(p, dict) else (getattr(p, "avg_price", 0.0) or 0.0))
+                                default_p = float((p.get("current_price") or p.get("currentPrice") or avg_p) if isinstance(p, dict) else (getattr(p, "current_price", avg_p) or avg_p))
                                 cur_p = quotes_map.get(sym, default_p)
                                 if qty != 0:
                                     pos_pnl = (cur_p - avg_p) * qty
@@ -266,7 +266,7 @@ class MarketDataBroadcaster:
                             logger.debug(f"Live MTM positions computation error: {pe}")
 
                     # Extract cash and mutual fund balances from summary
-                    cash_bal = float(summary.get("total_cash", summary.get("available_cash", 0.0))) if isinstance(summary, dict) else getattr(summary, "total_cash", 0.0)
+                    cash_bal = float((summary.get("total_cash") or summary.get("available_cash") or 0.0) if isinstance(summary, dict) else (getattr(summary, "total_cash", 0.0) or 0.0))
                     mf_val = float(summary.get("total_mf_value", 0.0)) if isinstance(summary, dict) else getattr(summary, "total_mf_value", 0.0)
                     mf_invested = float(summary.get("total_mf_invested", 0.0)) if isinstance(summary, dict) else getattr(summary, "total_mf_invested", 0.0)
 

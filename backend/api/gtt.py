@@ -14,7 +14,7 @@ import state_db
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/gtt", tags=["GTT Orders"])
 
-def _load_gtt_dict(key: str) -> Dict[str, dict]:
+def _load_gtt_dict(key: str) -> Dict[str, Dict[str, Any]]:
     raw = state_db.get_state(key, {})
     if not isinstance(raw, dict):
         return {}
@@ -125,7 +125,7 @@ async def list_gtt_orders(request: Request):
 
 
 # ── In-memory local fallback store for offline/simulation GTT ─────────────────
-_LOCAL_GTT_STORE: Dict[str, dict] = _load_gtt_dict("gtt_local_store")
+_LOCAL_GTT_STORE: Dict[str, Dict[str, Any]] = _load_gtt_dict("gtt_local_store")
 _NEXT_GTT_ID: int = max([700000] + [int(k) for k in _LOCAL_GTT_STORE.keys() if str(k).isdigit()]) + 1
 
 
@@ -207,7 +207,7 @@ async def place_gtt_order(req: GTTOrderRequest, request: Request):
         "broker":        "zerodha",
         "account_id":    req.account_id,
     }
-    _LOCAL_GTT_STORE[trigger_id] = record
+    _LOCAL_GTT_STORE[str(trigger_id)] = dict(record)
     _persist_local_gtt_store()
     return {"status": "success", "trigger_id": trigger_id, "data": {"trigger_id": trigger_id}}
 
@@ -557,7 +557,7 @@ async def replicate_gtt_across_vaults(req: GTTReplicationRequest, request: Reque
             "account_id":    acc_id,
             "is_replicated": True
         }
-        _LOCAL_GTT_STORE[trigger_id] = record
+        _LOCAL_GTT_STORE[str(trigger_id)] = dict(record)
 
         # Register trailing rule if requested
         if req.trail_pct and req.trail_pct > 0:

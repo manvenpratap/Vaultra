@@ -665,8 +665,10 @@ async def get_kelly_position_size(req: KellySizeRequest):
 
 @router.post("/risk/hrp-weights")
 async def get_hrp_portfolio_weights(req: HrpWeightsRequest):
+    from typing import Sequence
     from orchestrator.quant_analytics import compute_hrp_weights
-    return {"status": "success", "weights": compute_hrp_weights(req.returns_by_asset)}
+    rets: Dict[str, Sequence[float]] = {k: v for k, v in req.returns_by_asset.items()}
+    return {"status": "success", "weights": compute_hrp_weights(rets)}
 
 @router.get("/dividends")
 async def get_portfolio_dividends(request: Request, account_id: Optional[str] = None):

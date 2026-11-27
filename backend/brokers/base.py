@@ -244,7 +244,7 @@ class Trade:
             exchange      = raw.get("exchange", ""),
             tx_type       = raw.get("transaction_type", ""),
             quantity      = int(raw.get("quantity", 0)),
-            price         = float(raw.get("average_price", raw.get("price", 0.0))),
+            price         = float(raw.get("average_price") or raw.get("price") or 0.0),
             product       = raw.get("product", ""),
             fill_timestamp= str(raw.get("fill_timestamp", raw.get("order_timestamp", ""))),
             broker        = broker,
@@ -272,7 +272,7 @@ class MFOrder:
     def from_kite(cls, raw: dict, broker: str, account_id: str) -> MFOrder:
         return cls(
             order_id      = str(raw.get("order_id", "")),
-            fund_name     = raw.get("fund", raw.get("tradingsymbol", "")),
+            fund_name     = str(raw.get("fund") or raw.get("tradingsymbol") or ""),
             tradingsymbol = raw.get("tradingsymbol", ""),
             tx_type       = raw.get("transaction_type", ""),
             status        = raw.get("status", ""),

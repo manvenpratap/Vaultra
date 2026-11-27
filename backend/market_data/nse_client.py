@@ -110,7 +110,8 @@ class NSEClient:
         return self._get_json("/api/allIndices", ttl=60.0)
 
     def get_index_constituents(self, index_name: str = "NIFTY 500") -> Optional[Dict[str, Any]]:
-        encoded = requests.utils.quote(index_name)
+        from urllib.parse import quote
+        encoded = quote(index_name)
         res = self._get_json(f"/api/equity-stockIndices?index={encoded}", ttl=120.0)
         if res and res.get("data"):
             return res

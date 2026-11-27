@@ -110,13 +110,13 @@ class BuybackArbitrageEngine:
                 continue
 
             offer = offer_by_sym[sym]
-            qty = float(h.get("qty", h.get("quantity", 0)))
+            qty = float(h.get("qty") or h.get("quantity") or 0)
             if qty <= 0:
                 continue
 
-            cmp_price = float(offer.get("current_market_price", h.get("current_price", 0.0)))
+            cmp_price = float(offer.get("current_market_price") or h.get("current_price") or 0.0)
             buyback_price = float(offer.get("buyback_price", 0.0))
-            avg_price = float(h.get("avg_price", h.get("avgPrice", cmp_price)))
+            avg_price = float(h.get("avg_price") or h.get("avgPrice") or cmp_price)
             holding_days = int(h.get("holding_days", 365))
 
             # 1. Evaluate SEBI Retail Eligibility (<= ₹2,00,000 on Record Date)

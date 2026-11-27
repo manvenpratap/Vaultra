@@ -116,7 +116,9 @@ class AMFIMutualFundClient:
             return cached[1]
 
         amfi_rec = self.get_amfi_master().get(isin_u)
-        scheme_code = amfi_rec.get("scheme_code") if amfi_rec else None
+        if not amfi_rec:
+            return None
+        scheme_code = amfi_rec.get("scheme_code")
         if not scheme_code:
             return None
 

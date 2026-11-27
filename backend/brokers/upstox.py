@@ -1851,7 +1851,7 @@ class UpstoxClient(BrokerClient):
             return {}
 
         margins_list = raw_data.get("margins", [])
-        itemized = []
+        itemized: List[Dict[str, Any]] = []
         for idx, m in enumerate(margins_list):
             o = orders[idx] if idx < len(orders) else {}
             prod = str(o.get("product") or "CNC").upper()
@@ -1879,12 +1879,12 @@ class UpstoxClient(BrokerClient):
             "initial": {
                 "type": "basket",
                 "exchange": "NSE",
-                "span": sum(item["span"] for item in itemized),
-                "exposure": sum(item["exposure"] for item in itemized),
-                "option_premium": sum(item["option_premium"] for item in itemized),
-                "additional": sum(item["additional"] for item in itemized),
+                "span": sum(float(item["span"]) for item in itemized),
+                "exposure": sum(float(item["exposure"]) for item in itemized),
+                "option_premium": sum(float(item["option_premium"]) for item in itemized),
+                "additional": sum(float(item["additional"]) for item in itemized),
                 "bo": 0.0,
-                "cash": sum(item["cash"] for item in itemized),
+                "cash": sum(float(item["cash"]) for item in itemized),
                 "var": 0.0,
                 "pnl": {"realised": 0.0, "unrealised": 0.0},
                 "leverage": 1.0,
@@ -1894,12 +1894,12 @@ class UpstoxClient(BrokerClient):
             "final": {
                 "type": "basket",
                 "exchange": "NSE",
-                "span": sum(item["span"] for item in itemized),
-                "exposure": sum(item["exposure"] for item in itemized),
-                "option_premium": sum(item["option_premium"] for item in itemized),
-                "additional": sum(item["additional"] for item in itemized),
+                "span": sum(float(item["span"]) for item in itemized),
+                "exposure": sum(float(item["exposure"]) for item in itemized),
+                "option_premium": sum(float(item["option_premium"]) for item in itemized),
+                "additional": sum(float(item["additional"]) for item in itemized),
                 "bo": 0.0,
-                "cash": sum(item["cash"] for item in itemized),
+                "cash": sum(float(item["cash"]) for item in itemized),
                 "var": 0.0,
                 "pnl": {"realised": 0.0, "unrealised": 0.0},
                 "leverage": 1.0,

@@ -81,11 +81,11 @@ async def list_accounts(request: Request):
                 acc_id = acc.get("account_id")
                 u_id = acc.get("user_id")
                 b = breakdowns.get(acc_id) or breakdowns.get(u_id) or {}
-                stock_val = round(b.get("stock_value", 0.0), 2)
-                mf_val = round(b.get("mf_value", 0.0), 2)
-                cash_val = round(b.get("cash_balance", 0.0), 2)
+                stock_val = round(float(b.get("stock_value") or 0.0), 2)
+                mf_val = round(float(b.get("mf_value") or 0.0), 2)
+                cash_val = round(float(b.get("cash_balance") or 0.0), 2)
                 holdings_val = round(stock_val + mf_val, 2)
-                total_val = round(b.get("total_account_value", holdings_val + cash_val), 2)
+                total_val = round(float(b.get("total_account_value") or (holdings_val + cash_val)), 2)
                 
                 acc["stock_value"] = stock_val
                 acc["mf_value"] = mf_val
@@ -93,9 +93,9 @@ async def list_accounts(request: Request):
                 acc["cash_balance"] = cash_val
                 acc["total_account_value"] = total_val
                 acc["sips_count"] = b.get("sips_count", 0)
-                acc["sip_commitment"] = round(b.get("monthly_sip_commitment", b.get("sip_commitment", 0.0)), 2)
-                acc["monthly_sip_commitment"] = round(b.get("monthly_sip_commitment", b.get("sip_commitment", 0.0)), 2)
-                acc["periodic_sip_commitment"] = round(b.get("periodic_sip_commitment", 0.0), 2)
+                acc["sip_commitment"] = round(float(b.get("monthly_sip_commitment") or b.get("sip_commitment") or 0.0), 2)
+                acc["monthly_sip_commitment"] = round(float(b.get("monthly_sip_commitment") or b.get("sip_commitment") or 0.0), 2)
+                acc["periodic_sip_commitment"] = round(float(b.get("periodic_sip_commitment") or 0.0), 2)
                 acc["has_weekly_sip"] = bool(b.get("has_weekly_sip", False))
 
             # Compute total holdings across accounts if total_holdings is 0

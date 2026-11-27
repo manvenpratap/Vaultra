@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from typing import Any
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -20,16 +21,16 @@ class TestStatePersistence(unittest.TestCase):
     def setUp(self):
         self.tmp_dir = tempfile.TemporaryDirectory()
         self.orig_db_path = state_db.STATE_DB_PATH
-        self.orig_init = state_db._INITIALIZED
+        self.orig_init: Any = state_db._INITIALIZED
         self.orig_acc_file = config.ACCOUNTS_FILE
 
         state_db.STATE_DB_PATH = os.path.join(self.tmp_dir.name, "test_vaultra_state.db")
-        state_db._INITIALIZED = False
+        setattr(state_db, "_INITIALIZED", False)
         config.ACCOUNTS_FILE = os.path.join(self.tmp_dir.name, "accounts.json")
 
     def tearDown(self):
         state_db.STATE_DB_PATH = self.orig_db_path
-        state_db._INITIALIZED = self.orig_init
+        setattr(state_db, "_INITIALIZED", self.orig_init)
         config.ACCOUNTS_FILE = self.orig_acc_file
         self.tmp_dir.cleanup()
 
@@ -121,8 +122,10 @@ class TestStatePersistence(unittest.TestCase):
         from api.profile import load_raw_profiles_store, save_raw_profiles_store
 
         # Phase 2: Preferences API + RiskManager side effect
+        from typing import Any, cast
+        from fastapi import Request
         rm = RiskManager()
-        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(risk_manager=rm)))
+        req = cast(Request, SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(risk_manager=rm))))
 
         res = asyncio.run(
             update_preferences(

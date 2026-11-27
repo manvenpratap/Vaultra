@@ -193,7 +193,7 @@ class NSESectorRotationEngine:
         work = df.copy()
         work["DT"] = pd.to_datetime(work["DATE"])
         work = work.sort_values("DT")
-        work["YEAR_WEEK"] = work["DT"].dt.strftime("%Y-%U")
+        work["YEAR_WEEK"] = work["DT"].apply(lambda d: d.strftime("%Y-%U"))
         # Keep last close of each week
         weekly = work.groupby("YEAR_WEEK").last().reset_index()
         weekly = weekly.sort_values("DT")

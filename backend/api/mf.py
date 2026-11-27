@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from fastapi import APIRouter, HTTPException, Query, Request, File, UploadFile, Form
 from pydantic import BaseModel
 
@@ -1915,7 +1915,7 @@ async def get_mf_ai_conviction(
     return {"signals": signals, "total_analyzed": len(signals)}
 
 
-SMART_ETF_UNIVERSE = [
+SMART_ETF_UNIVERSE: List[Dict[str, Any]] = [
     {
         "symbol": "NIFTYBEES", "yf": "NIFTYBEES.NS", "name": "Nippon India Nifty 50 BeES ETF",
         "category": "Large Cap (Nifty 50)", "ter": 0.04, "aum": "Rs 32,400 Cr",
@@ -2189,7 +2189,7 @@ def _evaluate_etf_universe_sync(monthly_amount: float, source_ter: float) -> Lis
         else:
             valuation_status = "FAIR_VALUE"
 
-        ter_saving = max(0.0, source_ter - etf["ter"])
+        ter_saving = max(0.0, source_ter - float(etf["ter"]))
         net_year1_edge = round(ter_saving - est_slippage_pct - max(0.0, mispricing_pct), 2)
 
         evaluated.append({

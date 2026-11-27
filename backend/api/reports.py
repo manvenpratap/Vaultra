@@ -1425,7 +1425,7 @@ async def get_ais_feedback_records(
     try:
         records = ais_feedback_engine.get_records(pan=pan, ay=ay, sft_code=sft_code, status=status)
         total_reported = sum(float(r.get("reported_amount", 0)) for r in records)
-        total_modified = sum(float(r.get("modified_value", r.get("reported_amount", 0))) for r in records)
+        total_modified = sum(float(r.get("modified_value") or r.get("reported_amount") or 0) for r in records)
         flagged_count = len([r for r in records if r.get("feedback_status") not in ("CORRECT", "PENDING")])
         potential_reduction = max(0.0, total_reported - total_modified)
         return {

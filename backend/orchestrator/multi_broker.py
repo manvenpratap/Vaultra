@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import datetime
-from typing import List, Tuple, Optional, Union
+from typing import Any, Dict, List, Tuple, Optional, Union
 import state_db
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
 from market_data.symbols import apportion_units, resolve_symbol_exchange
@@ -134,7 +134,7 @@ class MultiBrokerOrchestrator:
                 qtys = apportion_units(total_qty, weights)
 
             resolved_exch, resolved_sym = resolve_symbol_exchange(symbol, kwargs.get("exchange"))
-            order_kwargs = {**kwargs, "exchange": resolved_exch}
+            order_kwargs: Dict[str, Any] = {**kwargs, "exchange": resolved_exch}
             tasks = []
             planned = []
             for client, qty in zip(authenticated_clients, qtys):

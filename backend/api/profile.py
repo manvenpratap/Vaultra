@@ -198,14 +198,14 @@ async def get_all_profiles():
 async def update_profile(profile: InvestmentProfile, account_id: Optional[str] = Query(None)):
     """Save updated investment profile for a specific account or global."""
     try:
-        data = profile.model_dump() if hasattr(profile, "model_dump") else profile.dict()
+        data = profile.model_dump()
         data["completed"] = True
         target_acc = account_id or profile.account_id
         saved = save_profile(data, target_acc)
         return {"status": "saved", "account_id": target_acc or "global", "profile": saved}
     except Exception as e:
         logger.error(f"Error updating investment profile: {e}", exc_info=True)
-        data = profile.model_dump() if hasattr(profile, "model_dump") else profile.dict()
+        data = profile.model_dump()
         data["completed"] = True
         target_acc = account_id or profile.account_id
         return {"status": "saved", "account_id": target_acc or "global", "profile": data}
