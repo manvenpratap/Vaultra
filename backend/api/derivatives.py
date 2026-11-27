@@ -30,6 +30,7 @@ router = APIRouter(prefix="/api/derivatives", tags=["Derivatives & Hedging"])
 _SPOT_CACHE: Dict[str, Tuple[float, float]] = {}
 _SPOT_IN_FLIGHT: Dict[str, asyncio.Future] = {}
 _BARS_CACHE: Dict[str, Tuple[float, pd.DataFrame]] = {}
+_NFO_INSTRUMENTS_CACHE: Tuple[float, List[Any]] = (0.0, [])
 _CARRY_CACHE: Tuple[float, Dict[str, Any]] = (0.0, state_db.get_state("snapshot_carry_cache", {}) or {})
 _DERIVATIVES_CACHE_MAX = 250
 
@@ -1095,14 +1096,71 @@ async def get_option_clock(
 
 
 # ─── 5. Option Apex: Candle-by-Candle OI & Buildup Breakdown ─────────────────
+def _classify_oi_buildup(price_chg: float, delta_oi: int) -> str:
+    if price_chg > 0 and delta_oi > 0:
+        return "LONG_BUILDUP"
+    if price_chg < 0 and delta_oi > 0:
+        return "SHORT_BUILDUP"
+    if price_chg > 0 and delta_oi < 0:
+        return "SHORT_COVERING"
+    if price_chg < 0 and delta_oi < 0:
+        return "LONG_UNWINDING"
+    return "NEUTRAL"
+
+
+async def _get_nfo_option_tokens(zerodha_client: Any, sym: str, target_strike: float) -> Tuple[Optional[int], Optional[int]]:
+    """Resolve nearest-expiry NFO CE and PE instrument tokens for (sym, target_strike)."""
+    global _NFO_INSTRUMENTS_CACHE
+    now_ts = datetime.datetime.now().timestamp()
+    if not _NFO_INSTRUMENTS_CACHE[1] or (now_ts - _NFO_INSTRUMENTS_CACHE[0]) > 3600.0:
+        instruments = await zerodha_client.get_instruments("NFO")
+        if instruments:
+            _NFO_INSTRUMENTS_CACHE = (now_ts, instruments)
+    instruments = _NFO_INSTRUMENTS_CACHE[1]
+    if not instruments:
+        return None, None
+
+    today = datetime.date.today()
+    candidates: Dict[str, List[Tuple[datetime.date, int]]] = {"CE": [], "PE": []}
+    for inst in instruments:
+        itype = str(getattr(inst, "instrument_type", "") or "").upper()
+        if itype not in ("CE", "PE"):
+            continue
+        name = str(getattr(inst, "name", "") or "").upper()
+        if name != sym:
+            continue
+        strike_val = getattr(inst, "strike", None)
+        if strike_val is None or abs(float(strike_val) - float(target_strike)) > 0.01:
+            continue
+        exp = getattr(inst, "expiry", None)
+        if isinstance(exp, datetime.datetime):
+            exp = exp.date()
+        elif isinstance(exp, str) and exp:
+            try:
+                exp = datetime.date.fromisoformat(exp[:10])
+            except ValueError:
+                continue
+        if not isinstance(exp, datetime.date) or exp < today:
+            continue
+        token = getattr(inst, "instrument_token", None)
+        if token is not None:
+            candidates[itype].append((exp, int(token)))
+
+    ce_token = min(candidates["CE"], key=lambda x: x[0])[1] if candidates["CE"] else None
+    pe_token = min(candidates["PE"], key=lambda x: x[0])[1] if candidates["PE"] else None
+    return ce_token, pe_token
+
+
 @router.get("/option-apex")
 async def get_option_apex(
+    request: Request,
     underlying: str = Query("NIFTY", max_length=20, pattern=r"^[A-Za-z0-9_ -]+$", description="Underlying symbol"),
     strike: Optional[float] = Query(None, ge=0.0, description="Specific strike to analyze, defaults to ATM")
 ) -> Dict[str, Any]:
     """
     High-resolution candle-by-candle breakdown of price action combined with Open Interest.
     Classifies each real 15-minute bar into Long Buildup, Short Buildup, Short Covering, Long Unwinding.
+    Requires authenticated broker historical OI feed; never fabricates CE/PE OI bars.
     """
     sym = underlying.upper()
     spot_price = await _get_live_spot(sym)
@@ -1118,37 +1176,104 @@ async def get_option_apex(
     atm_strike = round(spot_price / strike_step) * strike_step
     target_strike = strike or atm_strike
 
-    tick = _resolve_derivatives_ticker(sym)
-    hist_df = await _fetch_intraday_bars(tick)
+    tm = getattr(request.app.state, "trading_manager", None) if request else None
+    zerodha_client = None
+    if tm and hasattr(tm, "clients"):
+        for client in tm.clients.values():
+            if getattr(client, "is_authenticated", False) and hasattr(client, "get_historical_data") and hasattr(client, "get_instruments"):
+                zerodha_client = client
+                break
 
-    bars_data = []
-    if hist_df.empty:
+    if not zerodha_client:
         return sanitize_json_values({
             "status": "unavailable",
-            "message": f"Live intraday bars unavailable for {sym}.",
+            "message": f"Authenticated Zerodha NFO historical OI feed required for {sym} {int(target_strike)} Option Apex.",
             "underlying": sym,
+            "analyzed_strike": target_strike,
             "spot_price": spot_price,
-            "strike": target_strike,
+            "atm_strike": atm_strike,
             "bars": [],
         })
 
-    if not hist_df.empty:
-        # Take the most recent session's bars (up to 25 bars)
-        recent_bars = hist_df.tail(25)
-        for idx, (dt, row) in enumerate(recent_bars.iterrows()):
-            t_str = dt.strftime("%H:%M") if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
-            c_price = float(row.get("Close") or spot_price)
-            o_price = float(row.get("Open") or c_price)
-            bar_vol = int(row.get("Volume") or 0)
-            price_chg = round(((c_price - o_price) / o_price) * 100, 2) if o_price > 0 else 0.0
-            bars_data.append({
-                "bar_index": idx,
-                "time": t_str,
-                "spot_close": round(c_price, 2),
-                "spot_open": round(o_price, 2),
-                "volume": bar_vol,
-                "price_change_pct": price_chg,
-            })
+    ce_token, pe_token = await _get_nfo_option_tokens(zerodha_client, sym, target_strike)
+    if not ce_token or not pe_token:
+        return sanitize_json_values({
+            "status": "unavailable",
+            "message": f"Active NFO option contracts not found for {sym} {int(target_strike)} CE/PE.",
+            "underlying": sym,
+            "analyzed_strike": target_strike,
+            "spot_price": spot_price,
+            "atm_strike": atm_strike,
+            "bars": [],
+        })
+
+    to_dt = datetime.datetime.now()
+    from_dt = to_dt - datetime.timedelta(days=4)
+    from_str = from_dt.strftime("%Y-%m-%d %H:%M:%S")
+    to_str = to_dt.strftime("%Y-%m-%d %H:%M:%S")
+    ce_candles, pe_candles = await asyncio.gather(
+        zerodha_client.get_historical_data(ce_token, from_str, to_str, interval="15minute", oi=True),
+        zerodha_client.get_historical_data(pe_token, from_str, to_str, interval="15minute", oi=True),
+    )
+
+    if not ce_candles or not pe_candles:
+        return sanitize_json_values({
+            "status": "unavailable",
+            "message": f"No 15m CE/PE historical OI bars returned for {sym} {int(target_strike)}.",
+            "underlying": sym,
+            "analyzed_strike": target_strike,
+            "spot_price": spot_price,
+            "atm_strike": atm_strike,
+            "bars": [],
+        })
+
+    pe_by_time: Dict[str, Any] = {}
+    for pc in pe_candles:
+        t_key = pc.date.strftime("%Y-%m-%d %H:%M") if isinstance(pc.date, datetime.datetime) else str(pc.date)[:16]
+        pe_by_time[t_key] = pc
+
+    recent_ce = ce_candles[-25:]
+    bars_data = []
+    prev_ce_oi: Optional[int] = None
+    prev_pe_oi: Optional[int] = None
+    prev_ce_close: Optional[float] = None
+    prev_pe_close: Optional[float] = None
+
+    for idx, cc in enumerate(recent_ce):
+        t_key = cc.date.strftime("%Y-%m-%d %H:%M") if isinstance(cc.date, datetime.datetime) else str(cc.date)[:16]
+        t_str = cc.date.strftime("%H:%M") if isinstance(cc.date, datetime.datetime) else str(cc.date)[11:16]
+        pc = pe_by_time.get(t_key)
+        ce_close = float(getattr(cc, "close", 0.0) or 0.0)
+        ce_oi = int(getattr(cc, "oi", 0) or 0)
+        ce_delta_oi = (ce_oi - prev_ce_oi) if prev_ce_oi is not None else 0
+        ce_p_chg = (ce_close - prev_ce_close) if prev_ce_close is not None else (ce_close - float(getattr(cc, "open", ce_close) or ce_close))
+        prev_ce_oi = ce_oi
+        prev_ce_close = ce_close
+
+        pe_close = float(getattr(pc, "close", 0.0) or 0.0) if pc else 0.0
+        pe_oi = int(getattr(pc, "oi", 0) or 0) if pc else 0
+        pe_delta_oi = (pe_oi - prev_pe_oi) if (pc and prev_pe_oi is not None) else 0
+        pe_p_chg = (pe_close - prev_pe_close) if (pc and prev_pe_close is not None) else (pe_close - float(getattr(pc, "open", pe_close) or pe_close) if pc else 0.0)
+        if pc:
+            prev_pe_oi = pe_oi
+            prev_pe_close = pe_close
+
+        bars_data.append({
+            "bar_index": idx,
+            "time": t_str,
+            "ce": {
+                "price": round(ce_close, 2),
+                "oi": ce_oi,
+                "delta_oi": ce_delta_oi,
+                "buildup": _classify_oi_buildup(ce_p_chg, ce_delta_oi),
+            },
+            "pe": {
+                "price": round(pe_close, 2),
+                "oi": pe_oi,
+                "delta_oi": pe_delta_oi,
+                "buildup": _classify_oi_buildup(pe_p_chg, pe_delta_oi),
+            },
+        })
 
     # Summary counts
     ce_buildups: List[str] = [str(b["ce"]["buildup"]) for b in bars_data if isinstance(b, dict) and isinstance(b.get("ce"), dict)]

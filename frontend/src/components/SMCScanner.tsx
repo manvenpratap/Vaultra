@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { 
+import {
   ShieldCheck, ArrowUpRight, ArrowDownRight, RefreshCw, Search,
   Layers, BarChart2, Eye, Zap, AlertCircle, Clock, Crosshair
 } from 'lucide-react';
@@ -126,7 +126,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
   // Filter and deduplicate for scatter visualization
   const scatterSetups = useMemo(() => {
     let list = setups;
-    
+
     // Direction filter
     if (direction !== 'ALL') {
       list = list.filter(s => s.direction === direction);
@@ -228,7 +228,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
     if (scatterLabelMode === 'all') {
       return new Set(scatterSetups.map(s => s.id));
     }
-    
+
     // 'smart': Top 10 highest-conviction setups + hovered
     const sorted = [...scatterSetups].sort((a, b) => {
       const rankA = a.score - Math.abs(a.distance_pct) * 3;
@@ -585,78 +585,78 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
         <>
           <div className="smc-cards-grid">
             {setupsPagination.paginatedItems.map(setup => {
-            const isBull = setup.direction === 'BULLISH';
-            return (
-              <div key={setup.id} className={`smc-card ${isBull ? 'bullish-card' : 'bearish-card'}`}>
-                <div className="smc-card-header">
-                  <div className="smc-card-symbol-group">
-                    <span className="smc-symbol">{setup.symbol}</span>
-                    <span className="smc-timeframe-badge">{setup.timeframe.toUpperCase()}</span>
+              const isBull = setup.direction === 'BULLISH';
+              return (
+                <div key={setup.id} className={`smc-card ${isBull ? 'bullish-card' : 'bearish-card'}`}>
+                  <div className="smc-card-header">
+                    <div className="smc-card-symbol-group">
+                      <span className="smc-symbol">{setup.symbol}</span>
+                      <span className="smc-timeframe-badge">{setup.timeframe.toUpperCase()}</span>
+                    </div>
+                    <div className="smc-badges-group">
+                      <span className={`smc-direction-tag ${isBull ? 'tag-bullish' : 'tag-bearish'}`}>
+                        <span className="smc-beacon-dot" />
+                        {isBull ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+                        {isBull ? 'DEMAND ZONE' : 'SUPPLY ZONE'}
+                      </span>
+                      <span className="smc-type-tag">
+                        {setup.setup_type === 'ORDER_BLOCK' ? 'ORDER BLOCK' : 'FAIR VALUE GAP'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="smc-badges-group">
-                    <span className={`smc-direction-tag ${isBull ? 'tag-bullish' : 'tag-bearish'}`}>
-                      <span className="smc-beacon-dot" />
-                      {isBull ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                      {isBull ? 'DEMAND ZONE' : 'SUPPLY ZONE'}
-                    </span>
-                    <span className="smc-type-tag">
-                      {setup.setup_type === 'ORDER_BLOCK' ? 'ORDER BLOCK' : 'FAIR VALUE GAP'}
-                    </span>
-                  </div>
-                </div>
 
-                <div className="smc-card-metrics-grid">
-                  <div className="smc-metric-item">
-                    <span className="smc-sublabel">ZONE BOUNDARY</span>
-                    <span className="smc-subvalue font-mono">
-                      {formatCurrency(setup.zone_low)} - {formatCurrency(setup.zone_high)}
-                    </span>
+                  <div className="smc-card-metrics-grid">
+                    <div className="smc-metric-item">
+                      <span className="smc-sublabel">ZONE BOUNDARY</span>
+                      <span className="smc-subvalue font-mono">
+                        {formatCurrency(setup.zone_low)} - {formatCurrency(setup.zone_high)}
+                      </span>
+                    </div>
+                    <div className="smc-metric-item">
+                      <span className="smc-sublabel">LAST PRICE</span>
+                      <span className="smc-subvalue font-mono">{formatCurrency(setup.last_price)}</span>
+                    </div>
+                    <div className="smc-metric-item">
+                      <span className="smc-sublabel">DISTANCE</span>
+                      <span className={`smc-subvalue font-mono ${Math.abs(setup.distance_pct) <= 1.0 ? 'text-amber' : ''}`}>
+                        {setup.distance_pct > 0 ? `+${setup.distance_pct}%` : `${setup.distance_pct}%`}
+                      </span>
+                    </div>
+                    <div className="smc-metric-item">
+                      <span className="smc-sublabel">SCORE</span>
+                      <span className="smc-subvalue text-emerald font-mono font-bold">
+                        {setup.score.toFixed(0)}/100
+                      </span>
+                    </div>
                   </div>
-                  <div className="smc-metric-item">
-                    <span className="smc-sublabel">LAST PRICE</span>
-                    <span className="smc-subvalue font-mono">{formatCurrency(setup.last_price)}</span>
-                  </div>
-                  <div className="smc-metric-item">
-                    <span className="smc-sublabel">DISTANCE</span>
-                    <span className={`smc-subvalue font-mono ${Math.abs(setup.distance_pct) <= 1.0 ? 'text-amber' : ''}`}>
-                      {setup.distance_pct > 0 ? `+${setup.distance_pct}%` : `${setup.distance_pct}%`}
-                    </span>
-                  </div>
-                  <div className="smc-metric-item">
-                    <span className="smc-sublabel">SCORE</span>
-                    <span className="smc-subvalue text-emerald font-mono font-bold">
-                      {setup.score.toFixed(0)}/100
-                    </span>
-                  </div>
-                </div>
 
-                <div className="smc-card-footer">
-                  <div className="smc-surge-telemetry">
-                    <span>Vol: {setup.volume_ratio}x</span>
-                    <span>Displ: {setup.displacement_ratio}x</span>
-                  </div>
-                  <div className="smc-card-actions">
-                    <button
-                      className="smc-action-btn secondary group"
-                      onClick={() => setPreviewSetup(setup)}
-                      title="Inspect Zone"
-                    >
-                      <span className="btn-icon-disc"><Eye size={12} /></span>
-                      <span>Inspect</span>
-                    </button>
-                    <button
-                      className="smc-action-btn primary group"
-                      onClick={() => handleLaunchTrade(setup)}
-                      title="Deploy Limit Order at Zone"
-                    >
-                      <span className="btn-icon-disc"><Zap size={12} /></span>
-                      <span>Trade</span>
-                    </button>
+                  <div className="smc-card-footer">
+                    <div className="smc-surge-telemetry">
+                      <span>Vol: {setup.volume_ratio}x</span>
+                      <span>Displ: {setup.displacement_ratio}x</span>
+                    </div>
+                    <div className="smc-card-actions">
+                      <button
+                        className="smc-action-btn secondary group"
+                        onClick={() => setPreviewSetup(setup)}
+                        title="Inspect Zone"
+                      >
+                        <span className="btn-icon-disc"><Eye size={12} /></span>
+                        <span>Inspect</span>
+                      </button>
+                      <button
+                        className="smc-action-btn primary group"
+                        onClick={() => handleLaunchTrade(setup)}
+                        title="Deploy Limit Order at Zone"
+                      >
+                        <span className="btn-icon-disc"><Zap size={12} /></span>
+                        <span>Trade</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
           </div>
           {filteredSetups.length > 0 && (
             <TablePagination
@@ -855,7 +855,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                   className="scatter-search-input mono"
                 />
                 {scatterSearch && (
-                  <button 
+                  <button
                     type="button"
                     className="scatter-search-clear"
                     onClick={() => setScatterSearch('')}
@@ -954,19 +954,19 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               {/* Reticle Guides & Axis Value Callouts for Hovered Point */}
               {hoveredPoint && (
                 <g className="scatter-reticle" pointerEvents="none">
-                  <line 
-                    x1="50" y1={hoveredPoint.cy} x2="810" y2={hoveredPoint.cy} 
-                    stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'} 
-                    strokeDasharray="4 3" 
+                  <line
+                    x1="50" y1={hoveredPoint.cy} x2="810" y2={hoveredPoint.cy}
+                    stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'}
+                    strokeDasharray="4 3"
                     strokeWidth="1.2"
-                    strokeOpacity="0.8" 
+                    strokeOpacity="0.8"
                   />
-                  <line 
-                    x1={hoveredPoint.cx} y1="40" x2={hoveredPoint.cx} y2="460" 
-                    stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'} 
-                    strokeDasharray="4 3" 
+                  <line
+                    x1={hoveredPoint.cx} y1="40" x2={hoveredPoint.cx} y2="460"
+                    stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'}
+                    strokeDasharray="4 3"
                     strokeWidth="1.2"
-                    strokeOpacity="0.8" 
+                    strokeOpacity="0.8"
                   />
                   {/* Axis Callout Pills */}
                   <rect x="5" y={hoveredPoint.cy - 9} width="42" height="18" rx="3" fill="#0f172a" stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'} strokeWidth="1" />
@@ -984,8 +984,8 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                 const labelWidth = Math.max(50, setup.symbol.length * 7 + 14);
 
                 return (
-                  <g 
-                    key={setup.id} 
+                  <g
+                    key={setup.id}
                     className={`scatter-node ${isHovered ? 'active' : ''}`}
                     onMouseEnter={() => setHoveredSetup(setup)}
                     onClick={() => handleLaunchTrade(setup)}
@@ -1021,8 +1021,8 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
 
                     {/* Badge Pill Label (Only for smart top 10 or hover, preventing all collision) */}
                     {showLabel && (
-                      <g 
-                        transform={`translate(${cx}, ${cy - r - 8})`} 
+                      <g
+                        transform={`translate(${cx}, ${cy - r - 8})`}
                         pointerEvents="none"
                         className="scatter-pill-label"
                       >
@@ -1056,7 +1056,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
 
             {/* In-Canvas Floating Interactive Tooltip */}
             {hoveredPoint && (
-              <div 
+              <div
                 className={`smc-floating-tooltip ${hoveredPoint.cy < 140 ? 'flip-down' : 'flip-up'} ${hoveredPoint.cx > 650 ? 'align-left' : hoveredPoint.cx < 200 ? 'align-right' : 'align-center'}`}
                 style={{
                   left: `${(hoveredPoint.cx / 860) * 100}%`,
@@ -1178,7 +1178,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
             </div>
 
             <div className="smc-modal-footer">
-              <button 
+              <button
                 className="smc-action-btn secondary"
                 onClick={() => {
                   handleInspectChart(previewSetup.symbol);

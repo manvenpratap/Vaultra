@@ -661,18 +661,20 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       })()}
 
       {/* SUB-VIEW 2: OPTION APEX */}
-      {activeView === 'apex' && !isCurrentViewLoading && (!apexData || !apexData.bars?.length) && (
+      {activeView === 'apex' && !isCurrentViewLoading && (!apexData || apexData.status === 'unavailable' || !apexData.bars?.length || !apexData.bars.some((b: any) => b.ce && b.pe)) && (
         <div className="om-empty-state">
           <Activity size={36} className="text-muted" />
           <h4 style={{ fontWeight: 600, fontSize: 16 }}>Option Apex Buildup Unavailable</h4>
-          <p style={{ maxWidth: 440, fontSize: 13, color: '#94a3b8' }}>Candle-by-candle open interest telemetry is currently unavailable for {underlying}.</p>
+          <p style={{ maxWidth: 460, fontSize: 13, color: '#94a3b8' }}>
+            {apexData?.message || `Candle-by-candle open interest telemetry is currently unavailable for ${underlying}.`}
+          </p>
           <button className="om-retry-btn" onClick={loadViewData}>
             <RefreshCw size={14} /> Refresh Data
           </button>
         </div>
       )}
 
-      {activeView === 'apex' && !isCurrentViewLoading && apexData && apexData.bars?.length > 0 && (
+      {activeView === 'apex' && !isCurrentViewLoading && apexData && apexData.status !== 'unavailable' && apexData.bars?.length > 0 && apexData.bars.some((b: any) => b.ce && b.pe) && (
         <div className="om-view-content">
           <div className="om-apex-control-bar">
             <div className="om-apex-title-area">
