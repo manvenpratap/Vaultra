@@ -501,6 +501,50 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
   return result;
 };
 
+export interface SystemDiagnosticsReport {
+  status: 'healthy' | 'degraded' | 'down';
+  checked_at: string;
+  total_probe_ms: number;
+  api_routes_count: number;
+  process: {
+    pid: number;
+    python_version: string;
+    uptime_sec: number;
+    memory_rss_mb: number;
+    dev_mode: boolean;
+    lan_ip: string;
+    port: number;
+    active_ws_clients: number;
+    polling_mode: string;
+    market_open: boolean;
+  };
+  databases: Array<{
+    name: string;
+    status: 'ok' | 'error' | 'unavailable';
+    size_kb?: number;
+    size_mb?: number;
+    rows?: number;
+    latency_ms: number;
+    error?: string;
+  }>;
+  brokers: Array<{
+    account_id: string;
+    broker: string;
+    user_id: string;
+    status: 'connected' | 'disconnected';
+  }>;
+  channels: Array<{
+    name: string;
+    provider: string;
+    status: 'ok' | 'degraded' | 'error';
+    detail: string;
+    latency_ms: number;
+  }>;
+}
+
+export const fetchSystemDiagnostics = () =>
+  apiFetch<SystemDiagnosticsReport>('/system/diagnostics');
+
 export const fetchPortfolioAnalyzer = () => apiFetch<any>('/portfolio/analyzer');
 
 export const fetchPortfolioRiskScore = (accountId?: string) => {

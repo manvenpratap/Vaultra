@@ -8,6 +8,7 @@ import {
 import { fetchPollingStatus, togglePolling, fetchSessionHealth } from '../utils/api';
 import { useLiveMTM } from '../hooks/useLiveMTM';
 import { formatCurrency } from '../utils/formatters';
+import { SystemDiagnosticsModal } from './SystemDiagnosticsModal';
 import './SidebarTelemetryCard.css';
 
 interface SidebarTelemetryCardProps {
@@ -15,6 +16,7 @@ interface SidebarTelemetryCardProps {
 }
 
 export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCardProps) {
+  const [isDiagOpen, setIsDiagOpen] = useState<boolean>(false);
   const [pollingMode, setPollingMode] = useState<string>('AUTO');
   const [isPollingActive, setIsPollingActive] = useState<boolean>(false);
   const [sessionHealth, setSessionHealth] = useState<{ 
@@ -65,7 +67,7 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
   };
 
   const formatShortVal = (val: number | undefined | null) => {
-    if (typeof val !== 'number' || isNaN(val)) return '₹82.64L';
+    if (typeof val !== 'number' || isNaN(val)) return '--';
     if (Math.abs(val) >= 10000000) {
       return `₹${(val / 10000000).toFixed(2)}Cr`;
     }
@@ -78,56 +80,79 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
   // ── Collapsed Micro-Telemetry View ──
   if (isCollapsed) {
     return (
-      <div className="sidebar-telemetry-collapsed">
-        <div 
-          className="collapsed-stat-item" 
-          title={isWsConnected ? "NSE / BSE Live Feed Online" : "Feed Offline"}
+      <>
+        <div
+          className="sidebar-telemetry-collapsed"
+          role="button"
+          tabIndex={0}
+          onClick={() => setIsDiagOpen(true)}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsDiagOpen(true); } }}
+          title="Click to open System Health & Connectivity Diagnostics"
+          style={{ cursor: 'pointer' }}
         >
-          <div className={`telemetry-pulse-dot ${isWsConnected ? '' : 'offline'}`} />
-        </div>
-
-        <div 
-          className="collapsed-stat-item" 
-          title="Local Vault Encryption Active"
-        >
-          <ShieldCheck size={14} color="var(--accent-lime, #a3e635)" />
-        </div>
-
-        {sessionHealth && (
-          <div 
+          <div
             className="collapsed-stat-item"
-            title={sessionHealth.has_lost_session 
-              ? `${sessionHealth.lost_sessions_count} Broker Session Lost!` 
-              : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} Broker Sessions Connected`}
+            title={isWsConnected ? "NSE / BSE Live Feed Online" : "Feed Offline"}
           >
-            <span style={{ 
-              fontSize: '11px', 
-              fontFamily: 'var(--font-mono)', 
-              fontWeight: 700,
-              color: sessionHealth.has_lost_session ? 'var(--loss-red, #ef4444)' : 'var(--profit-green, #10b981)' 
-            }}>
-              {sessionHealth.has_lost_session ? `!${sessionHealth.lost_sessions_count}` : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts}`}
-            </span>
+            <div className={`telemetry-pulse-dot ${isWsConnected ? '' : 'offline'}`} />
           </div>
-        )}
 
-        <button
-          className="telemetry-poll-btn"
-          onClick={handleTogglePolling}
-          title={`Master Polling Mode: ${pollingMode} (${isPollingActive ? 'Active' : 'Idle'}). Click to toggle.`}
-          style={{ padding: '4px', border: 'none', background: 'transparent' }}
-        >
-          {pollingMode === 'AUTO' && <RefreshCw size={13} className="spin-slow" color="var(--accent-cyan, #00f5d4)" />}
-          {pollingMode === 'FORCE_ON' && <PlayCircle size={13} color="var(--profit-green, #10b981)" />}
-          {pollingMode === 'PAUSED' && <PauseCircle size={13} color="var(--accent-amber, #f59e0b)" />}
-        </button>
-      </div>
+          <div
+            className="collapsed-stat-item"
+            title="Local Vault Encryption Active"
+          >
+            <ShieldCheck size={14} color="var(--accent-lime, #a3e635)" />
+          </div>
+
+          {sessionHealth && (
+            <div
+              className="collapsed-stat-item"
+              title={sessionHealth.has_lost_session
+                ? `${sessionHealth.lost_sessions_count} Broker Session Lost!`
+                : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} Broker Sessions Connected`}
+            >
+              <span style={{
+                fontSize: '11px',
+                fontFamily: 'var(--font-mono)',
+                fontWeight: 700,
+                color: sessionHealth.has_lost_session ? 'var(--loss-red, #ef4444)' : 'var(--profit-green, #10b981)'
+              }}>
+                {sessionHealth.has_lost_session ? `!${sessionHealth.lost_sessions_count}` : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts}`}
+              </span>
+            </div>
+          )}
+
+          <button
+            className="telemetry-poll-btn"
+            onClick={handleTogglePolling}
+            title={`Master Polling Mode: ${pollingMode} (${isPollingActive ? 'Active' : 'Idle'}). Click to toggle.`}
+            style={{ padding: '4px', border: 'none', background: 'transparent' }}
+          >
+            {pollingMode === 'AUTO' && <RefreshCw size={13} className="spin-slow" color="var(--accent-cyan, #00f5d4)" />}
+            {pollingMode === 'FORCE_ON' && <PlayCircle size={13} color="var(--profit-green, #10b981)" />}
+            {pollingMode === 'PAUSED' && <PauseCircle size={13} color="var(--accent-amber, #f59e0b)" />}
+          </button>
+        </div>
+        <SystemDiagnosticsModal
+          isOpen={isDiagOpen}
+          onClose={() => setIsDiagOpen(false)}
+          isWsConnected={isWsConnected}
+        />
+      </>
     );
   }
 
   // ── Expanded Telemetry Station Card ──
   return (
-    <div className="sidebar-telemetry-card">
+    <>
+      <div
+        className="sidebar-telemetry-card"
+        role="button"
+        tabIndex={0}
+        onClick={() => setIsDiagOpen(true)}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsDiagOpen(true); } }}
+        title="Click to open full System Health & Connectivity Diagnostics"
+      >
       {/* Radiant Top Luminous Hairline */}
       <div className="telemetry-top-glow" />
 
@@ -178,7 +203,7 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
                 ? (sessionHealth.has_lost_session 
                     ? `Lost (${sessionHealth.lost_sessions_count})` 
                     : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} Live`)
-                : '4/4 Live'}
+                : '--'}
             </span>
           </div>
         </div>
@@ -187,7 +212,7 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
         <div className="telemetry-item right-aligned">
           <span 
             className="telemetry-label"
-            title="Consolidated real-time mark-to-market net worth across all 4 family vaults"
+            title="Consolidated real-time mark-to-market net worth across family vaults"
           >
             Live MTM
           </span>
@@ -196,9 +221,9 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
               className="telemetry-val mono"
               title={liveMTM 
                 ? `Total Net Worth: ${formatCurrency(liveMTM.total_value)} (Equity: ${formatCurrency(liveMTM.equity_value || 0)})` 
-                : 'Total Consolidated Net Worth: ₹82,64,341'}
+                : 'Live MTM unavailable'}
             >
-              {liveMTM ? formatShortVal(liveMTM.total_value) : '₹83.00L'}
+              {liveMTM ? formatShortVal(liveMTM.total_value) : '--'}
             </span>
             {liveMTM ? (
               <span 
@@ -208,17 +233,18 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
                 {liveMTM.unrealized_pnl >= 0 ? '+' : ''}{liveMTM.pnl_pct.toFixed(1)}%
               </span>
             ) : (
-              <span 
-                className="telemetry-pnl-chip mono positive"
-                title="Unrealized MTM Profit: +₹13,05,914 (+19.4%)"
-              >
-                +19.4%
-              </span>
+              <span className="telemetry-pnl-chip mono">--</span>
             )}
           </div>
         </div>
       </div>
     </div>
+    <SystemDiagnosticsModal
+      isOpen={isDiagOpen}
+      onClose={() => setIsDiagOpen(false)}
+      isWsConnected={isWsConnected}
+    />
+    </>
   );
 }
 
