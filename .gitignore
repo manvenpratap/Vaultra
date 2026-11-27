@@ -81,3 +81,8 @@ backend/data/*.csv
 
 graphify-out/
 .hallmark/
+
+# Universal Pipeline local resources
+tests/screenshots/
+e2e-tests/screenshots/
+.pytest_cache/
