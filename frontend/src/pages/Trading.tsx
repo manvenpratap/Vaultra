@@ -28,7 +28,7 @@ import {
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2,
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
   TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X,
-  Layers, BookOpen, Clock,
+  Layers, BookOpen, Briefcase, Clock,
   Edit3, Search, RefreshCw, Shield,
   ArrowUpDown
 } from 'lucide-react';
@@ -210,7 +210,7 @@ export function Trading() {
   const { tradeExecutionFilter, setTradeExecutionFilter } = usePortfolioScope();
 
   // Real-Time Positions & Lower Console State
-  type LowerConsoleTab = 'positions' | 'audit_log';
+  type LowerConsoleTab = 'positions' | 'holdings' | 'audit_log';
   const [activeLowerTab, setActiveLowerTab] = useState<LowerConsoleTab>('positions');
   const [positions, setPositions] = useState<any[]>([]);
   const [paperPositions, setPaperPositions] = useState<any[]>([]);
@@ -377,6 +377,9 @@ export function Trading() {
 
   const positionsPagination = useTablePagination(sortedPositions, 10);
   const paginatedPositions = positionsPagination.paginatedItems;
+
+  const holdingsPagination = useTablePagination(activeHoldings, 10);
+  const paginatedHoldings = holdingsPagination.paginatedItems;
 
   // Executed summary metrics
   const executedMetrics = useMemo(() => {
@@ -1516,8 +1519,17 @@ export function Trading() {
               className={`dock-tab-btn ${activeLowerTab === 'positions' ? 'active' : ''}`}
               onClick={() => setActiveLowerTab('positions')}
             >
-              <Layers size={14} /> {tradeExecutionFilter === 'PAPER' ? 'Paper Positions' : 'Open Positions & Holdings'}
-              <span className="dock-badge-count mono">{activePositions.length || activeHoldings.length}</span>
+              <Layers size={14} /> {tradeExecutionFilter === 'PAPER' ? 'Paper Positions' : 'Open Positions'}
+              <span className="dock-badge-count mono">{activePositions.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`dock-tab-btn ${activeLowerTab === 'holdings' ? 'active' : ''}`}
+              onClick={() => setActiveLowerTab('holdings')}
+            >
+              <Briefcase size={14} /> Demat Holdings
+              <span className="dock-badge-count mono">{activeHoldings.length}</span>
             </button>
 
             <button
@@ -1673,49 +1685,6 @@ export function Trading() {
                           </tr>
                         );
                       })
-                    ) : tradeExecutionFilter === 'REAL' && activeHoldings.length > 0 ? (
-                      // Show held portfolio equities in real mode
-                      activeHoldings.slice(0, 6).map((h, hIdx) => {
-                        const pnl = h.pnl || h.total_pnl || 0;
-                        const avg = h.avgPrice || h.avg_price || 0;
-                        const ltp = h.currentPrice || h.current_price || 0;
-                        const pnlPct = h.pnlPct || h.pnl_pct || 0;
-
-                        return (
-                          <tr key={hIdx} className="terminal-pos-row">
-                            <td>
-                              <div className="terminal-pos-symbol-group">
-                                <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
-                                <span className="terminal-pos-tag cnc">HELD</span>
-                              </div>
-                            </td>
-                            <td>
-                              <span className="mono bold">{h.qty || h.total_qty}</span>
-                              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)', marginLeft: '4px' }}>CNC</span>
-                            </td>
-                            <td className="mono right-align">
-                              <span>₹{avg.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
-                              <span style={{ color: 'var(--text-muted)', margin: '0 3px' }}>/</span>
-                              <span className="bold">₹{ltp.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
-                            </td>
-                            <td className={`mono right-align bold ${getPnlClass(pnl)}`}>
-                              {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
-                            </td>
-                            <td className="right-align">
-                              <div className="terminal-pos-actions" style={{ justifyContent: 'flex-end' }}>
-                                <button
-                                  type="button"
-                                  className="terminal-btn-trade"
-                                  onClick={() => handleSelectTradeSymbol(h.symbol)}
-                                  title={`Load ${h.symbol} in router`}
-                                >
-                                  Trade
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
                     ) : (
                       <tr>
                         <td colSpan={5} style={{ padding: '24px 16px' }}>
@@ -1726,7 +1695,7 @@ export function Trading() {
                             description={
                               tradeExecutionFilter === 'PAPER'
                                 ? 'No simulated algorithmic paper positions are currently active. Run paper trading or deploy algos from the Quant Lab.'
-                                : 'No intraday real positions or portfolio holdings require active squaring off.'
+                                : 'No intraday or F&O real positions require active squaring off. View your CNC equities under Demat Holdings.'
                             }
                             primaryAction={{
                               label: tradeExecutionFilter === 'PAPER' ? 'Deploy Algos in Quant Lab' : 'Route New Trade',
@@ -1787,40 +1756,6 @@ export function Trading() {
                       </div>
                     );
                   })
-                ) : tradeExecutionFilter === 'REAL' && activeHoldings.length > 0 ? (
-                  activeHoldings.slice(0, 6).map((h, hIdx) => {
-                    const pnl = h.pnl || h.total_pnl || 0;
-                    const avg = h.avgPrice || h.avg_price || 0;
-                    const ltp = h.currentPrice || h.current_price || 0;
-                    const pnlPct = h.pnlPct || h.pnl_pct || 0;
-
-                    return (
-                      <div key={hIdx} className="terminal-pos-card">
-                        <div className="terminal-pos-card-row">
-                          <div className="terminal-pos-symbol-group">
-                            <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
-                            <span className="terminal-pos-tag cnc">HELD</span>
-                          </div>
-                          <div className={`mono bold ${getPnlClass(pnl)}`}>
-                            {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
-                          </div>
-                        </div>
-                        <div className="terminal-pos-card-meta">
-                          <span className="mono">Qty: <strong>{h.qty || h.total_qty}</strong></span>
-                          <span className="mono">Avg: ₹{avg.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
-                          <span className="mono">LTP: ₹{ltp.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
-                          <button
-                            type="button"
-                            className="terminal-btn-trade"
-                            onClick={() => handleSelectTradeSymbol(h.symbol)}
-                            title={`Trade ${h.symbol}`}
-                          >
-                            Trade
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
                 ) : (
                   <div style={{ padding: '16px 8px' }}>
                     <EmptyState
@@ -1830,7 +1765,7 @@ export function Trading() {
                       description={
                         tradeExecutionFilter === 'PAPER'
                           ? 'No simulated positions active.'
-                          : 'No open real positions or holdings found.'
+                          : 'No open intraday or F&O positions found.'
                       }
                       primaryAction={{
                         label: 'Route New Trade',
@@ -1879,6 +1814,186 @@ export function Trading() {
               </div>
             </div>
           )}
+
+          {activeLowerTab === 'holdings' && (() => {
+            const totalHoldingsPnl = activeHoldings.reduce((acc, h) => acc + (h.pnl || h.total_pnl || 0), 0);
+            const totalHoldingsInvested = activeHoldings.reduce((acc, h) => {
+              const qty = h.qty || h.total_qty || 0;
+              const avg = h.avgPrice || h.avg_price || 0;
+              return acc + (qty * avg);
+            }, 0);
+
+            return (
+              <div className="terminal-positions-wrap">
+                <div className="terminal-positions-table-wrap">
+                  <table className="terminal-positions-table">
+                    <thead>
+                      <tr>
+                        <th>INSTRUMENT</th>
+                        <th>QTY & PRODUCT</th>
+                        <th className="right-align">AVG / LTP</th>
+                        <th className="right-align">UNREALIZED P&L</th>
+                        <th className="right-align">ACTION</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activeHoldings.length > 0 ? (
+                        paginatedHoldings.map((h, hIdx) => {
+                          const pnl = h.pnl || h.total_pnl || 0;
+                          const avg = h.avgPrice || h.avg_price || 0;
+                          const ltp = h.currentPrice || h.current_price || 0;
+                          const pnlPct = h.pnlPct || h.pnl_pct || 0;
+
+                          return (
+                            <tr key={h.symbol || hIdx} className="terminal-pos-row">
+                              <td>
+                                <div className="terminal-pos-symbol-group">
+                                  <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
+                                  <span className="terminal-pos-tag cnc">HELD</span>
+                                </div>
+                              </td>
+                              <td>
+                                <span className="mono bold">{h.qty || h.total_qty}</span>
+                                <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)', marginLeft: '4px' }}>CNC</span>
+                              </td>
+                              <td className="mono right-align">
+                                <span>₹{avg.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                                <span style={{ color: 'var(--text-muted)', margin: '0 3px' }}>/</span>
+                                <span className="bold">₹{ltp.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                              </td>
+                              <td className={`mono right-align bold ${getPnlClass(pnl)}`}>
+                                {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                              </td>
+                              <td className="right-align">
+                                <div className="terminal-pos-actions" style={{ justifyContent: 'flex-end' }}>
+                                  <button
+                                    type="button"
+                                    className="terminal-btn-trade"
+                                    onClick={() => handleSelectTradeSymbol(h.symbol)}
+                                    title={`Load ${h.symbol} in router`}
+                                  >
+                                    Trade
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={5} style={{ padding: '24px 16px' }}>
+                            <EmptyState
+                              compact
+                              badge="DEMAT HOLDINGS"
+                              title="No Demat Holdings Found"
+                              description={
+                                tradeExecutionFilter === 'PAPER'
+                                  ? 'Demat holdings are only tracked for live broker vaults. Switch to Real Trades to view your CNC equity holdings.'
+                                  : 'No long-term CNC equity holdings were found across the selected vaults.'
+                              }
+                              primaryAction={{
+                                label: 'Route New Trade',
+                                icon: <Zap size={13} />,
+                                onClick: () => {
+                                  setActiveDockTab('order_form');
+                                  document.querySelector('.terminal-pane-order')?.scrollIntoView({ behavior: 'smooth' });
+                                }
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Native Holdings Cards (0 horizontal scroll) */}
+                <div className="terminal-positions-mobile-list">
+                  {activeHoldings.length > 0 ? (
+                    paginatedHoldings.map((h, hIdx) => {
+                      const pnl = h.pnl || h.total_pnl || 0;
+                      const avg = h.avgPrice || h.avg_price || 0;
+                      const ltp = h.currentPrice || h.current_price || 0;
+                      const pnlPct = h.pnlPct || h.pnl_pct || 0;
+
+                      return (
+                        <div key={h.symbol || hIdx} className="terminal-pos-card">
+                          <div className="terminal-pos-card-row">
+                            <div className="terminal-pos-symbol-group">
+                              <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
+                              <span className="terminal-pos-tag cnc">HELD</span>
+                            </div>
+                            <div className={`mono bold ${getPnlClass(pnl)}`}>
+                              {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                            </div>
+                          </div>
+                          <div className="terminal-pos-card-meta">
+                            <span className="mono">Qty: <strong>{h.qty || h.total_qty}</strong></span>
+                            <span className="mono">Avg: ₹{avg.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                            <span className="mono">LTP: ₹{ltp.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                            <button
+                              type="button"
+                              className="terminal-btn-trade"
+                              onClick={() => handleSelectTradeSymbol(h.symbol)}
+                              title={`Trade ${h.symbol}`}
+                            >
+                              Trade
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div style={{ padding: '16px 8px' }}>
+                      <EmptyState
+                        compact
+                        badge="DEMAT HOLDINGS"
+                        title="No Demat Holdings Found"
+                        description={
+                          tradeExecutionFilter === 'PAPER'
+                            ? 'Switch to Real Trades to view CNC holdings.'
+                            : 'No equity holdings found in selected vaults.'
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {activeHoldings.length > 0 && (
+                  <TablePagination
+                    currentPage={holdingsPagination.currentPage}
+                    totalItems={holdingsPagination.totalItems}
+                    pageSize={holdingsPagination.pageSize}
+                    onPageChange={holdingsPagination.setCurrentPage}
+                    onPageSizeChange={holdingsPagination.setPageSize}
+                    pageSizeOptions={[10, 25, 50, 100]}
+                  />
+                )}
+
+                {/* Holdings Summary Telemetry Footer */}
+                <div className="terminal-pos-summary-bar">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <span>
+                      <span className="text-muted">Holdings Unrealized P&L: </span>
+                      <strong className={`mono ${getPnlClass(totalHoldingsPnl)}`}>
+                        {totalHoldingsPnl >= 0 ? '+' : ''}{formatCurrency(totalHoldingsPnl)}
+                      </strong>
+                    </span>
+                    <span>
+                      <span className="text-muted">Invested Value: </span>
+                      <strong className="mono">{formatCurrency(totalHoldingsInvested)}</strong>
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted">Multi-Broker Gateway: </span>
+                    <span className="mono bold" style={{ color: 'var(--profit-green)' }}>
+                      {accountsList.length > 0 ? `${accountsList[0].label || accountsList[0].broker || 'Gateway'} Online` : 'Gateways Connected'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {activeLowerTab === 'audit_log' && renderUnifiedOrderBook()}
         </div>
