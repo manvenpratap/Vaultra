@@ -197,15 +197,20 @@ def _resolve_fund_constituents(fund_name: str) -> Tuple[str, List[Dict[str, Any]
         if key in name_clean:
             return data["category"], data["top_holdings"]
 
-    # 2. Live NSE index constituents for index funds
-    index_map = {
-        "nifty 50": ("Large Cap (Nifty 50)", "NIFTY 50"),
-        "nifty next 50": ("Large / Next 50", "NIFTY NEXT 50"),
-        "midcap 150": ("Mid Cap (Nifty Midcap 150)", "NIFTY MIDCAP 150"),
-        "nifty bank": ("Banking & Financials", "NIFTY BANK"),
-        "nifty it": ("IT & Technology", "NIFTY IT"),
-    }
-    for kw, (cat_label, idx_name) in index_map.items():
+    # 2. Live NSE / NiftyIndices constituents for index funds (ordered most-specific first)
+    index_map = [
+        ("smallcap 250", "Small Cap (Nifty Smallcap 250)", "NIFTY SMALLCAP 250"),
+        ("smallcap250", "Small Cap (Nifty Smallcap 250)", "NIFTY SMALLCAP 250"),
+        ("midcap 150", "Mid Cap (Nifty Midcap 150)", "NIFTY MIDCAP 150"),
+        ("midcap150", "Mid Cap (Nifty Midcap 150)", "NIFTY MIDCAP 150"),
+        ("nifty next 50", "Large / Next 50", "NIFTY NEXT 50"),
+        ("nifty 500", "Broad Market (Nifty 500)", "NIFTY 500"),
+        ("nifty 50", "Large Cap (Nifty 50)", "NIFTY 50"),
+        ("nifty bank", "Banking & Financials", "NIFTY BANK"),
+        ("nifty it", "IT & Technology", "NIFTY IT"),
+        ("nifty pharma", "Healthcare & Pharma", "NIFTY PHARMA"),
+    ]
+    for kw, cat_label, idx_name in index_map:
         if kw in name_clean:
             try:
                 from market_data.nse_client import get_nse_client
@@ -220,7 +225,7 @@ def _resolve_fund_constituents(fund_name: str) -> Tuple[str, List[Dict[str, Any]
                             "weight": round((float(r.get("ffmc") or 0.0) / tot_ffmc) * 100.0, 2),
                             "sector": str(r.get("meta", {}).get("industry") or "Other"),
                         }
-                        for r in rows[:15]
+                        for r in rows[:25]
                     ]
                     return cat_label, top
             except Exception:

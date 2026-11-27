@@ -111,7 +111,57 @@ class NSEClient:
 
     def get_index_constituents(self, index_name: str = "NIFTY 500") -> Optional[Dict[str, Any]]:
         encoded = requests.utils.quote(index_name)
-        return self._get_json(f"/api/equity-stockIndices?index={encoded}", ttl=120.0)
+        res = self._get_json(f"/api/equity-stockIndices?index={encoded}", ttl=120.0)
+        if res and res.get("data"):
+            return res
+
+        csv_map = {
+            "NIFTY 50": "ind_nifty50list.csv",
+            "NIFTY NEXT 50": "ind_niftynext50list.csv",
+            "NIFTY MIDCAP 150": "ind_niftymidcap150list.csv",
+            "NIFTY SMALLCAP 250": "ind_niftysmallcap250list.csv",
+            "NIFTY 500": "ind_nifty500list.csv",
+            "NIFTY BANK": "ind_niftybanklist.csv",
+            "NIFTY IT": "ind_niftyitlist.csv",
+            "NIFTY PHARMA": "ind_niftypharmalist.csv",
+        }
+        csv_file = csv_map.get(index_name.strip().upper())
+        if not csv_file:
+            return None
+
+        cache_key = f"ni_csv_{csv_file}"
+        now = time.time()
+        cached = self._cache.get(cache_key)
+        if cached and (now - cached[0]) < 43200.0:
+            return cached[1]
+
+        try:
+            url = f"https://www.niftyindices.com/IndexConstituent/{csv_file}"
+            resp = requests.get(url, timeout=10, headers={"User-Agent": _HEADERS["User-Agent"]})
+            if resp.status_code == 200 and "Symbol" in resp.text[:250]:
+                rows: List[Dict[str, Any]] = []
+                reader = csv.DictReader(io.StringIO(resp.text))
+                parsed_rows = list(reader)
+                eq_weight = round(100.0 / max(1, len(parsed_rows)), 4)
+                for r in parsed_rows:
+                    sym = (r.get("Symbol") or "").strip().upper()
+                    if not sym:
+                        continue
+                    rows.append({
+                        "symbol": sym,
+                        "ffmc": eq_weight,
+                        "meta": {
+                            "companyName": (r.get("Company Name") or sym).strip(),
+                            "industry": (r.get("Industry") or "Other").strip(),
+                            "isin": (r.get("ISIN Code") or "").strip(),
+                        },
+                    })
+                payload = {"data": rows, "source": "niftyindices.com"}
+                self._cache[cache_key] = (now, payload)
+                return payload
+        except Exception as e:
+            logger.debug(f"NiftyIndices CSV fetch failed ({csv_file}): {e}")
+        return None
 
     def get_fii_dii_cash(self) -> Optional[List[Dict[str, Any]]]:
         data = self._get_json("/api/fiidiiTradeReact", ttl=300.0)
