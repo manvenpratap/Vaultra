@@ -468,31 +468,121 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                   <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                     {advisorData.advisor_reason}
                   </div>
-                  {showAuditMath && activeEtf?.overlap_detail && (
-                    <div style={{ marginTop: '10px', padding: '10px 12px', borderRadius: '8px', background: 'rgba(10, 14, 24, 0.7)', border: '1px solid rgba(255,255,255,0.08)', fontSize: '11px' }}>
-                      <div className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: '6px' }}>
-                        INTERNAL LOGIC &amp; OVERLAP BREAKDOWN ({activeEtf.symbol})
-                      </div>
-                      <div className="mono" style={{ color: 'var(--text-secondary)', marginBottom: '6px', lineHeight: 1.5 }}>
-                        1) Year-1 Net Edge = TER Saving (+{Math.max(0, sourceExpenseRatio - activeEtf.ter).toFixed(2)}%)
-                        {activeEtf.mispricing_pct > 0 ? ` - ETF Premium (${activeEtf.mispricing_pct.toFixed(2)}%)` : ` + ETF Discount (${Math.abs(activeEtf.mispricing_pct).toFixed(2)}%)`}
-                        {` - Est. Slippage (${activeEtf.est_slippage_pct.toFixed(2)}%)`}
-                        {' = '}
-                        <strong style={{ color: activeEtf.net_year1_edge_pct > 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                          {activeEtf.net_year1_edge_pct >= 0 ? '+' : ''}{activeEtf.net_year1_edge_pct.toFixed(2)}%
-                        </strong>
-                      </div>
-                      <div className="mono" style={{ color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                        2) Blended Similarity = 0.70 × Stock Cosine ({activeEtf.overlap_detail.stock_cosine_pct}%) + 0.30 × Sector Cosine ({activeEtf.overlap_detail.sector_cosine_pct}%) = <strong>{activeEtf.overlap_detail.blended_similarity_pct}%</strong>
-                      </div>
-                      {activeEtf.overlap_detail.shared_stocks?.length > 0 && (
-                        <div style={{ color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                          <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Shared Constituents: </span>
-                          {activeEtf.overlap_detail.shared_stocks.map(s => `${s.symbol} (MF ${s.mf_weight}% vs ETF ${s.etf_weight}%)`).join(' · ')}
+                  {showAuditMath && activeEtf?.overlap_detail && (() => {
+                    const od = activeEtf.overlap_detail;
+                    const terSave = Math.max(0, sourceExpenseRatio - activeEtf.ter);
+                    const premiumDrag = Math.max(0, activeEtf.mispricing_pct);
+                    const totalDrag = premiumDrag + activeEtf.est_slippage_pct;
+                    const breakEvenYears = terSave > 0 && totalDrag > 0 ? (totalDrag / terSave) : 0;
+                    const sectorKeys = Array.from(new Set([...Object.keys(od.mf_sectors || {}), ...Object.keys(od.etf_sectors || {})]));
+
+                    return (
+                      <div className="audit-math-panel">
+                        <div className="audit-math-header">
+                          <span className="mono audit-math-title">
+                            INTERNAL LOGIC &amp; OVERLAP BREAKDOWN · {activeEtf.symbol}
+                          </span>
+                          <span className="mono audit-math-formula">
+                            Blend = 0.70 × Stock ({od.stock_cosine_pct}%) + 0.30 × Sector ({od.sector_cosine_pct}%) = {od.blended_similarity_pct}%
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  )}
+
+                        {/* 1. Year-1 Economic Edge Waterfall */}
+                        <div className="audit-edge-grid">
+                          <div className="audit-edge-cell">
+                            <span className="audit-cell-lbl">TER Saving / Yr</span>
+                            <span className="audit-cell-val mono text-emerald">+{terSave.toFixed(2)}%</span>
+                            <span className="audit-cell-sub">{sourceExpenseRatio.toFixed(2)}% → {activeEtf.ter.toFixed(2)}%</span>
+                          </div>
+                          <div className="audit-edge-cell">
+                            <span className="audit-cell-lbl">ETF Valuation</span>
+                            <span className={`audit-cell-val mono ${activeEtf.mispricing_pct > 0 ? 'text-rose' : 'text-emerald'}`}>
+                              {activeEtf.mispricing_pct > 0 ? `-${activeEtf.mispricing_pct.toFixed(2)}%` : `+${Math.abs(activeEtf.mispricing_pct).toFixed(2)}%`}
+                            </span>
+                            <span className="audit-cell-sub">
+                              {activeEtf.mispricing_pct > 0 ? 'Premium' : 'Discount'} (₹{activeEtf.ltp} vs FV ₹{activeEtf.fair_value_est})
+                            </span>
+                          </div>
+                          <div className="audit-edge-cell">
+                            <span className="audit-cell-lbl">Est. Slippage</span>
+                            <span className="audit-cell-val mono text-amber">-{activeEtf.est_slippage_pct.toFixed(2)}%</span>
+                            <span className="audit-cell-sub">Turnover: ₹{activeEtf.avg_daily_turnover_cr} Cr/d</span>
+                          </div>
+                          <div className="audit-edge-cell highlight">
+                            <span className="audit-cell-lbl">Net Year-1 Edge</span>
+                            <span className={`audit-cell-val mono ${activeEtf.net_year1_edge_pct > 0 ? 'text-emerald' : 'text-rose'}`}>
+                              {activeEtf.net_year1_edge_pct >= 0 ? '+' : ''}{activeEtf.net_year1_edge_pct.toFixed(2)}%
+                            </span>
+                            <span className="audit-cell-sub">
+                              {breakEvenYears > 0 ? `Payback: ~${breakEvenYears.toFixed(1)} yrs` : 'Immediate positive edge'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* 2. Shared Constituents Table & Sector Distribution */}
+                        <div className="audit-detail-cols">
+                          <div className="audit-subcard">
+                            <div className="audit-subcard-title">
+                              Shared Constituents ({od.shared_stocks?.length || 0})
+                            </div>
+                            {od.shared_stocks && od.shared_stocks.length > 0 ? (
+                              <table className="audit-mini-table mono">
+                                <thead>
+                                  <tr>
+                                    <th>Symbol</th>
+                                    <th className="num">MF %</th>
+                                    <th className="num">ETF %</th>
+                                    <th className="num">Diff</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {od.shared_stocks.map(s => {
+                                    const diff = s.etf_weight - s.mf_weight;
+                                    return (
+                                      <tr key={s.symbol}>
+                                        <td className="sym">{s.symbol}</td>
+                                        <td className="num">{s.mf_weight.toFixed(1)}%</td>
+                                        <td className="num">{s.etf_weight.toFixed(1)}%</td>
+                                        <td className="num" style={{ color: Math.abs(diff) <= 3 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                                          {diff >= 0 ? '+' : ''}{diff.toFixed(1)}%
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            ) : (
+                              <div className="audit-empty-note">Zero direct top-holding overlap between MF and {activeEtf.symbol}.</div>
+                            )}
+                          </div>
+
+                          <div className="audit-subcard">
+                            <div className="audit-subcard-title">
+                              Sector Weight Comparison (Cosine {od.sector_cosine_pct}%)
+                            </div>
+                            <table className="audit-mini-table mono">
+                              <thead>
+                                <tr>
+                                  <th>Sector</th>
+                                  <th className="num">MF %</th>
+                                  <th className="num">ETF %</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {sectorKeys.slice(0, 6).map(sec => (
+                                  <tr key={sec}>
+                                    <td>{sec}</td>
+                                    <td className="num">{(od.mf_sectors?.[sec] || 0).toFixed(1)}%</td>
+                                    <td className="num">{(od.etf_sectors?.[sec] || 0).toFixed(1)}%</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                   {advisorData.glitch_opportunities && advisorData.glitch_opportunities.length > 0 && (
                     <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--profit-green)' }}>
