@@ -686,7 +686,7 @@ export function Dashboard() {
             <p className="dashboard-section-desc">Unified margin pooling and execution identities across {accounts.length} demat accounts.</p>
           </div>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <Link to="/vaults?tab=vaults" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 14px', fontSize: '12px' }}>
+            <Link to="/vaults/vaults" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 14px', fontSize: '12px' }}>
               Manage Vaults <ArrowRight size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px' }} />
             </Link>
             <button
@@ -710,7 +710,7 @@ export function Dashboard() {
                 primaryAction={{
                   label: "Link First Family Account",
                   icon: <Plus size={14} />,
-                  onClick: () => navigate('/vaults?tab=vaults')
+                  onClick: () => navigate('/vaults/vaults')
                 }}
               />
             </div>
@@ -789,7 +789,7 @@ export function Dashboard() {
         <button
           type="button"
           className="macro-radar-cta-btn"
-          onClick={() => navigate('/lab?tab=news')}
+          onClick={() => navigate('/lab/news')}
         >
           <span>Open Quant Sentiment Radar</span>
           <ArrowRight size={16} />

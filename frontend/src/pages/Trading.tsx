@@ -146,10 +146,10 @@ export function Trading() {
   // Dock Active Tab
   const [activeDockTab, setActiveDockTab] = useState<DockTab>(() => {
     const pathTab = location.pathname.replace('/trading/', '') as DockTab;
-    if (['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge', 'audit_log'].includes(pathTab)) {
+    if (['order_form', 'trailing_stop', 'gtt', 'market_depth', 'audit_log'].includes(pathTab)) {
       return pathTab;
     }
-    if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge'].includes(urlTab)) {
+    if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth'].includes(urlTab)) {
       return urlTab;
     }
     return 'order_form';
@@ -157,21 +157,32 @@ export function Trading() {
 
   useEffect(() => {
     const pathTab = location.pathname.replace('/trading/', '') as DockTab;
-    const effectiveTab = (['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge', 'audit_log'].includes(pathTab) ? pathTab : urlTab);
+    const effectiveTab = (['order_form', 'trailing_stop', 'gtt', 'market_depth', 'audit_log'].includes(pathTab) ? pathTab : urlTab);
 
     if (effectiveTab === 'audit_log' || (effectiveTab as any) === 'orders') {
       setActiveLowerTab('audit_log');
       setMobileTab('order');
-      const el = document.getElementById('terminal-positions-and-orders');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    } else if ((effectiveTab as any) === 'positions') {
-      setActiveLowerTab('positions');
+      const timer = setTimeout(() => {
+        const el = document.getElementById('terminal-positions-and-orders');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return () => clearTimeout(timer);
+    } else if ((effectiveTab as any) === 'positions' || (effectiveTab as any) === 'holdings') {
+      setActiveLowerTab((effectiveTab as any) === 'holdings' ? 'holdings' : 'positions');
       setMobileTab('order');
-      const el = document.getElementById('terminal-positions-and-orders');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    } else if (effectiveTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge'].includes(effectiveTab)) {
+      const timer = setTimeout(() => {
+        const el = document.getElementById('terminal-positions-and-orders');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return () => clearTimeout(timer);
+    } else if (effectiveTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth'].includes(effectiveTab)) {
       setActiveDockTab(effectiveTab);
       setMobileTab('order');
+      const timer = setTimeout(() => {
+        const el = document.querySelector('.terminal-pane-order');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return () => clearTimeout(timer);
     }
   }, [urlTab, location.pathname]);
 
@@ -1702,7 +1713,7 @@ export function Trading() {
                               icon: <Zap size={13} />,
                               onClick: () => {
                                 if (tradeExecutionFilter === 'PAPER') {
-                                  window.location.href = '/lab?tab=algos';
+                                  navigate('/lab/algos');
                                 } else {
                                   setActiveDockTab('order_form');
                                   document.querySelector('.terminal-pane-order')?.scrollIntoView({ behavior: 'smooth' });

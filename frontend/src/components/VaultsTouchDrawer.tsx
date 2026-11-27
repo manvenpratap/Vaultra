@@ -544,7 +544,7 @@ export function VaultsTouchDrawer({
                   <span>{isSavingWeights ? 'Saving Weights...' : 'Save Target Allocations'}</span>
                 </button>
                 <a
-                  href="/portfolio?tab=rebalance"
+                  href="/portfolio/rebalance"
                   className="vaults-action-dock-btn secondary text-center"
                   onClick={onClose}
                 >

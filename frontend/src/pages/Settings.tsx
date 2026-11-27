@@ -535,7 +535,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
               <button
                 type="button"
                 className="settings-preset-btn"
-                onClick={() => navigate('/vaults?tab=vaults')}
+                onClick={() => navigate('/vaults/vaults')}
                 title="Manage accounts & broker keys"
               >
                 <Key size={12} /> {accounts.length} {accounts.length === 1 ? 'Vault' : 'Vaults'}

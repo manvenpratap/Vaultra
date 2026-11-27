@@ -390,7 +390,7 @@ export function SessionMonitorBanner() {
 
           <button
             className="banner-btn-secondary"
-            onClick={() => navigate('/vaults?tab=vaults')}
+            onClick={() => navigate('/vaults/vaults')}
           >
             <span>Manage</span>
             <ArrowRight size={12} />
@@ -494,7 +494,7 @@ export function SessionMonitorBanner() {
 
         <button
           className="banner-btn-secondary"
-          onClick={() => navigate('/vaults?tab=vaults')}
+          onClick={() => navigate('/vaults/vaults')}
         >
           Manage Accounts <ArrowRight size={14} />
         </button>

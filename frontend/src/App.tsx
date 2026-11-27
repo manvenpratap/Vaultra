@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { hydratePreferencesFromBackend } from './utils/preferencesSync';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
 import { PortfolioScopeProvider } from './context/PortfolioScopeContext';
@@ -66,10 +66,21 @@ import { CommandPalette } from './components/CommandPalette';
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();
   const { isOpen, params, openQuickTrade, closeQuickTrade } = useQuickTrade();
+  const location = useLocation();
 
   useEffect(() => {
     hydratePreferencesFromBackend();
   }, []);
+
+  useEffect(() => {
+    if (location.pathname === '/trading/audit_log') return;
+    const main = document.querySelector('.main-content');
+    if (main) {
+      main.scrollTo({ top: 0, behavior: 'auto' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [location.pathname]);
 
   return (
     <>

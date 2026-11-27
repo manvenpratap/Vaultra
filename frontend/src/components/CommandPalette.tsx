@@ -327,7 +327,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         badge: 'TAX SUITE',
         keywords: ['tax', 'reports', 'ca audit', 'sieves', 'compliance', 'accounting', 'ledger', 'pnl'],
         icon: FileText,
-        perform: () => navigate('/reports'),
+        perform: () => navigate('/vaults/accounting'),
       },
       {
         id: 'nav-extra-schedule112a',
@@ -337,7 +337,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         badge: '112A EXPORT',
         keywords: ['112a', 'schedule 112a', 'grandfathering', 'capital gains', 'tax export'],
         icon: Receipt,
-        perform: () => navigate('/reports?tab=schedule112a'),
+        perform: () => navigate('/vaults/accounting?tab=schedule112a'),
       },
       {
         id: 'nav-extra-ais',
@@ -347,7 +347,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         badge: 'RECONCILE',
         keywords: ['ais', 'tis', '26as', 'reconciliation', 'dividend tax', 'tax verification'],
         icon: CheckCircle2,
-        perform: () => navigate('/reports?tab=ais_reconciliation'),
+        perform: () => navigate('/vaults/accounting?tab=ais_reconciliation'),
       },
       {
         id: 'nav-extra-adv-tax',
@@ -357,7 +357,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         badge: 'ADVANCE TAX',
         keywords: ['advance tax', 'challans', '234b', '234c', 'quarterly tax', 'tax liability'],
         icon: Landmark,
-        perform: () => navigate('/reports?tab=ledger'),
+        perform: () => navigate('/vaults/accounting?tab=ledger'),
       },
       {
         id: 'nav-extra-accounts',
@@ -413,7 +413,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         badge: 'PANIC',
         keywords: ['panic', 'kill switch', 'cancel all', 'emergency', 'circuit breaker'],
         icon: AlertOctagon,
-        perform: () => navigate('/vaults?tab=guardrails'),
+        perform: () => navigate('/vaults/guardrails'),
       },
       {
         id: 'action-scope-consolidated',
@@ -433,7 +433,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         badge: 'AI SCAN',
         keywords: ['ai scan', 'quant scan', 'radar', 'signals', 'multi agent'],
         icon: Sparkles,
-        perform: () => navigate('/lab?tab=signals'),
+        perform: () => navigate('/lab/signals'),
       },
       {
         id: 'action-universe-backtest',
@@ -443,7 +443,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         badge: 'QUANT',
         keywords: ['universe', 'pattern sweep', 'backtest simulation', '13 models'],
         icon: Activity,
-        perform: () => navigate('/lab?tab=backtest'),
+        perform: () => navigate('/lab/backtest'),
       }
     );
 
@@ -484,7 +484,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
           badge: 'AI',
           keywords: [trimmed.toLowerCase(), 'analyze', 'signals'],
           icon: Sparkles,
-          perform: () => navigate('/lab?tab=signals', { state: { symbol: trimmed } }),
+          perform: () => navigate('/lab/signals', { state: { symbol: trimmed } }),
         },
         {
           id: `symbol-backtest-${trimmed}`,
@@ -494,7 +494,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
           badge: 'BACKTEST',
           keywords: [trimmed.toLowerCase(), 'backtest', 'models'],
           icon: Activity,
-          perform: () => navigate('/lab?tab=backtest', { state: { symbol: trimmed } }),
+          perform: () => navigate('/lab/backtest', { state: { symbol: trimmed } }),
         }
       );
     }

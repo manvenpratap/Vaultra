@@ -454,7 +454,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
 
               <div style={{ marginTop: 'auto', paddingTop: '8px' }}>
                 <a
-                  href="/portfolio?tab=rebalance"
+                  href="/portfolio/rebalance"
                   className="btn-primary"
                   style={{
                     display: 'flex',

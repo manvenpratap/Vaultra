@@ -439,7 +439,7 @@ export function AICommand() {
                   type="button"
                   className="btn-secondary"
                   onClick={() => {
-                    window.location.href = '/portfolio?tab=rebalance';
+                    window.location.href = '/portfolio/rebalance';
                   }}
                   style={{ flex: 1, fontSize: '11px', padding: '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
                 >
@@ -500,7 +500,7 @@ export function AICommand() {
             <div 
               className="ai-bento-card ai-bento-c5"
               onClick={() => {
-                window.location.href = '/lab?tab=news';
+                window.location.href = '/lab/news';
               }}
             >
               <div className="ai-trigger-content">

@@ -1807,7 +1807,7 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
                 <button
                   type="button"
                   className="risk-hub-link-btn"
-                  onClick={() => navigate('/portfolio?tab=mf')}
+                  onClick={() => navigate('/portfolio/mf')}
                 >
                   <span>Open Fund Overlap Hub</span>
                   <ArrowRight size={15} />
@@ -1908,7 +1908,7 @@ function RiskDetailDrawer({
                 className="btn-secondary"
                 onClick={() => {
                   onClose();
-                  navigate('/portfolio?tab=mf');
+                  navigate('/portfolio/mf');
                 }}
                 style={{ fontSize: 12, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}
                 title="Open in Mutual Funds Portfolio Tab"
@@ -1984,7 +1984,7 @@ function RiskDetailDrawer({
                 className="btn-primary"
                 onClick={() => {
                   onClose();
-                  navigate('/portfolio?tab=mf');
+                  navigate('/portfolio/mf');
                 }}
                 style={{ fontSize: 12, padding: '6px 14px' }}
               >
@@ -2104,7 +2104,7 @@ function ScoreDetailPanel({ data }: { data: any }) {
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Concentration and equity volatility impact</div>
             </div>
             <a
-              href="/portfolio?tab=holdings"
+              href="/portfolio/holdings"
               className="btn-secondary"
               style={{
                 display: 'inline-flex',

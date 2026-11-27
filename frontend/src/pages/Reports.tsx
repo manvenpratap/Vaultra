@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { LoadingState } from '../components/common/StateView';
 import {
   fetchPnlReport,
@@ -64,6 +65,7 @@ export interface ReportsProps {
 }
 
 export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
+  const location = useLocation();
   const {
     scope,
     selectedAccountId,
@@ -75,29 +77,35 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
   } = usePortfolioScope();
 
   const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends' | 'schedule112a' | 'ais_reconciliation'>(() => {
-    if (defaultTab) return defaultTab;
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       if (search.get('tax_section')) {
         return 'schedule112a';
       }
       const qTab = search.get('tab');
-      const rTab = search.get('subtab') || search.get('reportTab') || (qTab === 'tax' ? 'schedule112a' : null);
+      const rTab = search.get('subtab') || search.get('reportTab') || (qTab === 'tax' ? 'schedule112a' : qTab);
       if (rTab && ['pnl', 'tradebook', 'ledger', 'today', 'funds', 'harvesting', 'dividends', 'schedule112a', 'ais_reconciliation'].includes(rTab)) {
         return rTab as any;
       }
     }
+    if (defaultTab) return defaultTab;
     return 'pnl';
   });
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const search = new URLSearchParams(window.location.search);
-      if (search.get('tax_section')) {
-        setActiveTab('schedule112a');
-      }
+    const search = new URLSearchParams(location.search);
+    if (search.get('tax_section')) {
+      setActiveTab('schedule112a');
+      return;
     }
-  }, [window.location.search]);
+    const qTab = search.get('tab');
+    const rTab = search.get('subtab') || search.get('reportTab') || (qTab === 'tax' ? 'schedule112a' : qTab);
+    if (rTab && ['pnl', 'tradebook', 'ledger', 'today', 'funds', 'harvesting', 'dividends', 'schedule112a', 'ais_reconciliation'].includes(rTab)) {
+      setActiveTab(rTab as any);
+    } else if (defaultTab) {
+      setActiveTab(defaultTab);
+    }
+  }, [location.search, defaultTab]);
 
   // Filters
   const [fromDate, setFromDate] = useState<string>('');
