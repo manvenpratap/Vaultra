@@ -279,24 +279,49 @@ class NSEMarketBreadthEngine:
             if total_stocks < 10:
                 return self._build_unavailable_snapshot()
 
+            # Fetch live NIFTY 500 constituent advances/declines/52W H/L from NSE
+            from market_data.nse_client import get_nse_client
+            nse_500 = await asyncio.to_thread(get_nse_client().get_index_constituents, "NIFTY 500")
+            nse_rows = [
+                r for r in ((nse_500 or {}).get("data") or [])
+                if str(r.get("symbol", "")).upper() != "NIFTY 500"
+            ]
+
+            nse_adv, nse_dec, nse_unch = 0, 0, 0
+            nse_nh, nse_nl = 0, 0
+            for r in nse_rows:
+                pchg = float(r.get("pChange") or 0.0)
+                if pchg > 0:
+                    nse_adv += 1
+                elif pchg < 0:
+                    nse_dec += 1
+                else:
+                    nse_unch += 1
+                ltp_r = float(r.get("lastPrice") or 0.0)
+                yh = float(r.get("yearHigh") or 0.0)
+                yl = float(r.get("yearLow") or 0.0)
+                if ltp_r > 0 and yh > 0 and ltp_r >= yh * 0.995:
+                    nse_nh += 1
+                if ltp_r > 0 and yl > 0 and ltp_r <= yl * 1.005:
+                    nse_nl += 1
+
             pct20 = round((float(n20_above) / float(total_stocks)) * 100.0, 1)
             pct50 = round((float(n50_above) / float(total_stocks)) * 100.0, 1)
             pct200 = round((float(n200_above) / float(total_stocks)) * 100.0, 1)
             weighted_part = round(0.2 * pct20 + 0.4 * pct50 + 0.4 * pct200, 1)
 
-            # Scale to broad market estimates (sample of 25 scaled to ~2500 listed stocks)
-            scale = 100.0
-            adv_est = int(round(adv_count * scale))
-            dec_est = int(round(dec_count * scale))
-            unch_est = int(round(unch_count * scale))
-            ad_ratio = round(float(adv_est) / float(dec_est), 2) if dec_est > 0 else 1.0
+            adv_real = nse_adv if nse_rows else adv_count
+            dec_real = nse_dec if nse_rows else dec_count
+            unch_real = nse_unch if nse_rows else unch_count
+            nh_real = nse_nh if nse_rows else nh_count
+            nl_real = nse_nl if nse_rows else nl_count
+            ad_ratio = round(float(adv_real) / float(dec_real), 2) if dec_real > 0 else (float(adv_real) if adv_real > 0 else 0.0)
 
-            # McClellan simulation
-            net_adv = adv_est - dec_est
-            tot_adv = adv_est + dec_est
+            net_adv = adv_real - dec_real
+            tot_adv = adv_real + dec_real
             rana = (float(net_adv) / float(tot_adv) * 1000.0) if tot_adv > 0 else 0.0
             mcc_osc = round(rana * 0.15, 1)
-            mcc_sum = round(mcc_osc * 15.0, 1)
+            mcc_sum = round(mcc_osc, 1)
 
             part_score = max(0.0, min(100.0, weighted_part))
             ad_score = max(0.0, min(100.0, 50.0 + (ad_ratio - 1.0) * 35.0))
@@ -305,8 +330,8 @@ class NSEMarketBreadthEngine:
                 0.0,
                 min(
                     100.0,
-                    (float(nh_count) / float(nh_count + nl_count)) * 100.0
-                    if (nh_count + nl_count) > 0
+                    (float(nh_real) / float(nh_real + nl_real)) * 100.0
+                    if (nh_real + nl_real) > 0
                     else 50.0,
                 ),
             )
@@ -337,18 +362,18 @@ class NSEMarketBreadthEngine:
                 pct_above_50dma=pct50,
                 pct_above_200dma=pct200,
                 weighted_dma_participation=weighted_part,
-                advances=adv_est,
-                declines=dec_est,
-                unchanged=unch_est,
+                advances=adv_real,
+                declines=dec_real,
+                unchanged=unch_real,
                 advance_decline_ratio=ad_ratio,
-                ad_line_cumulative=16500.0,
+                ad_line_cumulative=float(net_adv),
                 mcclellan_oscillator=mcc_osc,
                 mcclellan_summation_index=mcc_sum,
-                new_highs_count=nh_count * 5,
-                new_lows_count=nl_count * 5,
-                highs_lows_10d_sum=(nh_count - nl_count) * 20,
+                new_highs_count=nh_real,
+                new_lows_count=nl_real,
+                highs_lows_10d_sum=nh_real - nl_real,
                 zweig_breadth_thrust_active=False,
-                zweig_thrust_details=f"Neutral: sample ratio {ad_ratio:.2f}",
+                zweig_thrust_details=f"{'NIFTY 500' if nse_rows else 'Sample'} A/D ratio {ad_ratio:.2f}",
                 ad_divergence_detected=False,
                 divergence_flag="NONE",
                 divergence_warning=None,

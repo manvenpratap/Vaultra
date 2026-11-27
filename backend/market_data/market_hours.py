@@ -46,9 +46,16 @@ def is_market_open() -> bool:
 
     now_ist = datetime.datetime.now(ZoneInfo("Asia/Kolkata"))
 
-    # Check Weekend (5 = Saturday, 6 = Sunday)
+    # Check Weekend (5 = Saturday, 6 = Sunday) or NSE statutory holiday
     if now_ist.weekday() in (5, 6):
         return False
+    try:
+        from market_data.nse_client import get_nse_client
+        holidays = get_nse_client().get_trading_holidays()
+        if now_ist.strftime("%Y-%m-%d") in holidays:
+            return False
+    except Exception:
+        pass
 
     # Check Market Time Range (09:00 AM to 15:30 PM IST)
     market_start = now_ist.replace(hour=9, minute=0, second=0, microsecond=0)

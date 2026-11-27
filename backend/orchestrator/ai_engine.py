@@ -172,46 +172,67 @@ class AIEngine:
                     }
                 }
 
-            # 2. Check Derivatives Coverage & Options Hedging (for holdings >= ₹100,000)
-            if val >= 100000.0:
-                ticket_id = f"HEDGE-{symbol}"
-                otm_strike = round(ltp * 1.05 / 50) * 50  # 5% OTM strike
-                est_premium = round(ltp * 0.012, 2)
-                lot_size = max(int(qty), 100)
-                income = round(lot_size * est_premium, 2)
+            # 2. Check Derivatives Coverage & Options Hedging (for holdings >= ₹100,000 and F&O eligible)
+            from market_data.symbols import FNO_LOT_SIZES
+            fno_lot = FNO_LOT_SIZES.get(symbol.upper(), 0)
+            if val >= 100000.0 and fno_lot > 0 and int(qty) >= fno_lot:
+                from market_data.nse_client import get_nse_client
+                oc_raw = await asyncio.to_thread(get_nse_client().get_option_chain, symbol.upper())
+                oc_rows = ((oc_raw or {}).get("records") or {}).get("data") or []
+                oc_exps = ((oc_raw or {}).get("records") or {}).get("expiryDates") or []
+                near_exp = oc_exps[0] if oc_exps else None
+                target_5pct = ltp * 1.05
+                best_row = None
+                best_dist = float("inf")
+                for r in oc_rows:
+                    if near_exp and r.get("expiryDate") != near_exp:
+                        continue
+                    ce_leg = r.get("CE") or {}
+                    sp = float(r.get("strikePrice") or 0.0)
+                    ce_ltp = float(ce_leg.get("lastPrice") or 0.0)
+                    if sp >= ltp and ce_ltp > 0:
+                        d = abs(sp - target_5pct)
+                        if d < best_dist:
+                            best_dist = d
+                            best_row = (sp, ce_ltp)
 
-                self.active_signals[ticket_id] = {
-                    "ticket_id": ticket_id,
-                    "symbol": symbol,
-                    "exchange": "NFO",
-                    "category": "PORTFOLIO_INSURANCE",
-                    "action": "HEDGE_COVERED_CALL",
-                    "confidence": 89.0,
-                    "cmp": round(ltp, 2),
-                    "target": round(otm_strike, 2),
-                    "stop_loss": round(ltp * 0.95, 2),
-                    "potential_roi": round((est_premium / ltp) * 100.0, 2),
-                    "risk_reward": 2.5,
-                    "recommended_qty": lot_size,
-                    "option_details": {
-                        "strike_price": otm_strike,
-                        "option_type": "CE",
-                        "expiry": "CURRENT_MONTH",
-                        "premium": est_premium,
-                        "estimated_income": income
-                    },
-                    "timestamp": now,
-                    "status": "PENDING",
-                    "reasoning": [
-                        f"Derivatives Coverage: Large equity holding of {symbol} (₹{val:,.2f}).",
-                        f"Sell 1 Lot {otm_strike} CE Option to collect ₹{income:,.2f} in option premium income.",
-                        "Portfolio Insurance: Consider protective put strategy or partial profit booking for long-term wealth preservation."
-                    ],
-                    "technical_indicators": {
-                        "holding_value": round(val, 2),
-                        "suggested_strike": otm_strike
+                if best_row:
+                    otm_strike, est_premium = best_row
+                    ticket_id = f"HEDGE-{symbol}"
+                    income = round(fno_lot * est_premium, 2)
+
+                    self.active_signals[ticket_id] = {
+                        "ticket_id": ticket_id,
+                        "symbol": symbol,
+                        "exchange": "NFO",
+                        "category": "PORTFOLIO_INSURANCE",
+                        "action": "HEDGE_COVERED_CALL",
+                        "confidence": 89.0,
+                        "cmp": round(ltp, 2),
+                        "target": round(otm_strike, 2),
+                        "stop_loss": round(ltp * 0.95, 2),
+                        "potential_roi": round((est_premium / ltp) * 100.0, 2),
+                        "risk_reward": 2.5,
+                        "recommended_qty": fno_lot,
+                        "option_details": {
+                            "strike_price": otm_strike,
+                            "option_type": "CE",
+                            "expiry": near_exp or "CURRENT_MONTH",
+                            "premium": est_premium,
+                            "estimated_income": income
+                        },
+                        "timestamp": now,
+                        "status": "PENDING",
+                        "reasoning": [
+                            f"Derivatives Coverage: Large equity holding of {symbol} (₹{val:,.2f}).",
+                            f"Sell 1 Lot ({fno_lot} qty) {otm_strike} CE Option @ ₹{est_premium} to collect ₹{income:,.2f} in option premium income.",
+                            "Portfolio Insurance: Covered call yield grounded in live NSE option chain."
+                        ],
+                        "technical_indicators": {
+                            "holding_value": round(val, 2),
+                            "suggested_strike": otm_strike
+                        }
                     }
-                }
 
         # Also run market scanner for fresh technical trade signals
         await self.scan_market()

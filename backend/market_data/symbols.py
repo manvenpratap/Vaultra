@@ -6,6 +6,25 @@ import os
 import sqlite3
 from typing import Dict, Set, List, Any, Optional, Tuple
 
+def get_lot_size(symbol: str) -> int:
+    """Resolve canonical F&O lot size from instruments.db first, then FNO_LOT_SIZES."""
+    sym_u = symbol.strip().upper().replace("NSE:", "").replace("NFO:", "")
+    db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "instruments.db")
+    if os.path.exists(db_path):
+        try:
+            conn = sqlite3.connect(db_path)
+            row = conn.execute(
+                "SELECT lot_size FROM instruments WHERE name = ? AND segment LIKE '%FUT%' AND lot_size > 0 LIMIT 1",
+                (sym_u,),
+            ).fetchone()
+            conn.close()
+            if row and int(row[0]) > 0:
+                return int(row[0])
+        except Exception:
+            pass
+    return FNO_LOT_SIZES.get(sym_u, 1)
+
+
 FNO_LOT_SIZES: Dict[str, int] = {
     "NIFTY": 25,
     "BANKNIFTY": 15,

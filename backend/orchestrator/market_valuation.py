@@ -102,6 +102,32 @@ class NiftyFrothValuationEngine:
             if (now_ts - ts) < self._cache_ttl:
                 return cached_rep
 
+        if pe is None or pb is None or vix is None:
+            try:
+                from market_data.nse_client import get_nse_client
+                indices_payload = get_nse_client().get_all_indices()
+                for idx_row in (indices_payload or {}).get("data") or []:
+                    idx_name = str(idx_row.get("index", "")).upper()
+                    if idx_name == "NIFTY 50":
+                        if pe is None and idx_row.get("pe"):
+                            pe = float(idx_row["pe"])
+                        if pb is None and idx_row.get("pb"):
+                            pb = float(idx_row["pb"])
+                    elif idx_name == "INDIA VIX" and vix is None:
+                        if idx_row.get("last"):
+                            vix = float(idx_row["last"])
+            except Exception as e:
+                logger.debug(f"Live NSE index valuation fetch failed: {e}")
+
+        if vix is None:
+            try:
+                import yfinance as yf
+                vix_p = float(yf.Ticker("^INDIAVIX").fast_info.last_price or 0.0)
+                if vix_p > 0:
+                    vix = round(vix_p, 2)
+            except Exception:
+                pass
+
         cur_pe = pe if pe is not None else DEFAULT_NIFTY_PE
         cur_pb = pb if pb is not None else DEFAULT_NIFTY_PB
         cur_gsec = gsec_yield if gsec_yield is not None else DEFAULT_10Y_GSEC_YIELD
@@ -164,7 +190,7 @@ class NiftyFrothValuationEngine:
 
         # 5. Composite Froth Score (0-100)
         # Weights: Valuation P/E (25%), Yield Gap (25%), Mcap/GDP (20%), VIX (15%), Breadth (15%)
-        cur_breadth_score = breadth_score if breadth_score is not None else 62.0
+        cur_breadth_score = breadth_score if breadth_score is not None else 0.0
         breadth_froth_score = max(0.0, min(100.0, cur_breadth_score))  # higher breadth in late stages can signal climax
 
         composite_froth = round(

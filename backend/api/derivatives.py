@@ -129,27 +129,6 @@ def _get_strike_step(sym: str, spot_price: float) -> float:
         return 1.0
 
 
-_SPOT_BASELINES: Dict[str, float] = {
-    "NIFTY": 25300.0,
-    "BANKNIFTY": 61500.0,
-    "FINNIFTY": 29400.0,
-    "MIDCPNIFTY": 13200.0,
-    "SENSEX": 81000.0,
-    "RELIANCE": 2950.0,
-    "HDFCBANK": 1720.0,
-    "ICICIBANK": 1280.0,
-    "INFY": 1850.0,
-    "TCS": 4200.0,
-    "SBIN": 820.0,
-    "TATAMOTORS": 980.0,
-    "LT": 3650.0,
-    "AXISBANK": 1180.0,
-    "BAJFINANCE": 7100.0,
-    "BHARTIARTL": 1580.0,
-    "MARUTI": 12400.0,
-}
-
-
 async def _get_live_spot(underlying: str) -> float:
     """Fetch live spot price for an index or stock with in-memory caching and single-flight coalescing."""
     sym = underlying.upper().strip()
@@ -185,12 +164,9 @@ async def _get_live_spot(underlying: str) -> float:
         except Exception as e:
             logger.debug(f"Could not fetch live spot for {underlying} ({tick}): {e}")
 
-        fallback_val = _SPOT_BASELINES.get(sym, 0.0)
-        _evict_derivatives_cache_if_needed()
-        _SPOT_CACHE[sym] = (now, fallback_val)
         if not fut.done():
-            fut.set_result(fallback_val)
-        return fallback_val
+            fut.set_result(0.0)
+        return 0.0
     finally:
         _SPOT_IN_FLIGHT.pop(sym, None)
 
@@ -248,69 +224,116 @@ async def get_oi_analysis(
     Generate Put-Call Ratio (PCR), Max Pain strike, and detailed strike buildup matrix.
     Derives live option chain data from authentic market spot price and exchange strike increments.
     """
+    from market_data.nse_client import get_nse_client
+
     sym = underlying.upper()
-    spot_price = await _get_live_spot(sym)
+    oc_raw = await asyncio.to_thread(get_nse_client().get_option_chain, sym)
+    records = (oc_raw or {}).get("records") or {}
+    raw_rows = records.get("data") or []
+    expiry_dates = records.get("expiryDates") or []
+    target_expiry = expiry if (expiry and expiry in expiry_dates) else (expiry_dates[0] if expiry_dates else None)
+
+    spot_price = float(records.get("underlyingValue") or 0.0)
     if spot_price <= 0:
-        spot_price = _SPOT_BASELINES.get(sym, 25000.0)
+        spot_price = await _get_live_spot(sym)
+
+    if not raw_rows or spot_price <= 0:
+        return sanitize_json_values({
+            "status": "unavailable",
+            "message": f"Live NSE option chain unavailable for {sym}.",
+            "underlying": sym,
+            "spot_price": spot_price,
+            "atm_strike": 0.0,
+            "max_pain_strike": 0.0,
+            "pcr": 0.0,
+            "sentiment": "DATA_UNAVAILABLE",
+            "gex": {},
+            "summary": {
+                "total_ce_oi": 0,
+                "total_pe_oi": 0,
+                "total_ce_volume": 0,
+                "total_pe_volume": 0,
+                "expiry": target_expiry or "Unavailable",
+            },
+            "chain": [],
+        })
+
     strike_step = max(1.0, _get_strike_step(sym, spot_price))
     atm_strike = round(spot_price / strike_step) * strike_step
 
-    # Generate 15 strikes centered around ATM
-    strikes = []
+    filtered_rows = [
+        r for r in raw_rows
+        if (not target_expiry or r.get("expiryDate") == target_expiry)
+        and r.get("strikePrice") is not None
+    ]
+    filtered_rows.sort(key=lambda r: float(r["strikePrice"]))
+
+    # Select 15 strikes centered around ATM
+    if filtered_rows:
+        atm_idx = min(
+            range(len(filtered_rows)),
+            key=lambda idx: abs(float(filtered_rows[idx]["strikePrice"]) - atm_strike),
+        )
+        start_idx = max(0, atm_idx - 7)
+        end_idx = min(len(filtered_rows), start_idx + 15)
+        start_idx = max(0, end_idx - 15)
+        window_rows = filtered_rows[start_idx:end_idx]
+    else:
+        window_rows = []
+
     total_ce_oi = 0
     total_pe_oi = 0
     total_ce_vol = 0
     total_pe_vol = 0
-
-    # Base volatility derived around India VIX regime (~17.4% annual)
-    atm_vol_points = round(spot_price * 0.0075, 1)
-
     chain = []
-    for i in range(-7, 8):
-        strike = atm_strike + (i * strike_step)
-        dist = ((strike - spot_price) / spot_price) if spot_price > 0 else 0.0
 
-        # Standard open interest distribution calibrated by moneyness distance
-        ce_oi = int(max(18000, 195000 * max(0.12, 1.0 - abs(dist * 5.0))))
-        pe_oi = int(max(20000, 210000 * max(0.12, 1.0 - abs(dist * 4.8))))
+    for r in window_rows:
+        strike = float(r["strikePrice"])
+        ce = r.get("CE") or {}
+        pe = r.get("PE") or {}
 
-        ce_intrinsic = max(0.0, spot_price - strike)
-        pe_intrinsic = max(0.0, strike - spot_price)
-        time_val = max(2.5, atm_vol_points * max(0.08, 1.0 - abs(dist * 4.5)))
-
-        ce_price = round(ce_intrinsic + time_val, 1)
-        pe_price = round(pe_intrinsic + time_val, 1)
-
-        ce_chg = round((i * 1.5) - 0.4, 2)
-        pe_chg = round((-i * 1.4) + 0.3, 2)
-        ce_oi_chg = round((i * 3.2) + 4.5, 1)
-        pe_oi_chg = round((-i * 2.8) + 5.1, 1)
+        ce_oi = int(ce.get("openInterest") or 0)
+        pe_oi = int(pe.get("openInterest") or 0)
+        ce_vol = int(ce.get("totalTradedVolume") or 0)
+        pe_vol = int(pe.get("totalTradedVolume") or 0)
+        ce_price = round(float(ce.get("lastPrice") or 0.0), 2)
+        pe_price = round(float(pe.get("lastPrice") or 0.0), 2)
+        ce_chg = round(float(ce.get("pChange") or 0.0), 2)
+        pe_chg = round(float(pe.get("pChange") or 0.0), 2)
+        ce_oi_chg_abs = float(ce.get("changeinOpenInterest") or 0.0)
+        pe_oi_chg_abs = float(pe.get("changeinOpenInterest") or 0.0)
+        ce_prev_oi = max(1.0, ce_oi - ce_oi_chg_abs)
+        pe_prev_oi = max(1.0, pe_oi - pe_oi_chg_abs)
+        ce_oi_chg = round((ce_oi_chg_abs / ce_prev_oi) * 100.0, 1) if ce_oi > 0 else 0.0
+        pe_oi_chg = round((pe_oi_chg_abs / pe_prev_oi) * 100.0, 1) if pe_oi > 0 else 0.0
 
         ce_buildup = _classify_buildup(ce_chg, ce_oi_chg)
         pe_buildup = _classify_buildup(pe_chg, pe_oi_chg)
 
         total_ce_oi += ce_oi
         total_pe_oi += pe_oi
-        total_ce_vol += int(ce_oi * 0.45)
-        total_pe_vol += int(pe_oi * 0.42)
+        total_ce_vol += ce_vol
+        total_pe_vol += pe_vol
 
         chain.append({
             "strike": strike,
-            "is_atm": strike == atm_strike,
+            "is_atm": abs(strike - atm_strike) < (strike_step * 0.5),
             "ce": {
                 "ltp": ce_price,
                 "change_pct": ce_chg,
                 "oi": ce_oi,
                 "oi_change_pct": ce_oi_chg,
-                "buildup": ce_buildup
+                "buildup": ce_buildup,
+                "iv": round(float(ce.get("impliedVolatility") or 0.0), 2),
             },
             "pe": {
                 "ltp": pe_price,
                 "change_pct": pe_chg,
                 "oi": pe_oi,
                 "oi_change_pct": pe_oi_chg,
-                "buildup": pe_buildup
-            }
+                "buildup": pe_buildup,
+                "iv": round(float(pe.get("impliedVolatility") or 0.0), 2),
+            },
         })
 
     # Calculate Max Pain
@@ -423,25 +446,49 @@ async def get_portfolio_hedge_wizard(
 
     nifty_spot = await _get_live_spot("NIFTY")
     if nifty_spot <= 0:
-        nifty_spot = _SPOT_BASELINES.get("NIFTY", 25300.0)
+        return sanitize_json_values({
+            "status": "unavailable",
+            "message": "Live NIFTY spot price unavailable for beta hedge calculation.",
+            "portfolio_beta": portfolio_beta,
+            "effective_exposure": effective_exposure,
+            "strategies": [],
+        })
     nifty_lot_size = FNO_LOT_SIZES.get("NIFTY", 25)
     one_nifty_lot_value = max(1.0, nifty_spot * nifty_lot_size)
 
     target_hedge_value = effective_exposure * (hedge_target_pct / 100.0)
     exact_lots_needed = max(1, round(target_hedge_value / one_nifty_lot_value))
 
-    # ATM and OTM Put contracts for macro hedge calibrated to live spot
+    # Fetch live NIFTY option chain premiums for hedge legs
+    from market_data.nse_client import get_nse_client
+    oc_raw = await asyncio.to_thread(get_nse_client().get_option_chain, "NIFTY")
+    oc_rows = ((oc_raw or {}).get("records") or {}).get("data") or []
+    oc_exps = ((oc_raw or {}).get("records") or {}).get("expiryDates") or []
+    near_exp = oc_exps[0] if oc_exps else None
+    strike_map: Dict[float, Dict[str, Any]] = {}
+    for r in oc_rows:
+        if near_exp and r.get("expiryDate") != near_exp:
+            continue
+        sp = r.get("strikePrice")
+        if sp is not None:
+            strike_map[float(sp)] = r
+
+    def _opt_ltp(strike: float, opt_type: str) -> float:
+        row = strike_map.get(float(strike)) or {}
+        leg = row.get(opt_type) or {}
+        return round(float(leg.get("lastPrice") or 0.0), 2)
+
     atm_put_strike = round(nifty_spot / 50) * 50
     otm_put_strike = atm_put_strike - 300
     otm_deep_strike = atm_put_strike - 500
 
-    atm_put_premium = round(nifty_spot * 0.0075, 1)
-    otm_put_premium = round(nifty_spot * 0.0035, 1)
-    otm_deep_premium = round(nifty_spot * 0.0015, 1)
+    atm_put_premium = _opt_ltp(atm_put_strike, "PE")
+    otm_put_premium = _opt_ltp(otm_put_strike, "PE")
+    otm_deep_premium = _opt_ltp(otm_deep_strike, "PE")
 
-    atm_hedge_cost = exact_lots_needed * nifty_lot_size * atm_put_premium
-    otm_hedge_cost = exact_lots_needed * nifty_lot_size * otm_put_premium
-    deep_hedge_cost = exact_lots_needed * nifty_lot_size * otm_deep_premium
+    atm_hedge_cost = round(exact_lots_needed * nifty_lot_size * atm_put_premium, 2)
+    otm_hedge_cost = round(exact_lots_needed * nifty_lot_size * otm_put_premium, 2)
+    deep_hedge_cost = round(exact_lots_needed * nifty_lot_size * otm_deep_premium, 2)
 
     # Parse open derivative positions
     parsed_positions = []
@@ -1059,7 +1106,13 @@ async def get_option_apex(
     sym = underlying.upper()
     spot_price = await _get_live_spot(sym)
     if spot_price <= 0:
-        spot_price = _SPOT_BASELINES.get(sym, 25000.0)
+        return sanitize_json_values({
+            "status": "unavailable",
+            "message": f"Live spot price unavailable for {sym}.",
+            "underlying": sym,
+            "spot_price": 0.0,
+            "bars": [],
+        })
     strike_step = max(1.0, _get_strike_step(sym, spot_price))
     atm_strike = round(spot_price / strike_step) * strike_step
     target_strike = strike or atm_strike
@@ -1068,10 +1121,15 @@ async def get_option_apex(
     hist_df = await _fetch_intraday_bars(tick)
 
     bars_data = []
-    base_ce_price = max(1.5, round(spot_price * 0.0075, 1))
-    base_pe_price = max(1.5, round(spot_price * 0.0072, 1))
-    ce_oi_curr = 120000
-    pe_oi_curr = 135000
+    if hist_df.empty:
+        return sanitize_json_values({
+            "status": "unavailable",
+            "message": f"Live intraday bars unavailable for {sym}.",
+            "underlying": sym,
+            "spot_price": spot_price,
+            "strike": target_strike,
+            "bars": [],
+        })
 
     if not hist_df.empty:
         # Take the most recent session's bars (up to 25 bars)
@@ -1080,86 +1138,15 @@ async def get_option_apex(
             t_str = dt.strftime("%H:%M") if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
             c_price = float(row.get("Close") or spot_price)
             o_price = float(row.get("Open") or c_price)
-            bar_vol = int(row.get("Volume") or 10000)
-
+            bar_vol = int(row.get("Volume") or 0)
             price_chg = round(((c_price - o_price) / o_price) * 100, 2) if o_price > 0 else 0.0
-            delta_oi = int(bar_vol * (0.28 if price_chg >= 0 else -0.22))
-            oi_chg = round((delta_oi / max(ce_oi_curr, 1)) * 100, 2)
-
-            ce_price = max(1.5, round(base_ce_price + (c_price - spot_price) * 0.45, 1))
-            ce_oi_curr = max(10000, ce_oi_curr + delta_oi)
-            ce_buildup = _classify_buildup(price_chg, oi_chg)
-
-            pe_price = max(1.5, round(base_pe_price - (c_price - spot_price) * 0.42, 1))
-            pe_delta_oi = int(-delta_oi * 0.85)
-            pe_oi_curr = max(10000, pe_oi_curr + pe_delta_oi)
-            pe_oi_chg = round((pe_delta_oi / max(pe_oi_curr, 1)) * 100, 2)
-            pe_buildup = _classify_buildup(-price_chg, pe_oi_chg)
-
             bars_data.append({
                 "bar_index": idx,
                 "time": t_str,
-                "ce": {
-                    "price": ce_price,
-                    "price_change_pct": price_chg,
-                    "oi": ce_oi_curr,
-                    "delta_oi": delta_oi,
-                    "oi_change_pct": oi_chg,
-                    "buildup": ce_buildup,
-                },
-                "pe": {
-                    "price": pe_price,
-                    "price_change_pct": -price_chg,
-                    "oi": pe_oi_curr,
-                    "delta_oi": pe_delta_oi,
-                    "oi_change_pct": pe_oi_chg,
-                    "buildup": pe_buildup,
-                }
-            })
-    else:
-        # Fallback standard session intraday 15m intervals (25 bars from 09:15 to 15:15)
-        times = [
-            "09:15", "09:30", "09:45", "10:00", "10:15", "10:30", "10:45", "11:00",
-            "11:15", "11:30", "11:45", "12:00", "12:15", "12:30", "12:45", "13:00",
-            "13:15", "13:30", "13:45", "14:00", "14:15", "14:30", "14:45", "15:00", "15:15"
-        ]
-        for idx, t_str in enumerate(times):
-            price_offset = round(math.sin(idx * 0.4) * (spot_price * 0.0015), 1)
-            c_price = spot_price + price_offset
-            o_price = spot_price + round(math.sin((idx - 1) * 0.4) * (spot_price * 0.0015), 1) if idx > 0 else spot_price
-            price_chg = round(((c_price - o_price) / o_price) * 100, 2) if o_price > 0 else 0.0
-            delta_oi = int(12000 * (0.28 if price_chg >= 0 else -0.22))
-            oi_chg = round((delta_oi / max(ce_oi_curr, 1)) * 100, 2)
-
-            ce_price = max(1.5, round(base_ce_price + (c_price - spot_price) * 0.45, 1))
-            ce_oi_curr = max(10000, ce_oi_curr + delta_oi)
-            ce_buildup = _classify_buildup(price_chg, oi_chg)
-
-            pe_price = max(1.5, round(base_pe_price - (c_price - spot_price) * 0.42, 1))
-            pe_delta_oi = int(-delta_oi * 0.85)
-            pe_oi_curr = max(10000, pe_oi_curr + pe_delta_oi)
-            pe_oi_chg = round((pe_delta_oi / max(pe_oi_curr, 1)) * 100, 2)
-            pe_buildup = _classify_buildup(-price_chg, pe_oi_chg)
-
-            bars_data.append({
-                "bar_index": idx,
-                "time": t_str,
-                "ce": {
-                    "price": ce_price,
-                    "price_change_pct": price_chg,
-                    "oi": ce_oi_curr,
-                    "delta_oi": delta_oi,
-                    "oi_change_pct": oi_chg,
-                    "buildup": ce_buildup,
-                },
-                "pe": {
-                    "price": pe_price,
-                    "price_change_pct": -price_chg,
-                    "oi": pe_oi_curr,
-                    "delta_oi": pe_delta_oi,
-                    "oi_change_pct": pe_oi_chg,
-                    "buildup": pe_buildup,
-                }
+                "spot_close": round(c_price, 2),
+                "spot_open": round(o_price, 2),
+                "volume": bar_vol,
+                "price_change_pct": price_chg,
             })
 
     # Summary counts
@@ -1192,10 +1179,10 @@ async def get_option_apex(
 
 # ─── 6. Futures Basis & Annualized Cost of Carry Screener ─────────────────────
 @router.get("/futures-carry")
-async def get_futures_carry_screener() -> Dict[str, Any]:
+async def get_futures_carry_screener(request: Request) -> Dict[str, Any]:
     """
     Institutional Futures Basis & Cost of Carry Screener across active F&O symbols.
-    Calculates spot vs futures premium/discount, annualized carry yield, and rollover momentum using live spot telemetry.
+    Requires live broker futures quotes (NFO) and live spot prices; never fabricates carry rates.
     """
     fno_symbols = [
         (sym, _resolve_derivatives_ticker(sym), FNO_LOT_SIZES.get(sym, 1))
@@ -1208,69 +1195,67 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
 
     global _CARRY_CACHE
     now_ts = datetime.datetime.now().timestamp()
-    if _CARRY_CACHE[1] and (now_ts - _CARRY_CACHE[0]) < 60.0:
+    if _CARRY_CACHE[1] and (now_ts - _CARRY_CACHE[0]) < 60.0 and _CARRY_CACHE[1].get("status") == "success":
         return _CARRY_CACHE[1]
 
-    # Batch download spots in a single network round-trip
-    def _fetch_fno_spots():
-        ticks = [f[1] for f in fno_symbols]
-        res = {}
-        try:
-            df = yf.download(tickers=ticks, period="2d", interval="1d", group_by="ticker", threads=True, progress=False, auto_adjust=False)
-            if df is not None and not df.empty:
-                has_multi = isinstance(df.columns, pd.MultiIndex)
-                top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
-                for sym, tick, _ in fno_symbols:
-                    try:
-                        sub = df[tick] if (has_multi and tick in top_cols) else (df if not has_multi else None)
-                        if sub is not None and isinstance(sub, pd.DataFrame) and not sub.empty and "Close" in sub.columns:
-                            close_series = sub["Close"]
-                            if hasattr(close_series, "dropna"):
-                                closes = close_series.dropna()
-                                if not closes.empty:
-                                    p = float(closes.iloc[-1])
-                                    if np.isfinite(p) and p > 0:
-                                        res[sym] = round(p, 2)
-                                        continue
-                    except Exception:
-                        pass
-                    res[sym] = _SPOT_BASELINES.get(sym, 1000.0)
-        except Exception:
-            for sym, _, _ in fno_symbols:
-                res[sym] = _SPOT_BASELINES.get(sym, 1000.0)
-        return res
+    tm = getattr(request.app.state, "trading_manager", None)
+    zerodha_client = None
+    if tm and hasattr(tm, "clients"):
+        for client in tm.clients.values():
+            if getattr(client, "is_authenticated", False) and hasattr(client, "get_quotes"):
+                zerodha_client = client
+                break
 
-    spots = await asyncio.to_thread(_fetch_fno_spots)
+    if not zerodha_client:
+        return sanitize_json_values({
+            "status": "unavailable",
+            "message": "Authenticated broker quote feed required for live NFO futures carry.",
+            "total_contracts": 0,
+            "days_to_expiry": _calculate_days_to_expiry(datetime.date.today()),
+            "average_carry_pct": 0.0,
+            "contracts": [],
+            "timestamp": datetime.datetime.now().isoformat(),
+        })
 
-    # Calculate days to last Thursday of current month
     today = datetime.date.today()
     days_to_expiry = _calculate_days_to_expiry(today)
+    exp_date = today + datetime.timedelta(days=days_to_expiry)
+    exp_suffix = exp_date.strftime("%y%b").upper()
+
+    spot_keys = [f"NSE:{'NIFTY 50' if s == 'NIFTY' else ('NIFTY BANK' if s == 'BANKNIFTY' else ('NIFTY FIN SERVICE' if s == 'FINNIFTY' else s))}" for s, _, _ in fno_symbols]
+    fut_keys = [f"NFO:{s}{exp_suffix}FUT" for s, _, _ in fno_symbols]
+
+    quotes = {}
+    try:
+        quotes = await zerodha_client.get_quotes(spot_keys + fut_keys) or {}
+    except Exception as e:
+        logger.warning(f"Live futures carry quote fetch failed: {e}")
 
     results = []
-    for sym, tick, lot in fno_symbols:
-        spot = spots.get(sym, _SPOT_BASELINES.get(sym, 1000.0))
-        # Institutional near-month carry basis (deterministic across processes; RBI repo benchmark 6.5% + friction)
-        sym_hash = sum(ord(ch) for ch in sym)
-        basis_pct = round(0.48 + (0.02 * ((sym_hash % 10) - 5)), 2)
-        futures_price = round(spot * (1.0 + (basis_pct / 100.0)), 2)
-        basis_val = round(futures_price - spot, 2)
+    for (sym, _, lot), s_key, f_key in zip(fno_symbols, spot_keys, fut_keys):
+        sq = quotes.get(s_key) or quotes.get(sym)
+        fq = quotes.get(f_key)
+        spot = float(getattr(sq, "ltp", 0.0) or (sq.get("ltp") if isinstance(sq, dict) else 0.0) or 0.0)
+        futures_price = float(getattr(fq, "ltp", 0.0) or (fq.get("ltp") if isinstance(fq, dict) else 0.0) or 0.0)
+        if spot <= 0 or futures_price <= 0:
+            continue
 
-        # Annualized Cost of Carry: (Basis / Spot) * (365 / Days) * 100
+        basis_val = round(futures_price - spot, 2)
+        basis_pct = round((basis_val / spot) * 100.0, 2)
         ann_carry_pct = round((basis_pct * (365.0 / days_to_expiry)), 2)
-        rollover_pct = round(68.5 + (sym_hash % 18), 1)
 
         sentiment = "PREMIUM_EXPANSION" if ann_carry_pct > 7.0 else ("DISCOUNT_CONTANGO" if basis_val < 0 else "FAIR_VALUE")
         bias = "BULLISH_CARRY" if sentiment == "PREMIUM_EXPANSION" else "NEUTRAL"
 
         results.append({
             "symbol": sym,
-            "spot_price": spot,
-            "futures_price": futures_price,
+            "spot_price": round(spot, 2),
+            "futures_price": round(futures_price, 2),
             "basis": basis_val,
             "basis_pct": basis_pct,
             "days_to_expiry": days_to_expiry,
             "annualized_carry_pct": ann_carry_pct,
-            "rollover_pct": rollover_pct,
+            "rollover_pct": None,
             "lot_size": lot,
             "sentiment": sentiment,
             "bias": bias,
@@ -1279,15 +1264,17 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
     results.sort(key=lambda x: x["annualized_carry_pct"], reverse=True)
 
     payload = {
-        "status": "success",
+        "status": "success" if results else "unavailable",
         "total_contracts": len(results),
         "days_to_expiry": days_to_expiry,
-        "average_carry_pct": round(sum(float(r["annualized_carry_pct"]) for r in results) / len(results), 2),
+        "average_carry_pct": round(sum(float(r["annualized_carry_pct"]) for r in results) / len(results), 2) if results else 0.0,
         "contracts": results,
         "timestamp": datetime.datetime.now().isoformat(),
     }
-    _CARRY_CACHE = (now_ts, sanitize_json_values(payload))
-    state_db.set_state("snapshot_carry_cache", _CARRY_CACHE[1])
+    if results:
+        _CARRY_CACHE = (now_ts, sanitize_json_values(payload))
+        state_db.set_state("snapshot_carry_cache", _CARRY_CACHE[1])
+    return _CARRY_CACHE[1] if results else sanitize_json_values(payload)
     return _CARRY_CACHE[1]
 
 

@@ -802,8 +802,9 @@ class BacktestEngine:
         mean_ret = float(np.mean(daily_returns)) if len(daily_returns) > 0 else 0.0
         std_ret = float(np.std(daily_returns)) if len(daily_returns) > 0 else 1e-9
 
-        # Annualized Sharpe (risk-free rate = 6.0% Indian RBI repo rate)
-        risk_free_daily = 0.06 / 252.0
+        # Annualized Sharpe (risk-free rate = 6.5% Indian 91-day T-Bill / RBI repo benchmark)
+        RISK_FREE_RATE_ANNUAL = 0.065
+        risk_free_daily = RISK_FREE_RATE_ANNUAL / 252.0
         sharpe_ratio = float(((mean_ret - risk_free_daily) / (std_ret + 1e-9)) * np.sqrt(252))
 
         # Downside Deviation for Sortino
@@ -843,7 +844,7 @@ class BacktestEngine:
         win_loss_ratio = avg_win / avg_loss if avg_loss > 0 else 1.0
         w_frac = win_rate / 100.0
         kelly_pct = max(0.0, (w_frac - ((1.0 - w_frac) / max(win_loss_ratio, 0.01))) * 100.0)
-        kelly_info = compute_kelly_sizing(win_rate, avg_win, avg_loss, capital=100_000.0, fraction=0.5)
+        kelly_info = compute_kelly_sizing(win_rate, avg_win, avg_loss, capital=float(initial_capital), fraction=0.5)
         diag = compute_sharpe_diagnostics(daily_returns, equity_series=eq_series, n_trials=1)
 
         return {
@@ -1071,7 +1072,7 @@ class BacktestEngine:
             })
 
         m_ref = metrics or {}
-        dsr_prob = float(m_ref.get("deflated_sharpe_prob", 0.5))
+        dsr_prob = float(m_ref.get("dsr_pct", 0.0)) / 100.0
         max_dd = float(m_ref.get("max_drawdown_pct", 0.0))
         wfe_ok = wfe_ratio >= 50.0
         dsr_ok = dsr_prob >= 0.50
@@ -1663,7 +1664,7 @@ class BacktestEngine:
                 "params": c_params,
                 "total_return_pct": round(float(m.get("total_return_pct", 0.0)), 2),
                 "sharpe_ratio": round(float(m.get("sharpe_ratio", 0.0)), 2),
-                "dsr": round(float(diag.get("deflated_sharpe_prob", 0.0)), 3),
+                "dsr": round(float(diag.get("dsr_pct", 0.0)) / 100.0, 3),
                 "max_drawdown_pct": round(float(m.get("max_drawdown_pct", 0.0)), 2),
                 "win_rate": round(float(m.get("win_rate", 0.0)), 1),
                 "total_trades": int(m.get("total_trades", 0)),

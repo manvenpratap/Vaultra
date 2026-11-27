@@ -270,7 +270,16 @@ async def get_valuation_froth(
     """Return Nifty P/E percentile (post-March 2021 consolidated basis), Yield Gap vs 10Y G-Sec (BEER), Buffett indicator, and 0-100 Froth Score."""
     try:
         engine = get_market_valuation_engine()
-        report = engine.evaluate_valuation(pe=pe, gsec_yield=gsec, vix=vix, force_refresh=force_refresh)
+        breadth_score = None
+        try:
+            b_snap = await get_market_breadth_engine().evaluate_breadth(force_refresh=False)
+            if b_snap and b_snap.status != "DATA_UNAVAILABLE":
+                breadth_score = b_snap.breadth_health_score
+        except Exception:
+            pass
+        report = engine.evaluate_valuation(
+            pe=pe, gsec_yield=gsec, vix=vix, breadth_score=breadth_score, force_refresh=force_refresh
+        )
         return asdict(report)
     except Exception as e:
         logger.error(f"Error evaluating valuation froth: {e}")

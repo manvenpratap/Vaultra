@@ -51,7 +51,16 @@ class NSEEventCalendarEngine:
     """Evaluates Dalal Street market holidays, shifted expiries, and macro event hazards."""
 
     def __init__(self, holidays: Optional[Dict[str, str]] = None):
-        self.holidays = holidays or NSE_STATUTORY_HOLIDAYS_2026
+        if holidays is not None:
+            self.holidays = holidays
+        else:
+            live_holidays: Dict[str, str] = {}
+            try:
+                from market_data.nse_client import get_nse_client
+                live_holidays = get_nse_client().get_trading_holidays()
+            except Exception:
+                live_holidays = {}
+            self.holidays = live_holidays or NSE_STATUTORY_HOLIDAYS_2026
 
     def is_trading_holiday(self, check_date: date) -> bool:
         """Returns True if date is a weekend (Sat/Sun) or statutory NSE holiday."""

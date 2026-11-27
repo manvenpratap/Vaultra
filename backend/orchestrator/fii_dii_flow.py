@@ -59,7 +59,7 @@ class FiiDiiFlowEngine:
         self._history: List[DailyFlowRecord] = self._load_cache()
 
     def _load_cache(self) -> List[DailyFlowRecord]:
-        """Load cached historical flow records or generate seeded base if missing."""
+        """Load cached historical flow records; never fabricates synthetic seeds."""
         if os.path.exists(CACHE_FILE):
             try:
                 with open(CACHE_FILE, "r") as f:
@@ -67,11 +67,7 @@ class FiiDiiFlowEngine:
                     return [DailyFlowRecord(**r) for r in raw]
             except Exception as e:
                 logger.warning(f"Failed to read FII/DII flow cache: {e}")
-
-        # Seed realistic recent benchmark data for continuous operation
-        seeded = self._generate_default_seed()
-        self._save_cache(seeded)
-        return seeded
+        return []
 
     def _save_cache(self, records: List[DailyFlowRecord]) -> None:
         try:
@@ -80,10 +76,81 @@ class FiiDiiFlowEngine:
         except Exception as e:
             logger.error(f"Failed to persist FII/DII flow cache: {e}")
 
+    def refresh_from_nse(self) -> None:
+        """Fetch live FII/DII cash and F&O participant OI from NSE India."""
+        try:
+            from market_data.nse_client import get_nse_client
+            client = get_nse_client()
+            cash_rows = client.get_fii_dii_cash()
+            if not cash_rows:
+                return
+            fii_row = next((r for r in cash_rows if "FII" in str(r.get("category", "")).upper() or "FPI" in str(r.get("category", "")).upper()), None)
+            dii_row = next((r for r in cash_rows if "DII" in str(r.get("category", "")).upper()), None)
+            if not fii_row or not dii_row:
+                return
+
+            date_raw = (fii_row.get("date") or "").strip()
+            rec_date = datetime.date.today()
+            for fmt in ("%d-%b-%Y", "%d-%B-%Y", "%Y-%m-%d"):
+                try:
+                    rec_date = datetime.datetime.strptime(date_raw, fmt).date()
+                    break
+                except ValueError:
+                    continue
+
+            oi_data = client.get_fno_participant_oi(rec_date) or {}
+            fii_oi = oi_data.get("FII", {})
+            cli_oi = oi_data.get("CLIENT", {})
+            pro_oi = oi_data.get("PRO", {})
+
+            f_long = int(fii_oi.get("fut_idx_long", 0))
+            f_short = int(fii_oi.get("fut_idx_short", 0))
+            f_tot = f_long + f_short
+            f_ratio = round((f_long / f_tot) * 100.0, 1) if f_tot > 0 else 0.0
+
+            c_tot = int(cli_oi.get("fut_idx_long", 0)) + int(cli_oi.get("fut_idx_short", 0))
+            c_ratio = round((int(cli_oi.get("fut_idx_long", 0)) / c_tot) * 100.0, 1) if c_tot > 0 else 0.0
+            p_tot = int(pro_oi.get("fut_idx_long", 0)) + int(pro_oi.get("fut_idx_short", 0))
+            p_ratio = round((int(pro_oi.get("fut_idx_long", 0)) / p_tot) * 100.0, 1) if p_tot > 0 else 0.0
+
+            entry = DailyFlowRecord(
+                date=rec_date.strftime("%Y-%m-%d"),
+                fii_cash_buy=float(fii_row.get("buyValue") or 0.0),
+                fii_cash_sell=float(fii_row.get("sellValue") or 0.0),
+                fii_cash_net=float(fii_row.get("netValue") or 0.0),
+                dii_cash_buy=float(dii_row.get("buyValue") or 0.0),
+                dii_cash_sell=float(dii_row.get("sellValue") or 0.0),
+                dii_cash_net=float(dii_row.get("netValue") or 0.0),
+                fii_index_future_long=f_long,
+                fii_index_future_short=f_short,
+                fii_index_future_net=f_long - f_short,
+                fii_long_ratio_pct=f_ratio,
+                client_long_ratio_pct=c_ratio,
+                pro_long_ratio_pct=p_ratio,
+                nifty_close=0.0,
+            )
+            self.add_flow_entry(entry)
+        except Exception as e:
+            logger.debug(f"Live NSE FII/DII refresh skipped: {e}")
+
     def get_latest_sentiment(self) -> InstitutionalSentimentSnapshot:
         """Calculate live composite institutional sentiment score and trend."""
+        self.refresh_from_nse()
         if not self._history:
-            self._history = self._generate_default_seed()
+            return InstitutionalSentimentSnapshot(
+                as_of_date=datetime.date.today().isoformat(),
+                fii_cash_net_today_cr=0.0,
+                dii_cash_net_today_cr=0.0,
+                fii_cash_5d_net_cr=0.0,
+                dii_cash_5d_net_cr=0.0,
+                fii_long_ratio_pct=0.0,
+                fii_long_ratio_change_pct=0.0,
+                sentiment_category="DATA_UNAVAILABLE",
+                composite_score=0.0,
+                smart_money_bias="DATA_UNAVAILABLE",
+                summary_text="Live NSE FII/DII cash and F&O participant OI feeds are currently unavailable.",
+                recent_history=[],
+            )
 
         # Sort chronological
         sorted_records = sorted(self._history, key=lambda x: x.date)
@@ -173,52 +240,3 @@ class FiiDiiFlowEngine:
         self._history.append(entry)
         self._history = sorted(self._history, key=lambda x: x.date)
         self._save_cache(self._history)
-
-    def _generate_default_seed(self) -> List[DailyFlowRecord]:
-        """Generate authoritative recent 15-day records for Indian equity flow."""
-        today = datetime.date.today()
-        records: List[DailyFlowRecord] = []
-        
-        # Sample realistic sequence tracking recent Indian market cycle
-        base_records = [
-            (-12, 11200, 13450, -2250, 9800, 7200, 2600, 112000, 148000, 43.1, 24850),
-            (-11, 10500, 14200, -3700, 10200, 6800, 3400, 105000, 155000, 40.3, 24780),
-            (-10, 9800,  13900, -4100, 11400, 6900, 4500, 98000,  162000, 37.7, 24710),
-            (-9,  10200, 13100, -2900, 9900,  7100, 2800, 92000,  168000, 35.4, 24680),
-            (-8,  11000, 12800, -1800, 9500,  7400, 2100, 96000,  164000, 36.9, 24740),
-            (-7,  12400, 11900, +500,  8800,  7600, 1200, 108000, 152000, 41.5, 24890),
-            (-6,  13800, 11200, +2600, 8200,  7900, +300, 122000, 138000, 46.9, 25050),
-            (-5,  14200, 12100, +2100, 7800,  8100, -300, 134000, 126000, 51.5, 25180),
-            (-4,  15100, 11800, +3300, 8500,  8200, +300, 148000, 112000, 56.9, 25290),
-            (-3,  13900, 12400, +1500, 8900,  7800, 1100, 156000, 104000, 60.0, 25340),
-            (-2,  14600, 12900, +1700, 9200,  8100, 1100, 162000, 98000,  62.3, 25390),
-            (-1,  13200, 14100, -900,  9800,  7900, 1900, 158000, 102000, 60.8, 25299),
-            (0,   12800, 13400, -600,  10500, 8200, 2300, 155000, 105000, 59.6, 25144),
-        ]
-
-        for offset, f_buy, f_sell, f_net, d_buy, d_sell, d_net, f_long, f_short, ratio, nifty in base_records:
-            d = today + datetime.timedelta(days=offset)
-            # Skip weekend days for calendar cleanliness
-            if d.weekday() >= 5:
-                d = d - datetime.timedelta(days=d.weekday() - 4)
-
-            net_fno = f_long - f_short
-            records.append(
-                DailyFlowRecord(
-                    date=d.strftime("%Y-%m-%d"),
-                    fii_cash_buy=float(f_buy),
-                    fii_cash_sell=float(f_sell),
-                    fii_cash_net=float(f_net),
-                    dii_cash_buy=float(d_buy),
-                    dii_cash_sell=float(d_sell),
-                    dii_cash_net=float(d_net),
-                    fii_index_future_long=f_long,
-                    fii_index_future_short=f_short,
-                    fii_index_future_net=net_fno,
-                    fii_long_ratio_pct=ratio,
-                    client_long_ratio_pct=round(100.0 - ratio - 10.0, 1),
-                    pro_long_ratio_pct=round(10.0, 1),
-                    nifty_close=float(nifty)
-                )
-            )
-        return records
