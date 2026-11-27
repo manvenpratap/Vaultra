@@ -41,7 +41,7 @@ def resolve_segment_and_lot(symbol: str, segment: str = "delivery") -> Tuple[str
         sym_norm = (symbol or "").strip().upper().replace("NIFTY 50", "NIFTY").replace("NIFTY BANK", "BANKNIFTY")
         for key, lot in FNO_LOT_SIZES.items():
             if sym_norm == key or sym_norm.startswith(key):
-                return product, int(lot)
+                return product, lot
     return product, 1
 
 logger = logging.getLogger(__name__)
@@ -568,7 +568,7 @@ class BacktestEngine:
         entry_date = ""
         entry_fees = 0.0
         qty = 0
-        lot_step = max(1, int(lot_size or 1))
+        lot_step = max(1, lot_size or 1)
         dir_norm = (direction or "longonly").strip().lower()
 
         trade_log: List[Dict[str, Any]] = []
@@ -618,7 +618,7 @@ class BacktestEngine:
                 "pnl": round(net_pnl, 2),
                 "pnl_pct": round(pnl_pct, 2),
                 "reason": reason,
-                "duration_days": (datetime.datetime.strptime(date_str, "%Y-%m-%d") - datetime.datetime.strptime(entry_date, "%Y-%m-%d")).days if entry_date else 0,
+                "duration_days": (datetime.datetime.strptime(date_str, "%Y-%m-%d") - datetime.datetime.strptime(entry_date, "%Y-%m-%d")).days if entry_date != "" else 0,
             })
 
         def _open_position(new_dir: int, open_price: float, date_str: str) -> None:
@@ -856,7 +856,7 @@ class BacktestEngine:
             "benchmark_cagr": round(bm_cagr, 2),
             "alpha": round(cagr - bm_cagr, 2),
             "max_drawdown_pct": round(max_drawdown_pct, 2),
-            "max_dd_duration_days": int(max_dd_duration_days),
+            "max_dd_duration_days": max_dd_duration_days,
             "calmar_ratio": round(calmar_ratio, 2),
             "sharpe_ratio": round(sharpe_ratio, 2),
             "sortino_ratio": round(sortino_ratio, 2),
@@ -1125,9 +1125,9 @@ class BacktestEngine:
                 continue
             dt_ts = pd.Timestamp(str(dt))
             records.append({
-                "year": int(dt_ts.year),
+                "year": dt_ts.year,
                 "month": dt_ts.strftime("%b"),
-                "month_num": int(dt_ts.month),
+                "month_num": dt_ts.month,
                 "return_pct": round(float(ret), 2)
             })
 
@@ -1373,16 +1373,16 @@ class BacktestEngine:
         # Trend moving averages
         sma50 = close.rolling(window=50).mean()
         sma200 = close.rolling(window=200).mean().fillna(sma50)
-        above_50 = bool(cur_close >= float(sma50.iloc[-1]))
-        above_200 = bool(cur_close >= float(sma200.iloc[-1]))
+        above_50 = cur_close >= float(sma50.iloc[-1])
+        above_200 = cur_close >= float(sma200.iloc[-1])
 
         # Beta vs NIFTY 50
         beta_nifty = 1.0
         if bm_df is not None and not bm_df.empty:
             merged_rets = pd.merge(df[["DATE", "CLOSE"]], bm_df[["DATE", "CLOSE"]], on="DATE", suffixes=("_stock", "_bm")).dropna()
             if len(merged_rets) > 20:
-                s_ret = merged_rets["CLOSE_stock"].pct_change().dropna()
-                b_ret = merged_rets["CLOSE_bm"].pct_change().dropna()
+                s_ret = merged_rets["CLOSE_stock"].pct_change().dropna().to_numpy(dtype=float)
+                b_ret = merged_rets["CLOSE_bm"].pct_change().dropna().to_numpy(dtype=float)
                 cov = np.cov(s_ret, b_ret)[0][1]
                 var_b = np.var(b_ret)
                 if var_b > 0:
@@ -1496,7 +1496,7 @@ class BacktestEngine:
 
                     inf_score = max(min(round(calmar_score + sharpe_score + wfe_score + prob_score + pf_score + regime_bonus + penalty, 1), 100.0), 0.0)
 
-                    entry = {
+                    entry: Dict[str, Any] = {
                         "strategy_id": sid,
                         "strategy_name": sname,
                         "category": scat,
@@ -1525,23 +1525,26 @@ class BacktestEngine:
         for i, itm in enumerate(leaderboard):
             itm["rank"] = i + 1
 
-        champion = leaderboard[0] if leaderboard else {}
+        champion: Dict[str, Any] = leaderboard[0] if leaderboard else {}
+        champ_sid = str(champion.get("strategy_id") or "weinstein_stage")
+        champ_params = champion.get("recommended_params")
+        champ_params_dict: Dict[str, Any] = champ_params if isinstance(champ_params, dict) else {}
 
         # Measure noise reduction impact on champion
         res_no_filter = await self.run_backtest(
             symbol=symbol,
-            strategy_type=champion.get("strategy_id", "weinstein_stage"),
-            params=champion.get("recommended_params", {}),
+            strategy_type=champ_sid,
+            params=champ_params_dict,
             initial_capital=initial_capital,
             noise_filter=False,
             preloaded_df=df,
             preloaded_bm_df=bm_df
         )
         no_m = res_no_filter.get("metrics", {})
-        whipsaws_eliminated = max(len(res_no_filter.get("trade_log", [])) - champion.get("total_trades", 0), 0)
-        win_rate_boost = round(champion.get("win_rate", 0.0) - float(no_m.get("win_rate", 0.0)), 1)
-        dd_reduction = round(float(no_m.get("max_drawdown_pct", 0.0)) - champion.get("max_drawdown_pct", 0.0), 1)
-        calmar_boost = round(champion.get("calmar_ratio", 0.0) - float(no_m.get("calmar_ratio", 0.0)), 2)
+        whipsaws_eliminated = max(len(res_no_filter.get("trade_log", [])) - int(champion.get("total_trades") or 0), 0)
+        win_rate_boost = round(float(champion.get("win_rate") or 0.0) - float(no_m.get("win_rate", 0.0)), 1)
+        dd_reduction = round(float(no_m.get("max_drawdown_pct", 0.0)) - float(champion.get("max_drawdown_pct") or 0.0), 1)
+        calmar_boost = round(float(champion.get("calmar_ratio") or 0.0) - float(no_m.get("calmar_ratio", 0.0)), 2)
 
         noise_impact = {
             "whipsaws_eliminated": whipsaws_eliminated,
@@ -1568,7 +1571,7 @@ class BacktestEngine:
             "noise_reduction_impact": noise_impact,
             "institutional_rationale": rationale,
             "leaderboard": leaderboard,
-            "full_backtest_result": full_results_map.get(champion.get("strategy_id"))
+            "full_backtest_result": full_results_map.get(champ_sid)
         })
 
     async def optimize_parameters(
