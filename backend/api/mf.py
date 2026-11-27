@@ -2029,7 +2029,7 @@ def _cosine_similarity(vec_a: Dict[str, float], vec_b: Dict[str, float]) -> floa
     return dot / (norm_a * norm_b)
 
 
-def _compute_etf_similarity_scores(fund_name: str) -> Tuple[str, Dict[str, float]]:
+def _compute_etf_similarity_scores(fund_name: str) -> Tuple[str, Dict[str, Any]]:
     from orchestrator.mf_overlap_engine import _resolve_fund_constituents
     mf_cat, mf_holdings = _resolve_fund_constituents(fund_name)
     mf_weights: Dict[str, float] = {}
@@ -2044,25 +2044,54 @@ def _compute_etf_similarity_scores(fund_name: str) -> Tuple[str, Dict[str, float
 
     u = (fund_name or "").upper()
     if "GOLD" in u:
+        mf_cat = "Gold Commodity"
         mf_weights = {"GOLD_BULLION": 100.0}
         mf_sectors = {"Commodities": 100.0}
     elif "NASDAQ" in u:
+        mf_cat = "US Mega-Cap Tech"
         mf_weights = {"AAPL": 9.1, "MSFT": 8.6, "NVDA": 8.2, "AMZN": 5.4, "META": 4.8}
         mf_sectors = {"US Technology": 58.0, "Communication": 16.0}
+    elif "VALUE 50" in u or "VALUE 20" in u or "VALUE" in u:
+        mf_cat = "Value Factor Index"
+        mf_weights = {"ITC": 10.5, "COALINDIA": 8.8, "ONGC": 8.2, "POWERGRID": 7.6, "NTPC": 7.4, "INFY": 9.2, "TCS": 8.4, "HCLTECH": 6.8, "SBIN": 6.2, "HINDALCO": 5.1}
+        mf_sectors = {"Energy": 22.0, "Utilities": 18.0, "Technology": 24.4, "FMCG": 12.5, "Metals": 11.0, "Financials": 12.1}
+    elif "MOMENTUM" in u and "SMALL" not in u:
+        mf_cat = "Momentum Factor"
+        mf_weights = {"TRENT": 6.0, "BEL": 5.6, "HAL": 5.2, "BAJAJ-AUTO": 4.9, "M&M": 4.7, "DIXON": 4.4, "PERSISTENT": 4.2}
+        mf_sectors = {"Industrials": 28.0, "Auto": 18.0, "Consumer": 16.0, "Technology": 12.0, "Financials": 12.0}
 
     sim_map: Dict[str, float] = {}
+    detail_map: Dict[str, Dict[str, Any]] = {}
     for etf in SMART_ETF_UNIVERSE:
-        stock_sim = _cosine_similarity(mf_weights, etf.get("constituents", {}))
-        sector_sim = _cosine_similarity(mf_sectors, etf.get("sectors", {}))
+        etf_c = etf.get("constituents", {})
+        etf_s = etf.get("sectors", {})
+        stock_sim = _cosine_similarity(mf_weights, etf_c)
+        sector_sim = _cosine_similarity(mf_sectors, etf_s)
         combined_pct = round((0.70 * stock_sim + 0.30 * sector_sim) * 100.0, 1)
         sim_map[etf["symbol"]] = combined_pct
-    return mf_cat, sim_map
+        shared = [
+            {"symbol": s, "mf_weight": round(mf_weights[s], 1), "etf_weight": round(etf_c[s], 1)}
+            for s in sorted(set(mf_weights.keys()) & set(etf_c.keys()), key=lambda k: mf_weights[k], reverse=True)
+        ]
+        detail_map[etf["symbol"]] = {
+            "stock_cosine_pct": round(stock_sim * 100.0, 1),
+            "sector_cosine_pct": round(sector_sim * 100.0, 1),
+            "blended_similarity_pct": combined_pct,
+            "shared_stocks": shared[:8],
+            "mf_top_holdings": [{"symbol": k, "weight": round(v, 1)} for k, v in sorted(mf_weights.items(), key=lambda x: x[1], reverse=True)[:6]],
+            "etf_top_holdings": [{"symbol": k, "weight": round(v, 1)} for k, v in sorted(etf_c.items(), key=lambda x: x[1], reverse=True)[:6]],
+            "mf_sectors": {k: round(v, 1) for k, v in mf_sectors.items()},
+            "etf_sectors": {k: round(v, 1) for k, v in etf_s.items()},
+        }
+    return mf_cat, {"sim_map": sim_map, "detail_map": detail_map}
 
 
 def _match_mf_to_etf(fund_name: str) -> Dict[str, Any]:
     u = (fund_name or "").upper()
     is_direct = "DIRECT" in u
-    mf_cat, sim_map = _compute_etf_similarity_scores(fund_name)
+    mf_cat, sim_bundle = _compute_etf_similarity_scores(fund_name)
+    sim_map = sim_bundle["sim_map"]
+    detail_map = sim_bundle["detail_map"]
 
     best_sym = max(sim_map, key=lambda s: sim_map[s]) if sim_map else "NIFTYBEES"
     best_sim = sim_map.get(best_sym, 0.0)
@@ -2083,6 +2112,7 @@ def _match_mf_to_etf(fund_name: str) -> Dict[str, Any]:
             "best_similarity_pct": best_sim,
             "mf_category": mf_cat,
             "sim_map": sim_map,
+            "detail_map": detail_map,
             "reason": (
                 f"Underlying holdings & sector distribution analysis ({mf_cat}) shows only {best_sim:.1f}% overlap "
                 f"with the closest ETF ({best_sym}). Switching would distort your underlying portfolio exposure."
@@ -2097,6 +2127,7 @@ def _match_mf_to_etf(fund_name: str) -> Dict[str, Any]:
         "best_similarity_pct": best_sim,
         "mf_category": mf_cat,
         "sim_map": sim_map,
+        "detail_map": detail_map,
         "reason": (
             f"Underlying holdings & sector distribution match: {best_sym} ({best_etf['category']}) achieves "
             f"{best_sim:.1f}% constituent/sector similarity with '{fund_name}' at {best_etf['ter']}% TER."
@@ -2193,18 +2224,37 @@ async def get_smart_sip_sweep_advisor(
     match_info = _match_mf_to_etf(fund_name)
     etfs = await asyncio.to_thread(_evaluate_etf_universe_sync, monthly_amount, source_ter)
     sim_map = match_info.get("sim_map", {})
+    detail_map = match_info.get("detail_map", {})
     for e in etfs:
         e["holdings_similarity_pct"] = sim_map.get(e["symbol"], 0.0)
+        e["ter_saving_pct"] = round(max(0.0, source_ter - e["ter"]), 2)
+        e["overlap_detail"] = detail_map.get(e["symbol"], {})
     etfs.sort(key=lambda x: x.get("holdings_similarity_pct", 0.0), reverse=True)
+
+    best_sym = match_info["matched_symbol"]
+    best_eval = next((e for e in etfs if e["symbol"] == best_sym), etfs[0] if etfs else None)
+    verdict = match_info["verdict"]
+    advisor_reason = match_info["reason"]
+
+    # Economic Gate: Do NOT recommend sweeping if ETF premium + slippage wipes out TER savings
+    if verdict == "MATCHED_ETF_FOUND" and best_eval and best_eval.get("net_year1_edge_pct", 0.0) <= 0:
+        verdict = "DO_NOT_SWEEP_OVERPRICED"
+        advisor_reason = (
+            f"Do NOT sweep right now: {best_sym} matches {match_info.get('best_similarity_pct', 0.0):.1f}% of holdings, "
+            f"but its +{best_eval['mispricing_pct']:.2f}% market premium and ~{best_eval['est_slippage_pct']:.2f}% slippage "
+            f"wipe out the +{best_eval['ter_saving_pct']:.2f}%/yr TER saving (Net Year-1 Edge: {best_eval['net_year1_edge_pct']:.2f}%). "
+            f"Wait for {best_sym} to trade near Fair Value (Rs {best_eval['fair_value_est']}) or use a limit order."
+        )
+
     glitches = [e for e in etfs if e["valuation_status"] == "DISCOUNT_GLITCH"]
     glitches.sort(key=lambda x: x["mispricing_pct"])
     return {
         "status": "success",
         "fund_name": fund_name,
-        "verdict": match_info["verdict"],
-        "matched_etf_symbol": match_info["matched_symbol"],
+        "verdict": verdict,
+        "matched_etf_symbol": best_sym,
         "best_similarity_pct": match_info.get("best_similarity_pct", 0.0),
-        "advisor_reason": match_info["reason"],
+        "advisor_reason": advisor_reason,
         "is_direct_plan": match_info["is_direct"],
         "etfs": etfs,
         "glitch_opportunities": glitches,

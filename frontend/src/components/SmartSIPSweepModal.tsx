@@ -88,6 +88,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   const [executionError, setExecutionError] = useState<string | null>(null);
   const [advisorData, setAdvisorData] = useState<SipSweepAdvisorResponse | null>(null);
   const [advisorLoading, setAdvisorLoading] = useState(false);
+  const [showAuditMath, setShowAuditMath] = useState(false);
 
   // Initialize vault selection
   useEffect(() => {
@@ -411,26 +412,87 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
               {advisorData && (
                 <div
                   style={{
-                    background: advisorData.verdict === 'KEEP_SPECIALIZED_MF'
-                      ? 'rgba(255, 171, 0, 0.10)'
-                      : 'rgba(0, 245, 212, 0.08)',
-                    border: `1px solid ${advisorData.verdict === 'KEEP_SPECIALIZED_MF' ? 'rgba(255, 171, 0, 0.45)' : 'rgba(0, 245, 212, 0.35)'}`,
+                    background: advisorData.verdict === 'DO_NOT_SWEEP_OVERPRICED'
+                      ? 'rgba(255, 42, 109, 0.10)'
+                      : advisorData.verdict === 'KEEP_SPECIALIZED_MF'
+                        ? 'rgba(255, 171, 0, 0.10)'
+                        : 'rgba(0, 245, 212, 0.08)',
+                    border: `1px solid ${
+                      advisorData.verdict === 'DO_NOT_SWEEP_OVERPRICED'
+                        ? 'rgba(255, 42, 109, 0.45)'
+                        : advisorData.verdict === 'KEEP_SPECIALIZED_MF'
+                          ? 'rgba(255, 171, 0, 0.45)'
+                          : 'rgba(0, 245, 212, 0.35)'
+                    }`,
                     borderRadius: '10px',
                     padding: '12px 14px',
                     marginBottom: '14px',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                    <span className="mono" style={{ fontSize: '11.5px', fontWeight: 800, color: advisorData.verdict === 'KEEP_SPECIALIZED_MF' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}>
-                      {advisorData.verdict === 'KEEP_SPECIALIZED_MF'
-                        ? 'SPECIALIZED ALPHA WARNING: CONSIDER KEEPING MF'
-                        : `MATCHED ETF: ${advisorData.matched_etf_symbol}`}
+                    <span className="mono" style={{
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                      color: advisorData.verdict === 'DO_NOT_SWEEP_OVERPRICED'
+                        ? 'var(--loss-red)'
+                        : advisorData.verdict === 'KEEP_SPECIALIZED_MF'
+                          ? 'var(--accent-amber)'
+                          : 'var(--accent-cyan)',
+                    }}>
+                      {advisorData.verdict === 'DO_NOT_SWEEP_OVERPRICED'
+                        ? `DO NOT SWEEP NOW: ${advisorData.matched_etf_symbol} OVERPRICED`
+                        : advisorData.verdict === 'KEEP_SPECIALIZED_MF'
+                          ? 'SPECIALIZED ALPHA WARNING: CONSIDER KEEPING MF'
+                          : `MATCHED ETF: ${advisorData.matched_etf_symbol}`}
                     </span>
-                    {advisorLoading && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Scanning ETF iNAV &amp; slippage...</span>}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {advisorLoading && <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>Scanning iNAV...</span>}
+                      <button
+                        type="button"
+                        onClick={() => setShowAuditMath(v => !v)}
+                        className="mono"
+                        style={{
+                          fontSize: '10.5px',
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          border: '1px solid rgba(255,255,255,0.16)',
+                          background: 'rgba(255,255,255,0.05)',
+                          color: 'var(--text-primary)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {showAuditMath ? 'Hide Overlap & Edge Math' : 'Show Overlap & Edge Math'}
+                      </button>
+                    </div>
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                     {advisorData.advisor_reason}
                   </div>
+                  {showAuditMath && activeEtf?.overlap_detail && (
+                    <div style={{ marginTop: '10px', padding: '10px 12px', borderRadius: '8px', background: 'rgba(10, 14, 24, 0.7)', border: '1px solid rgba(255,255,255,0.08)', fontSize: '11px' }}>
+                      <div className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: '6px' }}>
+                        INTERNAL LOGIC &amp; OVERLAP BREAKDOWN ({activeEtf.symbol})
+                      </div>
+                      <div className="mono" style={{ color: 'var(--text-secondary)', marginBottom: '6px', lineHeight: 1.5 }}>
+                        1) Year-1 Net Edge = TER Saving (+{Math.max(0, sourceExpenseRatio - activeEtf.ter).toFixed(2)}%)
+                        {activeEtf.mispricing_pct > 0 ? ` - ETF Premium (${activeEtf.mispricing_pct.toFixed(2)}%)` : ` + ETF Discount (${Math.abs(activeEtf.mispricing_pct).toFixed(2)}%)`}
+                        {` - Est. Slippage (${activeEtf.est_slippage_pct.toFixed(2)}%)`}
+                        {' = '}
+                        <strong style={{ color: activeEtf.net_year1_edge_pct > 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                          {activeEtf.net_year1_edge_pct >= 0 ? '+' : ''}{activeEtf.net_year1_edge_pct.toFixed(2)}%
+                        </strong>
+                      </div>
+                      <div className="mono" style={{ color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                        2) Blended Similarity = 0.70 × Stock Cosine ({activeEtf.overlap_detail.stock_cosine_pct}%) + 0.30 × Sector Cosine ({activeEtf.overlap_detail.sector_cosine_pct}%) = <strong>{activeEtf.overlap_detail.blended_similarity_pct}%</strong>
+                      </div>
+                      {activeEtf.overlap_detail.shared_stocks?.length > 0 && (
+                        <div style={{ color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                          <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Shared Constituents: </span>
+                          {activeEtf.overlap_detail.shared_stocks.map(s => `${s.symbol} (MF ${s.mf_weight}% vs ETF ${s.etf_weight}%)`).join(' · ')}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {advisorData.glitch_opportunities && advisorData.glitch_opportunities.length > 0 && (
                     <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--profit-green)' }}>

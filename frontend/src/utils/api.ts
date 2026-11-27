@@ -8189,12 +8189,23 @@ export interface SmartEtfEvaluation {
   net_year1_edge_pct: number;
   avg_daily_turnover_cr: number;
   holdings_similarity_pct?: number;
+  ter_saving_pct?: number;
+  overlap_detail?: {
+    stock_cosine_pct: number;
+    sector_cosine_pct: number;
+    blended_similarity_pct: number;
+    shared_stocks: { symbol: string; mf_weight: number; etf_weight: number }[];
+    mf_top_holdings: { symbol: string; weight: number }[];
+    etf_top_holdings: { symbol: string; weight: number }[];
+    mf_sectors: Record<string, number>;
+    etf_sectors: Record<string, number>;
+  };
 }
 
 export interface SipSweepAdvisorResponse {
   status: string;
   fund_name: string;
-  verdict: 'KEEP_SPECIALIZED_MF' | 'MATCHED_ETF_FOUND' | 'NO_EXACT_ETF';
+  verdict: 'KEEP_SPECIALIZED_MF' | 'MATCHED_ETF_FOUND' | 'DO_NOT_SWEEP_OVERPRICED' | 'NO_EXACT_ETF';
   matched_etf_symbol: string;
   best_similarity_pct?: number;
   advisor_reason: string;
