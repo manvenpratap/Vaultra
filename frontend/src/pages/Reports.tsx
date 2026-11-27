@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LoadingState } from '../components/common/StateView';
 import {
@@ -54,9 +54,9 @@ import {
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
-import { Schedule112ATaxExporterView } from '../components/Schedule112ATaxExporterView';
-import { AisTaxReconciliationView } from '../components/AisTaxReconciliationView';
-import { TaxLossCascade } from '../components/common/TaxLossCascade';
+const Schedule112ATaxExporterView = lazy(() => import('../components/Schedule112ATaxExporterView').then(m => ({ default: m.Schedule112ATaxExporterView })));
+const AisTaxReconciliationView = lazy(() => import('../components/AisTaxReconciliationView').then(m => ({ default: m.AisTaxReconciliationView })));
+const TaxLossCascade = lazy(() => import('../components/common/TaxLossCascade').then(m => ({ default: m.TaxLossCascade })));
 import './Reports.css';
 
 export interface ReportsProps {
@@ -2912,7 +2912,9 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
               return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                   {/* ── Section 70/74 Tax-Harvesting Loss Cascade Matrix ──────────────── */}
-                  <TaxLossCascade summary={summary} opportunities={allOpportunities} />
+                  <Suspense fallback={<LoadingState compact title="Loading Tax-Loss Cascade…" />}>
+                    <TaxLossCascade summary={summary} opportunities={allOpportunities} />
+                  </Suspense>
 
                   {/* ── 1. Regulatory Context Banner & Primary Header ──────────────── */}
                   <div className="reports-context-banner">
@@ -4777,11 +4779,15 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
             )}
 
             {!loading && activeTab === 'schedule112a' && (
-              <Schedule112ATaxExporterView accountId={selectedAccountId || 'ALL'} />
+              <Suspense fallback={<LoadingState compact title="Loading Schedule 112A Exporter…" />}>
+                <Schedule112ATaxExporterView accountId={selectedAccountId || 'ALL'} />
+              </Suspense>
             )}
 
             {!loading && activeTab === 'ais_reconciliation' && (
-              <AisTaxReconciliationView accountId={selectedAccountId || 'ALL'} />
+              <Suspense fallback={<LoadingState compact title="Loading AIS Reconciliation…" />}>
+                <AisTaxReconciliationView accountId={selectedAccountId || 'ALL'} />
+              </Suspense>
             )}
 
           </div>

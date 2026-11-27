@@ -4,6 +4,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 import logging
 
 from config import DEV_MODE
@@ -38,9 +39,6 @@ async def lifespan(app: FastAPI):
     risk_manager = RiskManager()
     wealth_engine = WealthEngine()
     algo_scheduler.set_orchestrator(orchestrator)
-    if algo_scheduler.deployment is not None:
-        algo_scheduler.start_background_monitor()
-        logger.info("Resumed armed AlgoScheduler monitor from persisted SQLite state.")
     smart_order_router = SmartOrderRouter(orchestrator, token_manager)
     market_broadcaster = MarketDataBroadcaster()
     market_broadcaster.set_services(portfolio_manager, orchestrator, smart_order_router)
@@ -68,6 +66,8 @@ async def lifespan(app: FastAPI):
     await bg_task
 
 app = FastAPI(title="Vaultra API", version="1.0.0", lifespan=lifespan)
+
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.add_middleware(
     CORSMiddleware,

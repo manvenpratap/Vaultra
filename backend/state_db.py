@@ -28,6 +28,8 @@ def _get_conn() -> Generator[sqlite3.Connection, None, None]:
     conn = sqlite3.connect(db_path, timeout=10.0, check_same_thread=False)
     try:
         conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA temp_store=MEMORY;")
+        conn.execute("PRAGMA cache_size=-8000;")
         with conn:
             yield conn
     finally:
