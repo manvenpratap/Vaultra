@@ -206,5 +206,21 @@
     "client_long_ratio_pct": 30.4,
     "pro_long_ratio_pct": 10.0,
     "nifty_close": 25144.0
+  },
+  {
+    "date": "2026-11-26",
+    "fii_cash_buy": 17879.74,
+    "fii_cash_sell": 12036.41,
+    "fii_cash_net": 5843.33,
+    "dii_cash_buy": 24352.87,
+    "dii_cash_sell": 18722.15,
+    "dii_cash_net": 5630.72,
+    "fii_index_future_long": 37660,
+    "fii_index_future_short": 126129,
+    "fii_index_future_net": -88469,
+    "fii_long_ratio_pct": 23.0,
+    "client_long_ratio_pct": 66.1,
+    "pro_long_ratio_pct": 55.2,
+    "nifty_close": 0.0
   }
 ]
