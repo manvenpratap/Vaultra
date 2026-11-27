@@ -6,7 +6,7 @@ import {
 import { fetchSMCScanner } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { useQuickTrade } from '../context/QuickTradeContext';
-import { useTablePagination } from '../hooks/useTablePagination';
+import { useTablePagination, useTableSort } from '../hooks/useTablePagination';
 import { TablePagination } from './common/TablePagination';
 import './SMCScanner.css';
 
@@ -165,7 +165,23 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
     return list;
   }, [setups, direction, scatterFilterType, scatterSearch, searchQuery, scatterDedupe]);
 
-  const setupsPagination = useTablePagination(filteredSetups, 10);
+  const smcSort = useTableSort<SMCSetup>(
+    filteredSetups,
+    {
+      symbol: (s) => s.symbol,
+      setup_type: (s) => s.setup_type,
+      direction: (s) => s.direction,
+      zone: (s) => s.zone_low,
+      last_price: (s) => s.last_price,
+      distance_pct: (s) => Math.abs(s.distance_pct),
+      volume_ratio: (s) => s.volume_ratio,
+      score: (s) => s.score,
+      status: (s) => s.status,
+    },
+    'score',
+    false
+  );
+  const setupsPagination = useTablePagination(smcSort.sortedItems, 10);
 
   // Deterministic pseudo-random jitter based on setup id
   const getJitter = (id: string, seed: number = 0) => {
@@ -674,16 +690,28 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
           <table className="smc-table">
             <thead>
               <tr>
-                <th>SYMBOL</th>
-                <th>SETUP TYPE</th>
-                <th>DIRECTION</th>
-                <th>ZONE BOUNDS</th>
-                <th>LAST PRICE</th>
-                <th>DISTANCE</th>
-                <th>VOL / DISPL</th>
-                <th>SCORE</th>
-                <th>STATUS</th>
-                <th className="text-right">ACTIONS</th>
+                {[
+                  { key: 'symbol', label: 'SYMBOL' },
+                  { key: 'setup_type', label: 'SETUP TYPE' },
+                  { key: 'direction', label: 'DIRECTION' },
+                  { key: 'zone', label: 'ZONE BOUNDS' },
+                  { key: 'last_price', label: 'LAST PRICE' },
+                  { key: 'distance_pct', label: 'DISTANCE' },
+                  { key: 'volume_ratio', label: 'VOL / DISPL' },
+                  { key: 'score', label: 'SCORE' },
+                  { key: 'status', label: 'STATUS' },
+                ].map((col) => (
+                  <th
+                    key={col.key}
+                    data-sort-managed="true"
+                    data-auto-sorted={smcSort.sortCol === col.key ? 'true' : undefined}
+                    aria-sort={smcSort.sortCol === col.key ? (smcSort.sortAsc ? 'ascending' : 'descending') : 'none'}
+                    onClick={() => smcSort.handleSort(col.key)}
+                  >
+                    {col.label}
+                  </th>
+                ))}
+                <th className="text-right" data-no-sort="true">ACTIONS</th>
               </tr>
             </thead>
             <tbody>

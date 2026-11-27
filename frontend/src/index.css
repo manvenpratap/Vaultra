@@ -3481,6 +3481,24 @@ input[type="radio"] {
   animation: radarSweep 8s linear infinite;
 }
 
+/* ── Global Table Column Sorting Affordance ── */
+table:not([data-no-sort]) thead th:not([colspan]):not([data-no-sort]) {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.12s ease;
+}
+
+table:not([data-no-sort]) thead th[data-auto-sorted="true"]::after {
+  content: ' ▲';
+  font-size: 9px;
+  color: var(--accent-cyan, #06b6d4);
+  margin-left: 3px;
+}
+
+table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descending"]::after {
+  content: ' ▼';
+}
+
 /* ── Structural Hero & Card Restraint (Anti-AI-Slop) ── */
 [class*="-hero-ambient-glow"] {
   display: none !important;

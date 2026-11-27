@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { hydratePreferencesFromBackend } from './utils/preferencesSync';
+import { initGlobalTableSorting } from './utils/tableSort';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
@@ -70,6 +71,7 @@ function AppInner() {
 
   useEffect(() => {
     hydratePreferencesFromBackend();
+    return initGlobalTableSorting();
   }, []);
 
   useEffect(() => {
