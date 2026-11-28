@@ -110,9 +110,9 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
         </div>
 
         <div className="arb-header-actions">
-          <button 
-            type="button" 
-            className="btn btn-secondary" 
+          <button
+            type="button"
+            className="btn btn-secondary"
             onClick={loadData}
             title="Refresh arbitrage telemetry"
             disabled={loading}
@@ -154,31 +154,31 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
 
       {/* Filters */}
       <div className="arb-filter-pills">
-        <button 
+        <button
           className={`arb-filter-pill ${filterMode === 'ALL' ? 'active' : ''}`}
           onClick={() => setFilterMode('ALL')}
         >
           All Scrips ({opportunities.length})
         </button>
-        <button 
+        <button
           className={`arb-filter-pill ${filterMode === 'ACTIONABLE' ? 'active' : ''}`}
           onClick={() => setFilterMode('ACTIONABLE')}
         >
           Actionable ({summary.actionable_count ?? 0})
         </button>
-        <button 
+        <button
           className={`arb-filter-pill ${filterMode === 'COVERED' ? 'active' : ''}`}
           onClick={() => setFilterMode('COVERED')}
         >
           Covered Demat ({summary.covered_demat_count ?? 0})
         </button>
-        <button 
+        <button
           className={`arb-filter-pill ${filterMode === 'CASH_CARRY' ? 'active' : ''}`}
           onClick={() => setFilterMode('CASH_CARRY')}
         >
           Basis Spreads
         </button>
-        <button 
+        <button
           className={`arb-filter-pill ${filterMode === 'INTER_BROKER' ? 'active' : ''}`}
           onClick={() => setFilterMode('INTER_BROKER')}
         >
@@ -339,7 +339,7 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                   Execute Arbitrage: {selectedOpp.symbol}
                 </h3>
               </div>
-              <button 
+              <button
                 onClick={() => setSelectedOpp(null)}
                 disabled={executing}
                 style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
@@ -422,9 +422,9 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                   <button className="btn btn-secondary" onClick={() => setSelectedOpp(null)} disabled={executing}>
                     Cancel
                   </button>
-                  <button 
-                    className="btn btn-primary" 
-                    onClick={handleConfirmLiveExecution} 
+                  <button
+                    className="btn btn-primary"
+                    onClick={handleConfirmLiveExecution}
                     disabled={executing}
                     style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
                   >

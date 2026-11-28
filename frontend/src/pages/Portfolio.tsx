@@ -37,10 +37,10 @@ import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, get
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import {
-  Layers, Activity, PieChart, BarChart3, Calendar, Plus,
+  Layers, Activity, PieChart, BarChart3, Plus,
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
-  Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  Wallet, Percent, ArrowDown, Scale, Zap, ArrowRight, Sparkles, UploadCloud,
+  Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown,
+  Wallet, Percent, ArrowDown, Sparkles, UploadCloud,
   TrendingUp, TrendingDown, Minus, AlertTriangle
 } from 'lucide-react';
 import './Portfolio.css';
@@ -470,7 +470,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
   const [mfConvictionMap, setMfConvictionMap] = useState<Record<string, MFConvictionSignal>>({});
   const [sips, setSips] = useState<SIPItem[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
-  const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
+  const [, setOpenOrders] = useState<OpenOrder[]>([]);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -1308,65 +1308,6 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
               </button>
             </div>
 
-            {!isDetailedCollapsed && (
-              <div className="portfolio-tab-bar v-subnav-bar">
-                <button
-                  className={`portfolio-tab-btn ${activeTab === 'rebalance' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTabAndScroll('rebalance')}
-                >
-                  <Scale size={15} />
-                  <span>Family Rebalancing</span>
-                </button>
-                <button
-                  className={`portfolio-tab-btn ${activeTab === 'holdings' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTabAndScroll('holdings')}
-                >
-                  <Layers size={15} />
-                  <span>Equity Holdings</span>
-                  <span className="portfolio-tab-count-pill">{holdings.length}</span>
-                </button>
-                <button
-                  className={`portfolio-tab-btn ${activeTab === 'mf' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTabAndScroll('mf')}
-                >
-                  <PieChart size={15} />
-                  <span>Mutual Funds</span>
-                  <span className="portfolio-tab-count-pill">{mfHoldings.length}</span>
-                </button>
-                <button
-                  className={`portfolio-tab-btn ${activeTab === 'sips' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTabAndScroll('sips')}
-                >
-                  <Calendar size={15} />
-                  <span>Active SIPs</span>
-                  <span className="portfolio-tab-count-pill">{sips.length}</span>
-                </button>
-                <button
-                  className={`portfolio-tab-btn ${activeTab === 'analyzer' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTabAndScroll('analyzer')}
-                >
-                  <BarChart3 size={15} />
-                  <span>Allocation &amp; Trajectory</span>
-                </button>
-                <button
-                  className={`portfolio-tab-btn ${activeTab === 'auctions' ? 'active' : ''}`}
-                  onClick={() => handleSwitchTabAndScroll('auctions')}
-                >
-                  <Gavel size={15} />
-                  <span>Auction Yields</span>
-                </button>
-                <a
-                  href="/trading"
-                  className="portfolio-tab-btn portfolio-execution-pill"
-                  title="Manage Intraday Positions & Live Orders in Execution Terminal"
-                >
-                  <Zap size={14} style={{ color: 'var(--accent-cyan)' }} />
-                  <span>Intraday &amp; Orders</span>
-                  <span className="portfolio-tab-count-pill">{positions.length + openOrders.length}</span>
-                  <ArrowRight size={12} />
-                </a>
-              </div>
-            )}
             </>
             )}
           </section>

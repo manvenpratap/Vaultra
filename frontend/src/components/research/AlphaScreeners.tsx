@@ -21,6 +21,9 @@ interface AlphaScreenersProps {
 export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScreenersProps) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'vcp' | 'stockbee' | 'pairs' | 'exhaustion'>(initialTab);
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   
   // Data state
   const [vcpCandidates, setVcpCandidates] = useState<VCPCandidate[]>([]);
@@ -151,49 +154,6 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
         </div>
 
         <div className="alpha-header-actions">
-          <div className="alpha-tab-toggle" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'vcp'}
-              className={`alpha-tab-toggle-btn ${activeTab === 'vcp' ? 'active' : ''}`}
-              onClick={() => setActiveTab('vcp')}
-            >
-              <Target size={14} />
-              <span>Minervini VCP ({vcpCandidates.length})</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'stockbee'}
-              className={`alpha-tab-toggle-btn ${activeTab === 'stockbee' ? 'active' : ''}`}
-              onClick={() => setActiveTab('stockbee')}
-            >
-              <Zap size={14} />
-              <span>Stockbee Momentum ({stockbeeCandidates.length})</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'pairs'}
-              className={`alpha-tab-toggle-btn ${activeTab === 'pairs' ? 'active' : ''}`}
-              onClick={() => setActiveTab('pairs')}
-            >
-              <Scale size={14} />
-              <span>Statistical Pairs ({pairs.length})</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'exhaustion'}
-              className={`alpha-tab-toggle-btn ${activeTab === 'exhaustion' ? 'active' : ''}`}
-              onClick={() => setActiveTab('exhaustion')}
-            >
-              <AlertTriangle size={14} />
-              <span>Exhaustion Reversals ({exhaustionCandidates.length})</span>
-            </button>
-          </div>
-
           <button
             type="button"
             className="alpha-refresh-btn"
