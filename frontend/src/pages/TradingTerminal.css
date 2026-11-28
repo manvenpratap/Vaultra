@@ -2592,6 +2592,8 @@
 .kite-pane-body .order-form-container,
 .kite-pane-body .dock-card,
 .kite-pane-body .glass-card,
+.kite-pane-body .chart-container-card,
+.kite-pane-body .depth-card,
 .dock-body .glass-card,
 .kite-pane-body .multi-chart-toolbar {
   background: transparent !important;
