@@ -135,6 +135,7 @@ function AppInner() {
                   <Route path="allocation" element={<Portfolio defaultTab="mf" mfSection="allocation" />} />
                   <Route path="factors" element={<Portfolio defaultTab="mf" mfSection="factors" />} />
                   <Route path="sips" element={<Portfolio defaultTab="sips" mfSection="sips" />} />
+                  <Route path="sweep" element={<Portfolio defaultTab="sips" mfSection="sweep" />} />
                   <Route path="swp" element={<Portfolio defaultTab="mf" mfSection="swp" />} />
                 </Route>
 

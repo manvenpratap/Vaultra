@@ -81,6 +81,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
       { id: 'allocation', tabKey: 'allocation', path: '/mf/allocation', label: 'Sector & Cap Drift', icon: PieChart },
       { id: 'factors', tabKey: 'factors', path: '/mf/factors', label: 'Factor Radar & Hedging', icon: Sliders },
       { id: 'sips', tabKey: 'sips', path: '/mf/sips', label: 'Active SIPs & Dip-Catcher', icon: Calendar },
+      { id: 'sweep', tabKey: 'sweep', path: '/mf/sweep', label: 'Smart SIP Sweep', icon: Repeat },
       { id: 'swp', tabKey: 'swp', path: '/mf/swp', label: 'SWP & Cashflow', icon: ShieldAlert },
     ],
   },

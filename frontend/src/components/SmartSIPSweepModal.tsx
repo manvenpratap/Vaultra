@@ -65,6 +65,7 @@ export interface SmartSIPSweepModalProps {
   onClose: () => void;
   sip: SIPItem | null;
   accounts: Account[];
+  embedded?: boolean;
   initialTargetEtf?: {
     symbol: string;
     name: string;
@@ -79,6 +80,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   onClose,
   sip,
   accounts,
+  embedded = false,
   initialTargetEtf = null,
   onSuccess
 }) => {
@@ -134,17 +136,17 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
 
   // Lock body scroll
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || embedded) return;
     const orig = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = orig;
     };
-  }, [isOpen]);
+  }, [isOpen, embedded]);
 
   // Escape key handler
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || embedded) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !isExecuting) {
         onClose();
@@ -152,7 +154,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isExecuting, onClose]);
+  }, [isOpen, embedded, isExecuting, onClose]);
 
   const etfCatalog: SmartEtfEvaluation[] = useMemo(() => {
     const base: SmartEtfEvaluation[] =
@@ -293,9 +295,8 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   const sipId = sip.sip_id || (sip as any).sipId || 'N/A';
   const brokerName = sip.broker || 'ZERODHA';
 
-  const modalContent = (
-    <div className="sip-sweep-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="sip-sweep-title">
-      <div className="sip-sweep-container" onClick={e => e.stopPropagation()}>
+  const containerBody = (
+      <div className="sip-sweep-container" style={embedded ? { maxWidth: '100%', maxHeight: 'none', boxShadow: 'none' } : undefined} onClick={e => e.stopPropagation()}>
         {/* ── Modal Header ── */}
         <div className="sip-sweep-header">
           <div className="sip-sweep-title-stack">
@@ -313,12 +314,13 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
             <div className="sip-sweep-meta-sub">
               <span>Source Commitment: <strong>{formatCurrency(monthlyAmount)}/mo</strong></span>
               <span className="meta-dot">·</span>
-              <span className="mono">SIP #{sipId}</span>
+              <span className="mono" title={sipId}>SIP #{String(sipId).slice(0, 8)}</span>
               <span className="meta-dot">·</span>
               <span>Vault: <strong>{sip.account_id || 'Primary'}</strong> ({brokerName})</span>
             </div>
           </div>
 
+          {!embedded && (
           <button 
             type="button" 
             className="sip-sweep-close-btn" 
@@ -328,6 +330,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
           >
             <X size={16} />
           </button>
+          )}
         </div>
 
         {/* ── Modal Body ── */}
@@ -877,6 +880,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
               </button>
             ) : (
               <>
+                {!embedded && (
                 <button 
                   type="button" 
                   className="sip-btn-cancel" 
@@ -885,6 +889,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                 >
                   Cancel
                 </button>
+                )}
                 <button 
                   type="button" 
                   className="sip-btn-confirm" 
@@ -908,6 +913,15 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
           </div>
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return containerBody;
+  }
+
+  const modalContent = (
+    <div className="sip-sweep-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="sip-sweep-title">
+      {containerBody}
     </div>
   );
 

@@ -208,7 +208,7 @@ function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; f
 
 type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
 
-type MFSection = 'schemes' | 'overlap' | 'allocation' | 'factors' | 'sips' | 'swp';
+type MFSection = 'schemes' | 'overlap' | 'allocation' | 'factors' | 'sips' | 'sweep' | 'swp';
 
 interface PortfolioProps {
   defaultTab?: PortfolioTab;
@@ -230,6 +230,8 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
   const [mfModalState, setMfModalState] = useState<{ isOpen: boolean; mode: 'buy' | 'redeem' | 'sip'; symbol?: string; accountId?: string } | null>(null);
   const [mfForm, setMfForm] = useState({ symbol: '', amount: 1000, qty: 0, type: 'amount', freq: 'monthly', date: 1, accountId: '' });
   const [mfLoading, setMfLoading] = useState(false);
+  const [modifySipModal, setModifySipModal] = useState<{ sip: SIPItem; amount: number; frequency: string; day: number } | null>(null);
+  const [isModifyingSip, setIsModifyingSip] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
@@ -2025,8 +2027,64 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
             </div>
           )}
 
-          {/* Tab 3: Systematic Investment Plans (SIPs) */}
-          {activeTab === 'sips' && (
+          {/* Tab 3: Systematic Investment Plans (SIPs) or Dedicated Smart SIP Sweep Page */}
+          {activeTab === 'sips' && mfSection === 'sweep' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="glass-card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Smart SIP Sweep
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Select an active SIP mandate to compare against low-TER index/factor ETFs and execute a tax-aware sweep.
+                  </p>
+                </div>
+                {sips.length > 0 && (
+                  <select
+                    className="form-input"
+                    style={{ minWidth: '280px', padding: '7px 10px', fontSize: '12.5px' }}
+                    value={String((selectedSweepSip || sips[0])?.sip_id || '')}
+                    onChange={(e) => {
+                      const found = sips.find((s) => String(s.sip_id || (s as any).sipId) === e.target.value);
+                      if (found) setSelectedSweepSip(found);
+                    }}
+                  >
+                    {sips.map((s, idx) => {
+                      const fd = resolveSipFundDisplay(s, mfHoldings);
+                      const amt = s.installment_amount || (s as any).installmentAmount || 0;
+                      const sid = String(s.sip_id || (s as any).sipId || idx);
+                      return (
+                        <option key={sid} value={sid}>
+                          {fd.displayName} — {formatCurrency(amt)}/mo ({s.status})
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </div>
+
+              {loading && sips.length === 0 ? (
+                <div className="glass-card" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+                  Loading active SIP mandates for Smart SIP Sweep…
+                </div>
+              ) : sips.length === 0 ? (
+                <div className="glass-card" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+                  No active SIP mandates found in the current vault scope.
+                </div>
+              ) : (
+                <SmartSIPSweepModal
+                  embedded
+                  isOpen={true}
+                  onClose={() => {}}
+                  sip={selectedSweepSip || sips[0]}
+                  accounts={accounts}
+                  onSuccess={() => loadData(true)}
+                />
+              )}
+            </div>
+          )}
+
+          {activeTab === 'sips' && mfSection !== 'sweep' && (
             <div className="glass-card portfolio-table-container">
               {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
               <div className="table-toolbar">
@@ -2274,7 +2332,9 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                             {fundDisplay.displaySymbol}
                                           </span>
                                         )}
-                                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {sip.sip_id}</span>
+                                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }} title={sip.sip_id}>
+                                          ID: {String(sip.sip_id || '').slice(0, 8)}
+                                        </span>
                                       </div>
                                     </div>
                                   </td>
@@ -2306,6 +2366,24 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                       >
                                         <Sparkles size={11} color="#fbbf24" />
                                         <span style={{ marginLeft: '4px' }}>Sweep</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn-secondary"
+                                        style={{ padding: '2px 8px', fontSize: '11px' }}
+                                        title="Modify SIP amount, frequency, or installment day"
+                                        onClick={() => {
+                                          const rawDate = sip.next_trigger_date || (sip as any).nextTriggerDate || '';
+                                          const parsedDay = rawDate ? (new Date(rawDate).getDate() || 5) : 5;
+                                          setModifySipModal({
+                                            sip,
+                                            amount: Number(amt) || 1000,
+                                            frequency: (sip.frequency || 'monthly').toLowerCase(),
+                                            day: parsedDay,
+                                          });
+                                        }}
+                                      >
+                                        <span>Modify</span>
                                       </button>
                                       <button
                                         className="btn-secondary"
@@ -2469,7 +2547,9 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                       <div className="mobile-drawer-stats">
                                         <div className="drawer-stat">
                                           <span className="drawer-stat-label">SIP ID</span>
-                                          <span className="drawer-stat-value mono">{sip.sip_id || (sip as any).sipId || '-'}</span>
+                                          <span className="drawer-stat-value mono" title={sip.sip_id || (sip as any).sipId || '-'}>
+                                            {sip.sip_id || (sip as any).sipId ? String(sip.sip_id || (sip as any).sipId).slice(0, 8) : '-'}
+                                          </span>
                                         </div>
                                         <div className="drawer-stat">
                                           <span className="drawer-stat-label">Completed Months</span>
@@ -2498,6 +2578,22 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                           onClick={() => handleOpenSweepModal(sip)}
                                         >
                                           SWEEP TO ETF
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="mobile-action-btn"
+                                          onClick={() => {
+                                            const rawDate = sip.next_trigger_date || (sip as any).nextTriggerDate || '';
+                                            const parsedDay = rawDate ? (new Date(rawDate).getDate() || 5) : 5;
+                                            setModifySipModal({
+                                              sip,
+                                              amount: Number(amt) || 1000,
+                                              frequency: (sip.frequency || 'monthly').toLowerCase(),
+                                              day: parsedDay,
+                                            });
+                                          }}
+                                        >
+                                          MODIFY SIP
                                         </button>
                                         <button
                                           type="button"
@@ -2536,6 +2632,94 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                 accounts={accounts}
                 onSuccess={() => loadData(true)}
               />
+
+              {/* ── Modify SIP Modal ── */}
+              {modifySipModal && (
+                <div className="sip-sweep-overlay" onClick={() => !isModifyingSip && setModifySipModal(null)} role="dialog" aria-modal="true">
+                  <div className="glass-card" style={{ width: '100%', maxWidth: '420px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        Modify SIP Mandate
+                      </h3>
+                      <button type="button" className="btn-secondary" style={{ padding: '4px 8px' }} onClick={() => setModifySipModal(null)} disabled={isModifyingSip}>
+                        <X size={14} />
+                      </button>
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                      {resolveSipFundDisplay(modifySipModal.sip, mfHoldings).displayName}
+                    </div>
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setIsModifyingSip(true);
+                        try {
+                          const sid = modifySipModal.sip.sip_id || (modifySipModal.sip as any).sipId || '';
+                          const acc = modifySipModal.sip.account_id || (modifySipModal.sip as any).accountId || selectedAccountId;
+                          await modifyMFSIP({
+                            account_id: acc,
+                            sip_id: sid,
+                            amount: modifySipModal.amount,
+                            frequency: modifySipModal.frequency,
+                            instalment_day: modifySipModal.day,
+                          });
+                          showSuccess({ title: 'SIP Modified', message: `Updated installment to ${formatCurrency(modifySipModal.amount)} (${modifySipModal.frequency}).` });
+                          setModifySipModal(null);
+                          await loadData(true);
+                        } catch (err: any) {
+                          showError({ title: 'Failed to Modify SIP', message: err?.message || 'Broker rejected SIP modification.' });
+                        } finally {
+                          setIsModifyingSip(false);
+                        }
+                      }}
+                      style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+                    >
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                        <span>Installment Amount (₹)</span>
+                        <input
+                          type="number"
+                          min={100}
+                          step={100}
+                          required
+                          className="form-input mono"
+                          value={modifySipModal.amount}
+                          onChange={(e) => setModifySipModal((prev) => prev ? { ...prev, amount: Number(e.target.value) || 0 } : prev)}
+                        />
+                      </label>
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                        <span>Frequency</span>
+                        <select
+                          className="form-input"
+                          value={modifySipModal.frequency}
+                          onChange={(e) => setModifySipModal((prev) => prev ? { ...prev, frequency: e.target.value } : prev)}
+                        >
+                          <option value="monthly">Monthly</option>
+                          <option value="weekly">Weekly</option>
+                        </select>
+                      </label>
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                        <span>Installment Day (1–28)</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={28}
+                          required
+                          className="form-input mono"
+                          value={modifySipModal.day}
+                          onChange={(e) => setModifySipModal((prev) => prev ? { ...prev, day: Math.min(28, Math.max(1, Number(e.target.value) || 1)) } : prev)}
+                        />
+                      </label>
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+                        <button type="button" className="btn-secondary" onClick={() => setModifySipModal(null)} disabled={isModifyingSip}>
+                          Cancel
+                        </button>
+                        <button type="submit" className="btn-primary" disabled={isModifyingSip}>
+                          {isModifyingSip ? 'Saving…' : 'Save Changes'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
 
               {mfSection === 'sips' && (
                 <div style={{ marginTop: '20px' }}>
