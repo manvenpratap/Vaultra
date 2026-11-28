@@ -547,6 +547,11 @@ export const BrokerPerks194RSieveView: React.FC = () => {
       )}
 
       {/* Tab 3: Form 26Q Quarterly Schedule */}
+      {activeTab === 'FORM_26Q_SCHEDULE' && !form26QData && (
+        <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+          Generating Form 26Q Schedule…
+        </div>
+      )}
       {activeTab === 'FORM_26Q_SCHEDULE' && form26QData && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="perks-card">
@@ -626,6 +631,11 @@ export const BrokerPerks194RSieveView: React.FC = () => {
       )}
 
       {/* Tab 4: PGBP Defense Memorandum */}
+      {activeTab === 'PGBP_MEMORANDUM' && !memoData && (
+        <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+          Loading Section 194R PGBP Defense Memorandum…
+        </div>
+      )}
       {activeTab === 'PGBP_MEMORANDUM' && memoData && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="perks-card">

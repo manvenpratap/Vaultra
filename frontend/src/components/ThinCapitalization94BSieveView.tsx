@@ -702,7 +702,11 @@ export const ThinCapitalization94BSieveView: React.FC = () => {
             </button>
           </div>
 
-          {form3CDData && (
+          {!form3CDData ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+              Generating Form 3CD Clause 30B Schedule…
+            </div>
+          ) : (
             <div className="clause-30b-card">
               <div className="clause-header">
                 <div>
@@ -798,7 +802,11 @@ export const ThinCapitalization94BSieveView: React.FC = () => {
             </button>
           </div>
 
-          {memoData && (
+          {!memoData ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+              Preparing Section 94B / BEPS Action 4 Legal Memorandum…
+            </div>
+          ) : (
             <div className="memo-container">
               <pre className="memo-text-block">{memoData.memorandum_text}</pre>
             </div>

@@ -220,6 +220,14 @@ export const GiftTaxSieveView: React.FC<GiftTaxSieveViewProps> = ({ pan = 'ALL' 
 
   const transfers = data?.transfers || [];
 
+  if (loading && !data) {
+    return (
+      <div className="gift-tax-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Evaluating Section 56(2)(x) gift tax exemptions and transfers…
+      </div>
+    );
+  }
+
   return (
     <div className="gift-tax-container">
       {/* Header Row */}

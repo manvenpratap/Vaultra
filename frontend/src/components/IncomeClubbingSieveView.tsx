@@ -220,6 +220,14 @@ export const IncomeClubbingSieveView: React.FC<IncomeClubbingSieveViewProps> = (
 
   const transfers = data?.transfers || [];
 
+  if (loading && !data) {
+    return (
+      <div className="clubbing-sieve-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Evaluating Section 64 family income clubbing attributions…
+      </div>
+    );
+  }
+
   return (
     <div className="clubbing-sieve-container">
       {/* Header Row */}

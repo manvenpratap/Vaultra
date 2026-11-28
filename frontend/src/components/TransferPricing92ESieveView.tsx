@@ -479,6 +479,11 @@ export const TransferPricing92ESieveView: React.FC = () => {
       )}
 
       {/* Tab 2: Form 3CEB Schedule */}
+      {activeTab === 'FORM_3CEB' && !form3CebData && (
+        <div className="tp-card" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+          Generating Form 3CEB Schedule &amp; CA Certificate…
+        </div>
+      )}
       {activeTab === 'FORM_3CEB' && form3CebData && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="tp-card">
@@ -560,6 +565,11 @@ export const TransferPricing92ESieveView: React.FC = () => {
       )}
 
       {/* Tab 3: FAR & Defense Memorandum */}
+      {activeTab === 'FAR_MEMORANDUM' && !memoData && (
+        <div className="tp-card" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+          Loading Transfer Pricing FAR &amp; Defense Memorandum…
+        </div>
+      )}
       {activeTab === 'FAR_MEMORANDUM' && memoData && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="tp-card">

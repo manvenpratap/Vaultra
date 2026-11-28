@@ -12,13 +12,24 @@ interface RiskGaugeProps {
 
 export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGaugeProps) {
   const [riskData, setRiskData] = useState<any | null>(null);
+  const [loading, setLoading] = useState<boolean>(propScore === undefined);
   const [showDrawer, setShowDrawer] = useState(false);
 
   useEffect(() => {
+    setLoading(true);
     fetchPortfolioRiskScore(accountId)
       .then(setRiskData)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [accountId]);
+
+  if (loading && !riskData && propScore === undefined) {
+    return (
+      <div className="risk-gauge-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '150px', gap: '8px', color: 'var(--text-muted)', fontSize: '12px' }}>
+        <span>Calculating portfolio risk score…</span>
+      </div>
+    );
+  }
 
   const score = riskData?.score ?? (propScore !== undefined ? propScore : 12);
   const normalizedScore = Math.max(0, Math.min(100, score));

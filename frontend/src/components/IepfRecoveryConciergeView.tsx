@@ -201,6 +201,14 @@ export const IepfRecoveryConciergeView: React.FC<IepfRecoveryConciergeViewProps>
 
   const claims = data?.claims || [];
 
+  if (loading && !data) {
+    return (
+      <div className="iepf-recovery-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Scanning unclaimed dividends and IEPF 7-year forfeiture folios…
+      </div>
+    );
+  }
+
   return (
     <div className="iepf-recovery-container">
       {/* Top Header Row */}

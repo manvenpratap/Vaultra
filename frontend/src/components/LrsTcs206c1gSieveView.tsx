@@ -231,6 +231,14 @@ export const LrsTcs206c1gSieveView: React.FC<LrsTcs206c1gSieveViewProps> = ({ pa
     compliance_score: 100
   };
 
+  if (loading && !data) {
+    return (
+      <div className="lrs-tcs-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Auditing LRS ₹7L/₹10L threshold &amp; Section 206C(1G) TCS credits…
+      </div>
+    );
+  }
+
   return (
     <div className="lrs-tcs-container">
       {/* Header */}

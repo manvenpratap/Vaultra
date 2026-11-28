@@ -110,6 +110,15 @@ export function SmartOrderRouterStrip({
     return null;
   }
 
+  if (!analysis && loading) {
+    return (
+      <div className="sor-strip-container" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>
+        <RefreshCw size={13} className="spin" />
+        <span>Analyzing Smart Order Route &amp; L2 depth across Zerodha &amp; Upstox…</span>
+      </div>
+    );
+  }
+
   const recRoute = analysis?.recommended_route || 'ZERODHA';
   const priceAdv = analysis?.price_improvement?.total_rupees || 0;
   const costAdv = analysis?.statutory_differential?.net_savings_rupees || 0;

@@ -220,6 +220,14 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
     total_tax_disallowed_sec37: 0
   };
 
+  if (loading && !data) {
+    return (
+      <div className="peak-audit-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Auditing peak margin penalty ledgers and intraday snapshots…
+      </div>
+    );
+  }
+
   return (
     <div className="peak-audit-container">
       {/* ── Header ── */}

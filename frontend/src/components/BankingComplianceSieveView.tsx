@@ -191,6 +191,14 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
 
   const records = data?.records || [];
 
+  if (loading && !data) {
+    return (
+      <div className="banking-sieve-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Scanning SFT cash, credit card, and Section 271DA thresholds…
+      </div>
+    );
+  }
+
   return (
     <div className="banking-sieve-container">
       {/* Top Header Row */}

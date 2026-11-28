@@ -219,6 +219,14 @@ export const DividendBonusStrippingSieveView: React.FC<DividendBonusStrippingSie
 
   const transactions = data?.transactions || [];
 
+  if (loading && !data) {
+    return (
+      <div className="stripping-sieve-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Auditing Section 94(7) &amp; 94(8) dividend/bonus stripping windows…
+      </div>
+    );
+  }
+
   return (
     <div className="stripping-sieve-container">
       {/* Header Row */}

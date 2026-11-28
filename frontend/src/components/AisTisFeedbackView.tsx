@@ -224,6 +224,14 @@ export const AisTisFeedbackView: React.FC<AisTisFeedbackViewProps> = ({
     estimated_tax_saved: 0
   };
 
+  if (loading && !data) {
+    return (
+      <div className="ais-feedback-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Reconciling AIS / TIS feedback and statutory mismatch records…
+      </div>
+    );
+  }
+
   return (
     <div className="ais-feedback-container">
       {/* ── Top Header & Actions ── */}

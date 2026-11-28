@@ -232,6 +232,14 @@ export const VdaTds194sSieveView: React.FC<VdaTds194sSieveViewProps> = ({ pan = 
     compliance_score: 100
   };
 
+  if (loading && !data) {
+    return (
+      <div className="vda-194s-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Auditing Section 194S VDA TDS ledger and challan status…
+      </div>
+    );
+  }
+
   return (
     <div className="vda-194s-container">
       {/* Header */}

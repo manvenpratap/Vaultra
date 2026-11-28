@@ -220,6 +220,14 @@ export const TdsTcs206AbSieveView: React.FC<TdsTcs206AbSieveViewProps> = ({ pan 
     compliance_score: 100
   };
 
+  if (loading && !data) {
+    return (
+      <div className="tds-206ab-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+        Verifying Section 206AB/206CCA filer compliance records…
+      </div>
+    );
+  }
+
   return (
     <div className="tds-206ab-container">
       {/* Header */}
