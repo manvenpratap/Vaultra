@@ -58,7 +58,7 @@ interface ExecutionRecord {
 }
 
 type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
-type DockTab = 'order_form' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log';
+type DockTab = 'order_form' | 'charts' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log';
 
 const DEFAULT_BENCHMARKS = [
   'NIFTY50', 'NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX',
@@ -2042,72 +2042,78 @@ export function Trading({ section }: TradingProps = {}) {
       {section ? (
         <section className="trading-focused-section" style={{ marginTop: '12px' }}>
           {section === 'order_form' && (
-            <div className="terminal-layout-split_exec">
-              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                <div className="dock-card">
-                  <div className="dock-header">
-                    <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
-                      <Zap size={15} color="var(--accent-cyan)" /> Place Order
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn-panic-cancel"
-                        onClick={handlePromptCancelAll}
-                        title="Cancel all open/pending orders across connected accounts"
-                      >
-                        <AlertOctagon size={12} /> Cancel All
-                      </button>
-                      <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+              <div className="terminal-layout-split_exec">
+                <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+                  <div className="dock-card">
+                    <div className="dock-header">
+                      <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                        <Zap size={15} color="var(--accent-cyan)" /> Place Order
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button
+                          type="button"
+                          className="btn-panic-cancel"
+                          onClick={handlePromptCancelAll}
+                          title="Cancel all open/pending orders across connected accounts"
+                        >
+                          <AlertOctagon size={12} /> Cancel All
+                        </button>
+                        <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+                      </div>
+                    </div>
+                    <div className="dock-body">
+                      <OrderForm
+                        initialSymbol={tradeSymbol}
+                        initialPrice={currentLtp}
+                        availableSymbols={availableSymbols}
+                        initialSide={urlSide}
+                        initialTriggerPrice={urlTriggerPrice}
+                        initialStopLoss={urlStopLoss}
+                        initialTarget={urlTarget1}
+                        setupPattern={urlPattern}
+                        setupMeta={urlSetupMeta}
+                        onOrderExecuted={handleNewOrderExecuted}
+                      />
                     </div>
                   </div>
-                  <div className="dock-body">
-                    <OrderForm
-                      initialSymbol={tradeSymbol}
-                      initialPrice={currentLtp}
-                      availableSymbols={availableSymbols}
-                      initialSide={urlSide}
-                      initialTriggerPrice={urlTriggerPrice}
-                      initialStopLoss={urlStopLoss}
-                      initialTarget={urlTarget1}
-                      setupPattern={urlPattern}
-                      setupMeta={urlSetupMeta}
-                      onOrderExecuted={handleNewOrderExecuted}
-                    />
-                  </div>
+                </div>
+                <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+                  <MultiChartGrid
+                    initialSymbol={tradeSymbol}
+                    availableSymbols={availableSymbols}
+                    holdingSymbols={holdingSymbols}
+                    activeTradeSymbol={tradeSymbol}
+                    quotes={quotes}
+                    onSelectTradeSymbol={handleSelectTradeSymbol}
+                    onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
+                  />
                 </div>
               </div>
-              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-                <WatchlistManager
-                  onSelectSymbol={handleSelectTradeSymbol}
-                  onQuickTrade={handleQuickTrade}
-                  holdings={holdingsList}
-                  accounts={accountsList}
-                />
-              </div>
+              <WatchlistManager
+                onSelectSymbol={handleSelectTradeSymbol}
+                onQuickTrade={handleQuickTrade}
+                holdings={holdingsList}
+                accounts={accountsList}
+              />
             </div>
           )}
 
-          {section === 'audit_log' && (
-            <div className="dock-card" style={{ width: '100%' }}>
-              <div className="dock-header">
-                <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
-                  <BookOpen size={15} color="var(--accent-cyan)" /> Order History &amp; Execution Log
-                </span>
-                <button
-                  type="button"
-                  className="btn-panic-cancel"
-                  onClick={handlePromptCancelAll}
-                  title="Cancel all open/pending orders across connected accounts"
-                >
-                  <AlertOctagon size={12} /> Cancel All Open
-                </button>
-              </div>
-              <div className="dock-body">
-                {renderUnifiedOrderBook()}
-              </div>
+          {section === 'charts' && (
+            <div style={{ width: '100%' }}>
+              <MultiChartGrid
+                initialSymbol={tradeSymbol}
+                availableSymbols={availableSymbols}
+                holdingSymbols={holdingSymbols}
+                activeTradeSymbol={tradeSymbol}
+                quotes={quotes}
+                onSelectTradeSymbol={handleSelectTradeSymbol}
+                onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
+              />
             </div>
           )}
+
+          {section === 'audit_log' && renderPositionsAndAuditDock()}
 
           {section === 'market_depth' && (
             <div className="dock-card" style={{ width: '100%' }}>

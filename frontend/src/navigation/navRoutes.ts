@@ -11,6 +11,7 @@ import {
   ScanSearch,
   Scale,
   TrendingUp,
+  LineChart,
   Gavel,
   FolderKanban,
   CalendarClock,
@@ -192,6 +193,15 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         icon: SendHorizontal,
         description: 'Route orders across one or more broker accounts.',
         keywords: ['order router', 'hamilton', 'buy', 'sell'],
+      },
+      {
+        id: 'charts',
+        tabKey: 'charts',
+        path: '/trading/charts',
+        label: 'Live Charts',
+        icon: LineChart,
+        description: 'Multi-timeframe candlestick charts and technical overlays.',
+        keywords: ['chart', 'graph', 'candlestick', 'tradingview', 'ohlc'],
       },
       {
         id: 'audit_log',

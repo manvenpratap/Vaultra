@@ -147,6 +147,7 @@ function AppInner() {
                 <Route path="/trading" element={<TradingLayout />}>
                   <Route index element={<TradingIndex />} />
                   <Route path="order_form" element={<Trading section="order_form" />} />
+                  <Route path="charts" element={<Trading section="charts" />} />
                   <Route path="trailing_stop" element={<Trading section="trailing_stop" />} />
                   <Route path="gtt" element={<Trading section="gtt" />} />
                   <Route path="market_depth" element={<Trading section="market_depth" />} />
