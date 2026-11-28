@@ -118,6 +118,7 @@ function AppInner() {
                   <Route index element={<PortfolioIndex />} />
                   <Route path="rebalance" element={<Portfolio defaultTab="rebalance" />} />
                   <Route path="holdings" element={<Portfolio defaultTab="holdings" />} />
+                  <Route path="positions" element={<Portfolio defaultTab="positions" />} />
                   <Route path="mf" element={<Navigate to="/mf/schemes" replace />} />
                   <Route path="sips" element={<Navigate to="/mf/sips" replace />} />
                   <Route path="analyzer" element={<Portfolio defaultTab="analyzer" />} />

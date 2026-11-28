@@ -206,7 +206,7 @@ function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; f
   );
 }
 
-type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
+type PortfolioTab = 'holdings' | 'positions' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
 
 type MFSection = 'schemes' | 'overlap' | 'allocation' | 'factors' | 'sips' | 'sweep' | 'swp';
 
@@ -244,13 +244,13 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
   const [isSavingTargets, setIsSavingTargets] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
-  type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
+  type PortfolioTab = 'holdings' | 'positions' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
 
   const [activeTab, setActiveTab] = useState<PortfolioTab>(() => {
     if (defaultTab) return defaultTab;
     if (typeof window !== 'undefined') {
       const pathSegment = window.location.pathname.replace('/portfolio/', '') as PortfolioTab;
-      if (['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(pathSegment)) {
+      if (['holdings', 'positions', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(pathSegment)) {
         return pathSegment === 'funds' ? 'mf' : pathSegment;
       }
       const search = new URLSearchParams(window.location.search);
@@ -259,22 +259,22 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
         navigate('/vaults/accounting', { replace: true });
         return 'rebalance';
       }
-      if (qTab === 'positions' || qTab === 'open_orders') {
+      if (qTab === 'open_orders') {
         window.location.href = '/trading';
         return 'holdings';
       }
       if (qTab === 'funds') return 'mf';
-      if (qTab && ['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(qTab)) {
+      if (qTab && ['holdings', 'positions', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(qTab)) {
         return qTab as PortfolioTab;
       }
       if (window.location.hash) {
         const h = window.location.hash.replace(/^#/, '').toLowerCase();
-        if (h === 'positions' || h === 'open_orders') {
+        if (h === 'open_orders') {
           window.location.href = '/trading';
           return 'holdings';
         }
         if (h === 'funds') return 'mf';
-        if (['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(h)) {
+        if (['holdings', 'positions', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(h)) {
           return h as PortfolioTab;
         }
       }
@@ -287,12 +287,12 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
-      if (qTab && ['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(qTab)) {
+      if (qTab && ['holdings', 'positions', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(qTab)) {
         return false;
       }
       if (window.location.hash) {
         const h = window.location.hash.replace(/^#/, '').toLowerCase();
-        if (['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(h)) {
+        if (['holdings', 'positions', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(h)) {
           return false;
         }
       }
@@ -307,12 +307,12 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
       return;
     }
     const pathSegment = location.pathname.replace('/portfolio/', '') as PortfolioTab;
-    if (['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(pathSegment)) {
+    if (['holdings', 'positions', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(pathSegment)) {
       setActiveTab(pathSegment === 'funds' ? 'mf' : pathSegment);
       setIsDetailedCollapsed(false);
       return;
     }
-    if (urlTab === 'positions' || urlTab === 'open_orders') {
+    if (urlTab === 'open_orders') {
       window.location.href = '/trading';
       return;
     }
@@ -325,7 +325,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
       setIsDetailedCollapsed(false);
       return;
     }
-    if (urlTab && ['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(urlTab)) {
+    if (urlTab && ['holdings', 'positions', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(urlTab)) {
       setActiveTab(urlTab as PortfolioTab);
       setIsDetailedCollapsed(false);
     }
@@ -1375,15 +1375,59 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
 
       {(!isDetailedCollapsed || isDedicatedRoute) && (
         <>
-          {/* Tab 1: Equity Holdings & Open Positions */}
+          {/* Tab 1: Equity Holdings */}
           {activeTab === 'holdings' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            <PortfolioTable
+              data={holdings}
+              type="holdings"
+              loading={loading && holdings.length === 0}
+              accounts={accounts}
+              selectedAccountId={selectedAccountId}
+              onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
+                symbol: sym,
+                initialTxType: side || 'BUY',
+                initialPrice: px || 0,
+                initialQuantity: qty,
+                targetAccount: acc
+              })}
+            />
+          )}
+
+          {/* Tab 1b: Dedicated Open Positions Screen */}
+          {activeTab === 'positions' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="glass-card" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <Activity size={16} color="var(--accent-cyan)" />
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Open Positions ({positions.length})
+                    </h3>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                      {loading && positions.length === 0
+                        ? 'Syncing intraday and F&O positions from connected brokers…'
+                        : 'Live intraday MIS and F&O NRML positions across connected family vaults.'}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={isRefreshing || loading}
+                  style={{ padding: '5px 12px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  onClick={() => loadData(true)}
+                >
+                  <RefreshCw size={13} className={isRefreshing || loading ? 'animate-spin' : ''} />
+                  <span>{isRefreshing ? 'Refreshing…' : 'Refresh Positions'}</span>
+                </button>
+              </div>
               <PortfolioTable
-                data={holdings}
-                type="holdings"
-                loading={loading && holdings.length === 0}
+                data={positions}
+                type="positions"
+                loading={loading && positions.length === 0}
                 accounts={accounts}
                 selectedAccountId={selectedAccountId}
+                onRefresh={() => loadData(true)}
                 onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
                   symbol: sym,
                   initialTxType: side || 'BUY',
@@ -1392,65 +1436,6 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                   targetAccount: acc
                 })}
               />
-              {positions.length === 0 ? (
-                <div
-                  className="glass-card"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    padding: '12px 16px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                    <Activity size={15} color="var(--accent-cyan)" />
-                    <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                      {loading ? 'Open Positions' : 'Open Positions (0)'}
-                    </strong>
-                    <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-                      {loading
-                        ? 'Syncing intraday and F&O positions from connected brokers…'
-                        : 'No open intraday or F&O positions in the current scope.'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={isRefreshing || loading}
-                    style={{ padding: '4px 10px', fontSize: '11.5px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                    onClick={() => loadData(true)}
-                  >
-                    <RefreshCw size={12} className={isRefreshing || loading ? 'animate-spin' : ''} />
-                    <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Activity size={16} color="var(--accent-cyan)" />
-                      <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                        Open Positions ({positions.length})
-                      </h3>
-                    </div>
-                  </div>
-                  <PortfolioTable
-                    data={positions}
-                    type="positions"
-                    accounts={accounts}
-                    selectedAccountId={selectedAccountId}
-                    onRefresh={() => loadData(true)}
-                    onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
-                      symbol: sym,
-                      initialTxType: side || 'BUY',
-                      initialPrice: px || 0,
-                      initialQuantity: qty,
-                      targetAccount: acc
-                    })}
-                  />
-                </div>
-              )}
             </div>
           )}
 

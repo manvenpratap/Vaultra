@@ -65,6 +65,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     subItems: [
       { id: 'rebalance', tabKey: 'rebalance', path: '/portfolio/rebalance', label: 'Family Rebalancing', icon: Scale, badge: 'Rebalance' },
       { id: 'holdings', tabKey: 'holdings', path: '/portfolio/holdings', label: 'Equity Holdings', icon: Layers },
+      { id: 'positions', tabKey: 'positions', path: '/portfolio/positions', label: 'Open Positions', icon: Activity },
       { id: 'analyzer', tabKey: 'analyzer', path: '/portfolio/analyzer', label: 'Allocation & Trajectory', icon: BarChart3 },
       { id: 'auctions', tabKey: 'auctions', path: '/portfolio/auctions', label: 'Auction Yields', icon: Gavel },
     ],
