@@ -181,10 +181,19 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     icon: Send,
     label: 'Trade',
     shortLabel: 'Trade',
-    defaultTab: 'order_form',
-    description: 'Place orders, track order history, depth, and automated triggers.',
-    keywords: ['orders', 'buy', 'sell', 'execute', 'order flow'],
+    defaultTab: 'terminal',
+    description: 'Customizable Kite-style terminal, order routing, live charts, depth, and triggers.',
+    keywords: ['orders', 'buy', 'sell', 'execute', 'order flow', 'terminal', 'kite'],
     subItems: [
+      {
+        id: 'terminal',
+        tabKey: 'terminal',
+        path: '/trading/terminal',
+        label: 'Kite Terminal',
+        icon: LayoutGrid,
+        description: 'Customizable multi-pane trading workspace with drag-to-resize and pop-out windows.',
+        keywords: ['kite', 'terminal', 'workspace', 'multi pane', 'customizable'],
+      },
       {
         id: 'order_form',
         tabKey: 'order_form',

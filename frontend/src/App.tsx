@@ -30,7 +30,6 @@ const PortfolioIndex = lazy(() => import('./pages/PortfolioIndex').then(m => ({ 
 const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
 
 // Trading routes (monolithic — same component for all dock tabs)
-const TradingIndex = lazy(() => import('./pages/TradingIndex').then(m => ({ default: m.TradingIndex })));
 const Trading = lazy(() => import('./pages/Trading').then(m => ({ default: m.Trading })));
 
 // Vaults routes
@@ -85,6 +84,24 @@ function AppInner() {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [location.pathname]);
+
+  const isPopout = location.pathname.startsWith('/trading/popout/');
+
+  if (isPopout) {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={
+          <div style={{ padding: '32px 20px' }}>
+            <LoadingState compact title="Loading Pop-Out Panel" telemetrySteps={['Syncing terminal context…']} />
+          </div>
+        }>
+          <Routes>
+            <Route path="/trading/popout/:panelId" element={<Trading section="popout" />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
 
   return (
     <>
@@ -145,7 +162,9 @@ function AppInner() {
 
                 {/* ── Multi-Vault Order Flow ── */}
                 <Route path="/trading" element={<TradingLayout />}>
-                  <Route index element={<TradingIndex />} />
+                  <Route index element={<Trading section="terminal" />} />
+                  <Route path="terminal" element={<Trading section="terminal" />} />
+                  <Route path="popout/:panelId" element={<Trading section="popout" />} />
                   <Route path="order_form" element={<Trading section="order_form" />} />
                   <Route path="charts" element={<Trading section="charts" />} />
                   <Route path="trailing_stop" element={<Trading section="trailing_stop" />} />

@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { OrderForm } from '../components/trading/OrderForm';
 import { TrailingStopPanel } from '../components/trading/TrailingStopPanel';
 import { WatchlistManager } from '../components/trading/WatchlistManager';
+import { KiteTerminalWorkspace, TerminalPanelId, PANEL_META } from '../components/trading/KiteTerminalWorkspace';
 import { useQuickTrade } from '../context/QuickTradeContext';
 import { MultiChartGrid } from '../components/trading/MultiChartGrid';
 import { MarketDepthMatrix } from '../components/trading/MarketDepthMatrix';
@@ -58,7 +59,7 @@ interface ExecutionRecord {
 }
 
 type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
-type DockTab = 'order_form' | 'charts' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log';
+type DockTab = 'terminal' | 'popout' | 'order_form' | 'charts' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log';
 
 const DEFAULT_BENCHMARKS = [
   'NIFTY50', 'NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX',
@@ -89,12 +90,35 @@ export function Trading({ section }: TradingProps = {}) {
   const { openQuickTrade } = useQuickTrade();
   const [ohlcHistory, setOhlcHistory] = useState<any[]>([]);
 
-  const handleSelectTradeSymbol = (sym: string) => {
+  const handleSelectTradeSymbol = (sym: string, broadcast = true) => {
     const cleanSym = sym.trim().toUpperCase();
     if (!cleanSym) return;
     setTradeSymbol(cleanSym);
     setAvailableSymbols(prev => prev.includes(cleanSym) ? prev : [cleanSym, ...prev]);
     setTickerSymbols(prev => prev.includes(cleanSym) ? prev : [cleanSym, ...prev]);
+    if (broadcast && typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('multitrader_terminal_sync');
+      ch.postMessage({ type: 'SYMBOL_CHANGE', symbol: cleanSym });
+      ch.close();
+    }
+  };
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const ch = new BroadcastChannel('multitrader_terminal_sync');
+    ch.onmessage = (ev) => {
+      if (ev.data?.type === 'SYMBOL_CHANGE' && typeof ev.data.symbol === 'string') {
+        handleSelectTradeSymbol(ev.data.symbol, false);
+      }
+    };
+    return () => ch.close();
+  }, []);
+
+  const { panelId: popoutPanelParam } = useParams<{ panelId?: string }>();
+
+  const handlePopoutPanel = (panelId: TerminalPanelId) => {
+    const url = `/trading/popout/${panelId}?symbol=${encodeURIComponent(tradeSymbol)}`;
+    window.open(url, `multitrader_popout_${panelId}`, 'width=1040,height=720,resizable=yes,scrollbars=yes');
   };
 
   // Workspace Modes: 'standard' | 'chart_pro' | 'split_exec' | 'surveillance'
@@ -2031,6 +2055,85 @@ export function Trading({ section }: TradingProps = {}) {
     );
   };
 
+  const renderTerminalPanel = (panelId: TerminalPanelId) => {
+    switch (panelId) {
+      case 'watchlist':
+        return (
+          <WatchlistManager
+            onSelectSymbol={sym => handleSelectTradeSymbol(sym)}
+            onQuickTrade={handleQuickTrade}
+            holdings={holdingsList}
+            accounts={accountsList}
+          />
+        );
+      case 'charts':
+        return (
+          <MultiChartGrid
+            initialSymbol={tradeSymbol}
+            availableSymbols={availableSymbols}
+            holdingSymbols={holdingSymbols}
+            activeTradeSymbol={tradeSymbol}
+            quotes={quotes}
+            onSelectTradeSymbol={sym => handleSelectTradeSymbol(sym)}
+            onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
+          />
+        );
+      case 'order_form':
+        return (
+          <OrderForm
+            initialSymbol={tradeSymbol}
+            initialPrice={currentLtp}
+            availableSymbols={availableSymbols}
+            initialSide={urlSide}
+            initialTriggerPrice={urlTriggerPrice}
+            initialStopLoss={urlStopLoss}
+            initialTarget={urlTarget1}
+            setupPattern={urlPattern}
+            setupMeta={urlSetupMeta}
+            onOrderExecuted={handleNewOrderExecuted}
+          />
+        );
+      case 'market_depth':
+        return (
+          <MarketDepthMatrix
+            symbol={tradeSymbol}
+            currentPrice={currentLtp}
+            onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
+          />
+        );
+      case 'audit_log':
+        return renderPositionsAndAuditDock();
+      case 'gtt':
+        return <GTTManager />;
+      case 'trailing_stop':
+        return <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />;
+    }
+  };
+
+  if (section === 'popout') {
+    const validPanels: TerminalPanelId[] = ['watchlist', 'charts', 'order_form', 'market_depth', 'audit_log', 'gtt', 'trailing_stop'];
+    const targetPanel: TerminalPanelId = validPanels.includes(popoutPanelParam as TerminalPanelId)
+      ? (popoutPanelParam as TerminalPanelId)
+      : 'charts';
+    const meta = PANEL_META[targetPanel];
+    return (
+      <div className="kite-popout-shell">
+        <div className="kite-popout-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontWeight: 700, fontSize: '14px' }}>{meta.label}</span>
+            <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
+          </div>
+          <span style={{ fontSize: '11px', color: 'var(--profit-green)', fontWeight: 600 }}>
+            Live Synced with Kite Terminal
+          </span>
+        </div>
+        <div style={{ flex: 1, minHeight: 0 }}>
+          {renderTerminalPanel(targetPanel)}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <main className={`trading-page-shell terminal-container overflow-x-hidden w-full max-w-full mobile-active-${mobileTab}`}>
       {/* Scope Ribbon (Desktop) */}
@@ -2041,6 +2144,14 @@ export function Trading({ section }: TradingProps = {}) {
 
       {section ? (
         <section className="trading-focused-section" style={{ marginTop: '12px' }}>
+          {section === 'terminal' && (
+            <KiteTerminalWorkspace
+              tradeSymbol={tradeSymbol}
+              renderPanel={renderTerminalPanel}
+              onPopoutPanel={handlePopoutPanel}
+            />
+          )}
+
           {section === 'order_form' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
               <div className="terminal-layout-split_exec">
