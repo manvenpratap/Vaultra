@@ -111,13 +111,6 @@
   pointer-events: none;
 }
 
-/* Theme adaptations */
-[data-theme="swiss"] .vault-orbit-canvas-wrap {
-  background: #fdfdfd;
-  border-radius: 0;
-}
-
-[data-theme="light"] .vault-orbit-canvas-wrap,
-[data-theme="financial"] .vault-orbit-canvas-wrap {
+[data-theme="light"] .vault-orbit-canvas-wrap {
   background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%);
 }

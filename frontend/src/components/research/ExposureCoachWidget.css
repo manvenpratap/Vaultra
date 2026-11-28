@@ -285,16 +285,6 @@
   background: #ecfdf5;
 }
 
-[data-theme="swiss"] .exposure-status-badge.badge-safe {
-  color: #047857;
-  background: #f0fdf4;
-}
-
-[data-theme="financial"] .exposure-status-badge.badge-safe {
-  color: #047857;
-  background: #ecfdf5;
-}
-
 .exposure-vault-stats {
   display: flex;
   flex-direction: column;

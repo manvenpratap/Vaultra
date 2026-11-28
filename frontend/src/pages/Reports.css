@@ -514,39 +514,6 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
-[data-theme="financial"] .reports-tab-item {
-  color: var(--fin-text-sec, #374151);
-}
-
-[data-theme="financial"] .reports-tab-item:hover:not(.active) {
-  background: #F3F4F6;
-  color: #111827;
-}
-
-[data-theme="financial"] .reports-tab-item.active {
-  background: #FFFFFF;
-  color: #047857;
-  border-color: #D1D5DB;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
-
-[data-theme="swiss"] .reports-tab-item {
-  color: var(--swiss-text, #4B5563);
-  border-radius: 0;
-}
-
-[data-theme="swiss"] .reports-tab-item:hover:not(.active) {
-  background: var(--swiss-paper, #F5F1E8);
-  color: var(--swiss-black, #000000);
-}
-
-[data-theme="swiss"] .reports-tab-item.active {
-  background: var(--swiss-black, #000000);
-  color: var(--swiss-white, #FFFFFF);
-  border-color: var(--swiss-black, #000000);
-  box-shadow: none;
-}
-
 [data-theme="light"] .reports-context-banner {
   background: #ffffff;
   border-color: rgba(15, 23, 42, 0.10);
@@ -1348,7 +1315,6 @@
   color: var(--text-primary, #ffffff);
 }
 
-
 .reports-card-dividends,
 .reports-card-funds,
 .reports-card-tradebook,
@@ -1797,17 +1763,9 @@
   color: var(--rep-amber);
 }
 
-[data-theme="light"] .tax-stat-badge.deadline,
-[data-theme="financial"] .tax-stat-badge.deadline {
+[data-theme="light"] .tax-stat-badge.deadline {
   background: #FEF3C7 !important;
   color: #92400E !important;
-}
-
-[data-theme="swiss"] .tax-stat-badge.deadline {
-  background: var(--swiss-white, #FFFFFF) !important;
-  color: var(--swiss-tan, #925d36) !important;
-  border: 1px solid var(--swiss-tan, #925d36) !important;
-  border-radius: 0 !important;
 }
 
 .context-banner-count {
@@ -1821,18 +1779,10 @@
   border: 1px solid var(--rep-amber-soft);
 }
 
-[data-theme="light"] .context-banner-count,
-[data-theme="financial"] .context-banner-count {
+[data-theme="light"] .context-banner-count {
   background: #FEF3C7 !important;
   color: #92400E !important;
   border-color: #FCD34D !important;
-}
-
-[data-theme="swiss"] .context-banner-count {
-  background: var(--swiss-white, #FFFFFF) !important;
-  color: var(--swiss-tan, #925d36) !important;
-  border: 1px solid var(--swiss-tan, #925d36) !important;
-  border-radius: 0 !important;
 }
 
 /* ── Telemetry KPI Metric Strip (Zero Nested Cards) ── */
@@ -2221,7 +2171,6 @@
     align-items: flex-start;
   }
 }
-
 
 /* Trade Execution Mode Switcher (Real vs Paper) */
 .trade-mode-segmented-toggle {

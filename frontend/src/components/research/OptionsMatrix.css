@@ -1015,19 +1015,6 @@
   transition: transform 0.15s, opacity 0.15s;
 }
 
-[data-theme="swiss"] .om-trade-active-btn {
-  background: #000000 !important;
-  color: #ffffff !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-[data-theme="financial"] .om-trade-active-btn {
-  background: #059669 !important;
-  color: #ffffff !important;
-  border-radius: 4px !important;
-}
-
 .om-trade-active-btn:hover {
   opacity: 0.95;
   transform: translateY(-1px);

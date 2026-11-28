@@ -90,46 +90,6 @@
   --otr-radius-pill: 980px;
 }
 
-[data-theme="swiss"] {
-  --otr-bg-overlay: rgba(0, 0, 0, 0.45);
-  --otr-bg-modal: #FFFFFF;
-  --otr-bg-header: #FFFFFF;
-  --otr-bg-surface: #F5F1E8;
-  --otr-border-modal: #000000;
-  --otr-border-subtle: #E5E7EB;
-  --otr-focus: #000000;
-  --otr-radius-modal: 0px;
-  --otr-radius-control: 0px;
-}
-
-[data-theme="financial"] {
-  --otr-bg-overlay: rgba(31, 41, 55, 0.45);
-  --otr-bg-modal: #FFFFFF;
-  --otr-bg-header: #FFFFFF;
-  --otr-bg-surface: #F9FAFB;
-  --otr-bg-subtle: #F3F4F6;
-  --otr-bg-hover: #E5E7EB;
-  --otr-border-modal: #E5E7EB;
-  --otr-border-subtle: #E5E7EB;
-  --otr-border-strong: #9CA3AF;
-  --otr-text-primary: #1F2937;
-  --otr-text-secondary: #4B5563;
-  --otr-text-muted: #6B7280;
-  --otr-action-ink: #FFFFFF;
-  --otr-buy-bg: #059669;
-  --otr-buy-hover: #047857;
-  --otr-buy-subtle: rgba(5, 150, 105, 0.08);
-  --otr-buy-text: #059669;
-  --otr-sell-bg: #DC2626;
-  --otr-sell-hover: #B91C1C;
-  --otr-sell-subtle: rgba(220, 38, 38, 0.08);
-  --otr-sell-text: #DC2626;
-  --otr-focus: #1F2937;
-  --otr-radius-modal: 4px;
-  --otr-radius-control: 4px;
-  --otr-radius-pill: 4px;
-}
-
 /* ── Modal Overlay & Dialog ─────────────────────────────────────────────── */
 
 .drawer-overlay {
@@ -722,39 +682,6 @@
   background: #7e22ce;
   color: #ffffff;
   border-color: #6b21a8;
-}
-
-[data-theme="swiss"] .seg-btn.amo-toggle-btn.active {
-  background: #000000;
-  color: #ffffff;
-  border-color: #000000;
-  box-shadow: none;
-}
-
-[data-theme="swiss"] .amo-status-badge.open {
-  background: #000000;
-  color: #ffffff;
-  border-color: #000000;
-  border-radius: 0;
-}
-
-[data-theme="swiss"] .amo-timing-banner {
-  border-radius: 0;
-  background: #f4f4f4;
-  border: 1px solid #000000;
-  color: #000000;
-}
-
-[data-theme="financial"] .seg-btn.amo-toggle-btn.active {
-  background: #1e3a8a;
-  border-color: #3b82f6;
-  color: #ffffff;
-}
-
-[data-theme="financial"] .amo-status-badge.open {
-  background: rgba(30, 58, 138, 0.2);
-  color: #60a5fa;
-  border-color: rgba(59, 130, 246, 0.4);
 }
 
 /* ── Right Column: Hamilton Pro-Rata Split Table ─────────────────────────── */

@@ -87,7 +87,7 @@ export function TradingViewChart({
   onQuickTrade
 }: TradingViewChartProps) {
   const { theme } = useTheme();
-  const isLight = theme === 'light' || theme === 'swiss' || theme === 'financial';
+  const isLight = theme === 'light';
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartInstanceRef = useRef<IChartApi | null>(null);
 

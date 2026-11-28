@@ -720,24 +720,6 @@ a:hover { opacity: 0.8; }
   text-wrap: balance;
 }
 
-[data-theme="swiss"] .v-hero-eyebrow {
-  background: #000000;
-  border: 1px solid #000000;
-  color: #ffffff;
-  border-radius: 0px;
-}
-
-[data-theme="swiss"] .v-hero-description {
-  color: #222222;
-  font-weight: 500;
-}
-
-[data-theme="financial"] .v-hero-eyebrow {
-  background: rgba(30, 58, 138, 0.12);
-  border: 1px solid rgba(30, 58, 138, 0.3);
-  color: #1e3a8a;
-}
-
 .v-hero-title,
 .dashboard-hero-title,
 .portfolio-hero-title,
@@ -2967,164 +2949,6 @@ table[data-density="comfortable"] td {
 [data-theme="light"] .density-btn.active { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
 [data-theme="light"] .click-hint-badge { background: var(--color-accent-soft); color: var(--color-accent); border: 1px solid var(--border-color); }
 
-[data-theme="swiss"] .app-ambient-grid {
-  display: none !important;
-}
-
-[data-theme="swiss"] .symbol-chip {
-  background: var(--swiss-paper);
-  color: var(--swiss-text);
-  border: 1px solid var(--swiss-rule);
-  border-radius: 0;
-  transition: background-color 200ms ease, color 200ms ease;
-}
-
-[data-theme="swiss"] .symbol-chip:hover,
-[data-theme="swiss"] .symbol-chip.active {
-  background: var(--swiss-black);
-  color: var(--swiss-white);
-  border-color: var(--swiss-black);
-}
-
-[data-theme="swiss"] .group-row td { background: var(--swiss-paper); }
-[data-theme="swiss"] .sub-row td { background: var(--swiss-white); color: var(--swiss-text); }
-[data-theme="swiss"] .account-badge { background: var(--swiss-paper); color: var(--swiss-text); border-radius: 0; border: 1px solid var(--swiss-rule); }
-[data-theme="swiss"] .density-btn { background: var(--swiss-white); border-color: var(--swiss-rule); color: var(--swiss-text); border-radius: 0; }
-[data-theme="swiss"] .density-btn.active { border-color: var(--swiss-black); color: var(--swiss-white); background: var(--swiss-black); }
-[data-theme="swiss"] .click-hint-badge { background: var(--swiss-paper); color: var(--swiss-black); border: 1px solid var(--swiss-rule); border-radius: 0; }
-
-/* Swiss Sub-Nav Bars & Tab Bars */
-[data-theme="swiss"] .v-subnav-bar {
-  background: var(--swiss-white, #FFFFFF) !important;
-  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
-  border-top: 2px solid var(--swiss-black, #000000) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-[data-theme="swiss"] .portfolio-tab-btn {
-  color: var(--swiss-text, #4B5563) !important;
-  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  transition: all 200ms ease !important;
-}
-
-[data-theme="swiss"] .portfolio-tab-btn:hover {
-  color: var(--swiss-black, #000000) !important;
-  background: var(--swiss-paper, #F5F1E8) !important;
-}
-
-[data-theme="swiss"] .portfolio-tab-btn.active {
-  color: var(--swiss-black, #000000) !important;
-  background: var(--swiss-paper, #F5F1E8) !important;
-  border: 1px solid var(--swiss-black, #000000) !important;
-  border-top: 2px solid var(--swiss-black, #000000) !important;
-  border-radius: 0 !important;
-  font-weight: 700 !important;
-}
-
-[data-theme="swiss"] .portfolio-tab-btn.portfolio-execution-pill {
-  border: 1px solid var(--swiss-black, #000000) !important;
-  border-radius: 0 !important;
-  color: var(--swiss-black, #000000) !important;
-  background: transparent !important;
-  font-weight: 700 !important;
-}
-
-[data-theme="swiss"] .portfolio-tab-btn.portfolio-execution-pill:hover {
-  background: var(--swiss-black, #000000) !important;
-  color: var(--swiss-white, #FFFFFF) !important;
-}
-
-[data-theme="swiss"] .portfolio-tab-count-pill {
-  background: var(--swiss-white, #FFFFFF) !important;
-  color: var(--swiss-black, #000000) !important;
-  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
-  border-radius: 0 !important;
-}
-
-[data-theme="swiss"] .portfolio-tab-btn.active .portfolio-tab-count-pill {
-  background: var(--swiss-black, #000000) !important;
-  color: var(--swiss-white, #FFFFFF) !important;
-  border-color: var(--swiss-black, #000000) !important;
-}
-
-/* Swiss Badges & Status Indicators */
-[data-theme="swiss"] .badge-success,
-[data-theme="swiss"] .badge-emerald {
-  background: var(--swiss-white, #FFFFFF) !important;
-  color: #15803d !important;
-  border: 1px solid #15803d !important;
-  border-radius: 0 !important;
-}
-
-[data-theme="swiss"] .badge-danger,
-[data-theme="swiss"] .badge-rose {
-  background: var(--swiss-white, #FFFFFF) !important;
-  color: #b91c1c !important;
-  border: 1px solid #b91c1c !important;
-  border-radius: 0 !important;
-}
-
-[data-theme="swiss"] .badge-warning,
-[data-theme="swiss"] .badge-amber {
-  background: var(--swiss-white, #FFFFFF) !important;
-  color: var(--swiss-tan, #925d36) !important;
-  border: 1px solid var(--swiss-tan, #925d36) !important;
-  border-radius: 0 !important;
-}
-
-[data-theme="swiss"] .badge-info,
-[data-theme="swiss"] .badge-blue,
-[data-theme="swiss"] .badge-cyan {
-  background: var(--swiss-paper, #F5F1E8) !important;
-  color: var(--swiss-black, #000000) !important;
-  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
-  border-radius: 0 !important;
-}
-
-/* Swiss Modals & Drawers */
-[data-theme="swiss"] .modal-box,
-[data-theme="swiss"] .drawer-content,
-[data-theme="swiss"] .popover-content,
-[data-theme="swiss"] .antigravity-drawer {
-  background: var(--swiss-white, #FFFFFF) !important;
-  border: 1px solid var(--swiss-black, #000000) !important;
-  border-top: 2px solid var(--swiss-black, #000000) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12) !important;
-  color: var(--swiss-black, #000000) !important;
-}
-
-[data-theme="financial"] .app-ambient-grid {
-  display: none !important;
-}
-
-[data-theme="financial"] .symbol-chip {
-  background: var(--fin-tint, #F9FAFB);
-  color: var(--fin-ink, #1F2937);
-  border: 1px solid var(--fin-rule, #E5E7EB);
-  border-radius: 4px;
-  font-family: var(--font-mono, monospace);
-  font-variant-numeric: tabular-nums;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-[data-theme="financial"] .symbol-chip:hover,
-[data-theme="financial"] .symbol-chip.active {
-  background: var(--fin-green, #059669);
-  color: #FFFFFF;
-  border-color: var(--fin-green, #059669);
-}
-
-[data-theme="financial"] .group-row td { background: var(--fin-tint, #F9FAFB); }
-[data-theme="financial"] .sub-row td { background: #FFFFFF; color: var(--fin-text-sec, #4B5563); }
-[data-theme="financial"] .account-badge { background: var(--fin-subtotal, #F3F4F6); color: var(--fin-ink, #1F2937); border-radius: 3px; border: 1px solid var(--fin-rule, #E5E7EB); }
-[data-theme="financial"] .density-btn { background: #FFFFFF; border-color: var(--fin-rule, #E5E7EB); color: var(--fin-text-sec, #4B5563); border-radius: 4px; }
-[data-theme="financial"] .density-btn.active { border-color: var(--fin-green, #059669); color: #FFFFFF; background: var(--fin-green, #059669); }
-[data-theme="financial"] .click-hint-badge { background: var(--fin-subtotal, #F3F4F6); color: var(--fin-green, #059669); border: 1px solid var(--fin-rule, #E5E7EB); border-radius: 3px; }
-
 [data-theme="zen"] .app-ambient-grid {
   background-image: radial-gradient(rgba(10, 132, 255, 0.10) 1.5px, transparent 1.5px);
   background-size: 32px 32px;
@@ -3249,42 +3073,19 @@ input[type="radio"] {
 .text-rose,
 .text-red      { color: var(--loss-red) !important; }
 
-/* Light, Swiss & Financial Theme Accessibility Contrast Overrides */
-[data-theme="light"] .text-amber,
-[data-theme="financial"] .text-amber {
+[data-theme="light"] .text-amber {
   color: #b45309 !important;
 }
-[data-theme="swiss"] .text-amber {
-  color: #925d36 !important;
-}
-[data-theme="light"] .text-cyan,
-[data-theme="financial"] .text-cyan {
+[data-theme="light"] .text-cyan {
   color: #1d4ed8 !important;
 }
-[data-theme="swiss"] .text-cyan {
-  color: #000000 !important;
-}
 [data-theme="light"] .text-emerald,
-[data-theme="light"] .text-green,
-[data-theme="financial"] .text-emerald,
-[data-theme="financial"] .text-green {
+[data-theme="light"] .text-green {
   color: #047857 !important;
-}
-[data-theme="swiss"] .text-emerald,
-[data-theme="swiss"] .text-green {
-  color: #15803d !important;
 }
 [data-theme="light"] .text-rose,
 [data-theme="light"] .text-loss,
-[data-theme="light"] .text-red,
-[data-theme="financial"] .text-rose,
-[data-theme="financial"] .text-loss,
-[data-theme="financial"] .text-red {
-  color: #b91c1c !important;
-}
-[data-theme="swiss"] .text-rose,
-[data-theme="swiss"] .text-loss,
-[data-theme="swiss"] .text-red {
+[data-theme="light"] .text-red {
   color: #b91c1c !important;
 }
 
@@ -3724,28 +3525,6 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
   }
 }
 
-/* Swiss theme tool cards */
-[data-theme="swiss"] .quant-lab-tool-card {
-  border-radius: 0;
-  border: none;
-  border-top: 2px solid var(--swiss-black, #000);
-  background: transparent;
-}
-[data-theme="swiss"] .quant-lab-tool-card:hover {
-  border-top-color: var(--swiss-tan, #B38B6D);
-  background: transparent;
-  transform: none;
-}
-[data-theme="swiss"] .tool-card-icon {
-  color: var(--swiss-black, #000);
-}
-[data-theme="swiss"] .tool-card-badge {
-  background: transparent;
-  color: var(--swiss-text, #4B5563);
-  border: 1px solid var(--swiss-rule, #E5E7EB);
-  border-radius: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .quant-lab-tool-card {
     transition: none;
@@ -3801,31 +3580,12 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
   }
 }
 
-/* Theme adaptations for tick shimmer */
-[data-theme="swiss"] .tick-shimmer-up {
-  background-color: #000 !important;
-  color: #fff !important;
-  border-radius: 0;
-  box-shadow: none !important;
-  animation: none !important;
-}
-
-[data-theme="swiss"] .tick-shimmer-down {
-  background-color: #000 !important;
-  color: #fff !important;
-  border-radius: 0;
-  box-shadow: none !important;
-  animation: none !important;
-}
-
-[data-theme="light"] .tick-shimmer-up,
-[data-theme="financial"] .tick-shimmer-up {
+[data-theme="light"] .tick-shimmer-up {
   background-color: rgba(16, 185, 129, 0.15);
   box-shadow: none;
 }
 
-[data-theme="light"] .tick-shimmer-down,
-[data-theme="financial"] .tick-shimmer-down {
+[data-theme="light"] .tick-shimmer-down {
   background-color: rgba(239, 68, 68, 0.15);
   box-shadow: none;
 }

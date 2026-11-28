@@ -78,8 +78,6 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
   const { theme } = useTheme();
   const isLight = theme === 'light';
   const isZen = theme === 'zen';
-  const isSwiss = theme === 'swiss';
-  const isFinancial = theme === 'financial';
 
   const [timeframe, setTimeframe] = useState<PnLTimeframe>('1Y');
   const [viewMode, setViewMode] = useState<PnLViewMode>('total');
@@ -235,9 +233,9 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
   }, [activePt, filteredPoints]);
 
   // Theme-aware palette colors
-  const primaryColor = isSwiss ? '#000000' : isFinancial ? '#059669' : isLight ? '#2563eb' : isZen ? '#0a84ff' : '#9ba1ff';
-  const secondaryColor = isSwiss ? '#B38B6D' : isFinancial ? '#2563EB' : isLight ? '#059669' : '#10b981'; // Direct Equities
-  const benchmarkColor = isSwiss ? '#808080' : isFinancial ? '#9CA3AF' : isLight ? '#94a3b8' : '#64748b'; // Cost Basis
+  const primaryColor = isLight ? '#2563eb' : isZen ? '#0a84ff' : '#9ba1ff';
+  const secondaryColor = isLight ? '#059669' : '#10b981'; // Direct Equities
+  const benchmarkColor = isLight ? '#94a3b8' : '#64748b'; // Cost Basis
 
   // Chart Labels
   const chartLabels = useMemo(() => {
@@ -265,7 +263,6 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
           borderColor: secondaryColor,
           borderWidth: 2.2,
           backgroundColor: (context: any) => {
-            if (isSwiss) return 'rgba(179, 139, 109, 0.08)';
             const ctx = context.chart.ctx;
             const grad = ctx.createLinearGradient(0, 0, 0, 260);
             grad.addColorStop(0, 'rgba(16, 185, 129, 0.20)');
@@ -288,7 +285,6 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
           borderColor: primaryColor,
           borderWidth: 2.2,
           backgroundColor: (context: any) => {
-            if (isSwiss) return 'rgba(0, 0, 0, 0.04)';
             const ctx = context.chart.ctx;
             const grad = ctx.createLinearGradient(0, 0, 0, 260);
             grad.addColorStop(0, 'rgba(155, 161, 255, 0.20)');
@@ -317,7 +313,6 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
           borderColor: primaryColor,
           borderWidth: 2.5,
           backgroundColor: (context: any) => {
-            if (isSwiss) return 'rgba(0, 0, 0, 0.04)';
             const ctx = context.chart.ctx;
             const grad = ctx.createLinearGradient(0, 0, 0, 260);
             grad.addColorStop(0, 'rgba(155, 161, 255, 0.25)');
@@ -359,7 +354,6 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
         borderColor: primaryColor,
         borderWidth: 2.5,
         backgroundColor: (context: any) => {
-          if (isSwiss) return 'rgba(0, 0, 0, 0.04)';
           const ctx = context.chart.ctx;
           const grad = ctx.createLinearGradient(0, 0, 0, 260);
           grad.addColorStop(0, isLight ? 'rgba(37, 99, 235, 0.22)' : 'rgba(155, 161, 255, 0.24)');
@@ -377,7 +371,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
         order: 1
       }
     ];
-  }, [filteredPoints, viewMode, primaryColor, secondaryColor, benchmarkColor, isLight, isSwiss]);
+  }, [filteredPoints, viewMode, primaryColor, secondaryColor, benchmarkColor, isLight]);
 
   // Chart configuration options
   const options = useMemo(() => ({
@@ -402,13 +396,13 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
       tooltip: {
         mode: 'index' as const,
         intersect: false,
-        backgroundColor: (isSwiss || isFinancial) ? '#FFFFFF' : isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(15, 18, 26, 0.96)',
-        titleColor: isSwiss ? '#000000' : isFinancial ? '#1F2937' : isLight ? '#0f172a' : '#cbd5e1',
-        titleFont: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : 'JetBrains Mono, monospace', size: 11, weight: 'bold' as const },
-        bodyColor: (isSwiss || isFinancial) ? '#4B5563' : isLight ? '#334155' : '#f1f5f9',
-        bodyFont: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : 'JetBrains Mono, monospace', size: 11 },
-        borderColor: isSwiss ? '#000000' : isFinancial ? '#E5E7EB' : isLight ? 'rgba(37, 99, 235, 0.25)' : 'rgba(255, 255, 255, 0.12)',
-        borderWidth: isSwiss ? 2 : 1,
+        backgroundColor: isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(15, 18, 26, 0.96)',
+        titleColor: isLight ? '#0f172a' : '#cbd5e1',
+        titleFont: { family: 'JetBrains Mono, monospace', size: 11, weight: 'bold' as const },
+        bodyColor: isLight ? '#334155' : '#f1f5f9',
+        bodyFont: { family: 'JetBrains Mono, monospace', size: 11 },
+        borderColor: isLight ? '#E2E8F0' : 'rgba(255, 255, 255, 0.12)',
+        borderWidth: 1,
         padding: 12,
         boxPadding: 6,
         usePointStyle: true,
@@ -444,19 +438,19 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
           drawBorder: false
         },
         ticks: {
-          color: (isLight || isSwiss || isFinancial) ? '#4B5563' : '#8f9ba8',
-          font: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : 'JetBrains Mono, monospace', size: 11 },
+          color: isLight ? '#4B5563' : '#8f9ba8',
+          font: { family: 'JetBrains Mono, monospace', size: 11 },
           maxTicksLimit: 7
         }
       },
       y: {
         grid: {
-          color: (isLight || isSwiss || isFinancial) ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)',
+          color: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)',
           drawBorder: false
         },
         ticks: {
-          color: (isLight || isSwiss || isFinancial) ? '#4B5563' : '#8f9ba8',
-          font: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : 'JetBrains Mono, monospace', size: 11 },
+          color: isLight ? '#4B5563' : '#8f9ba8',
+          font: { family: 'JetBrains Mono, monospace', size: 11 },
           callback: function(value: any) {
             const num = Number(value);
             if (num >= 10000000) return `₹${(num / 10000000).toFixed(2)}Cr`;
@@ -475,7 +469,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
       axis: 'x' as const,
       intersect: false
     }
-  }), [isLight, isSwiss, filteredPoints]);
+  }), [isLight, filteredPoints]);
 
   const chartDataObj = useMemo(() => ({ labels: chartLabels, datasets }), [chartLabels, datasets]);
 

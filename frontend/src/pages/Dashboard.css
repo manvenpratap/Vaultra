@@ -123,7 +123,6 @@
   color: var(--accent-cyan);
 }
 
-
 .dashboard-hero-subtitle {
   font-family: var(--font-body, sans-serif);
   font-size: 12px;
@@ -1516,23 +1515,6 @@
 [data-theme="light"] .bento-benchmark-track,
 [data-theme="light"] .vault-margin-track {
   background: #E2E8F0 !important;
-}
-
-[data-theme="swiss"] .cockpit-spectrum-card,
-[data-theme="swiss"] .cockpit-tactical-card {
-  border-radius: 0 !important;
-  border-top: 2px solid #000000 !important;
-  border-right: 1px solid #E5E7EB !important;
-  border-bottom: 1px solid #E5E7EB !important;
-  border-left: 1px solid #E5E7EB !important;
-  background: #FFFFFF !important;
-}
-
-[data-theme="financial"] .cockpit-spectrum-card,
-[data-theme="financial"] .cockpit-tactical-card {
-  border-radius: 4px !important;
-  border: 1px solid #E5E7EB !important;
-  background: #FFFFFF !important;
 }
 
 /* Mobile responsive constraints */

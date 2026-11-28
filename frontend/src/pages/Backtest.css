@@ -1859,57 +1859,31 @@
   color: var(--accent-cyan);
   background: rgba(56, 189, 248, 0.08);
 }
-
-/* Light & Financial Theme Overrides */
-[data-theme="financial"] .inferred-strategy-card,
 [data-theme="light"] .inferred-strategy-card {
   background: #FFFFFF !important;
   border: 1px solid #E5E7EB !important;
   border-left: 4px solid #D97706 !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05) !important;
 }
-
-[data-theme="financial"] .inferred-tile,
 [data-theme="light"] .inferred-tile {
   background: #F9FAFB !important;
   border: 1px solid #E5E7EB !important;
 }
-
-[data-theme="financial"] .inferred-rationale-box,
 [data-theme="light"] .inferred-rationale-box {
   background: #F0F9FF !important;
   border: 1px solid #BAE6FD !important;
 }
-
-[data-theme="financial"] .inferred-leaderboard-table th,
 [data-theme="light"] .inferred-leaderboard-table th {
   background: #F3F4F6 !important;
   color: #4B5563 !important;
 }
-
-[data-theme="financial"] .inferred-leaderboard-table td,
 [data-theme="light"] .inferred-leaderboard-table td {
   border-bottom: 1px solid #E5E7EB !important;
   color: #1F2937 !important;
 }
-
-[data-theme="financial"] .noise-reduction-banner,
 [data-theme="light"] .noise-reduction-banner {
   background: #F9FAFB !important;
   border: 1px solid #E5E7EB !important;
-}
-
-[data-theme="swiss"] .inferred-strategy-card {
-  background: #FFFFFF !important;
-  border: 1px solid #000000 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-[data-theme="swiss"] .inferred-tile {
-  background: #F5F1E8 !important;
-  border: 1px solid #E5E7EB !important;
-  border-radius: 0 !important;
 }
 
 /* ── Enhanced Portfolio Valuation Growth vs Benchmark Chart ── */
@@ -2056,8 +2030,6 @@
   0% { clip-path: inset(0 100% 0 0); opacity: 0; }
   100% { clip-path: inset(0 0 0 0); opacity: 1; }
 }
-
-[data-theme="financial"] .growth-chart-viewport,
 [data-theme="light"] .growth-chart-viewport {
   background: #f8fafc;
   border-color: #e2e8f0;
@@ -2081,8 +2053,6 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   flex-wrap: wrap;
 }
-
-[data-theme="financial"] .growth-hud-overlay,
 [data-theme="light"] .growth-hud-overlay {
   background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -2105,8 +2075,6 @@
   overflow: hidden;
   cursor: crosshair;
 }
-
-[data-theme="financial"] .underwater-chart-viewport,
 [data-theme="light"] .underwater-chart-viewport {
   background: #f8fafc;
   border-color: #e2e8f0;

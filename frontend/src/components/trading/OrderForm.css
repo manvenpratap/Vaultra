@@ -2278,13 +2278,6 @@
   0% { transform: translateX(-100%); }
   100% { transform: translateX(350%); }
 }
-
-[data-theme="swiss"] .laser-routing-beam-pulse {
-  background: #000000;
-  box-shadow: none;
-}
-
-[data-theme="financial"] .laser-routing-beam-pulse,
 [data-theme="light"] .laser-routing-beam-pulse {
   background: linear-gradient(90deg, transparent, #1e3a8a, #3b82f6);
   box-shadow: 0 0 8px rgba(30, 58, 138, 0.4);
@@ -2362,24 +2355,4 @@
   background: #faf5ff;
   border-color: #e9d5ff;
   color: #6b21a8;
-}
-
-[data-theme="swiss"] .amo-status-badge.open {
-  background: #000000;
-  color: #ffffff;
-  border-color: #000000;
-  border-radius: 0;
-}
-
-[data-theme="swiss"] .amo-timing-banner {
-  border-radius: 0;
-  background: #f4f4f4;
-  border: 1px solid #000000;
-  color: #000000;
-}
-
-[data-theme="financial"] .amo-status-badge.open {
-  background: rgba(30, 58, 138, 0.2);
-  color: #60a5fa;
-  border-color: rgba(59, 130, 246, 0.4);
 }

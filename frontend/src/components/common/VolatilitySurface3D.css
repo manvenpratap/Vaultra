@@ -152,13 +152,6 @@
   pointer-events: none;
 }
 
-/* Theme adaptations */
-[data-theme="swiss"] .volsurf-canvas-wrap {
-  background: #f8f9fa;
-  border-radius: 0;
-}
-
-[data-theme="light"] .volsurf-canvas-wrap,
-[data-theme="financial"] .volsurf-canvas-wrap {
+[data-theme="light"] .volsurf-canvas-wrap {
   background: #f1f5f9;
 }

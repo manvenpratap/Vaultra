@@ -1849,22 +1849,6 @@
   transform: scale(0.96);
 }
 
-[data-theme="swiss"] .btn-dock-action {
-  background: #FFFFFF;
-  border: 1px solid #000000;
-  color: #000000;
-  border-radius: 0px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  transition: background-color 200ms ease, color 200ms ease;
-}
-
-[data-theme="swiss"] .btn-dock-action:hover {
-  background: #000000;
-  border-color: #000000;
-  color: #FFFFFF;
-}
-
 .terminal-positions-table-wrap {
   width: 100%;
   overflow-x: auto;

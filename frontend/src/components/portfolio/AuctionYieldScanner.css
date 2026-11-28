@@ -232,18 +232,10 @@
   letter-spacing: 0.03em;
 }
 
-[data-theme="light"] .asc-auction-pill,
-[data-theme="financial"] .asc-auction-pill {
+[data-theme="light"] .asc-auction-pill {
   color: #b45309 !important;
   background: rgba(180, 83, 9, 0.10) !important;
   border-color: rgba(180, 83, 9, 0.25) !important;
-}
-
-[data-theme="swiss"] .asc-auction-pill {
-  color: #925d36 !important;
-  background: rgba(146, 93, 54, 0.10) !important;
-  border-color: rgba(146, 93, 54, 0.25) !important;
-  border-radius: 0 !important;
 }
 
 .asc-vault-breakdown {
@@ -350,5 +342,4 @@
   .asc-table td:nth-child(7)::before { content: "Net Yield"; }
   .asc-table td:nth-child(8)::before { content: "Action"; }
 }
-
 

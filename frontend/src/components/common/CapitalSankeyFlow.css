@@ -115,13 +115,6 @@
   pointer-events: none;
 }
 
-/* Theme adaptations */
-[data-theme="swiss"] .sankey-flow-viewport {
-  background: #ffffff;
-  border-radius: 0;
-}
-
-[data-theme="light"] .sankey-flow-viewport,
-[data-theme="financial"] .sankey-flow-viewport {
+[data-theme="light"] .sankey-flow-viewport {
   background: #f8fafc;
 }

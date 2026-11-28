@@ -24,7 +24,6 @@
   --hdr-chip-text: #94a3b8;
   --hdr-muted-text: #627288;
   --hdr-specimen-zen: #0a84ff;
-  --hdr-specimen-swiss: #e63946;
   --hdr-specimen-light: #2563eb;
   --hdr-light-popover-bg: #fdfefe;
   --hdr-light-popover-border: #cbd5e1;
@@ -46,15 +45,6 @@
   --hdr-specimen-zen-active: #0a84ff;
   --hdr-specimen-zen-active-shadow: 0 0 18px rgba(10, 132, 255, 0.45);
 
-  --hdr-specimen-swiss-bg: #FFFFFF;
-  --hdr-specimen-swiss-surface: #F5F1E8;
-  --hdr-specimen-swiss-border: #E5E7EB;
-  --hdr-specimen-swiss-border-subtle: #E5E7EB;
-  --hdr-specimen-swiss-shadow: none;
-  --hdr-specimen-swiss-active: #000000;
-  --hdr-specimen-swiss-active-shadow: 0 0 0 2px #000000;
-  --hdr-specimen-swiss-text: #000000;
-  --hdr-specimen-swiss-pill-text: #4B5563;
   --hdr-font-swiss: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
   --hdr-specimen-light-bg: #fcfdfe;
@@ -280,44 +270,6 @@
   border-radius: 980px !important;
 }
 
-.theme-specimen-swiss {
-  border-radius: 0px !important;
-  background: var(--hdr-specimen-swiss-bg) !important;
-  border-top: 2px solid var(--hdr-specimen-swiss-active) !important;
-  border-right: 1px solid var(--hdr-specimen-swiss-border) !important;
-  border-bottom: 1px solid var(--hdr-specimen-swiss-border) !important;
-  border-left: 1px solid var(--hdr-specimen-swiss-border) !important;
-  box-shadow: none !important;
-  transition: border-color 200ms ease;
-}
-
-.theme-specimen-swiss:hover {
-  border-top-color: var(--swiss-tan, #B38B6D) !important;
-}
-
-.theme-specimen-swiss.selected {
-  border-top-color: var(--hdr-specimen-swiss-active) !important;
-  box-shadow: 0 0 0 2px #000000 !important;
-}
-
-.theme-specimen-swiss .card-theme-name {
-  color: var(--hdr-specimen-swiss-text) !important;
-  font-family: var(--hdr-font-swiss) !important;
-  letter-spacing: -0.01em !important;
-  font-weight: 500 !important;
-}
-
-.theme-specimen-swiss .card-spec-pill,
-.theme-specimen-swiss .principle-chip,
-.theme-specimen-swiss .card-theme-badge,
-.theme-specimen-swiss .font-pairing-badge {
-  border-radius: 0px !important;
-  border: 1px solid var(--hdr-specimen-swiss-border-subtle) !important;
-  background: var(--hdr-specimen-swiss-surface) !important;
-  color: var(--hdr-specimen-swiss-pill-text) !important;
-  font-family: var(--hdr-font-mono) !important;
-}
-
 .theme-specimen-light {
   border-radius: 10px !important;
   background: var(--hdr-specimen-light-bg) !important;
@@ -355,50 +307,6 @@
 
 .theme-specimen-light .preview-section-label {
   color: var(--hdr-specimen-light-dim) !important;
-}
-
-.theme-specimen-financial {
-  border-radius: 4px !important;
-  background: #FFFFFF !important;
-  border: 1px solid #E5E7EB !important;
-  color: #1F2937 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
-}
-
-.theme-specimen-financial:hover {
-  border-color: #059669 !important;
-}
-
-.theme-specimen-financial.selected {
-  border-color: #059669 !important;
-  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.25) !important;
-}
-
-.theme-specimen-financial .card-theme-name {
-  color: #1F2937 !important;
-  font-weight: 600 !important;
-}
-
-.theme-specimen-financial .card-design-system-tag {
-  color: #059669 !important;
-}
-
-.theme-specimen-financial .card-desc-text {
-  color: #4B5563 !important;
-}
-
-.theme-specimen-financial .card-spec-pill,
-.theme-specimen-financial .principle-chip,
-.theme-specimen-financial .card-theme-badge,
-.theme-specimen-financial .font-pairing-badge {
-  background: #F9FAFB !important;
-  border: 1px solid #E5E7EB !important;
-  color: #1F2937 !important;
-  font-variant-numeric: tabular-nums !important;
-}
-
-.theme-specimen-financial .preview-section-label {
-  color: #6B7280 !important;
 }
 
 /* Card Header */

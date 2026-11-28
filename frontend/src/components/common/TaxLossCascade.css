@@ -142,12 +142,3 @@
 .tax-lot-pill:hover {
   transform: translateY(-1px);
 }
-
-/* Theme adaptations */
-[data-theme="swiss"] .tax-cascade-card {
-  border-radius: 0;
-}
-[data-theme="swiss"] .tax-cascade-waterfall {
-  background: #f8f9fa;
-  border-radius: 0;
-}

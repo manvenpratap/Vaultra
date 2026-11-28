@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { syncPreferenceKey } from '../utils/preferencesSync';
 
-export type ThemeMode = 'dusk' | 'swiss' | 'zen' | 'light' | 'financial';
+export type ThemeMode = 'dusk' | 'zen' | 'light';
 
 export interface ThemeOption {
   id: ThemeMode;
@@ -90,83 +90,31 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
     },
     sampleText: '₹54.49L +18.4%'
   },
-  swiss: {
-    id: 'swiss',
-    name: 'Swiss International Style',
-    designSystem: 'International Typographic Style',
-    principles: ['Mathematical 12-Col Grid', 'Helvetica Neue Typography', 'Zero Gradients & Shadows'],
-    tag: 'SWISS STYLE',
-    badge: '1950s ZURICH',
-    description: 'Rooted in the 1950s Swiss International Style: extreme clarity, mathematical precision, sans-serif typography, generous white space, thin 2px black top rules, and subtle 200ms hovers.',
-    primaryAccent: '#000000',
-    fontDisplay: '"Helvetica Neue", Helvetica, Arial, sans-serif',
-    fontBody: '"Helvetica Neue", Helvetica, Arial, sans-serif',
-    fontMono: '"JetBrains Mono", monospace',
-    fontPairing: 'Helvetica Neue + JetBrains Mono',
-    geometry: 'Strict 0px Grid (No Radii)',
-    borderStyle: '2px Black Top Rule',
-    sparkline: [25, 20, 32, 28, 44, 40, 52, 48, 65],
-    palette: {
-      bg: '#FFFFFF',
-      surface: '#FFFFFF',
-      accent: '#000000',
-      accent2: '#B38B6D',
-      profit: '#15803d',
-      loss: '#b91c1c'
-    },
-    sampleText: '₹54.49L +18.4%'
-  },
   light: {
     id: 'light',
-    name: 'Editorial Daylight',
-    designSystem: 'Executive Print & Statutory Audit',
-    principles: ['Ivory Paper Ground', 'Deep Navy Ink', 'Royal Cobalt Accents'],
-    tag: 'EDITORIAL',
-    badge: 'AUDIT PRINT',
-    description: 'Pristine daylight executive publication system with clean white paper surfaces, deep navy ink, and royal cobalt blue accents for statutory reporting.',
-    primaryAccent: '#1d4ed8',
-    fontDisplay: '"Wix Madefor Display", Georgia, serif',
-    fontBody: '"Wix Madefor Text", sans-serif',
-    fontMono: '"JetBrains Mono", monospace',
-    fontPairing: 'Wix Madefor + JetBrains Mono',
-    geometry: '12px Smooth Paper Radius',
-    borderStyle: 'Subtle Slate 1px Border',
+    name: 'Editorial Daylight & CFO',
+    designSystem: 'Editorial Print & Managerial Accounting',
+    principles: ['Tabular Accounting Numerics', 'Ivory Paper & Hairlines', 'Royal Cobalt & Emerald'],
+    tag: 'DAYLIGHT',
+    badge: 'AUDIT & CFO',
+    description: 'Pristine daylight executive & CFO reporting system combining clean paper surfaces, tabular accounting figures, and statutory financial statements.',
+    primaryAccent: '#2563eb',
+    fontDisplay: '"Wix Madefor Display", -apple-system, sans-serif',
+    fontBody: '"Wix Madefor Text", -apple-system, sans-serif',
+    fontMono: '"JetBrains Mono", "SF Mono", monospace',
+    fontPairing: 'Wix Madefor + Tabular JetBrains Mono',
+    geometry: '8px Crisp Ledger Radius',
+    borderStyle: '1px Accounting Rule #E2E8F0',
     sparkline: [22, 26, 24, 34, 30, 42, 40, 46, 54],
     palette: {
       bg: '#f8fafc',
       surface: '#ffffff',
-      accent: '#1d4ed8',
-      accent2: '#0f172a',
-      profit: '#047857',
-      loss: '#b91c1c'
-    },
-    sampleText: '₹54.49L +18.4%'
-  },
-  financial: {
-    id: 'financial',
-    name: 'Financial Statement & CFO',
-    designSystem: 'Financial Dashboard & Statement System',
-    principles: ['Accounting Standards', 'Tabular Monospace Numerics', 'Budget Variance & Waterfall'],
-    tag: 'FINANCIAL',
-    badge: 'CFO DESK',
-    description: 'Purpose-built for financial data with accounting number formatting, tabular figures, budget variance, and cash-flow waterfall visualizations.',
-    primaryAccent: '#059669',
-    fontDisplay: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    fontBody: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    fontMono: '"JetBrains Mono", "SF Mono", monospace',
-    fontPairing: 'System Sans + Tabular Monospace',
-    geometry: '4px Crisp Ledger Radius',
-    borderStyle: '1px Accounting Grid #E5E7EB',
-    sparkline: [22, 28, 25, 34, 32, 45, 40, 52, 60],
-    palette: {
-      bg: '#FFFFFF',
-      surface: '#FFFFFF',
-      accent: '#059669',
-      accent2: '#2563EB',
+      accent: '#2563eb',
+      accent2: '#059669',
       profit: '#059669',
-      loss: '#DC2626'
+      loss: '#dc2626'
     },
-    sampleText: '₹54,49,000 (₹12,400) 2.4% F'
+    sampleText: '₹54,49,000 +18.4%'
   }
 };
 
@@ -177,14 +125,14 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem('vaultra_theme');
-    if (saved === 'holographic' || saved === 'cyberpunk') return 'swiss';
+    if (saved === 'holographic' || saved === 'cyberpunk' || saved === 'swiss' || saved === 'financial') return 'light';
     if (saved === 'bloomberg') return 'dusk';
     if (saved && saved in THEME_DETAILS) return saved as ThemeMode;
     return 'dusk';
   });
 
   const syncColorScheme = (themeMode: ThemeMode) => {
-    const scheme = themeMode === 'light' || themeMode === 'swiss' || themeMode === 'financial' ? 'light' : 'dark';
+    const scheme = themeMode === 'light' ? 'light' : 'dark';
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) {
       meta.setAttribute('content', scheme);
@@ -206,6 +154,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const remoteTheme = (e as CustomEvent)?.detail?.vaultra_theme;
       if (remoteTheme === 'bloomberg') {
         setThemeState('dusk');
+      } else if (remoteTheme === 'swiss' || remoteTheme === 'financial') {
+        setThemeState('light');
       } else if (remoteTheme && remoteTheme in THEME_DETAILS) {
         setThemeState(remoteTheme as ThemeMode);
       }

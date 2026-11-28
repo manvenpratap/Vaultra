@@ -39,25 +39,6 @@
   --thm-zen-border-hover-solid: rgba(10, 132, 255, 0.45);
   --thm-zen-accent-solid: #0a84ff;
 
-  --thm-swiss-bg: #08090b;
-  --thm-swiss-surface: #121316;
-  --thm-swiss-dna-bg: #0a0a0d;
-  --thm-swiss-border: rgba(255, 255, 255, 0.16);
-  --thm-swiss-border-active: #dc2626;
-  --thm-swiss-accent: #dc2626;
-  --thm-swiss-profit: #00d68f;
-  --thm-swiss-loss: #dc2626;
-  --thm-swiss-text: #f3f4f6;
-  --thm-swiss-pure-white: #f4f6fa;
-  --thm-swiss-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
-  --thm-swiss-shadow-hover: 0 6px 24px rgba(0, 0, 0, 0.8);
-  --thm-swiss-shadow-active: 0 8px 32px rgba(0, 0, 0, 0.85);
-  --thm-swiss-badge-bg: #121316;
-  --thm-swiss-badge-border: rgba(255, 255, 255, 0.14);
-  --thm-swiss-card-bg: #08090b;
-  --thm-swiss-border-solid: rgba(255, 255, 255, 0.16);
-  --thm-swiss-accent-solid: #dc2626;
-
   --thm-light-bg: #f7f9fc;
   --thm-light-card: #fcfdfe;
   --thm-light-surface: #f8fafd;
@@ -78,7 +59,6 @@
 
   --thm-card-radius-dusk: 8px;
   --thm-card-radius-zen: 16px;
-  --thm-card-radius-swiss: 2px;
   --thm-card-radius-light: 12px;
 
   --thm-icon-box-bg: rgba(99, 102, 241, 0.12);
@@ -148,7 +128,6 @@
   --thm-marquee-mask: linear-gradient(90deg, transparent 0%, rgba(2, 4, 8, 1) 8%, rgba(2, 4, 8, 1) 92%, transparent 100%);
 
   --thm-shell-radius-dusk: 14px;
-  --thm-shell-radius-swiss: 6px;
   --thm-shell-radius-zen: 20px;
   --thm-shell-radius-light: 18px;
 
@@ -156,7 +135,6 @@
   --thm-shell-border: rgba(255, 255, 255, 0.08);
   --thm-shell-border-hover: rgba(255, 255, 255, 0.16);
   --thm-shell-border-active-dusk: rgba(99, 102, 241, 0.45);
-  --thm-shell-border-active-swiss: rgba(220, 38, 38, 0.45);
   --thm-shell-border-active-zen: rgba(10, 132, 255, 0.55);
   --thm-shell-border-active-light: rgba(29, 78, 216, 0.45);
 
@@ -604,29 +582,6 @@
   border-color: var(--thm-dusk-btn-bg) !important;
 }
 
-/* 6. Financial Statement Dashboard */
-.theme-card-financial {
-  background: linear-gradient(160deg, #0b1320 0%, #0f172a 100%) !important;
-  border: 1px solid rgba(16, 185, 129, 0.25) !important;
-  border-radius: var(--thm-card-radius-dusk) !important;
-  color: #f8fafc !important;
-}
-
-.theme-card-financial.active {
-  border-color: #10b981 !important;
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35), 0 12px 28px rgba(0, 0, 0, 0.35) !important;
-}
-
-.theme-card-financial .theme-system-label {
-  color: #10b981 !important;
-}
-
-.theme-card-financial .theme-archetype-badge {
-  border: 1px solid rgba(16, 185, 129, 0.3) !important;
-  background: rgba(16, 185, 129, 0.1) !important;
-  color: #34d399 !important;
-}
-
 /* 3. Apple Cupertino Vault */
 .theme-card-zen {
   background: var(--thm-zen-card-bg) !important;
@@ -699,58 +654,6 @@
   color: #ffffff !important;
   border: none !important;
   box-shadow: 0 2px 12px rgba(10, 132, 255, 0.45) !important;
-}
-
-/* 4. Swiss International Style */
-.theme-card-swiss {
-  background: var(--thm-swiss-card-bg) !important;
-  border: 1px solid var(--thm-swiss-border-solid) !important;
-  border-radius: var(--thm-card-radius-swiss) !important;
-  color: var(--thm-swiss-text) !important;
-  box-shadow: var(--thm-swiss-shadow) !important;
-  font-family: var(--thm-font-swiss) !important;
-}
-
-.theme-card-swiss:hover {
-  border-color: var(--thm-swiss-accent-solid) !important;
-  box-shadow: var(--thm-swiss-shadow-hover) !important;
-}
-
-.theme-card-swiss.active {
-  border-color: var(--thm-swiss-accent-solid) !important;
-  box-shadow: var(--thm-swiss-shadow-active) !important;
-}
-
-.theme-card-swiss .theme-name {
-  color: var(--thm-swiss-pure-white) !important;
-  font-family: var(--thm-font-swiss) !important;
-  letter-spacing: -0.02em !important;
-}
-
-.theme-card-swiss .theme-system-label {
-  color: var(--thm-swiss-accent-solid) !important;
-  font-family: var(--thm-font-mono) !important;
-  font-weight: 700 !important;
-}
-
-.theme-card-swiss .theme-archetype-badge,
-.theme-card-swiss .theme-spec-pill,
-.theme-card-swiss .theme-principle-chip,
-.theme-card-swiss .theme-unselected-indicator {
-  border-radius: 2px !important;
-  border: 1px solid var(--thm-swiss-badge-border) !important;
-  background: var(--thm-swiss-badge-bg) !important;
-  color: var(--thm-swiss-text) !important;
-  font-family: var(--thm-font-mono) !important;
-}
-
-.theme-card-swiss .theme-card-footer .theme-action-btn {
-  border-radius: 2px !important;
-  background: var(--thm-swiss-accent-solid) !important;
-  border: 1px solid var(--thm-swiss-accent-solid) !important;
-  color: var(--thm-swiss-pure-white) !important;
-  font-family: var(--thm-font-swiss) !important;
-  font-weight: 700 !important;
 }
 
 /* 5. Stripe Editorial */
@@ -1150,22 +1053,6 @@
   border-radius: 3px !important;
 }
 
-.theme-card-swiss .theme-dna-strip {
-  border-radius: 1px !important;
-  border: 1px solid var(--thm-swiss-badge-border) !important;
-  background: var(--thm-swiss-dna-bg) !important;
-  color: var(--thm-swiss-pure-white) !important;
-}
-
-.theme-card-swiss .theme-dna-font {
-  font-family: var(--thm-font-swiss) !important;
-  color: var(--thm-swiss-pure-white) !important;
-}
-
-.theme-card-swiss .spectrum-dot {
-  border-radius: 0px !important;
-}
-
 .theme-card-light .theme-dna-strip {
   border-radius: 8px !important;
   border: 1px solid var(--thm-light-border-solid) !important;
@@ -1257,11 +1144,6 @@
   background: var(--thm-btn-active-bg);
   border-color: var(--thm-btn-active-border);
   color: var(--profit-green);
-}
-
-.theme-card-swiss .theme-action-btn,
-.theme-card-swiss .theme-btn-icon-chip {
-  border-radius: 2px !important;
 }
 
 .theme-card-light .btn-activate {

@@ -181,7 +181,7 @@ function AnimatedCurrency({ value, prefix = '' }: { value?: number; prefix?: str
   if (value === undefined || value === null) {
     return <span style={{ opacity: 0.3 }}>---</span>;
   }
-  if (theme === 'financial') {
+  if (theme === 'light') {
     return <>{formatAccountingCurrency(animVal)}</>;
   }
   return <>{prefix}{formatCurrency(animVal)}</>;
@@ -447,7 +447,7 @@ export function Dashboard() {
           FINANCIAL DASHBOARD: STATUTORY STATEMENT TABLE & WATERFALL
           Centerpiece of the Financial Dashboard & Managerial Accounting theme
           ────────────────────────────────────────────────────────────────── */}
-      {theme === 'financial' && (
+      {theme === 'light' && (
         <FinancialStatementDashboard
           summary={summary}
           accounts={accounts}
