@@ -86,3 +86,4 @@ graphify-out/
 tests/screenshots/
 e2e-tests/screenshots/
 .pytest_cache/
+backend/data/logo_cache/
