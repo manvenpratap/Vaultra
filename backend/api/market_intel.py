@@ -438,3 +438,95 @@ async def get_event_calendar(
         logger.error(f"Error generating event calendar: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+
+_multibagger_engine = None
+
+
+def get_multibagger_engine():
+    global _multibagger_engine
+    if _multibagger_engine is None:
+        from orchestrator.multibagger_engine import MultibaggerResearchEngine
+        _multibagger_engine = MultibaggerResearchEngine()
+    return _multibagger_engine
+
+
+@router.get("/multibagger/analyze/{symbol}")
+async def analyze_multibagger_symbol(
+    symbol: str,
+    force_refresh: bool = Query(False),
+) -> Dict[str, Any]:
+    """Run the 80-point India Multibagger Scorecard & Red-Flag audit for a single NSE/BSE symbol."""
+    try:
+        engine = get_multibagger_engine()
+        data = await engine.analyze_symbol(symbol, force_refresh=force_refresh)
+        return {"status": "success", "analysis": data}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        logger.error(f"Multibagger analysis error for {symbol}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/multibagger/themes")
+async def get_multibagger_themes(
+    theme_id: Optional[str] = Query(None),
+    scan: bool = Query(False),
+) -> Dict[str, Any]:
+    """List India structural themes (PLI, China+1, Defence, Infra, EV, Digital, Healthcare) and optionally score constituents."""
+    from orchestrator.multibagger_engine import INDIA_THEMES
+
+    themes_list = list(INDIA_THEMES.values())
+    scanned_results: List[Dict[str, Any]] = []
+    if theme_id and theme_id in INDIA_THEMES and scan:
+        engine = get_multibagger_engine()
+        scanned_results = await engine.scan_symbols(INDIA_THEMES[theme_id]["symbols"], limit=6)
+
+    return {
+        "status": "success",
+        "themes": themes_list,
+        "selected_theme": theme_id,
+        "candidates": scanned_results,
+    }
+
+
+@router.get("/multibagger/portfolio-audit")
+async def audit_portfolio_multibagger(request: Request) -> Dict[str, Any]:
+    """Score the user's real connected equity holdings using the 80-point Multibagger framework."""
+    try:
+        pm = getattr(request.app.state, "portfolio_manager", None)
+        orchestrator = getattr(request.app.state, "orchestrator", None)
+        symbols: List[str] = []
+
+        if pm and hasattr(pm, "get_consolidated_holdings"):
+            holdings = await pm.get_consolidated_holdings()
+            for h in holdings or []:
+                sym = getattr(h, "symbol", None) or (h.get("symbol") if isinstance(h, dict) else None)
+                if sym:
+                    symbols.append(str(sym))
+        elif orchestrator and hasattr(orchestrator, "get_all_holdings"):
+            holdings = await orchestrator.get_all_holdings()
+            for h in holdings or []:
+                sym = getattr(h, "symbol", None) or (h.get("symbol") if isinstance(h, dict) else None)
+                if sym:
+                    symbols.append(str(sym))
+
+        if not symbols:
+            return {
+                "status": "success",
+                "holdings_count": 0,
+                "results": [],
+                "message": "No connected equity holdings found to audit.",
+            }
+
+        engine = get_multibagger_engine()
+        results = await engine.scan_symbols(symbols, limit=12)
+        return {
+            "status": "success",
+            "holdings_count": len(results),
+            "results": results,
+        }
+    except Exception as e:
+        logger.error(f"Portfolio multibagger audit error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+

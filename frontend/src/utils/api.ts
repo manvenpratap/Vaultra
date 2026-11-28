@@ -8167,3 +8167,92 @@ export const fetchSipSweepAdvisor = (
 
 
 
+
+export interface MultibaggerDimension {
+  key: string;
+  label: string;
+  score: number;
+  max: number;
+}
+
+export interface MultibaggerRedFlag {
+  severity: 'HIGH' | 'MEDIUM' | 'LOW';
+  title: string;
+  detail: string;
+}
+
+export interface MultibaggerAnalysis {
+  symbol: string;
+  company_name: string;
+  sector: string;
+  industry: string;
+  cmp: number | null;
+  market_cap: number | null;
+  fetched_at: string;
+  score: number;
+  max_score: number;
+  score_pct: number;
+  conviction: string;
+  conviction_tier: 'STRONG_BUY' | 'BUY_ON_DIPS' | 'WATCH' | 'AVOID';
+  dimensions: MultibaggerDimension[];
+  financials: Record<string, number | null>;
+  shareholding: {
+    promoter_pct: number | null;
+    institutional_pct: number | null;
+  };
+  technicals: {
+    sma_50: number | null;
+    sma_200: number | null;
+    above_200dma: boolean | null;
+    golden_cross: boolean | null;
+    rsi_14: number | null;
+    rs_6m_vs_nifty: number | null;
+    volume_ratio: number | null;
+    high_52w: number | null;
+    low_52w: number | null;
+  };
+  themes: Array<{ id: string; name: string; cycle_stage: string }>;
+  red_flags: MultibaggerRedFlag[];
+  trade_plan: {
+    entry_zone: [number, number] | null;
+    stop_loss: number | null;
+    targets: {
+      short_term: { horizon: string; target: number; upside_pct: number } | null;
+      medium_term: { horizon: string; target: number; upside_pct: number } | null;
+      long_term: { horizon: string; target: number; upside_pct: number } | null;
+    };
+  };
+  disclaimer: string;
+}
+
+export interface IndiaThemeInfo {
+  id: string;
+  name: string;
+  cycle_stage: string;
+  tailwind: string;
+  symbols: string[];
+}
+
+export async function fetchMultibaggerAnalysis(symbol: string, forceRefresh = false): Promise<MultibaggerAnalysis | null> {
+  const res = await fetch(`${getApiBase()}/market-intel/multibagger/analyze/${encodeURIComponent(symbol)}?force_refresh=${forceRefresh}`);
+  if (!res.ok) return null;
+  const json = await res.json();
+  return json.analysis || null;
+}
+
+export async function fetchMultibaggerThemes(themeId?: string, scan = false): Promise<{ themes: IndiaThemeInfo[]; candidates: MultibaggerAnalysis[] }> {
+  const params = new URLSearchParams();
+  if (themeId) params.set('theme_id', themeId);
+  if (scan) params.set('scan', 'true');
+  const res = await fetch(`${getApiBase()}/market-intel/multibagger/themes?${params.toString()}`);
+  if (!res.ok) return { themes: [], candidates: [] };
+  const json = await res.json();
+  return { themes: json.themes || [], candidates: json.candidates || [] };
+}
+
+export async function fetchMultibaggerPortfolioAudit(): Promise<MultibaggerAnalysis[]> {
+  const res = await fetch(`${getApiBase()}/market-intel/multibagger/portfolio-audit`);
+  if (!res.ok) return [];
+  const json = await res.json();
+  return json.results || [];
+}

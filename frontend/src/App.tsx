@@ -44,6 +44,7 @@ const SMCScanner = lazy(() => import('./components/research/SMCScanner').then(m 
 const OptionsMatrix = lazy(() => import('./components/research/OptionsMatrix').then(m => ({ default: m.OptionsMatrix })));
 const Backtest = lazy(() => import('./pages/Backtest').then(m => ({ default: m.Backtest })));
 const AICommand = lazy(() => import('./pages/AICommand').then(m => ({ default: m.AICommand })));
+const MultibaggerResearchView = lazy(() => import('./components/research/MultibaggerResearchView').then(m => ({ default: m.MultibaggerResearchView })));
 const MarketNewsFeed = lazy(() => import('./components/research/MarketNewsFeed').then(m => ({ default: m.MarketNewsFeed })));
 const ArbitrageSpreadScanner = lazy(() => import('./components/research/ArbitrageSpreadScanner').then(m => ({ default: m.ArbitrageSpreadScanner })));
 const AlphaScreeners = lazy(() => import('./components/research/AlphaScreeners').then(m => ({ default: m.AlphaScreeners })));
@@ -175,6 +176,7 @@ function AppInner() {
                   <Route path="options" element={<OptionsMatrix />} />
                   <Route path="backtest" element={<Backtest embedded />} />
                   <Route path="signals" element={<AICommand />} />
+                  <Route path="multibagger" element={<MultibaggerResearchView />} />
                   <Route path="news" element={<MarketNewsFeed />} />
                   <Route path="arbitrage" element={<ArbitrageSpreadScanner />} />
                   <Route path="vcp" element={<AlphaScreeners initialTab="vcp" />} />

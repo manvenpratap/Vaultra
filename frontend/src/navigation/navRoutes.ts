@@ -54,7 +54,8 @@ import {
   Receipt,
   SlidersHorizontal,
   ShieldCheck,
-  Sliders
+  Sliders,
+  Gem
 } from 'lucide-react';
 
 export interface SubNavItem {
@@ -244,6 +245,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         keywords: ['vcp', 'stockbee', 'pairs', 'exhaustion', 'rrg', 'news', 'calendar'],
         children: [
           { id: 'signals', tabKey: 'signals', path: '/lab/signals', label: 'Live Signals', icon: Radio, badge: 'Live', keywords: ['quant signals', 'ai'] },
+          { id: 'multibagger', tabKey: 'multibagger', path: '/lab/multibagger', label: 'Multibagger', icon: Gem, badge: '80pt', keywords: ['multibagger', 'hidden gems', 'roce', 'peg', 'india equity'] },
           { id: 'vcp', tabKey: 'vcp', path: '/lab/vcp', label: 'Breakout (VCP)', icon: ArrowUpRight, keywords: ['minervini', 'vcp'] },
           { id: 'stockbee', tabKey: 'stockbee', path: '/lab/stockbee', label: 'Momentum', icon: Zap, keywords: ['stockbee'] },
           { id: 'pairs', tabKey: 'pairs', path: '/lab/pairs', label: 'Pairs', icon: GitMerge, keywords: ['statistical pairs'] },

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { fetchInstrumentAnalytics } from '../../utils/api';
+import { fetchInstrumentAnalytics, fetchMultibaggerAnalysis, MultibaggerAnalysis } from '../../utils/api';
 import { formatCurrency, getPnlClass } from '../../utils/formatters';
-import { X, TrendingUp, BarChart2, Zap, Activity, Info } from 'lucide-react';
+import { X, TrendingUp, BarChart2, Zap, Activity, Info, Gem, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import './InstrumentDetailsModal.css';
 
 interface InstrumentDetailsModalProps {
@@ -15,7 +15,22 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'technicals' | 'fundamentals' | 'history'>('technicals');
+  const [activeTab, setActiveTab] = useState<'technicals' | 'fundamentals' | 'history' | 'multibagger'>('technicals');
+  const [mbData, setMbData] = useState<MultibaggerAnalysis | null>(null);
+  const [mbLoading, setMbLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    setMbData(null);
+  }, [symbol]);
+
+  useEffect(() => {
+    if (!symbol || activeTab !== 'multibagger' || mbData || mbLoading) return;
+    setMbLoading(true);
+    fetchMultibaggerAnalysis(symbol)
+      .then(setMbData)
+      .catch(() => {})
+      .finally(() => setMbLoading(false));
+  }, [symbol, activeTab, mbData, mbLoading]);
 
   useEffect(() => {
     if (!symbol) return;
@@ -155,6 +170,13 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
             style={{ padding: '8px 16px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
             <TrendingUp size={15} /> Daily OHLC History ({ohlc.length})
+          </button>
+          <button
+            className={activeTab === 'multibagger' ? 'btn-primary' : 'btn-secondary'}
+            onClick={() => setActiveTab('multibagger')}
+            style={{ padding: '8px 16px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Gem size={15} /> Multibagger Score
           </button>
         </div>
 
@@ -340,6 +362,67 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {/* TAB 4: MULTIBAGGER SCORECARD */}
+              {activeTab === 'multibagger' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {mbLoading ? (
+                    <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--accent-cyan)' }} className="mono">
+                      Computing 80-point Multibagger Scorecard for {symbol}…
+                    </div>
+                  ) : !mbData ? (
+                    <div style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                      Multibagger scorecard unavailable for {symbol}.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="glass-card" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                        <div>
+                          <span className="section-tag">Multibagger Conviction</span>
+                          <h3 style={{ fontSize: '17px', fontWeight: 800, margin: '2px 0 0' }}>{mbData.conviction}</h3>
+                        </div>
+                        <div className="mono" style={{ fontSize: '22px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                          {mbData.score}/80 <span style={{ fontSize: '13px', opacity: 0.75 }}>({mbData.score_pct}%)</span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
+                        {mbData.dimensions.map((d) => (
+                          <div key={d.key} className="glass-card" style={{ padding: '10px 12px', display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
+                            <span>{d.label}</span>
+                            <strong className="mono">{d.score}/{d.max}</strong>
+                          </div>
+                        ))}
+                      </div>
+
+                      {mbData.red_flags.length === 0 ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#34d399' }}>
+                          <CheckCircle2 size={15} /> No major fundamental or technical red flags detected.
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          {mbData.red_flags.map((rf, idx) => (
+                            <div key={idx} style={{ display: 'flex', gap: '8px', fontSize: '12px', padding: '8px 10px', borderRadius: '8px', background: 'rgba(244, 63, 94, 0.1)' }}>
+                              <AlertTriangle size={14} color="#fb7185" />
+                              <div><strong>{rf.title}:</strong> {rf.detail}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {mbData.trade_plan.entry_zone && (
+                        <div className="glass-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', fontSize: '12.5px' }}>
+                          <span>Entry Zone: <strong className="mono text-cyan">{formatCurrency(mbData.trade_plan.entry_zone[0])} – {formatCurrency(mbData.trade_plan.entry_zone[1])}</strong></span>
+                          <span>Stop Loss: <strong className="mono text-rose">{mbData.trade_plan.stop_loss ? formatCurrency(mbData.trade_plan.stop_loss) : 'N/A'}</strong></span>
+                          {mbData.trade_plan.targets.medium_term && (
+                            <span>12–18M Target: <strong className="mono text-emerald">{formatCurrency(mbData.trade_plan.targets.medium_term.target)} (+{mbData.trade_plan.targets.medium_term.upside_pct}%)</strong></span>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
             </>
