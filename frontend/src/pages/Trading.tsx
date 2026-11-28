@@ -7,6 +7,7 @@ import { WatchlistManager } from '../components/trading/WatchlistManager';
 import { useQuickTrade } from '../context/QuickTradeContext';
 import { MultiChartGrid } from '../components/trading/MultiChartGrid';
 import { MarketDepthMatrix } from '../components/trading/MarketDepthMatrix';
+import { TickerAutocomplete } from '../components/trading/TickerAutocomplete';
 import { MarketTicker } from '../components/research/MarketTicker';
 import { GTTManager } from '../components/trading/GTTManager';
 import { EmptyState, LoadingState } from '../components/common/StateView';
@@ -2109,30 +2110,30 @@ export function Trading({ section }: TradingProps = {}) {
           )}
 
           {section === 'market_depth' && (
-            <div className="terminal-layout-split_exec">
-              <div style={{ minWidth: 0, width: '100%' }}>
-                <div className="dock-card">
-                  <div className="dock-header">
-                    <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
-                      <BarChart2 size={15} color="var(--accent-cyan)" /> Live Market Depth (L2)
-                    </span>
-                    <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
-                  </div>
-                  <div className="dock-body">
-                    <MarketDepthMatrix
-                      symbol={tradeSymbol}
-                      currentPrice={currentLtp}
-                      onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
+            <div className="dock-card" style={{ width: '100%' }}>
+              <div className="dock-header" style={{ flexWrap: 'wrap', gap: '12px' }}>
+                <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                  <BarChart2 size={15} color="var(--accent-cyan)" /> Live Market Depth (L2)
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <div style={{ width: '240px' }}>
+                    <TickerAutocomplete
+                      id="depth-symbol-input"
+                      value={tradeSymbol}
+                      onChange={val => setTradeSymbol(val.toUpperCase())}
+                      onSelect={sym => handleSelectTradeSymbol(sym)}
+                      placeholder="Switch symbol..."
+                      size="compact"
                     />
                   </div>
+                  <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
                 </div>
               </div>
-              <div style={{ minWidth: 0, width: '100%' }}>
-                <WatchlistManager
-                  onSelectSymbol={handleSelectTradeSymbol}
-                  onQuickTrade={handleQuickTrade}
-                  holdings={holdingsList}
-                  accounts={accountsList}
+              <div className="dock-body">
+                <MarketDepthMatrix
+                  symbol={tradeSymbol}
+                  currentPrice={currentLtp}
+                  onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
                 />
               </div>
             </div>
