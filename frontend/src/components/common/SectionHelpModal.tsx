@@ -136,16 +136,17 @@ interface SectionHelpButtonProps {
 }
 
 export function SectionHelpButton({ onClick, title = 'Section Help & Methodology', label }: SectionHelpButtonProps) {
+  const tooltipText = label ? `${label} — ${title}` : title;
   return (
     <button
       type="button"
       className="section-help-trigger-btn spell-haptic"
       onClick={onClick}
-      title={title}
-      aria-label={title}
+      title={tooltipText}
+      data-tooltip={tooltipText}
+      aria-label={tooltipText}
     >
-      <HelpCircle size={14} />
-      {label && <span className="section-help-trigger-label">{label}</span>}
+      <HelpCircle size={15} />
     </button>
   );
 }

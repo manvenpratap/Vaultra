@@ -254,31 +254,33 @@
   transform: translateY(-1px);
 }
 
-/* ── Section Help Trigger Button ── */
+/* ── Section Help Trigger Button (subtle top-right icon) ── */
 .section-help-trigger-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
   color: var(--text-muted, #94a3b8);
-  font-size: 11px;
-  font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   line-height: 1;
 }
 
 .section-help-trigger-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
   color: var(--text-primary, #f8fafc);
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: color-mix(in srgb, var(--text-primary) 24%, transparent);
 }
 
-.section-help-trigger-label {
-  font-size: 11px;
+.section-help-trigger-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan, #38bdf8);
+  outline-offset: 2px;
 }
 
 /* ── Light Theme Adaptations ── */

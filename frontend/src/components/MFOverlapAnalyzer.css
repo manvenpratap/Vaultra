@@ -12,13 +12,22 @@
 }
 
 .mf-overlap-header {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
   flex-wrap: wrap;
+  padding-right: 40px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.mf-header-help-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
 }
 
 .mf-header-title-stack {

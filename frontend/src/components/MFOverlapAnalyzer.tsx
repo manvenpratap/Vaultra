@@ -3,7 +3,7 @@ import {
   Layers, AlertTriangle, PieChart,
   CheckCircle2, TrendingUp,
   Info, RefreshCw, Filter, ShieldAlert,
-  Briefcase, Zap, Clock, HelpCircle, Scale,
+  Briefcase, Zap, Clock, Scale,
   Compass, Target, BarChart2, Activity,
   Gauge, Plus, ArrowUpRight, Flame, Percent,
   ArrowDownRight, ShieldCheck, Wallet, Sliders, Crosshair
@@ -27,7 +27,7 @@ import {
   SWPOptimizationResult
 } from '../utils/api';
 import { formatCurrency, resolveSipFundDisplay } from '../utils/formatters';
-import { SectionHelpModal } from './common/SectionHelpModal';
+import { SectionHelpModal, SectionHelpButton } from './common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { DirectConflictResolverModal } from './DirectConflictResolverModal';
 import { CrisisStressSimulator } from './CrisisStressSimulator';
@@ -433,6 +433,19 @@ export function MFOverlapAnalyzer({
     <div className="mf-overlap-card">
       {/* ── Header & KPI Strip ── */}
       <div className="mf-overlap-header">
+        <div className="mf-header-help-corner">
+          <SectionHelpButton
+            onClick={() => setShowHelpModal(true)}
+            title={
+              activeTab === 'funds' ? SECTION_HELP_DATA.mfSchemes.title
+                : (activeTab === 'sectors' || activeTab === 'mcap') ? SECTION_HELP_DATA.mfAllocation.title
+                : (activeTab === 'factors' || activeTab === 'stress' || activeTab === 'observations') ? SECTION_HELP_DATA.mfFactors.title
+                : activeTab === 'smart_sip' ? SECTION_HELP_DATA.mfSips.title
+                : activeTab === 'smart_swp' ? SECTION_HELP_DATA.mfSwp.title
+                : SECTION_HELP_DATA.mfOverlap.title
+            }
+          />
+        </div>
         <div className="mf-header-title-stack">
           <h3 className="mf-header-title">
             {pageTitle || 'MF Overlap & Underlying Composition Analyzer'}
@@ -441,15 +454,6 @@ export function MFOverlapAnalyzer({
             <span className="mf-header-desc">
               {pageSubtitle || 'Look-through duplication, cross-asset concentration, and active SIP cash-flow drag.'}
             </span>
-            <button
-              type="button"
-              className="mf-help-trigger-btn"
-              onClick={() => setShowHelpModal(true)}
-              title="View Mutual Fund Overlap Methodology & Look-Through Guide"
-            >
-              <HelpCircle size={11} />
-              <span>Overlap Guide</span>
-            </button>
           </div>
         </div>
 
@@ -2967,7 +2971,14 @@ export function MFOverlapAnalyzer({
       <SectionHelpModal
         isOpen={showHelpModal}
         onClose={() => setShowHelpModal(false)}
-        content={SECTION_HELP_DATA.mfOverlap}
+        content={
+          activeTab === 'funds' ? SECTION_HELP_DATA.mfSchemes
+            : (activeTab === 'sectors' || activeTab === 'mcap') ? SECTION_HELP_DATA.mfAllocation
+            : (activeTab === 'factors' || activeTab === 'stress' || activeTab === 'observations') ? SECTION_HELP_DATA.mfFactors
+            : activeTab === 'smart_sip' ? SECTION_HELP_DATA.mfSips
+            : activeTab === 'smart_swp' ? SECTION_HELP_DATA.mfSwp
+            : SECTION_HELP_DATA.mfOverlap
+        }
       />
 
       {/* ── Direct Stock vs MF Conflict Resolver Modal ── */}

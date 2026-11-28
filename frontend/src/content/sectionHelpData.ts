@@ -265,6 +265,124 @@ export const SECTION_HELP_DATA: Record<string, SectionHelpContent> = {
     ]
   },
 
+  mfSchemes: {
+    title: 'Scheme Holdings & Profiles Guide',
+    badge: 'MUTUAL FUND HOLDINGS & CONSTITUENTS',
+    summary: 'Audits each mutual fund scheme in your family folios, resolving live monthly AMC portfolio disclosures, expense ratios (TER), and active vs legacy SIP status.',
+    features: [
+      'Live Monthly Factsheet Resolution: Automatically fetches disclosed equity constituents from NSE index feeds and AMFI/Groww scheme disclosures.',
+      'Direct vs Regular Audit: Highlights expense ratio drag and lets you switch eligible regular plans to direct plans.',
+      'Corpus Weighting: Ranks each scheme by its share of your total mutual fund corpus across connected family vaults.'
+    ],
+    methodology: [
+      {
+        label: 'CONSTITUENT ATTRIBUTION',
+        text: 'Each scheme maps up to its top 30 disclosed equity holdings, weighted by % of scheme AUM and scaled to your invested rupee value.'
+      },
+      {
+        label: 'ACTIVE VS LEGACY TAGGING',
+        text: 'Matches folio ISINs and scheme names against active broker SIP mandates to separate ongoing inflows from legacy holdings.'
+      }
+    ],
+    tips: [
+      'Click "+N more" on any scheme card to inspect the full top-30 constituent breakdown.',
+      'Use "Switch to Direct" in the holdings toolbar to spot Regular-plan commission drag.'
+    ]
+  },
+
+  mfAllocation: {
+    title: 'Sector & Market-Cap Drift Guide',
+    badge: 'LOOK-THROUGH ASSET ALLOCATION',
+    summary: 'Combines your direct Demat equities and look-through mutual fund holdings into a unified sector and market-cap exposure map.',
+    features: [
+      'Unified Sector Mix: Compares combined Demat + MF sector weights against Nifty 50 benchmark weights.',
+      'Market-Cap Drift Radar: Measures Large Cap (Top 100), Mid Cap (101–250), and Small & Micro Cap (251+) weights against SEBI risk profiles.',
+      'Normalized Equity Basis: Percentages sum to 100% across classified equity, with any unmapped MF corpus explicitly noted.'
+    ],
+    methodology: [
+      {
+        label: 'DRIFT INDEX',
+        text: 'Half the sum of absolute weight deviations across Large, Mid, and Small Cap tiers relative to your selected Conservative, Moderate, or Aggressive target.'
+      },
+      {
+        label: 'LOOK-THROUGH COMBINATION',
+        text: 'Direct equity value and underlying MF stock value are summed per sector and cap tier before computing consolidated weights.'
+      }
+    ],
+    tips: [
+      'Switch between Conservative (75/20/5), Moderate (60/25/15), and Aggressive (45/35/20) targets to test drift sensitivity.',
+      'Expand any sector or cap tier card to inspect the top contributing stocks and mutual fund schemes.'
+    ]
+  },
+
+  mfFactors: {
+    title: 'Factor Radar & Hedging Guide',
+    badge: 'SMART BETA & STRESS TESTING',
+    summary: 'Deconstructs your unified equity + MF portfolio across 5 quantitative style factors and pairs deficits with actionable Smart Beta ETF hedges and crisis stress simulations.',
+    features: [
+      '5-Factor Style Radar: Tracks Quality, Momentum, Value, Low Volatility, and Alpha tilts vs benchmark baselines.',
+      'Actionable Hedging Blueprint: Route Smart Beta ETF buy orders directly via the Order Router or redirect an existing SIP using Smart SIP Sweep.',
+      'Crisis Stress Simulator: Stress-tests your look-through sector and cap exposure against historical market drawdowns.'
+    ],
+    methodology: [
+      {
+        label: 'FACTOR CONCENTRATION INDEX (FCI)',
+        text: 'Measures aggregate active style tilt across all 5 factors; readings above 14% indicate high single-style cyclicality.'
+      },
+      {
+        label: 'TACTICAL ETF HEDGING',
+        text: 'Calculates the rupee capital gap for each underweight factor and sizes a monthly SIP boost into the corresponding NSE Smart Beta ETF.'
+      }
+    ],
+    tips: [
+      'Use "Route ETF Order" for immediate lumpsum rebalancing or "SIP Sweep" to reallocate recurring MF inflows.'
+    ]
+  },
+
+  mfSips: {
+    title: 'Active SIPs & Dip-Catcher Guide',
+    badge: 'SYSTEMATIC INFLOW AUTOMATION',
+    summary: 'Manages your recurring mutual fund SIPs alongside the live Momentum Dip-Catcher engine to deploy opportunistic top-ups during oversold market pullbacks.',
+    features: [
+      'Live Technical Radar: Monitors Nifty 50 change %, 14-day Wilder RSI, and India VIX to compute a 1.0x–1.5x dip multiplier.',
+      'Personalized SIP Recommendations: Automatically reads your active SIPs to suggest 25% dip top-up rules and monthly caps.',
+      'Smart SIP Sweep: Redirect high-TER active SIPs into low-cost index or Smart Beta ETFs.'
+    ],
+    methodology: [
+      {
+        label: 'DYNAMIC DIP MULTIPLIER',
+        text: 'Arms 1.20x (Mild), 1.35x (Oversold), or 1.50x (Severe Shock) capital scaling when Nifty drops >=1%–3%, 14-day RSI falls below thresholds, or India VIX spikes.'
+      },
+      {
+        label: 'IRR ALPHA SIMULATOR',
+        text: 'Models multi-year compounding uplift from deploying extra installments during market drawdowns vs static monthly SIPs.'
+      }
+    ],
+    tips: [
+      'Use the Scenario Tester buttons to preview how your armed dip rules scale during -1.5%, -2.5%, or -3.5% market drops.'
+    ]
+  },
+
+  mfSwp: {
+    title: 'SWP & Cashflow Planner Guide',
+    badge: 'TAX-OPTIMIZED WITHDRAWAL ENGINE',
+    summary: 'Plans recurring monthly Systematic Withdrawal cashflows while minimizing short-term and long-term capital gains tax leakage.',
+    features: [
+      'Tax-Minimized FIFO vs Pro-Rata: Compares unit redemption sequencing to preserve LTCG ₹1.25L annual exemption headroom.',
+      'Standing SWP Schedules: Register and execute monthly withdrawal plans with cumulative tax-saved tracking.',
+      'Diagnostic Observations: Surfaces actionable portfolio hygiene and fee-reduction opportunities.'
+    ],
+    methodology: [
+      {
+        label: 'LTCG EXEMPTION HARVESTING',
+        text: 'Prioritizes redeeming units held >12 months up to the annual ₹1.25L LTCG tax-free threshold before touching STCG-taxable lots.'
+      }
+    ],
+    tips: [
+      'Enter your already-utilized LTCG exemption for the FY so the optimizer accurately estimates net tax impact.'
+    ]
+  },
+
   mfOverlap: {
     title: 'Mutual Fund Overlap & Look-Through Guide',
     badge: 'PORTFOLIO HYGIENE & FACTOR EXPOSURE',
