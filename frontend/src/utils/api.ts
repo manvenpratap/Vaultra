@@ -509,8 +509,17 @@ export interface SystemDiagnosticsReport {
   process: {
     pid: number;
     python_version: string;
+    platform?: string;
     uptime_sec: number;
     memory_rss_mb: number;
+    cpu_user_sec?: number;
+    cpu_sys_sec?: number;
+    thread_count?: number;
+    asyncio_tasks?: number;
+    open_fds?: number;
+    load_avg_1m?: number;
+    disk_free_gb?: number;
+    disk_used_pct?: number;
     dev_mode: boolean;
     lan_ip: string;
     port: number;
@@ -518,12 +527,24 @@ export interface SystemDiagnosticsReport {
     polling_mode: string;
     market_open: boolean;
   };
+  services?: Array<{
+    name: string;
+    kind: string;
+    status: 'running' | 'standby' | 'degraded' | 'stopped';
+    detail: string;
+  }>;
+  security?: Array<{
+    name: string;
+    status: 'pass' | 'warn' | 'info';
+    detail: string;
+  }>;
   databases: Array<{
     name: string;
     status: 'ok' | 'error' | 'unavailable';
     size_kb?: number;
     size_mb?: number;
     rows?: number;
+    detail?: string;
     latency_ms: number;
     error?: string;
   }>;
@@ -539,6 +560,12 @@ export interface SystemDiagnosticsReport {
     status: 'ok' | 'degraded' | 'error';
     detail: string;
     latency_ms: number;
+  }>;
+  incidents?: Array<{
+    severity: 'critical' | 'warning' | 'info';
+    subsystem: string;
+    title: string;
+    detail: string;
   }>;
 }
 

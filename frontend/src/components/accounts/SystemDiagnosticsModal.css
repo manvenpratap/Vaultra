@@ -12,8 +12,8 @@
 
 .sysdiag-container {
   width: 100%;
-  max-width: 820px;
-  max-height: 88vh;
+  max-width: 960px;
+  max-height: 90vh;
   background: var(--glass-opaque, var(--bg-card, #111726));
   color: var(--text-primary, #f1f5f9);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
@@ -37,6 +37,7 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+  flex-wrap: wrap;
   padding: 18px 22px 14px;
   border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   background: var(--bg-section, var(--bg-secondary, #0f1524));
@@ -51,7 +52,8 @@
 
 .sysdiag-status-pill,
 .sysdiag-ws-pill,
-.sysdiag-latency-pill {
+.sysdiag-latency-pill,
+.sysdiag-incident-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -62,14 +64,16 @@
   letter-spacing: 0.04em;
 }
 
-.sysdiag-status-pill.healthy {
+.sysdiag-status-pill.healthy,
+.sysdiag-incident-pill.clear {
   background: color-mix(in srgb, var(--profit-green, #10b981) 14%, transparent);
   color: var(--profit-green, #10b981);
   border: 1px solid color-mix(in srgb, var(--profit-green, #10b981) 34%, transparent);
 }
 
 .sysdiag-status-pill.degraded,
-.sysdiag-status-pill.checking {
+.sysdiag-status-pill.checking,
+.sysdiag-incident-pill.alert {
   background: color-mix(in srgb, var(--accent-amber, #f59e0b) 14%, transparent);
   color: var(--accent-amber, #f59e0b);
   border: 1px solid color-mix(in srgb, var(--accent-amber, #f59e0b) 34%, transparent);
@@ -112,6 +116,22 @@
   gap: 8px;
 }
 
+.sysdiag-poll-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+}
+
+.sysdiag-poll-control select {
+  width: auto;
+  min-width: 96px;
+  min-height: 32px;
+  padding: 4px 28px 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .sysdiag-refresh-btn {
   display: inline-flex;
   align-items: center;
@@ -144,12 +164,45 @@
   cursor: pointer;
 }
 
+.sysdiag-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 22px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
+  background: var(--bg-card, #111726);
+}
+
+.sysdiag-tab-btn {
+  padding: 6px 12px;
+  border-radius: var(--button-radius, 8px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, #cbd5e1);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sysdiag-tab-btn:hover {
+  background: var(--bg-surface, rgba(255, 255, 255, 0.05));
+  color: var(--text-primary);
+}
+
+.sysdiag-tab-btn.active {
+  background: var(--color-accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--color-accent, #6366f1);
+  border-color: color-mix(in srgb, var(--color-accent, #6366f1) 30%, transparent);
+}
+
 .sysdiag-body {
   padding: 18px 22px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .sysdiag-error-banner {
@@ -192,9 +245,77 @@
   color: var(--text-muted, #94a3b8);
 }
 
+.sysdiag-incident-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sysdiag-incident-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-inner, 8px);
+  background: color-mix(in srgb, var(--accent-amber, #f59e0b) 8%, var(--bg-section));
+  border: 1px solid color-mix(in srgb, var(--accent-amber, #f59e0b) 28%, transparent);
+}
+
+.sysdiag-incident-card.critical {
+  background: color-mix(in srgb, var(--loss-red, #ef4444) 8%, var(--bg-section));
+  border-color: color-mix(in srgb, var(--loss-red, #ef4444) 30%, transparent);
+}
+
+.inc-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.inc-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.inc-sub-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.inc-detail {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.inc-sev-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent-amber, #f59e0b) 16%, transparent);
+  color: var(--accent-amber, #f59e0b);
+}
+
+.inc-sev-badge.critical {
+  background: color-mix(in srgb, var(--loss-red, #ef4444) 16%, transparent);
+  color: var(--loss-red, #ef4444);
+}
+
 .sysdiag-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 10px;
 }
 
@@ -219,9 +340,14 @@
   color: var(--text-primary, #f1f5f9);
 }
 
+.sysdiag-kpi .kpi-sub {
+  font-size: 10.5px;
+  color: var(--text-muted, #94a3b8);
+}
+
 .sysdiag-list-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   gap: 10px;
 }
 
@@ -236,6 +362,19 @@
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
 }
 
+.sysdiag-row-card.with-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sysdiag-row-card .row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .sysdiag-row-card.error {
   border-color: color-mix(in srgb, var(--loss-red, #ef4444) 36%, transparent);
 }
@@ -248,6 +387,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+
+.sysdiag-row-card .row-text {
   min-width: 0;
 }
 
@@ -270,19 +413,54 @@
   white-space: nowrap;
 }
 
+.sysdiag-lat-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--track-bg, rgba(255, 255, 255, 0.08));
+  overflow: hidden;
+}
+
+.sysdiag-lat-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--profit-green, #10b981);
+}
+
+.sysdiag-lat-fill.degraded {
+  background: var(--accent-amber, #f59e0b);
+}
+
+.sysdiag-lat-fill.error {
+  background: var(--loss-red, #ef4444);
+}
+
 .row-badge {
   font-size: 10px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 5px;
+  flex-shrink: 0;
 }
 
-.row-badge.connected {
+.row-badge.connected,
+.row-badge.running {
   background: color-mix(in srgb, var(--profit-green, #10b981) 14%, transparent);
   color: var(--profit-green, #10b981);
 }
 
-.row-badge.disconnected {
+.row-badge.standby {
+  background: var(--bg-surface, rgba(255, 255, 255, 0.06));
+  color: var(--text-muted, #94a3b8);
+}
+
+.row-badge.warn {
+  background: color-mix(in srgb, var(--accent-amber, #f59e0b) 14%, transparent);
+  color: var(--accent-amber, #f59e0b);
+}
+
+.row-badge.disconnected,
+.row-badge.stopped,
+.row-badge.degraded {
   background: color-mix(in srgb, var(--loss-red, #ef4444) 14%, transparent);
   color: var(--loss-red, #ef4444);
 }
@@ -290,6 +468,7 @@
 .icon-ok { color: var(--profit-green, #10b981); flex-shrink: 0; }
 .icon-warn { color: var(--accent-amber, #f59e0b); flex-shrink: 0; }
 .icon-err { color: var(--loss-red, #ef4444); flex-shrink: 0; }
+.icon-muted { color: var(--text-muted, #94a3b8); flex-shrink: 0; }
 
 .sysdiag-empty-note {
   font-size: 12px;
