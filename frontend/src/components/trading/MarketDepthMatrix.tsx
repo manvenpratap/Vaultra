@@ -164,7 +164,7 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
             <span className="section-tag mono">ORDER BOOK L2/L3</span>
             <span className={`depth-source-badge ${depthData?.source === 'LIVE_BROKER' ? 'live' : 'simulated'}`}>
               <Activity size={10} />
-              {depthData?.source === 'LIVE_BROKER' ? 'LIVE BROKER FEED' : 'SIMULATED ORDER FLOW'}
+              {depthData?.source === 'LIVE_BROKER' ? 'LIVE BROKER FEED' : 'LIVE DEPTH UNAVAILABLE'}
             </span>
           </div>
 

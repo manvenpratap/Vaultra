@@ -130,31 +130,14 @@ class SmartOrderRouter:
                 if p > 0 and q > 0:
                     asks.append({"price": round(p, 2), "quantity": q, "orders": o})
 
-        # If empty or synthetic depth, generate realistic 5-level book
         if not bids or not asks:
-            bids = []
-            asks = []
-            tick = 0.05
-            spread_offset = tick if b_name == "zerodha" else (tick * 2)
-            base_bid = round(ltp - spread_offset, 2)
-            base_ask = round(ltp + spread_offset, 2)
-
-            qty_profile = [150, 320, 580, 840, 1250] if b_name == "zerodha" else [120, 280, 490, 720, 1100]
-            orders_profile = [2, 5, 8, 12, 19]
-
-            for i in range(5):
-                b_price = round(base_bid - (i * tick), 2)
-                a_price = round(base_ask + (i * tick), 2)
-                bids.append({
-                    "price": b_price,
-                    "quantity": qty_profile[i],
-                    "orders": orders_profile[i]
-                })
-                asks.append({
-                    "price": a_price,
-                    "quantity": qty_profile[i],
-                    "orders": orders_profile[i]
-                })
+            return {
+                "bids": [],
+                "asks": [],
+                "total_bid_qty": 0,
+                "total_ask_qty": 0,
+                "is_live_depth": False,
+            }
 
         # Calculate cumulative quantities
         cum_bid = 0
@@ -178,7 +161,8 @@ class SmartOrderRouter:
             "total_bid_qty": total_bid_qty,
             "total_ask_qty": total_ask_qty,
             "bid_ratio": bid_ratio,
-            "ask_ratio": round(100.0 - bid_ratio, 1)
+            "ask_ratio": round(100.0 - bid_ratio, 1),
+            "is_live_depth": True,
         }
 
     def _compute_depth_fill(
@@ -267,22 +251,20 @@ class SmartOrderRouter:
                     quote_obj = quotes.get(symbol) or quotes.get(f"NSE:{symbol}") or quotes.get(f"NSE_EQ|{symbol}") or next(iter(quotes.values()), None)
             except Exception as e:
                 logger.debug(f"SOR quote probe failed for {acc_id}: {e}")
-        latency_ms = round((time.perf_counter() - start_time) * 1000, 1)
-        if latency_ms <= 0.1:
-            # Baseline realistic network latency
-            latency_ms = 14.2 if b_name == "zerodha" else 36.8
+        latency_ms = round((time.perf_counter() - start_time) * 1000, 1) if (is_auth and quote_obj is not None) else None
 
-        # Derive bid / ask / spread
+        # Derive bid / ask / spread from live quote & depth only
         ltp = float(getattr(quote_obj, "ltp", 0.0) or 0.0) if quote_obj else 0.0
         if ltp <= 0:
-            ltp = est_price if est_price > 0 else 1500.0
+            ltp = est_price if est_price > 0 else 0.0
 
         depth = getattr(quote_obj, "depth", None) if quote_obj else None
         depth_book = self._normalize_depth_book(depth, ltp, b_name)
-        best_bid = depth_book["bids"][0]["price"] if depth_book["bids"] else round(ltp - 0.05, 2)
-        best_ask = depth_book["asks"][0]["price"] if depth_book["asks"] else round(ltp + 0.05, 2)
-        spread = round(best_ask - best_bid, 2)
-        spread_pct = round((spread / ltp) * 100, 3) if ltp > 0 else 0.0
+        has_live_depth = bool(depth_book["is_live_depth"] and depth_book["bids"] and depth_book["asks"])
+        best_bid = depth_book["bids"][0]["price"] if has_live_depth else ltp
+        best_ask = depth_book["asks"][0]["price"] if has_live_depth else ltp
+        spread = round(max(0.0, best_ask - best_bid), 2) if has_live_depth else 0.0
+        spread_pct = round((spread / ltp) * 100, 3) if (has_live_depth and ltp > 0) else 0.0
 
         # Depth-weighted execution metrics
         levels_to_eval = depth_book["asks"] if tx_type == "BUY" else depth_book["bids"]
@@ -320,6 +302,7 @@ class SmartOrderRouter:
             "ltp": ltp,
             "best_bid": best_bid,
             "best_ask": best_ask,
+            "has_live_depth": has_live_depth,
             "spread": spread,
             "spread_pct": spread_pct,
             "latency_ms": latency_ms,
@@ -387,29 +370,33 @@ class SmartOrderRouter:
         z_price = (z_venue["best_ask"] if tx_upper == "BUY" else z_venue["best_bid"]) if z_venue else est_price
         u_price = (u_venue["best_ask"] if tx_upper == "BUY" else u_venue["best_bid"]) if u_venue else est_price
 
-        # Price improvement calculation
-        if tx_upper == "BUY":
-            price_diff = round(u_price - z_price, 2)
-            better_price_broker = "ZERODHA" if z_price <= u_price else "UPSTOX"
-            price_improvement_per_unit = max(0.0, abs(price_diff))
+        both_live_depth = bool(z_venue and u_venue and z_venue.get("has_live_depth") and u_venue.get("has_live_depth"))
+        # Price improvement calculation (only when both venues provide real L2 depth)
+        if both_live_depth:
+            if tx_upper == "BUY":
+                price_diff = round(u_price - z_price, 2)
+                better_price_broker = "ZERODHA" if z_price <= u_price else "UPSTOX"
+                price_improvement_per_unit = max(0.0, abs(price_diff))
+            else:
+                price_diff = round(z_price - u_price, 2)
+                better_price_broker = "ZERODHA" if z_price >= u_price else "UPSTOX"
+                price_improvement_per_unit = max(0.0, abs(price_diff))
+            price_improvement_total = round(price_improvement_per_unit * quantity, 2)
         else:
-            price_diff = round(z_price - u_price, 2)
-            better_price_broker = "ZERODHA" if z_price >= u_price else "UPSTOX"
-            price_improvement_per_unit = max(0.0, abs(price_diff))
+            better_price_broker = "ZERODHA" if z_venue else "UPSTOX"
+            price_improvement_total = 0.0
 
-        price_improvement_total = round(price_improvement_per_unit * quantity, 2)
-
-        # Statutory cost differential
+        # Statutory cost differential (only positive when both venues are active)
         z_cost = z_venue["statutory_cost"] if z_venue else 0.0
         u_cost = u_venue["statutory_cost"] if u_venue else 0.0
         cost_diff = round(u_cost - z_cost, 2)
         cheaper_cost_broker = "ZERODHA" if z_cost <= u_cost else "UPSTOX"
-        statutory_savings = max(0.0, abs(cost_diff))
+        statutory_savings = round(abs(cost_diff), 2) if (z_venue and u_venue and z_venue.get("is_authenticated") and u_venue.get("is_authenticated")) else 0.0
 
-        # Latency differential
-        z_lat = z_venue["latency_ms"] if z_venue else 15.0
-        u_lat = u_venue["latency_ms"] if u_venue else 35.0
-        lat_diff = round(abs(u_lat - z_lat), 1)
+        # Latency differential (only when both venues have real measured probe latencies)
+        z_lat = z_venue.get("latency_ms") if z_venue else None
+        u_lat = u_venue.get("latency_ms") if u_venue else None
+        lat_diff = round(abs(u_lat - z_lat), 1) if (z_lat is not None and u_lat is not None) else 0.0
 
         # Total realized advantage
         total_advantage = round(price_improvement_total + statutory_savings, 2)

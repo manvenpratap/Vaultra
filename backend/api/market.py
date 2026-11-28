@@ -510,9 +510,6 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
         except Exception:
             pass
 
-    if ltp <= 0:
-        ltp = 1000.0
-
     # Minimum tick size: 0.05 standard NSE tick, 0.50 for high-priced contracts
     tick_size = 0.50 if ltp > 25000 else 0.05
 
@@ -593,12 +590,8 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
     else:
         imbalance_side = "BALANCED"
 
-    lower_circuit = getattr(live_quote, "lower_circuit_limit", 0.0) if live_quote else 0.0
-    upper_circuit = getattr(live_quote, "upper_circuit_limit", 0.0) if live_quote else 0.0
-    if lower_circuit <= 0:
-        lower_circuit = round(ltp * 0.90, 2)
-    if upper_circuit <= 0:
-        upper_circuit = round(ltp * 1.10, 2)
+    lower_circuit = float(getattr(live_quote, "lower_circuit_limit", 0.0) or 0.0) if live_quote else 0.0
+    upper_circuit = float(getattr(live_quote, "upper_circuit_limit", 0.0) or 0.0) if live_quote else 0.0
 
     large_blocks_count = sum(1 for b in bids if b["is_large_block"]) + sum(1 for a in asks if a["is_large_block"])
     from orchestrator.quant_analytics import compute_orderflow_imbalance
