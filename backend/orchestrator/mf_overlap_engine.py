@@ -981,14 +981,28 @@ class MFOverlapEngine:
         mcap_tier_list = []
         total_drift_sum = 0.0
 
+        classified_mcap_total = sum(
+            direct_mcap_val.get(t, 0.0) + mf_mcap_val.get(t, 0.0)
+            for t in ["LARGE_CAP", "MID_CAP", "SMALL_CAP"]
+        )
+        classified_mf_total = sum(
+            mf_mcap_val.get(t, 0.0)
+            for t in ["LARGE_CAP", "MID_CAP", "SMALL_CAP"]
+        )
+        unmapped_mf_value = round(max(0.0, total_mf_value - classified_mf_total), 2)
+        unmapped_portfolio_pct = (
+            round((unmapped_mf_value / combined_portfolio_total * 100.0), 2)
+            if combined_portfolio_total > 0 else 0.0
+        )
+
         for tier in ["LARGE_CAP", "MID_CAP", "SMALL_CAP"]:
             d_val = direct_mcap_val.get(tier, 0.0)
             m_val = mf_mcap_val.get(tier, 0.0)
             comb_val = d_val + m_val
 
-            comb_pct = round((comb_val / combined_portfolio_total * 100.0), 2) if combined_portfolio_total > 0 else 0.0
+            comb_pct = round((comb_val / classified_mcap_total * 100.0), 2) if classified_mcap_total > 0 else 0.0
             d_pct = round((d_val / direct_portfolio_total * 100.0), 2) if direct_portfolio_total > 0 else 0.0
-            m_pct = round((m_val / total_mf_value * 100.0), 2) if total_mf_value > 0 else 0.0
+            m_pct = round((m_val / classified_mf_total * 100.0), 2) if classified_mf_total > 0 else 0.0
 
             tgt_pct = mod_profile[tier]
             delta_pct = round(comb_pct - tgt_pct, 2)
@@ -1071,7 +1085,10 @@ class MFOverlapEngine:
             "drift_rating": drift_rating,
             "target_profile": "MODERATE",
             "target_profiles": MARKET_CAP_RISK_PROFILES,
-            "rebalancing_blueprint": mcap_blueprint
+            "rebalancing_blueprint": mcap_blueprint,
+            "classified_total": round(classified_mcap_total, 2),
+            "unmapped_mf_value": unmapped_mf_value,
+            "unmapped_portfolio_pct": unmapped_portfolio_pct,
         }
 
         # 6. Multi-Asset Smart Beta Factor Attribution Radar ("Factor Tilt Engine")

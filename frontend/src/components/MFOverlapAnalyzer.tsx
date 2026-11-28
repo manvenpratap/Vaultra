@@ -1317,7 +1317,12 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                   {market_cap_distribution?.drift_rating || 'BALANCED'}
                 </span>
               </div>
-              <span className="mcap-kpi-sub">Variance vs {selectedRiskProfile} Model</span>
+              <span className="mcap-kpi-sub">
+                Variance vs {selectedRiskProfile} Model
+                {(market_cap_distribution?.unmapped_mf_value || 0) > 0 && (
+                  <> · Excl. {market_cap_distribution.unmapped_portfolio_pct}% unmapped MF</>
+                )}
+              </span>
             </div>
 
             {(market_cap_distribution?.tiers || []).map((t: any) => {
@@ -1428,11 +1433,11 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                   {/* Split Telemetry Row */}
                   <div className="tier-split-row mono">
                     <span className="split-info">
-                      Demat: <strong className="text-cyan">{formatCurrency(tier.direct_value)}</strong> ({tier.direct_weight_pct}%)
+                      Demat: <strong className="text-cyan">{formatCurrency(tier.direct_value)}</strong> ({tier.direct_weight_pct}% of Demat)
                     </span>
                     <span className="split-dot">·</span>
                     <span className="split-info">
-                      MF: <strong className="text-purple">{formatCurrency(tier.mf_value)}</strong> ({tier.mf_weight_pct}%)
+                      MF: <strong className="text-purple">{formatCurrency(tier.mf_value)}</strong> ({tier.mf_weight_pct}% of mapped MF)
                     </span>
                     <span className="split-dot">·</span>
                     <span className="split-info">
