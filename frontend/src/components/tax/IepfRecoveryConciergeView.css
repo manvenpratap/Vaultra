@@ -32,7 +32,7 @@
   font-family: var(--font-mono, monospace);
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #fbbf24;
+  color: var(--accent-amber);
   margin-bottom: 6px;
 }
 
@@ -68,7 +68,7 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: none;
   text-decoration: none;
 }
@@ -97,7 +97,7 @@
 .iepf-btn-accent {
   background: rgba(168, 85, 247, 0.15);
   border: 1px solid rgba(168, 85, 247, 0.35);
-  color: #c084fc;
+  color: var(--accent-violet);
 }
 
 .iepf-btn-accent:hover:not(:disabled) {
@@ -122,13 +122,13 @@
 .iepf-banner-success {
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .iepf-banner-danger {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.25);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 /* 4 Metric Cards */
@@ -221,7 +221,7 @@
   border-radius: 6px;
   padding: 5px 8px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
   cursor: pointer;
 }
 
@@ -236,7 +236,7 @@
   border-radius: 6px;
   padding: 6px 10px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .iepf-input:focus {
@@ -355,7 +355,7 @@
   border: 1px solid rgba(0, 229, 255, 0.25);
   color: var(--accent-cyan, #00e5ff);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .table-btn-action:hover {
@@ -439,7 +439,7 @@
 }
 
 .iepf-modal-close:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -455,7 +455,7 @@
   padding: 16px;
   font-family: var(--font-mono, monospace);
   font-size: 11.5px;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   white-space: pre-wrap;
   word-break: break-word;
   line-height: 1.5;

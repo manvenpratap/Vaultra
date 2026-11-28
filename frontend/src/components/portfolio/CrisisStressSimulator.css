@@ -109,7 +109,7 @@
 .stress-shock-multiplier-box .multiplier-val {
   font-size: 22px;
   font-weight: 800;
-  color: #f43f5e;
+  color: var(--accent-rose);
 }
 
 .stress-shock-multiplier-box .multiplier-sub {
@@ -192,7 +192,7 @@
   flex-direction: column;
   gap: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .scenario-card:hover {
@@ -202,7 +202,7 @@
 
 .scenario-card.active {
   background: rgba(244, 63, 94, 0.06);
-  border-color: #f43f5e;
+  border-color: var(--accent-rose);
   box-shadow: 0 0 10px rgba(244, 63, 94, 0.15);
 }
 
@@ -291,7 +291,7 @@
   padding: 4px 10px;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .multiplier-preset-pill:hover {
@@ -301,13 +301,13 @@
 
 .multiplier-preset-pill.active {
   background: rgba(244, 63, 94, 0.15);
-  border-color: #f43f5e;
-  color: #f43f5e;
+  border-color: var(--accent-rose);
+  color: var(--accent-rose);
 }
 
 .stress-range-slider {
   width: 100%;
-  accent-color: #f43f5e;
+  accent-color: var(--accent-rose);
   cursor: pointer;
 }
 
@@ -391,22 +391,22 @@
 
 .status-pill-small.red {
   background: rgba(244, 63, 94, 0.15);
-  color: #f43f5e;
+  color: var(--accent-rose);
 }
 
 .status-pill-small.amber {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .status-pill-small.cyan {
   background: rgba(6, 182, 212, 0.15);
-  color: #38bdf8;
+  color: var(--accent-cyan);
 }
 
 .status-pill-small.green {
   background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 /* Sector Drawdown Sieve Card */
@@ -535,17 +535,17 @@
 
 .hedge-box-badge.cyan {
   background: rgba(6, 182, 212, 0.15);
-  color: #38bdf8;
+  color: var(--accent-cyan);
 }
 
 .hedge-box-badge.amber {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .hedge-box-badge.green {
   background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .hedge-box-metric {
@@ -572,7 +572,7 @@
 
 .blueprint-action-summary {
   background: rgba(0, 0, 0, 0.3);
-  border-left: 3px solid #38bdf8;
+  background: color-mix(in srgb, var(--accent-cyan) 7%, transparent); border-color: color-mix(in srgb, var(--accent-cyan) 28%, transparent);
   padding: 12px 16px;
   border-radius: 0 6px 6px 0;
   font-size: 12px;
@@ -597,7 +597,7 @@
   border-radius: 6px;
   border: none;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 

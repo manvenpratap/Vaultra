@@ -2194,7 +2194,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   </div>
 
                   {/* Verdict Explanation Box */}
-                  <div style={{ padding: '16px 18px', background: 'transparent', borderLeft: `3px solid ${walkForward.verdict === 'ROBUST' ? 'var(--profit-green)' : walkForward.verdict === 'MODERATE' ? 'var(--accent-amber)' : 'var(--loss-red)'}`, borderTop: '1px solid var(--border-subtle)' }}>
+                  <div style={{ padding: '16px 18px', background: `color-mix(in srgb, ${walkForward.verdict === 'ROBUST' ? 'var(--profit-green)' : walkForward.verdict === 'MODERATE' ? 'var(--accent-amber)' : 'var(--loss-red)'} 6%, transparent)`, border: `1px solid color-mix(in srgb, ${walkForward.verdict === 'ROBUST' ? 'var(--profit-green)' : walkForward.verdict === 'MODERATE' ? 'var(--accent-amber)' : 'var(--loss-red)'} 28%, transparent)`, borderRadius: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                       {walkForward.verdict === 'ROBUST' ? (
                         <CheckCircle2 size={16} color="var(--profit-green)" />

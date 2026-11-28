@@ -139,7 +139,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
 
   const modalContent = (
     <div className="instrument-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="instrument-modal-content" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="instrument-modal-content" onClick={e => e.stopPropagation()}>
         {/* ── Hero Header ── */}
         <div className="instrument-modal-header">
           <div style={{ minWidth: 0 }}>

@@ -120,7 +120,7 @@
   padding: 6px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .exposure-calc-toggle-btn:hover {
@@ -281,7 +281,7 @@
 }
 
 [data-theme="light"] .exposure-status-badge.badge-safe {
-  color: #059669;
+  color: var(--profit-green);
   background: #ecfdf5;
 }
 
@@ -361,7 +361,7 @@
   color: var(--text-main);
   padding: 6px 10px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .exposure-input-group input:focus,
@@ -441,7 +441,7 @@
   padding: 7px 16px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .calc-order-btn:hover:not(:disabled) {

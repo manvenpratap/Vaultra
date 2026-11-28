@@ -42,7 +42,7 @@
   padding: 2px 8px;
   border-radius: 6px;
   background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
+  color: var(--accent-cyan);
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
@@ -69,7 +69,7 @@
   border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
   color: var(--color-text-primary, #f8fafc);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .rrg-refresh-btn:hover {
@@ -133,9 +133,9 @@
   top: 0;
   height: 100%;
   width: 6px;
-  background: #38bdf8;
+  background: var(--accent-cyan);
   border-radius: 2px;
-  box-shadow: 0 0 8px #38bdf8;
+  box-shadow: 0 0 8px var(--accent-cyan);
   transform: translateX(-50%);
 }
 
@@ -194,7 +194,7 @@
 
 .rrg-chip.active {
   background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
+  color: var(--accent-cyan);
   border-color: rgba(56, 189, 248, 0.3);
 }
 
@@ -285,8 +285,8 @@
 }
 
 [data-theme="light"] .rrg-table th {
-  color: #475569;
-  border-bottom-color: #e2e8f0;
+  color: var(--text-muted);
+  border-bottom-color: var(--border-color);
 }
 
 .rrg-table tr:hover td {
@@ -301,10 +301,10 @@
   text-transform: uppercase;
 }
 
-.badge-quadrant.leading { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-.badge-quadrant.improving { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
-.badge-quadrant.weakening { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-.badge-quadrant.lagging { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.badge-quadrant.leading { background: rgba(16, 185, 129, 0.15); color: var(--profit-green); }
+.badge-quadrant.improving { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); }
+.badge-quadrant.weakening { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
+.badge-quadrant.lagging { background: rgba(239, 68, 68, 0.15); color: var(--loss-red); }
 
 /* ── Light Theme Adaptations ─────────────────────────────────────────── */
 [data-theme="light"] .rrg-header-bar,
@@ -312,73 +312,73 @@
 [data-theme="light"] .rrg-chart-box,
 [data-theme="light"] .rrg-quadrant-group-card,
 [data-theme="light"] .rrg-table-wrapper {
-  background: #ffffff !important;
-  border-color: #e2e8f0 !important;
+  background: var(--bg-card) !important;
+  border-color: var(--border-color) !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="light"] .rrg-main-title {
-  color: #0f172a !important;
+  color: var(--text-primary) !important;
 }
 
 [data-theme="light"] .rrg-subtitle,
 [data-theme="light"] .rrg-card-title,
 [data-theme="light"] .rrg-card-desc {
-  color: #475569 !important;
+  color: var(--text-muted) !important;
 }
 
 [data-theme="light"] .rrg-badge {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: var(--color-accent-hi);
   border-color: #bfdbfe;
 }
 
 [data-theme="light"] .rrg-refresh-btn {
-  background: #ffffff;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
 }
 
 [data-theme="light"] .rrg-refresh-btn:hover {
-  background: #f1f5f9;
+  background: var(--bg-primary);
 }
 
 [data-theme="light"] .rrg-chip {
-  background: #f1f5f9;
-  color: #334155;
-  border-color: #e2e8f0;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  border-color: var(--border-color);
 }
 
 [data-theme="light"] .rrg-chip.active {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: var(--color-accent-hi);
   border-color: #93c5fd;
 }
 
 [data-theme="light"] .rrg-svg-canvas {
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  background: var(--bg-section);
+  border-color: var(--border-color);
 }
 
 [data-theme="light"] .rrg-sector-item {
-  background: #f8fafc;
-  border-color: #e2e8f0;
-  color: #0f172a;
+  background: var(--bg-section);
+  border-color: var(--border-color);
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .rrg-sector-item:hover {
-  background: #f1f5f9;
+  background: var(--bg-primary);
 }
 
 [data-theme="light"] .rrg-table td {
-  color: #0f172a;
+  color: var(--text-primary);
   border-bottom-color: #f1f5f9;
 }
 
-[data-theme="light"] .badge-quadrant.leading { background: #ecfdf5; color: #047857; }
-[data-theme="light"] .badge-quadrant.improving { background: #eff6ff; color: #1d4ed8; }
-[data-theme="light"] .badge-quadrant.weakening { background: #fffbeb; color: #b45309; }
-[data-theme="light"] .badge-quadrant.lagging { background: #fef2f2; color: #b91c1c; }
+[data-theme="light"] .badge-quadrant.leading { background: #ecfdf5; color: var(--accent-emerald); }
+[data-theme="light"] .badge-quadrant.improving { background: #eff6ff; color: var(--color-accent-hi); }
+[data-theme="light"] .badge-quadrant.weakening { background: #fffbeb; color: var(--accent-amber); }
+[data-theme="light"] .badge-quadrant.lagging { background: #fef2f2; color: var(--accent-rose); }
 
 /* ── Kinetic Comet Trail Animation ── */
 .rrg-comet-pulse {

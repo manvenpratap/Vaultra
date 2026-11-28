@@ -460,8 +460,8 @@ export const CashLoan269ss269tSieveView: React.FC = () => {
 
       {/* Memorandum Modal */}
       {memoModalOpen && (
-        <div className="cash-loan-modal-overlay" onClick={() => setMemoModalOpen(false)}>
-          <div className="cash-loan-modal" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="cash-loan-modal-overlay" onClick={() => setMemoModalOpen(false)}>
+          <div role="presentation" className="cash-loan-modal" onClick={e => e.stopPropagation()}>
             <div className="cash-loan-modal-header">
               <h3>
                 <Scale size={20} />
@@ -503,8 +503,8 @@ export const CashLoan269ss269tSieveView: React.FC = () => {
 
       {/* Add / Edit Transaction Modal */}
       {editModalOpen && (
-        <div className="cash-loan-modal-overlay" onClick={() => setEditModalOpen(false)}>
-          <div className="cash-loan-modal" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="cash-loan-modal-overlay" onClick={() => setEditModalOpen(false)}>
+          <div role="presentation" className="cash-loan-modal" onClick={e => e.stopPropagation()}>
             <div className="cash-loan-modal-header">
               <h3>
                 <Banknote size={20} />

@@ -1510,7 +1510,7 @@ export function PortfolioTable({
 
                                 {/* Expandable Action Drawer */}
                                 {isCardExpanded && (
-                                  <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                  <div role="presentation" className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
                                     <div className="mobile-drawer-stats">
                                       <div className="drawer-stat">
                                         <span className="drawer-stat-label">Invested Capital</span>
@@ -1659,7 +1659,7 @@ export function PortfolioTable({
 
                 {/* Expanded Constituent Vault Breakdown & Trade Actions */}
                 {isCardExpanded && (
-                  <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                  <div role="presentation" className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
                     <div className="mobile-drawer-stats">
                       <div className="drawer-stat">
                         <span className="drawer-stat-label">Total Invested</span>

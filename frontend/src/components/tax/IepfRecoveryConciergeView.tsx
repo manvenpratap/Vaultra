@@ -509,8 +509,8 @@ export const IepfRecoveryConciergeView: React.FC<IepfRecoveryConciergeViewProps>
 
       {/* IEPF-5 Statutory Docket Modal */}
       {activeDocketModal !== null && (
-        <div className="iepf-modal-overlay" onClick={() => setActiveDocketModal(null)}>
-          <div className="iepf-modal-card docket-modal" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="iepf-modal-overlay" onClick={() => setActiveDocketModal(null)}>
+          <div role="presentation" className="iepf-modal-card docket-modal" onClick={(e) => e.stopPropagation()}>
             <div className="iepf-modal-header">
               <div className="flex items-center gap-2">
                 <FileText size={16} className="text-cyan" />
@@ -553,8 +553,8 @@ export const IepfRecoveryConciergeView: React.FC<IepfRecoveryConciergeViewProps>
 
       {/* Edit Claim Modal */}
       {editingClaim && (
-        <div className="iepf-modal-overlay" onClick={() => setEditingClaim(null)}>
-          <div className="iepf-modal-card" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="iepf-modal-overlay" onClick={() => setEditingClaim(null)}>
+          <div role="presentation" className="iepf-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="iepf-modal-header">
               <h3 className="text-base font-bold text-white">
                 Edit Recovery Claim ({editingClaim.claim_id})
@@ -637,8 +637,8 @@ export const IepfRecoveryConciergeView: React.FC<IepfRecoveryConciergeViewProps>
 
       {/* Ingest Modal */}
       {showIngestModal && (
-        <div className="iepf-modal-overlay" onClick={() => setShowIngestModal(false)}>
-          <div className="iepf-modal-card" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="iepf-modal-overlay" onClick={() => setShowIngestModal(false)}>
+          <div role="presentation" className="iepf-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="iepf-modal-header">
               <h3 className="text-base font-bold text-white">Ingest Inactive Folio or Unclaimed Dividend Claim</h3>
               <button

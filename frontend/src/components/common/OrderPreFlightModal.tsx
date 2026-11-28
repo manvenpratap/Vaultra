@@ -208,7 +208,7 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
       aria-modal="true"
       aria-labelledby="preflight-modal-title"
     >
-      <div className="preflight-modal-card" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="preflight-modal-card" onClick={e => e.stopPropagation()}>
         {/* Top Header Badge */}
         <div className="preflight-modal-header">
           <div className="preflight-badge-group">

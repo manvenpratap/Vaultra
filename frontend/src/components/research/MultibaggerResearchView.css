@@ -173,7 +173,7 @@
   padding: 3px 8px;
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .mb-score-box {
@@ -253,7 +253,7 @@
 .mb-dim-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0ea5e9, #10b981);
+  background: linear-gradient(90deg, var(--accent-cyan), var(--profit-green));
 }
 
 .mb-dim-score {
@@ -266,7 +266,7 @@
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: #34d399;
+  color: var(--profit-green);
   padding: 10px;
   border-radius: 8px;
   background: rgba(16, 185, 129, 0.08);
@@ -284,12 +284,12 @@
   padding: 9px 11px;
   border-radius: 8px;
   font-size: 12px;
-  border-left: 3px solid #f59e0b;
+  background: color-mix(in srgb, var(--accent-amber) 7%, transparent); border-color: color-mix(in srgb, var(--accent-amber) 28%, transparent);
   background: rgba(245, 158, 11, 0.08);
 }
 
 .mb-flag-item.sev-high {
-  border-left-color: #f43f5e;
+  border-left-color: var(--accent-rose);
   background: rgba(244, 63, 94, 0.1);
 }
 
@@ -412,10 +412,10 @@
   border-radius: 999px;
 }
 
-.mb-tier-pill.tier-strong { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-.mb-tier-pill.tier-buy { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
-.mb-tier-pill.tier-watch { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
-.mb-tier-pill.tier-avoid { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
+.mb-tier-pill.tier-strong { background: rgba(16, 185, 129, 0.16); color: var(--profit-green); }
+.mb-tier-pill.tier-buy { background: rgba(56, 189, 248, 0.16); color: var(--accent-cyan); }
+.mb-tier-pill.tier-watch { background: rgba(245, 158, 11, 0.16); color: var(--accent-amber); }
+.mb-tier-pill.tier-avoid { background: rgba(244, 63, 94, 0.16); color: var(--loss-red); }
 
 @media (max-width: 900px) {
   .mb-deep-grid {

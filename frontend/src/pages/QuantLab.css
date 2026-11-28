@@ -329,7 +329,7 @@
   background: transparent;
   color: var(--text-secondary, #94a3b8);
   cursor: pointer;
-  transition: all 0.15s ease-out;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
   white-space: nowrap;
 }
 
@@ -427,7 +427,7 @@
   color: var(--text-secondary, #94a3b8);
   cursor: pointer;
   border-radius: 4px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -550,7 +550,7 @@
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cockpit-pane-action-btn:hover {
@@ -595,7 +595,7 @@
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease-out;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
   white-space: nowrap;
 }
 
@@ -730,7 +730,7 @@
     cursor: pointer;
     min-height: 38px;
     -webkit-tap-highlight-color: transparent;
-    transition: all 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .mobile-cockpit-pane-btn.active {
@@ -759,7 +759,7 @@
     padding: 0;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .mobile-cockpit-dot.active {
@@ -797,7 +797,7 @@
     white-space: nowrap;
     text-align: center;
     -webkit-tap-highlight-color: transparent;
-    transition: all 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .mobile-underlying-chip.active {

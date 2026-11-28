@@ -116,5 +116,5 @@
 }
 
 [data-theme="light"] .sankey-flow-viewport {
-  background: #f8fafc;
+  background: var(--bg-section);
 }

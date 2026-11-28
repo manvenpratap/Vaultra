@@ -590,7 +590,7 @@ export function SessionExpiredModal({
 
   const modalContent = (
     <div className="state-modal-overlay" role="dialog" aria-modal="true" onClick={onDismiss}>
-      <div className="state-modal-container session-expired-modal" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="state-modal-container session-expired-modal" onClick={e => e.stopPropagation()}>
         <div className="sem-header">
           <div className="sem-badge mono">
             <Clock size={12} /> SESSION_TIMEOUT // 24H_CYCLE
@@ -763,7 +763,7 @@ export function SuccessStateModal({
 
   const modalContent = (
     <div className="state-modal-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="state-modal-container success-state-modal" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="state-modal-container success-state-modal" onClick={e => e.stopPropagation()}>
         <div className="ssm-header">
           <span className="ssm-badge mono">
             <span className="ssm-dot" /> MULTI_BROKER_EXECUTION // VERIFIED

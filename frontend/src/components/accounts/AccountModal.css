@@ -31,10 +31,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: accountModalSpringIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: accountModalEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes accountModalSpringIn {
+@keyframes accountModalEnter {
   0% { transform: scale(0.95); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
@@ -67,12 +67,12 @@
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .close-btn:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .modal-form-shell {
@@ -107,7 +107,7 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   text-align: center;
 }
 
@@ -148,8 +148,8 @@
   border-radius: 6px;
   color: var(--text-primary);
   font-size: 12.5px;
-  outline: none;
-  transition: all 0.2s ease;
+  outline: 2px solid transparent;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .input-field:focus {
@@ -374,7 +374,7 @@
   padding: 5px 10px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: 1px solid transparent;
   min-height: 28px !important;
 }
@@ -467,7 +467,7 @@
   border: 1px solid var(--border-color);
   color: var(--text-primary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .upstox-btn-test-proxy:hover:not(:disabled) {
@@ -615,7 +615,7 @@
 }
 
 .btn-utsp-toggle:hover {
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .upstox-oauth-station {
@@ -664,12 +664,12 @@
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-uos-login:hover:not(.disabled) {
   background: rgba(6, 182, 212, 0.25);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .btn-uos-login.disabled {
@@ -694,7 +694,7 @@
   padding: 8px 14px;
   background: var(--profit-green);
   border: none;
-  color: #fff;
+  color: var(--color-accent-ink);
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 700;

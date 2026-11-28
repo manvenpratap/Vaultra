@@ -706,7 +706,7 @@ export const CapitalGainsExemptionView: React.FC<CapitalGainsExemptionViewProps>
       {/* ── Record Exemption Modal ── */}
       {isModalOpen && (
         <div className="cg-modal-overlay">
-          <div className="cg-modal-backdrop" onClick={() => setIsModalOpen(false)} />
+          <div role="presentation" className="cg-modal-backdrop" onClick={() => setIsModalOpen(false)} />
           <div className="cg-modal-box">
             <div className="cg-modal-header">
               <div>

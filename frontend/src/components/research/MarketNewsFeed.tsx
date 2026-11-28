@@ -477,8 +477,8 @@ export function MarketNewsFeed() {
 
       {/* Selected News Article Detail Modal */}
       {selectedNews && (
-        <div className="modal-overlay" onClick={() => setSelectedNews(null)}>
-          <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '620px', width: '92%' }}>
+        <div role="presentation" className="modal-overlay" onClick={() => setSelectedNews(null)}>
+          <div role="presentation" className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '620px', width: '92%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '12px' }}>
               <div>
                 <span className="section-tag">{selectedNews.source} • Verified Intelligence</span>

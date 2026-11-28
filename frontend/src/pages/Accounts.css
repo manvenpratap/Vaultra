@@ -15,7 +15,7 @@
   --acc-cyan-soft:                oklch(78% 0.14 185 / 0.12);
   --acc-amber:                    var(--accent-amber, #f59e0b);
   --acc-amber-soft:               oklch(83% 0.095 62 / 0.12);
-  --acc-purple:                   #c084fc;
+  --acc-purple:                   var(--accent-violet);
   --acc-purple-soft:              oklch(65% 0.18 290 / 0.12);
 }
 
@@ -142,21 +142,21 @@
   height: var(--control-height, 34px);
   padding: 0 16px;
   background: #0369a1;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-weight: 700;
   font-size: 12px;
   border-radius: var(--control-radius, 6px);
   border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   min-height: 34px;
   text-decoration: none;
 }
 
 .accounts-btn-hero-primary:hover,
 .accounts-btn-primary:hover {
-  background: #0284c7;
+  background: var(--accent-cyan);
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
@@ -176,7 +176,7 @@
   border-radius: var(--control-radius, 6px);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   min-height: 34px;
   text-decoration: none;
 }
@@ -465,7 +465,7 @@
   justify-content: center;
   font-size: 9.5px;
   font-weight: 800;
-  color: #fff;
+  color: var(--color-accent-ink);
   flex-shrink: 0;
 }
 
@@ -627,7 +627,7 @@
 }
 
 [data-theme="light"] .accounts-pair-modal-content {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(0, 0, 0, 0.1);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 }
@@ -684,7 +684,7 @@
   flex-direction: column;
   justify-content: space-between;
   text-decoration: none;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .accounts-launchpad-card:hover {
@@ -739,17 +739,17 @@
 
 /* ── Light Mode Overrides ─────────────────────────────────────── */
 [data-theme="light"] {
-  --acc-bg: #ffffff;
-  --acc-surface: #f8fafc;
-  --acc-surface-hover: #f1f5f9;
+  --acc-bg: var(--color-accent-ink);
+  --acc-surface: var(--text-primary);
+  --acc-surface-hover: var(--text-primary);
   --acc-border: rgba(15, 23, 42, 0.12);
   --acc-border-subtle: rgba(15, 23, 42, 0.06);
-  --acc-text-primary: #0f172a;
-  --acc-text-secondary: #334155;
-  --acc-text-muted: #64748b;
-  --acc-green: #047857;
-  --acc-cyan: #2563eb;
-  --acc-amber: #d97706;
+  --acc-text-primary: var(--text-primary);
+  --acc-text-secondary: var(--text-secondary);
+  --acc-text-muted: var(--text-muted);
+  --acc-green: var(--accent-emerald);
+  --acc-cyan: var(--color-accent);
+  --acc-amber: var(--accent-amber);
 }
 
 [data-theme="light"] .accounts-hero-section {
@@ -762,7 +762,7 @@
 }
 
 [data-theme="light"] .accounts-bento-card {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(0, 0, 0, 0.08);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
@@ -770,18 +770,18 @@
 [data-theme="light"] .accounts-radar-stat-tile,
 [data-theme="light"] .accounts-radar-arch-item,
 [data-theme="light"] .accounts-rebalance-member-row {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-color: rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="light"] .accounts-bento-icon-box,
 [data-theme="light"] .accounts-launchpad-icon-wrap {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="light"] .accounts-launchpad-card {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(0, 0, 0, 0.08);
 }
 

@@ -112,5 +112,5 @@
 }
 
 [data-theme="light"] .vault-orbit-canvas-wrap {
-  background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%);
+  background: radial-gradient(circle at center, var(--bg-card) 0%, var(--bg-primary) 100%);
 }

@@ -554,7 +554,7 @@
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
-  transition: all 0.18s ease;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .view-mode-pill-btn:hover {
@@ -682,7 +682,7 @@
   justify-content: center;
   font-weight: 800;
   font-size: 14px;
-  color: #fff;
+  color: var(--color-accent-ink);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   flex-shrink: 0;
 }
@@ -964,12 +964,12 @@
   padding: 12px 22px;
   border-radius: 8px;
   background: var(--accent-blue, #3b82f6);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 13px;
   font-weight: 700;
   border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   white-space: nowrap;
 }
 
@@ -1134,17 +1134,17 @@
 }
 
 .cockpit-spectrum-segment.eq {
-  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-amber));
   animation-delay: 60ms;
 }
 
 .cockpit-spectrum-segment.mf {
-  background: linear-gradient(90deg, #059669, #10b981);
+  background: linear-gradient(90deg, var(--profit-green), var(--profit-green));
   animation-delay: 160ms;
 }
 
 .cockpit-spectrum-segment.cash {
-  background: linear-gradient(90deg, #0284c7, #01f4ff);
+  background: linear-gradient(90deg, var(--accent-cyan), #01f4ff);
   animation-delay: 260ms;
 }
 
@@ -1295,21 +1295,21 @@
 
 .tactical-fii-track .fii-fill {
   height: 100%;
-  background: linear-gradient(90deg, #10b981, #34d399);
+  background: linear-gradient(90deg, var(--profit-green), var(--profit-green));
   border-radius: 999px;
   transition: width 0.5s ease;
 }
 
 .tactical-cushion-bar .cushion-used {
   height: 100%;
-  background: linear-gradient(90deg, #01f4ff, #38bdf8);
+  background: linear-gradient(90deg, #01f4ff, var(--accent-cyan));
   border-radius: 999px;
   transition: width 0.5s ease;
 }
 
 .tactical-milestone-track .milestone-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-amber));
   border-radius: 999px;
   transition: width 0.5s ease;
 }
@@ -1365,11 +1365,11 @@
 }
 
 .bento-bar-seg.eq {
-  background: #fbbf24;
+  background: var(--accent-amber);
 }
 
 .bento-bar-seg.mf {
-  background: #10b981;
+  background: var(--profit-green);
 }
 
 .bento-bar-seg.cash {
@@ -1377,12 +1377,12 @@
 }
 
 .bento-bar-seg.realized {
-  background: #10b981;
+  background: var(--profit-green);
   transform-origin: 0% 50%;
 }
 
 .bento-bar-seg.unrealized {
-  background: #38bdf8;
+  background: var(--accent-cyan);
   transform-origin: 100% 50%;
 }
 
@@ -1407,7 +1407,7 @@
 
 .bento-benchmark-fill {
   height: 100%;
-  background: linear-gradient(90deg, #8b5cf6, #c084fc);
+  background: linear-gradient(90deg, #8b5cf6, var(--accent-violet));
   border-radius: 999px;
   transition: width 0.4s ease;
 }
@@ -1417,10 +1417,10 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #ffffff;
+  background: var(--bg-card);
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
-  transition: left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-  animation: bento-pin-snap 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition: left 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: bento-pin-snap 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes bento-pin-snap {
@@ -1471,8 +1471,8 @@
   font-size: 9px;
   font-weight: 700;
   color: var(--text-secondary, #94a3b8);
-  transition: all 0.2s ease;
-  animation: bento-node-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  animation: bento-node-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .bento-vault-node:nth-child(1) {
@@ -1625,8 +1625,8 @@
 /* Theme Adjustments */
 [data-theme="light"] .cockpit-spectrum-card,
 [data-theme="light"] .cockpit-tactical-card {
-  background: #FFFFFF !important;
-  border-color: #E2E8F0 !important;
+  background: var(--bg-card) !important;
+  border-color: var(--border-color) !important;
 }
 
 [data-theme="light"] .cockpit-spectrum-bar-track,
@@ -1644,17 +1644,17 @@
 [data-theme="swiss"] .cockpit-tactical-card {
   border-radius: 0 !important;
   border-top: 2px solid #000000 !important;
-  border-right: 1px solid #E5E7EB !important;
-  border-bottom: 1px solid #E5E7EB !important;
-  border-left: 1px solid #E5E7EB !important;
-  background: #FFFFFF !important;
+  border-right: 1px solid var(--border-color) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  border-left: 1px solid var(--border-color) !important;
+  background: var(--bg-card) !important;
 }
 
 [data-theme="financial"] .cockpit-spectrum-card,
 [data-theme="financial"] .cockpit-tactical-card {
   border-radius: 4px !important;
-  border: 1px solid #E5E7EB !important;
-  background: #FFFFFF !important;
+  border: 1px solid var(--border-color) !important;
+  background: var(--bg-card) !important;
 }
 
 /* Mobile responsive constraints */

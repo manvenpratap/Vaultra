@@ -131,7 +131,7 @@
   border-radius: 6px;
   font-size: 11px;
   cursor: pointer;
-  transition: all var(--dur-micro) var(--ease-standard);
+  transition: transform var(--dur-micro) var(--ease-standard), opacity var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), color var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
 }
 
 .tax-lot-pill.selected {

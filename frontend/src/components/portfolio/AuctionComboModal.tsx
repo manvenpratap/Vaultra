@@ -140,8 +140,8 @@ export const AuctionComboModal: React.FC<AuctionComboModalProps> = ({
   const vaultKeys = Object.keys(opportunity.vault_distribution || {});
 
   return (
-    <div className="acm-overlay" onClick={onClose}>
-      <div className="acm-container" onClick={(e) => e.stopPropagation()}>
+    <div role="presentation" className="acm-overlay" onClick={onClose}>
+      <div role="presentation" className="acm-container" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="acm-header">
           <div className="acm-header-left">

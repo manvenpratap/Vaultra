@@ -99,7 +99,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cas-close-btn:hover {
@@ -128,7 +128,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cas-tab-btn.active {
@@ -158,7 +158,7 @@
   text-align: center;
   background: color-mix(in srgb, var(--text-primary, #fff) 2%, transparent);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -260,7 +260,7 @@
   color: var(--text-primary, #f0f6fc);
   font-family: var(--font-mono, monospace);
   letter-spacing: 0.05em;
-  outline: none;
+  outline: 2px solid transparent;
   transition: border-color 0.15s ease;
 }
 
@@ -454,7 +454,7 @@
   padding: 6px 10px;
   font-size: 11.5px;
   color: var(--text-primary, #f0f6fc);
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .cas-footer-right {

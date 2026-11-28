@@ -137,8 +137,8 @@ export const CASImporterModal: React.FC<CASImporterModalProps> = ({
   };
 
   return (
-    <div className="cas-importer-overlay" onClick={onClose}>
-      <div className="cas-importer-container" onClick={e => e.stopPropagation()}>
+    <div role="presentation" className="cas-importer-overlay" onClick={onClose}>
+      <div role="presentation" className="cas-importer-container" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="cas-importer-header">
           <div className="cas-title-stack">

@@ -45,7 +45,7 @@
   font-size: 10px;
   font-family: var(--font-mono, monospace);
   font-weight: 700;
-  color: #34d399;
+  color: var(--profit-green);
   letter-spacing: 0.05em;
 }
 
@@ -73,7 +73,7 @@
   font-weight: 600;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: 1px solid transparent;
   text-decoration: none;
 }
@@ -81,7 +81,7 @@
 .btn-primary {
   background: rgba(16, 185, 129, 0.2);
   border-color: rgba(16, 185, 129, 0.5);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -91,7 +91,7 @@
 .btn-accent {
   background: rgba(14, 165, 233, 0.18);
   border-color: rgba(14, 165, 233, 0.45);
-  color: #38bdf8;
+  color: var(--accent-cyan);
 }
 
 .btn-accent:hover {
@@ -134,7 +134,7 @@
   border-radius: 6px;
   padding: 8px 12px;
   font-size: 12.5px;
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .banner-error {
@@ -146,7 +146,7 @@
   border-radius: 6px;
   padding: 8px 12px;
   font-size: 12.5px;
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 /* Scorecards */
@@ -167,25 +167,25 @@
 }
 
 .card-monitored {
-  border-left: 3px solid #38bdf8;
+  background: color-mix(in srgb, var(--accent-cyan) 7%, transparent); border-color: color-mix(in srgb, var(--accent-cyan) 28%, transparent);
 }
 
 .card-alert {
-  border-left: 3px solid #f87171;
+  background: color-mix(in srgb, var(--loss-red) 7%, transparent); border-color: color-mix(in srgb, var(--loss-red) 28%, transparent);
   background: rgba(239, 68, 68, 0.04);
 }
 
 .card-warning {
-  border-left: 3px solid #fbbf24;
+  background: color-mix(in srgb, var(--accent-amber) 7%, transparent); border-color: color-mix(in srgb, var(--accent-amber) 28%, transparent);
   background: rgba(245, 158, 11, 0.04);
 }
 
 .card-neutral {
-  border-left: 3px solid #94a3b8;
+  background: color-mix(in srgb, #94a3b8 7%, transparent); border-color: color-mix(in srgb, #94a3b8 28%, transparent);
 }
 
 .card-compliant {
-  border-left: 3px solid #34d399;
+  background: color-mix(in srgb, var(--profit-green) 7%, transparent); border-color: color-mix(in srgb, var(--profit-green) 28%, transparent);
 }
 
 .card-label {
@@ -204,15 +204,15 @@
 }
 
 .highlight-excess {
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 .highlight-warning {
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .highlight-credit {
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .card-meta {
@@ -252,7 +252,7 @@
   border-radius: 4px;
   padding: 4px 8px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 /* Main Table */
@@ -303,11 +303,11 @@
 }
 
 .text-danger {
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 .text-success {
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .token-cell {
@@ -335,25 +335,25 @@
 
 .badge-success {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.35);
 }
 
 .badge-danger {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--loss-red);
   border: 1px solid rgba(239, 68, 68, 0.35);
 }
 
 .badge-warning {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
 .badge-info {
   background: rgba(14, 165, 233, 0.15);
-  color: #38bdf8;
+  color: var(--accent-cyan);
   border: 1px solid rgba(14, 165, 233, 0.35);
 }
 
@@ -373,7 +373,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-icon:hover {
@@ -383,7 +383,7 @@
 
 .btn-icon-danger:hover {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 /* Modals */
@@ -468,7 +468,7 @@
   padding: 12px;
   white-space: pre-wrap;
   word-break: break-word;
-  color: #e2e8f0;
+  color: var(--text-primary);
   margin: 0;
   max-height: 520px;
   overflow-y: auto;
@@ -495,13 +495,13 @@
   padding: 6px 10px;
   font-size: 12px;
   color: var(--text-primary, #ffffff);
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-  border-color: #34d399;
+  border-color: var(--profit-green);
 }
 
 .form-hint {

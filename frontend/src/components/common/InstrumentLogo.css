@@ -23,6 +23,6 @@
   height: 100%;
   object-fit: contain;
   padding: 2px;
-  background: #ffffff;
+  background: var(--bg-card);
   border-radius: 6px;
 }

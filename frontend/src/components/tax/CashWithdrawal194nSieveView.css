@@ -29,12 +29,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #38bdf8;
+  color: var(--accent-cyan);
 }
 
 .cash-194n-subtitle {
   font-size: 0.875rem;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin: 0;
   max-width: 850px;
   line-height: 1.4;
@@ -56,24 +56,24 @@
   font-weight: 600;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   border: 1px solid transparent;
   text-decoration: none;
 }
 
 .cash-194n-btn-primary {
-  background-color: #2563eb;
-  color: #ffffff;
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .cash-194n-btn-primary:hover {
-  background-color: #1d4ed8;
+  background-color: var(--color-accent-hi);
 }
 
 .cash-194n-btn-secondary {
   background-color: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.12);
-  color: #e2e8f0;
+  color: var(--text-primary);
 }
 
 .cash-194n-btn-secondary:hover {
@@ -81,12 +81,12 @@
 }
 
 .cash-194n-btn-accent {
-  background-color: #059669;
-  color: #ffffff;
+  background-color: var(--profit-green);
+  color: var(--color-accent-ink);
 }
 
 .cash-194n-btn-accent:hover {
-  background-color: #047857;
+  background-color: var(--accent-emerald);
 }
 
 /* Alert Banner */
@@ -103,13 +103,13 @@
 .cash-194n-alert-warning {
   background-color: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.3);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .cash-194n-alert-success {
   background-color: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 /* KPI Grid */
@@ -133,19 +133,19 @@
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
 .cash-194n-kpi-val {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .cash-194n-kpi-sub {
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .cash-194n-kpi-warn {
@@ -154,7 +154,7 @@
 }
 
 .cash-194n-kpi-warn .cash-194n-kpi-val {
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 .cash-194n-kpi-warn-sub {
@@ -167,7 +167,7 @@
 }
 
 .cash-194n-kpi-caution .cash-194n-kpi-val {
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 /* Bank Threshold Progress Grid */
@@ -184,7 +184,7 @@
 .cash-194n-bank-summary-title {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -212,7 +212,7 @@
   align-items: center;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--text-primary);
 }
 
 .cash-194n-bank-bar-track {
@@ -224,20 +224,20 @@
 
 .cash-194n-bank-bar-fill {
   height: 100%;
-  background-color: #38bdf8;
+  background-color: var(--accent-cyan);
   border-radius: 3px;
   transition: width 0.3s ease;
 }
 
 .cash-194n-bank-bar-fill.exceeded {
-  background-color: #f87171;
+  background-color: var(--loss-red);
 }
 
 .cash-194n-bank-card-meta {
   display: flex;
   justify-content: space-between;
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 /* Filters */
@@ -253,17 +253,17 @@
 }
 
 .cash-194n-filter-select {
-  background-color: #1e293b;
+  background-color: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #f8fafc;
+  color: var(--text-primary);
   padding: 6px 12px;
   border-radius: 4px;
   font-size: 0.8125rem;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .cash-194n-filter-select:focus {
-  border-color: #38bdf8;
+  border-color: var(--accent-cyan);
 }
 
 /* Table */
@@ -284,7 +284,7 @@
 .cash-194n-table th {
   background-color: rgba(30, 41, 59, 0.8);
   padding: 10px 14px;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 600;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   white-space: nowrap;
@@ -293,7 +293,7 @@
 .cash-194n-table td {
   padding: 12px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  color: #e2e8f0;
+  color: var(--text-primary);
   vertical-align: middle;
 }
 
@@ -315,31 +315,31 @@
 
 .cash-badge-success {
   background-color: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .cash-badge-danger {
   background-color: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--loss-red);
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .cash-badge-warning {
   background-color: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .cash-badge-info {
   background-color: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
+  color: var(--accent-cyan);
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
 .cash-badge-purple {
   background-color: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
+  color: var(--accent-violet);
   border: 1px solid rgba(168, 85, 247, 0.3);
 }
 
@@ -359,7 +359,7 @@
 }
 
 .cash-modal-content {
-  background-color: #1e293b;
+  background-color: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
   width: 100%;
@@ -382,7 +382,7 @@
 .cash-modal-header h3 {
   margin: 0;
   font-size: 1.125rem;
-  color: #f8fafc;
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -391,14 +391,14 @@
 .cash-modal-close-btn {
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-size: 1.25rem;
   cursor: pointer;
   padding: 4px;
 }
 
 .cash-modal-close-btn:hover {
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .cash-modal-body {
@@ -410,13 +410,13 @@
 }
 
 .cash-notice-pre {
-  background-color: #0f172a;
+  background-color: var(--bg-primary);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
   padding: 16px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.8125rem;
-  color: #e2e8f0;
+  color: var(--text-primary);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -443,25 +443,25 @@
 .cash-form-group label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .cash-form-input,
 .cash-form-textarea,
 .cash-form-select {
-  background-color: #0f172a;
+  background-color: var(--bg-primary);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 6px;
   padding: 8px 12px;
-  color: #f8fafc;
+  color: var(--text-primary);
   font-size: 0.8125rem;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .cash-form-input:focus,
 .cash-form-textarea:focus,
 .cash-form-select:focus {
-  border-color: #38bdf8;
+  border-color: var(--accent-cyan);
 }
 
 .cash-modal-footer {

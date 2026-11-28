@@ -296,7 +296,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   const brokerName = sip.broker || 'ZERODHA';
 
   const containerBody = (
-      <div className="sip-sweep-container" style={embedded ? { maxWidth: '100%', maxHeight: 'none', boxShadow: 'none' } : undefined} onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="sip-sweep-container" style={embedded ? { maxWidth: '100%', maxHeight: 'none', boxShadow: 'none' } : undefined} onClick={e => e.stopPropagation()}>
         {/* ── Modal Header ── */}
         <div className="sip-sweep-header">
           <div className="sip-sweep-title-stack">

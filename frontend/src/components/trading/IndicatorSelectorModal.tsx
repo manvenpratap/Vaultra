@@ -185,7 +185,7 @@ export function IndicatorSelectorModal({ isOpen, onClose, config, onChange }: In
 
   const modalContent = (
     <div className="indicator-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="indicator-modal-content glass-card" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="indicator-modal-content glass-card" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="indicator-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

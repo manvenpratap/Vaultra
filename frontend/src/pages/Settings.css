@@ -114,8 +114,8 @@
   padding: 0 16px;
   height: 34px;
   min-height: 34px;
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
   font-weight: 700;
   font-size: 12px;
   border-radius: 6px;
@@ -126,7 +126,7 @@
 }
 
 .settings-btn-hero-primary:hover {
-  background: #1d4ed8;
+  background: var(--color-accent-hi);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
@@ -430,7 +430,7 @@
   font-family: var(--font-mono, monospace);
   font-size: 12px;
   font-weight: 600;
-  outline: none;
+  outline: 2px solid transparent;
   transition: border-color 0.15s ease;
 }
 
@@ -448,7 +448,7 @@
   font-family: var(--font-body, sans-serif);
   font-size: 12px;
   font-weight: 600;
-  outline: none;
+  outline: 2px solid transparent;
   cursor: pointer;
 }
 
@@ -518,7 +518,7 @@
   cursor: pointer;
   padding: 0;
   margin: 0;
-  outline: none;
+  outline: 2px solid transparent;
   transition: background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
               border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -564,7 +564,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--bg-card);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.15);
   transform: translateY(-50%);
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -621,7 +621,7 @@
 .settings-persona-archetype-banner {
   background: var(--color-accent-soft);
   border: 1px solid color-mix(in srgb, var(--color-accent) 26%, transparent);
-  border-left: 3px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent); border-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
   border-radius: var(--radius-inner, 8px);
   padding: 12px 14px;
   margin-bottom: 14px;
@@ -846,7 +846,7 @@
   padding: 4px 9px;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -1031,7 +1031,7 @@
   border: 1px solid transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .settings-drawdown-pill:hover {
@@ -1073,7 +1073,7 @@
   padding: 3px 9px;
   border-radius: 12px;
   letter-spacing: 0.02em;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .settings-switch-badge.enabled {
@@ -1162,7 +1162,7 @@
   color: var(--text-primary);
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .settings-gateway-input:focus {
@@ -1190,7 +1190,7 @@
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .settings-preset-btn:hover {
@@ -1388,7 +1388,7 @@
   .settings-persona-archetype-banner {
     background: transparent !important;
     border: none !important;
-    border-left: 2px solid var(--set-cyan) !important;
+    background: color-mix(in srgb, var(--set-cyan) 7%, transparent); border-color: color-mix(in srgb, var(--set-cyan) 28%, transparent);
     border-radius: 0 !important;
     padding: 4px 10px !important;
     margin-bottom: 10px !important;

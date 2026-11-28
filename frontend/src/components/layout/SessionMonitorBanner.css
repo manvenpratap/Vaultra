@@ -8,7 +8,7 @@
   animation: sessionBannerFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
   width: 100%;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 @keyframes sessionBannerFadeIn {
@@ -228,7 +228,7 @@
 /* ── Buttons (Cohesive Institutional Design) ─────────────────────────────── */
 .banner-btn-reconnect {
   background: #e11d48;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border: 1px solid #be123c;
   border-radius: 6px;
   height: 26px;
@@ -240,7 +240,7 @@
   align-items: center;
   gap: 5px;
   box-shadow: 0 1px 4px color-mix(in srgb, var(--loss-red, #dc2626) 24%, transparent);
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -270,7 +270,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -291,7 +291,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -313,7 +313,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
 }
 

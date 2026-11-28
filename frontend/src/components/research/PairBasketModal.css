@@ -47,7 +47,7 @@
 .pair-basket-header h2 {
   font-size: 18px;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-accent-ink);
   margin: 0;
   display: flex;
   align-items: center;
@@ -70,12 +70,12 @@
   cursor: pointer;
   padding: 6px;
   border-radius: 6px;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .pair-basket-close-btn:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .pair-basket-stat-bar {
@@ -120,7 +120,7 @@
   background: rgba(244, 63, 94, 0.12);
   border: 1px solid rgba(244, 63, 94, 0.3);
   border-radius: 6px;
-  color: #f43f5e;
+  color: var(--accent-rose);
   font-size: 12px;
 }
 
@@ -164,13 +164,13 @@
 
 .leg-action-pill.buy {
   background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .leg-action-pill.sell {
   background: rgba(244, 63, 94, 0.15);
-  color: #f43f5e;
+  color: var(--accent-rose);
   border: 1px solid rgba(244, 63, 94, 0.3);
 }
 
@@ -182,7 +182,7 @@
 .leg-main-sym {
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .leg-ltp {
@@ -273,7 +273,7 @@
   height: 100%;
   background: none;
   border: none;
-  color: #fff;
+  color: var(--color-accent-ink);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -312,7 +312,7 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .product-segment button.active {
@@ -325,7 +325,7 @@
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   border-radius: 6px;
-  color: #fff;
+  color: var(--color-accent-ink);
   padding: 0 8px;
   font-size: 11px;
 }
@@ -339,11 +339,11 @@
   border-radius: 6px;
   font-size: 11px;
   line-height: 1.4;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .pair-basket-notice strong {
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .pair-basket-modal-actions {
@@ -364,12 +364,12 @@
   align-items: center;
   gap: 8px;
   border: none;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .pair-basket-btn.primary {
-  background: linear-gradient(135deg, #06b6d4, #0284c7);
-  color: #fff;
+  background: linear-gradient(135deg, #06b6d4, var(--accent-cyan));
+  color: var(--color-accent-ink);
 }
 
 .pair-basket-btn.primary:hover:not(:disabled) {
@@ -389,7 +389,7 @@
 
 .pair-basket-btn.secondary:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 /* Success State */
@@ -444,12 +444,12 @@
 
 .leg-action-badge.buy {
   background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .leg-action-badge.sell {
   background: rgba(244, 63, 94, 0.15);
-  color: #f43f5e;
+  color: var(--accent-rose);
 }
 
 .leg-order-item {

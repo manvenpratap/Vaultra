@@ -480,8 +480,8 @@ export const UnexplainedCredits115BbeSieveView: React.FC = () => {
 
       {/* Memorandum Modal */}
       {memoModalOpen && (
-        <div className="credits-115bbe-modal-overlay" onClick={() => setMemoModalOpen(false)}>
-          <div className="credits-115bbe-modal" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="credits-115bbe-modal-overlay" onClick={() => setMemoModalOpen(false)}>
+          <div role="presentation" className="credits-115bbe-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h3>
                 <Scale size={20} />
@@ -523,8 +523,8 @@ export const UnexplainedCredits115BbeSieveView: React.FC = () => {
 
       {/* Add / Edit Credit Modal */}
       {editModalOpen && (
-        <div className="credits-115bbe-modal-overlay" onClick={() => setEditModalOpen(false)}>
-          <div className="credits-115bbe-modal" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="credits-115bbe-modal-overlay" onClick={() => setEditModalOpen(false)}>
+          <div role="presentation" className="credits-115bbe-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h3>
                 <Landmark size={20} />

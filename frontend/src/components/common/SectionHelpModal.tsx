@@ -37,7 +37,7 @@ export function SectionHelpModal({ isOpen, onClose, content }: SectionHelpModalP
 
   const modal = (
     <div className="section-help-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="section-help-container" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="section-help-container" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="section-help-header">
           <div className="section-help-header-left">

@@ -536,8 +536,8 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
 
       {/* ── Dispute Letter Modal ── */}
       {activeLetterModal && (
-        <div className="peak-modal-backdrop" onClick={() => setActiveLetterModal(null)}>
-          <div className="peak-modal-box wide" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="peak-modal-backdrop" onClick={() => setActiveLetterModal(null)}>
+          <div role="presentation" className="peak-modal-box wide" onClick={(e) => e.stopPropagation()}>
             <div className="peak-modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FileText size={16} color="var(--accent-cyan)" />
@@ -645,8 +645,8 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
 
       {/* ── Ingest Modal ── */}
       {isIngestOpen && (
-        <div className="peak-modal-backdrop" onClick={() => setIsIngestOpen(false)}>
-          <div className="peak-modal-box" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="peak-modal-backdrop" onClick={() => setIsIngestOpen(false)}>
+          <div role="presentation" className="peak-modal-box" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleIngestSubmit}>
               <div className="peak-modal-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

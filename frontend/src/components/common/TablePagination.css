@@ -64,8 +64,8 @@
   font-family: var(--font-mono, monospace);
   font-weight: 700;
   cursor: pointer;
-  outline: none;
-  transition: all 0.15s ease-out;
+  outline: 2px solid transparent;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
 }
 
 .pagination-size-select:hover {
@@ -107,7 +107,7 @@
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   color: var(--text-secondary, #94a3b8);
   cursor: pointer;
-  transition: all 0.15s ease-out;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
   padding: 0;
 }
 
@@ -164,7 +164,7 @@ tbody.pagination-target {
   font-family: var(--font-mono, monospace);
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease-out;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
 }
 
 .pagination-page-pill:hover:not(.active) {
@@ -175,7 +175,7 @@ tbody.pagination-target {
 
 .pagination-page-pill.active {
   background: var(--accent-blue, #3b82f6);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border-color: var(--accent-blue, #3b82f6);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-blue, #3b82f6) 40%, transparent);
 }
@@ -216,66 +216,66 @@ tbody.pagination-target {
 
 [data-theme="zen"] .pagination-page-pill.active {
   background: #0a84ff !important;
-  color: #ffffff !important;
+  color: var(--color-accent-ink) !important;
   border-color: #0a84ff !important;
   box-shadow: 0 2px 10px rgba(10, 132, 255, 0.4) !important;
 }
 
 /* 4. Stripe Daylight Editorial (Pure White Paper) */
 [data-theme="light"] .table-pagination-bar {
-  background: #f8fafc !important;
-  border-top: 1px solid #e2e8f0 !important;
-  color: #0f172a !important;
+  background: var(--bg-section) !important;
+  border-top: 1px solid var(--border-color) !important;
+  color: var(--text-primary) !important;
 }
 
 [data-theme="light"] .pagination-range-info {
-  color: #475569 !important;
+  color: var(--text-muted) !important;
 }
 
 [data-theme="light"] .pagination-range-info strong {
-  color: #0f172a !important;
+  color: var(--text-primary) !important;
 }
 
 [data-theme="light"] .pagination-size-label {
-  color: #64748b !important;
+  color: var(--text-muted) !important;
 }
 
 [data-theme="light"] .pagination-size-select {
-  background: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
+  background: var(--bg-card) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-primary) !important;
 }
 
 [data-theme="light"] .pagination-size-select option {
-  background: #ffffff !important;
-  color: #0f172a !important;
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
 }
 
 [data-theme="light"] .pagination-nav-btn {
-  background: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  color: #334155 !important;
+  background: var(--bg-card) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-secondary) !important;
 }
 
 [data-theme="light"] .pagination-nav-btn:hover:not(:disabled) {
   background: #eff6ff !important;
-  color: #2563eb !important;
+  color: var(--color-accent) !important;
   border-color: #bfdbfe !important;
 }
 
 [data-theme="light"] .pagination-page-pill {
-  color: #475569 !important;
+  color: var(--text-muted) !important;
 }
 
 [data-theme="light"] .pagination-page-pill:hover:not(.active) {
-  background: #f1f5f9 !important;
-  color: #0f172a !important;
+  background: var(--bg-primary) !important;
+  color: var(--text-primary) !important;
 }
 
 [data-theme="light"] .pagination-page-pill.active {
-  background: #2563eb !important;
-  color: #ffffff !important;
-  border-color: #2563eb !important;
+  background: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
+  border-color: var(--color-accent) !important;
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25) !important;
 }
 

@@ -475,7 +475,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
             </div>
 
             {/* Card 3 (Cols 1-3, Row 3 = 3 units): Mobile Device & QR Biometric Pairing */}
-            <div className="accounts-bento-card accounts-bento-c3" onClick={() => setShowPairModal(true)}>
+            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c3" onClick={() => setShowPairModal(true)}>
               <div className="accounts-trigger-content">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <Smartphone size={16} color="var(--acc-cyan)" />
@@ -495,7 +495,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
             </div>
 
             {/* Card 4 (Cols 4-6, Row 3 = 3 units): Automated Zerodha TOTP & Token Re-auth */}
-            <div className="accounts-bento-card accounts-bento-c4" onClick={handleReconnectAll}>
+            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c4" onClick={handleReconnectAll}>
               <div className="accounts-trigger-content">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <RefreshCw size={16} color="var(--acc-green)" className={isReconnectingAll ? 'spin' : ''} />
@@ -515,7 +515,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
             </div>
 
             {/* Card 5 (Cols 7-9, Row 3 = 3 units): Family Vault Capital Matrix Quick Trigger */}
-            <div className="accounts-bento-card accounts-bento-c5" onClick={scrollToWorkspace}>
+            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c5" onClick={scrollToWorkspace}>
               <div className="accounts-trigger-content">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <BarChart2 size={16} color="var(--acc-amber)" />
@@ -535,7 +535,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
             </div>
 
             {/* Card 6 (Cols 10-12, Row 3 = 3 units): Add New Broker Gateway Quick Trigger */}
-            <div className="accounts-bento-card accounts-bento-c6" onClick={handleOpenAddModal}>
+            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c6" onClick={handleOpenAddModal}>
               <div className="accounts-trigger-content">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <Plus size={16} color="var(--acc-purple)" />
@@ -663,7 +663,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
       {/* Pair Mobile Device Modal */}
       {showPairModal && typeof document !== 'undefined' && createPortal(
         <div className="accounts-pair-modal-backdrop" onClick={() => setShowPairModal(false)} role="dialog" aria-modal="true">
-          <div className="accounts-pair-modal-content" onClick={e => e.stopPropagation()}>
+          <div role="presentation" className="accounts-pair-modal-content" onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1px solid var(--acc-border)', paddingBottom: '14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(0, 245, 212, 0.15)', color: 'var(--acc-cyan)' }}>

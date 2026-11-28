@@ -69,7 +69,7 @@
 .sor-audit-title {
   font-size: 20px;
   font-weight: 800;
-  color: #fff;
+  color: var(--color-accent-ink);
   margin: 0 0 4px;
 }
 
@@ -98,7 +98,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .sor-btn-icon:hover:not(:disabled) {
@@ -125,12 +125,12 @@
   justify-content: center;
   cursor: pointer;
   border-radius: 8px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .sor-btn-close:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 /* ── Metrics Scoreboard Strip ── */
@@ -178,7 +178,7 @@
 .sor-metric-val {
   font-size: 19px;
   font-weight: 800;
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .sor-metric-val.green { color: #00e676; }
@@ -214,11 +214,11 @@
   padding: 6px 14px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .sor-filter-tab:hover {
-  color: #fff;
+  color: var(--color-accent-ink);
   border-color: rgba(255, 255, 255, 0.2);
 }
 
@@ -305,7 +305,7 @@
 
 .sor-sym-text {
   font-size: 13px;
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .sor-side-pill {
@@ -341,7 +341,7 @@
 }
 
 .sor-venue-broker {
-  color: #fff;
+  color: var(--color-accent-ink);
   font-size: 12px;
 }
 
@@ -410,7 +410,7 @@
 .sor-empty-title {
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-accent-ink);
   margin: 14px 0 6px;
 }
 

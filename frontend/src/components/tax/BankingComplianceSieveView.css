@@ -68,7 +68,7 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: none;
   text-decoration: none;
 }
@@ -97,7 +97,7 @@
 .banking-btn-accent {
   background: rgba(168, 85, 247, 0.15);
   border: 1px solid rgba(168, 85, 247, 0.35);
-  color: #c084fc;
+  color: var(--accent-violet);
 }
 
 .banking-btn-accent:hover:not(:disabled) {
@@ -122,13 +122,13 @@
 .banking-banner-success {
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .banking-banner-danger {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.25);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 /* 4 Metric Cards */
@@ -210,17 +210,17 @@
 }
 
 /* Colors */
-.text-green { color: #10b981; }
-.bg-green { background: #10b981; }
-.text-amber { color: #f59e0b; }
-.bg-amber { background: #f59e0b; }
-.text-red { color: #ef4444; }
-.bg-red { background: #ef4444; }
+.text-green { color: var(--profit-green); }
+.bg-green { background: var(--profit-green); }
+.text-amber { color: var(--accent-amber); }
+.bg-amber { background: var(--accent-amber); }
+.text-red { color: var(--loss-red); }
+.bg-red { background: var(--loss-red); }
 .text-cyan { color: #00e5ff; }
 .bg-cyan { background: #00e5ff; }
-.text-purple { color: #c084fc; }
-.bg-purple { background: #c084fc; }
-.text-secondary { color: #94a3b8; }
+.text-purple { color: var(--accent-violet); }
+.bg-purple { background: var(--accent-violet); }
+.text-secondary { color: var(--text-muted); }
 
 /* Filter Bar */
 .banking-filter-bar {
@@ -249,7 +249,7 @@
   border-radius: 6px;
   padding: 5px 8px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
   cursor: pointer;
 }
 
@@ -264,7 +264,7 @@
   border-radius: 6px;
   padding: 6px 10px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .banking-input:focus {
@@ -348,7 +348,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 11.5px;
-  color: #e2e8f0;
+  color: var(--text-primary);
 }
 
 .remarks-cell {
@@ -370,19 +370,19 @@
 .badge-compliant {
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .badge-warning {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.3);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .badge-violation {
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid rgba(239, 68, 68, 0.4);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 .action-buttons-cell {
@@ -468,7 +468,7 @@
 }
 
 .banking-modal-close:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -484,7 +484,7 @@
   padding: 16px;
   font-family: var(--font-mono, monospace);
   font-size: 11.5px;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   white-space: pre-wrap;
   word-break: break-word;
   line-height: 1.5;

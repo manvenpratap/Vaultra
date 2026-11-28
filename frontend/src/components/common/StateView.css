@@ -28,15 +28,11 @@
   margin: 8px 0;
 }
 
-/* Radar grid backdrop for empty states */
+/* Soft ambient glow for empty states */
 .state-radar-backdrop {
   position: absolute;
   inset: 0;
-  background-image: 
-    radial-gradient(circle at center, color-mix(in srgb, var(--color-accent) 8%, transparent) 0%, transparent 65%),
-    linear-gradient(to right, color-mix(in srgb, var(--color-rule-subtle) 40%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--color-rule-subtle) 40%, transparent) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 28px 28px;
+  background-image: radial-gradient(circle at center, color-mix(in srgb, var(--color-accent) 8%, transparent) 0%, transparent 65%);
   pointer-events: none;
   opacity: 0.6;
 }
@@ -183,7 +179,7 @@
   color: var(--text-primary);
   font-size: 11px;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .suggestion-chip:hover {
@@ -396,7 +392,7 @@
 
 .error-retry-btn {
   background: var(--loss-red) !important;
-  color: #fff !important;
+  color: var(--color-accent-ink) !important;
 }
 
 .technical-details-panel {
@@ -455,7 +451,7 @@
   position: sticky;
   top: 0;
   z-index: 9999;
-  animation: offlineBannerDrop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: offlineBannerDrop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes offlineBannerDrop {
@@ -688,7 +684,7 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .nsr-chip:hover {
@@ -780,7 +776,7 @@
   color: var(--text-primary);
   font-size: 12px;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform var(--transition-fast), opacity var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .perm-vault-btn:hover {
@@ -1005,13 +1001,13 @@
   background: color-mix(in srgb, var(--profit-green) 12%, transparent);
   border-color: color-mix(in srgb, var(--profit-green) 30%, transparent);
   color: var(--profit-green);
-  animation: spell-seal-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: spell-seal-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   box-shadow: 0 0 28px -4px rgba(16, 185, 129, 0.45);
 }
 
 .state-success-icon {
   color: var(--profit-green);
-  animation: ssm-icon-stamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: ssm-icon-stamp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes ssm-icon-stamp {

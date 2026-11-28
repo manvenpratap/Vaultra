@@ -158,12 +158,12 @@
 }
 
 .sector-chip-bar.bar-up {
-  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+  background: linear-gradient(90deg, var(--profit-green) 0%, var(--profit-green) 100%);
   box-shadow: 0 0 6px rgba(16, 185, 129, 0.3);
 }
 
 .sector-chip-bar.bar-down {
-  background: linear-gradient(90deg, #f43f5e 0%, #fb7185 100%);
+  background: linear-gradient(90deg, var(--accent-rose) 0%, var(--loss-red) 100%);
   box-shadow: 0 0 6px rgba(244, 63, 94, 0.3);
 }
 

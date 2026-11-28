@@ -450,7 +450,7 @@ export const FoTaxAuditView: React.FC<FoTaxAuditViewProps> = ({
       {/* ── Log Carried-Forward Loss Modal ── */}
       {isModalOpen && (
         <div className="fo-modal-overlay">
-          <div className="fo-modal-backdrop" onClick={() => setIsModalOpen(false)} />
+          <div role="presentation" className="fo-modal-backdrop" onClick={() => setIsModalOpen(false)} />
           <div className="fo-modal-box">
             <div className="fo-modal-header">
               <div>

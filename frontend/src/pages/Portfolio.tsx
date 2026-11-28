@@ -1911,7 +1911,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
 
                                     {/* Expandable Action Drawer */}
                                     {isExpanded && (
-                                      <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                      <div role="presentation" className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
                                         <div className="mobile-drawer-stats">
                                           <div className="drawer-stat">
                                             <span className="drawer-stat-label">Units & Avg NAV</span>
@@ -2528,7 +2528,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
 
                                   {/* Expandable Action Drawer */}
                                   {isExpanded && (
-                                    <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                    <div role="presentation" className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
                                       <div className="mobile-drawer-stats">
                                         <div className="drawer-stat">
                                           <span className="drawer-stat-label">SIP ID</span>
@@ -2621,7 +2621,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
               {/* ── Modify SIP Modal ── */}
               {modifySipModal && (
                 <div className="sip-sweep-overlay" onClick={() => !isModifyingSip && setModifySipModal(null)} role="dialog" aria-modal="true">
-                  <div className="glass-card" style={{ width: '100%', maxWidth: '420px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
+                  <div role="presentation" className="glass-card" style={{ width: '100%', maxWidth: '420px', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                       <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                         Modify SIP Mandate

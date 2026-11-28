@@ -63,7 +63,7 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -80,12 +80,12 @@
 
 .peak-btn-accent {
   background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
+  color: var(--accent-violet);
   border: 1px solid rgba(168, 85, 247, 0.35);
 }
 .peak-btn-accent:hover {
   background: rgba(168, 85, 247, 0.25);
-  border-color: #c084fc;
+  border-color: var(--accent-violet);
 }
 
 .peak-btn-secondary {
@@ -127,13 +127,13 @@
 .peak-alert-banner.success {
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .peak-alert-banner.error {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 .peak-banner-dismiss {
@@ -209,7 +209,7 @@
 
 .peak-kpi-pill.pill-amber {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
@@ -250,7 +250,7 @@
   border-radius: 4px;
   padding: 5px 10px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 .peak-select:focus {
   border-color: var(--accent-cyan, #00e5ff);
@@ -321,31 +321,31 @@
 
 .badge-disputable {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .badge-refunded {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .badge-valid {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--loss-red);
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .badge-rejected {
   background: rgba(244, 63, 94, 0.15);
-  color: #fb7185;
+  color: var(--loss-red);
   border: 1px solid rgba(244, 63, 94, 0.3);
 }
 
 .badge-pending {
   background: rgba(148, 163, 184, 0.15);
-  color: #cbd5e1;
+  color: var(--text-secondary);
   border: 1px solid rgba(148, 163, 184, 0.3);
 }
 
@@ -359,7 +359,7 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
   border: 1px solid transparent;
 }
 
@@ -375,12 +375,12 @@
 
 .peak-action-btn.danger {
   background: rgba(239, 68, 68, 0.1);
-  color: #f87171;
+  color: var(--loss-red);
   border-color: rgba(239, 68, 68, 0.25);
 }
 .peak-action-btn.danger:hover {
   background: rgba(239, 68, 68, 0.2);
-  border-color: #ef4444;
+  border-color: var(--loss-red);
 }
 
 /* Diagnostic Deck */
@@ -520,12 +520,12 @@
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 6px;
   padding: 12px;
-  color: #e2e8f0;
+  color: var(--text-primary);
   font-size: 11.5px;
   line-height: 1.55;
   resize: vertical;
   white-space: pre-wrap;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .peak-status-update-box {
@@ -556,7 +556,7 @@
   color: var(--text-primary, #ffffff);
   font-size: 12.5px;
   font-family: inherit;
-  outline: none;
+  outline: 2px solid transparent;
 }
 .peak-modal-input:focus,
 .peak-modal-select:focus {

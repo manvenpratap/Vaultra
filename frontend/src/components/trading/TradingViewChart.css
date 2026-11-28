@@ -44,7 +44,7 @@
   border: 1px solid rgba(0, 245, 212, 0.25);
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .symbol-badge-btn:hover {
@@ -89,9 +89,9 @@
 .dropdown-search-box input {
   background: transparent;
   border: none;
-  color: #fff;
+  color: var(--color-accent-ink);
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
   width: 100%;
 }
 
@@ -113,11 +113,11 @@
   padding: 2px 7px;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .cat-chip:hover {
-  color: #fff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.1);
 }
 
@@ -142,7 +142,7 @@
   font-size: 12px;
   cursor: pointer;
   color: var(--text-secondary);
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .dropdown-opt:hover {
@@ -171,7 +171,7 @@
 
 .sym-badge.index {
   background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
+  color: var(--accent-violet);
   border: 1px solid rgba(168, 85, 247, 0.3);
 }
 
@@ -246,29 +246,29 @@
   border-radius: 4px;
   cursor: pointer;
   border: none;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .qtrade-btn.buy {
   background: rgba(16, 185, 129, 0.2);
-  color: #10b981;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.4);
 }
 
 .qtrade-btn.buy:hover {
-  background: #10b981;
+  background: var(--profit-green);
   color: #000;
 }
 
 .qtrade-btn.sell {
   background: rgba(239, 68, 68, 0.2);
-  color: #ef4444;
+  color: var(--loss-red);
   border: 1px solid rgba(239, 68, 68, 0.4);
 }
 
 .qtrade-btn.sell:hover {
-  background: #ef4444;
-  color: #fff;
+  background: var(--loss-red);
+  color: var(--color-accent-ink);
 }
 
 /* Timeframe & Controls */
@@ -289,7 +289,7 @@
   padding: 4px 8px;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -340,18 +340,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .icon-action-btn:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .icon-action-btn.close:hover {
   background: rgba(239, 68, 68, 0.2);
   border-color: rgba(239, 68, 68, 0.4);
-  color: #ef4444;
+  color: var(--loss-red);
 }
 
 /* Legend Bar */
@@ -413,13 +413,13 @@
 
 /* ── Light Theme Overrides ─────────────────────────────────────── */
 [data-theme="light"] .chart-container-card {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(15, 23, 42, 0.09);
   box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
 }
 
 [data-theme="light"] .chart-container-card.chart-tile-active {
-  border-color: #2563eb;
+  border-color: var(--color-accent);
   box-shadow: 0 4px 16px rgba(37, 99, 235, 0.15), inset 0 0 0 1px rgba(37, 99, 235, 0.35);
 }
 
@@ -430,130 +430,130 @@
 
 [data-theme="light"] .symbol-badge-btn:hover {
   background: rgba(37, 99, 235, 0.15);
-  border-color: #2563eb;
+  border-color: var(--color-accent);
 }
 
 [data-theme="light"] .symbol-title {
-  color: #2563eb;
+  color: var(--color-accent);
 }
 
 [data-theme="light"] .chart-timeframe-selector {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border-color: rgba(15, 23, 42, 0.08);
 }
 
 [data-theme="light"] .tf-btn {
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .tf-btn:hover {
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .tf-btn.active {
-  background: #ffffff;
-  color: #2563eb;
+  background: var(--bg-card);
+  color: var(--color-accent);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
 [data-theme="light"] .tf-btn.indicator-trigger {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border-color: rgba(15, 23, 42, 0.08);
-  color: #475569;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .tf-btn.indicator-trigger.active {
   background: rgba(37, 99, 235, 0.10);
   border-color: rgba(37, 99, 235, 0.35);
-  color: #2563eb;
+  color: var(--color-accent);
 }
 
 [data-theme="light"] .tf-btn.smc-zone-toggle-btn {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border-color: rgba(15, 23, 42, 0.08);
-  color: #475569;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .tf-btn.smc-zone-toggle-btn.active {
   background: rgba(16, 185, 129, 0.15);
   border-color: rgba(16, 185, 129, 0.45);
-  color: #059669;
+  color: var(--profit-green);
 }
 
 [data-theme="light"] .icon-action-btn {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border-color: rgba(15, 23, 42, 0.08);
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .icon-action-btn:hover {
   background: #e2e8f0;
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .chart-interactive-legend {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-color: rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="light"] .live-ind-pill {
   background: rgba(37, 99, 235, 0.08);
   border-color: rgba(37, 99, 235, 0.2);
-  color: #2563eb;
+  color: var(--color-accent);
 }
 
 [data-theme="light"] .symbol-dropdown-popover {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(15, 23, 42, 0.12);
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
 }
 
 [data-theme="light"] .dropdown-search-box {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-bottom-color: rgba(15, 23, 42, 0.08);
 }
 
 [data-theme="light"] .dropdown-search-box input {
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .dropdown-category-chips {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-bottom-color: rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="light"] .cat-chip {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(15, 23, 42, 0.1);
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .cat-chip:hover {
-  color: #0f172a;
-  background: #f1f5f9;
+  color: var(--text-primary);
+  background: var(--bg-primary);
 }
 
 [data-theme="light"] .cat-chip.active {
   background: rgba(37, 99, 235, 0.12);
   border-color: rgba(37, 99, 235, 0.35);
-  color: #2563eb;
+  color: var(--color-accent);
 }
 
 [data-theme="light"] .dropdown-opt {
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 [data-theme="light"] .dropdown-opt:hover {
   background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
+  color: var(--color-accent);
 }
 
 [data-theme="light"] .chart-loading-overlay {
   background: rgba(248, 250, 252, 0.92);
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 [data-theme="light"] .dropdown-opt.active {
   background: rgba(37, 99, 235, 0.12);
-  color: #2563eb;
+  color: var(--color-accent);
 }

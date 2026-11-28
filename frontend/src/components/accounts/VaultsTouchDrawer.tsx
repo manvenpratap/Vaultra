@@ -249,7 +249,7 @@ export function VaultsTouchDrawer({
     >
       <div className="vaults-touch-sheet">
         {/* Drag Handle */}
-        <div className="vaults-sheet-drag-handle" onClick={onClose} title="Tap or swipe to close">
+        <div role="button" tabIndex={0} className="vaults-sheet-drag-handle" onClick={onClose} title="Tap or swipe to close">
           <div className="vaults-sheet-drag-pill" />
         </div>
 

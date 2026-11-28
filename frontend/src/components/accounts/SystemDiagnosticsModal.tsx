@@ -95,7 +95,7 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
   const maxFeedMs = Math.max(100, ...(report?.channels.map(c => c.latency_ms) || [100]));
 
   return (
-    <div className={`sysdiag-container ${embedded ? 'sysdiag-embedded' : ''}`} onClick={e => e.stopPropagation()}>
+    <div role="presentation" className={`sysdiag-container ${embedded ? 'sysdiag-embedded' : ''}`} onClick={e => e.stopPropagation()}>
       {/* SOC/NOC Command Header */}
       <div className="sysdiag-header">
         <div className="sysdiag-title-group">

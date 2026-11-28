@@ -26,31 +26,31 @@
 }
 
 [data-theme="light"] .asset-command-bar {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(15, 23, 42, 0.09);
   box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 [data-theme="light"] .acb-symbol-name {
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .acb-ltp {
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .acb-exchange-tag {
   background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
+  color: var(--color-accent);
   border-color: rgba(37, 99, 235, 0.25);
 }
 
 [data-theme="light"] .acb-metric-label {
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .acb-metric-val {
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 .acb-left {
@@ -128,8 +128,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #047857;
-  color: #ffffff;
+  background: var(--accent-emerald);
+  color: var(--color-accent-ink);
   border: none;
   border-radius: var(--radius-inner, 8px);
   padding: 6px 14px;
@@ -156,8 +156,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #b91c1c;
-  color: #ffffff;
+  background: var(--accent-rose);
+  color: var(--color-accent-ink);
   border: none;
   border-radius: var(--radius-inner, 8px);
   padding: 6px 14px;
@@ -228,7 +228,7 @@
 }
 
 [data-theme="light"] .workspace-mode-selector {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border-color: rgba(15, 23, 42, 0.08);
 }
 
@@ -254,11 +254,11 @@
 }
 
 [data-theme="light"] .mode-btn {
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .mode-btn:hover {
-  color: #0f172a;
+  color: var(--text-primary);
   background: #e2e8f0;
 }
 
@@ -270,9 +270,9 @@
 }
 
 [data-theme="light"] .mode-btn.active {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(37, 99, 235, 0.35);
-  color: #2563eb;
+  color: var(--color-accent);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
@@ -287,14 +287,14 @@
 }
 
 [data-theme="light"] .toggle-sidebar-btn {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border: 1px solid rgba(15, 23, 42, 0.08);
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 [data-theme="light"] .toggle-sidebar-btn:hover {
   background: #e2e8f0;
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 /* ── Layout Modes ── */
@@ -445,7 +445,7 @@
 
 .dock-tab-btn.hedge.active {
   background: rgba(16, 185, 129, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
   border-color: rgba(52, 211, 153, 0.35);
 }
 
@@ -463,48 +463,48 @@
 /* Light Theme Dock Tabs */
 [data-theme="light"] .dock-tab-btn.active {
   background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
+  color: var(--color-accent);
   border-color: rgba(37, 99, 235, 0.3);
 }
 
 [data-theme="light"] .dock-tab-btn.trailing.active {
   background: rgba(180, 83, 9, 0.08);
-  color: #b45309;
+  color: var(--accent-amber);
   border-color: rgba(180, 83, 9, 0.3);
 }
 
 [data-theme="light"] .dock-tab-btn.gtt.active {
   background: rgba(124, 58, 237, 0.08);
-  color: #7c3aed;
+  color: var(--accent-violet);
   border-color: rgba(124, 58, 237, 0.3);
 }
 
 [data-theme="light"] .dock-tab-btn.depth.active {
   background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
+  color: var(--color-accent);
   border-color: rgba(37, 99, 235, 0.3);
 }
 
 [data-theme="light"] .dock-tab-btn.audit.active {
   background: rgba(4, 120, 87, 0.08);
-  color: #047857;
+  color: var(--accent-emerald);
   border-color: rgba(4, 120, 87, 0.3);
 }
 
 [data-theme="light"] .dock-tab-btn.hedge.active {
   background: rgba(5, 150, 105, 0.08);
-  color: #059669;
+  color: var(--profit-green);
   border-color: rgba(5, 150, 105, 0.3);
 }
 
 [data-theme="light"] .dock-badge-count {
   background: rgba(15, 23, 42, 0.08);
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 [data-theme="light"] .dock-tab-btn.active .dock-badge-count {
   background: rgba(37, 99, 235, 0.14);
-  color: #2563eb;
+  color: var(--color-accent);
 }
 
 .btn-dock-expand {
@@ -519,7 +519,7 @@
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: all var(--dur-micro) var(--ease-standard);
+  transition: transform var(--dur-micro) var(--ease-standard), opacity var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), color var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
   white-space: nowrap;
 }
 
@@ -532,12 +532,12 @@
 [data-theme="light"] .btn-dock-expand {
   background: rgba(15, 23, 42, 0.04);
   border-color: rgba(15, 23, 42, 0.12);
-  color: #475569;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .btn-dock-expand:hover {
   background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
+  color: var(--color-accent);
   border-color: rgba(37, 99, 235, 0.3);
 }
 
@@ -651,7 +651,7 @@
     font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     white-space: nowrap;
     min-height: 44px;
     box-sizing: border-box;
@@ -665,8 +665,8 @@
   }
 
   [data-theme="light"] .mobile-tab-btn.active {
-    background: #ffffff;
-    color: #2563eb;
+    background: var(--bg-card);
+    color: var(--color-accent);
     border-color: rgba(37, 99, 235, 0.35);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
@@ -832,7 +832,7 @@
     white-space: nowrap;
     min-height: 38px;
     -webkit-tap-highlight-color: transparent;
-    transition: all 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .mobile-bar-tab-btn:active,
@@ -867,14 +867,14 @@
   }
 
   .mobile-bar-buy-btn {
-    background: linear-gradient(135deg, #059669 0%, #047857 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--profit-green) 0%, var(--accent-emerald) 100%);
+    color: var(--color-accent-ink);
     box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
   }
 
   .mobile-bar-sell-btn {
-    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--loss-red) 0%, var(--accent-rose) 100%);
+    color: var(--color-accent-ink);
     box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
   }
 
@@ -904,7 +904,7 @@
   border: 1px solid color-mix(in srgb, var(--accent-rose, #ef4444) 30%, transparent);
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   white-space: nowrap;
 }
 
@@ -1010,18 +1010,18 @@
 
 .btn-panic-confirm {
   background: var(--accent-rose, #ef4444);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border: none;
   border-radius: 6px;
   padding: 10px 18px;
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .btn-panic-confirm:hover {
-  background: #dc2626;
+  background: var(--loss-red);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
@@ -1033,18 +1033,18 @@
 [data-theme="light"] .btn-panic-cancel {
   background: #fef2f2;
   border-color: #fecaca;
-  color: #b91c1c;
+  color: var(--accent-rose);
 }
 
 [data-theme="light"] .btn-panic-cancel:hover {
   background: #fee2e2;
-  border-color: #ef4444;
+  border-color: var(--loss-red);
 }
 
 [data-theme="light"] .panic-modal-card {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(15, 23, 42, 0.12);
-  border-top-color: #ef4444;
+  border-top-color: var(--loss-red);
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
 }
 
@@ -1454,7 +1454,7 @@
   padding: 8px 16px;
   border-radius: 8px;
   background: #e11d48;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-family: var(--font-mono, monospace);
   font-size: 12px;
   font-weight: 800;
@@ -1713,7 +1713,7 @@
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease-out;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
   white-space: nowrap;
   line-height: 1.2;
 }
@@ -1726,7 +1726,7 @@
 .trade-mode-toggle-btn.active.real,
 .trade-mode-toggle-btn.real.active {
   background: rgba(16, 185, 129, 0.18);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.4);
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
 }
@@ -1734,7 +1734,7 @@
 .trade-mode-toggle-btn.active.paper,
 .trade-mode-toggle-btn.paper.active {
   background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(245, 158, 11, 0.4);
   box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
 }
@@ -1749,12 +1749,12 @@
 
 .mode-count-pill.real {
   background: rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .mode-count-pill.paper {
   background: rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .trade-mode-notice-banner {
@@ -1773,18 +1773,18 @@
 .trade-mode-notice-banner button {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border-radius: 4px;
   padding: 3px 9px;
   font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .trade-mode-notice-banner button:hover {
   background: rgba(245, 158, 11, 0.22);
-  border-color: #fbbf24;
+  border-color: var(--accent-amber);
 }
 
 .btn-dock-action {
@@ -1799,7 +1799,7 @@
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease-out;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
   white-space: nowrap;
   line-height: 1;
 }
@@ -1822,12 +1822,12 @@
 [data-theme="light"] .btn-dock-action {
   background: rgba(15, 23, 42, 0.04);
   border-color: rgba(15, 23, 42, 0.12);
-  color: #475569;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .btn-dock-action:hover {
   background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
+  color: var(--color-accent);
   border-color: rgba(37, 99, 235, 0.3);
 }
 
@@ -1929,12 +1929,12 @@
   border: 1px solid rgba(239, 68, 68, 0.3);
   color: var(--loss-red);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .terminal-btn-exit:hover {
   background: var(--loss-red);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .terminal-btn-trade {
@@ -1946,7 +1946,7 @@
   border: 1px solid rgba(0, 245, 212, 0.25);
   color: var(--accent-cyan);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .terminal-btn-trade:hover {
@@ -2065,7 +2065,7 @@
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
-  transition: all var(--dur-micro) var(--ease-standard);
+  transition: transform var(--dur-micro) var(--ease-standard), opacity var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), color var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
 }
 
 .order-book-subnav-btn:hover {
@@ -2126,13 +2126,13 @@
 }
 
 [data-theme="light"] .order-book-search {
-  background: #ffffff;
+  background: var(--bg-card);
 }
 
 .order-book-search input {
   background: transparent;
   border: none;
-  outline: none;
+  outline: 2px solid transparent;
   color: var(--text-primary);
   font-size: 11px;
   width: 140px;
@@ -2145,12 +2145,12 @@
   padding: 4px 8px;
   font-size: 11px;
   color: var(--text-secondary);
-  outline: none;
+  outline: 2px solid transparent;
   cursor: pointer;
 }
 
 [data-theme="light"] .order-book-account-select {
-  background: #ffffff;
+  background: var(--bg-card);
 }
 
 /* KPI Ribbon for Executed Trades */
@@ -2328,7 +2328,7 @@
 }
 
 [data-theme="light"] .kite-preset-group {
-  background: #f1f5f9;
+  background: var(--bg-primary);
 }
 
 .kite-preset-btn {
@@ -2357,8 +2357,8 @@
 }
 
 [data-theme="light"] .kite-preset-btn.active {
-  background: #ffffff;
-  color: #2563eb;
+  background: var(--bg-card);
+  color: var(--color-accent);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
@@ -2436,7 +2436,7 @@
 }
 
 [data-theme="light"] .kite-pane-header {
-  background: #f8fafc;
+  background: var(--bg-section);
 }
 
 .kite-pane-tabs {
@@ -2473,8 +2473,8 @@
 }
 
 [data-theme="light"] .kite-pane-tab.active {
-  color: #2563eb;
-  background: #ffffff;
+  color: var(--color-accent);
+  background: var(--bg-card);
   border-color: rgba(37, 99, 235, 0.25);
 }
 
@@ -2821,26 +2821,26 @@
   border: 1px solid transparent;
   font-size: 12px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   cursor: pointer;
 }
 
 .kite-order-trigger-btn.buy {
-  background: #059669;
+  background: var(--profit-green);
   border-color: rgba(16, 185, 129, 0.45);
 }
 
 .kite-order-trigger-btn.buy:hover {
-  background: #10b981;
+  background: var(--profit-green);
 }
 
 .kite-order-trigger-btn.sell {
-  background: #dc2626;
+  background: var(--loss-red);
   border-color: rgba(239, 68, 68, 0.45);
 }
 
 .kite-order-trigger-btn.sell:hover {
-  background: #ef4444;
+  background: var(--loss-red);
 }
 
 .kite-order-flyout-backdrop {
@@ -2898,39 +2898,39 @@
 
 /* Light-Theme Contrast Fixes for Trade Terminal */
 [data-theme="light"] .trade-mode-segmented-toggle {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border-color: rgba(15, 23, 42, 0.12);
 }
 
 [data-theme="light"] .trade-mode-toggle-btn {
-  color: #475569;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .trade-mode-toggle-btn.active {
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--bg-card);
+  color: var(--text-primary);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
 [data-theme="light"] .kite-order-trigger-btn.buy {
-  background: #047857 !important;
-  color: #ffffff !important;
+  background: var(--accent-emerald) !important;
+  color: var(--color-accent-ink) !important;
   border-color: #065f46 !important;
 }
 
 [data-theme="light"] .kite-order-trigger-btn.sell {
-  background: #b91c1c !important;
-  color: #ffffff !important;
+  background: var(--accent-rose) !important;
+  color: var(--color-accent-ink) !important;
   border-color: #991b1b !important;
 }
 
 [data-theme="light"] .kite-pane-tab {
-  color: #475569;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .kite-pane-add-btn,
 [data-theme="light"] .kite-pane-action-btn {
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .kite-advanced-options-grid {
@@ -2939,7 +2939,7 @@
 }
 
 [data-theme="light"] .kite-advanced-options-grid {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-color: rgba(15, 23, 42, 0.1);
 }
 

@@ -97,7 +97,7 @@
   padding: 5px 11px;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -122,7 +122,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .dc-refresh-btn:hover {
@@ -246,7 +246,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -341,7 +341,7 @@
   gap: 14px;
   position: relative;
   overflow: hidden;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
   min-width: 0;
   box-sizing: border-box;
@@ -413,7 +413,7 @@
   margin: 4px 0 2px 0;
   font-size: 15.5px;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   line-height: 1.35;
   letter-spacing: -0.01em;
 }
@@ -448,7 +448,7 @@
 
 .dc-sc-badge.gold {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
@@ -509,7 +509,7 @@
 .dc-scm-val.green { color: var(--profit-green, #10b981); }
 .dc-scm-val.amber { color: var(--accent-amber, #f59e0b); }
 .dc-scm-val.cyan { color: var(--accent-cyan, #00f5d4); }
-.dc-scm-val.gold { color: #fbbf24; }
+.dc-scm-val.gold { color: var(--accent-amber); }
 .dc-scm-val.subtle {
   font-size: 11px;
   color: var(--text-secondary);
@@ -626,7 +626,7 @@
 
 .dc-leg-symbol {
   font-size: 12.5px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-weight: 800;
   white-space: nowrap;
   letter-spacing: -0.01em;
@@ -696,7 +696,7 @@
   border-radius: 8px;
   cursor: pointer;
   font-weight: 700;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dc-deploy-btn.protection {
@@ -784,7 +784,7 @@
   color: var(--text-primary);
   font-size: 12px;
   width: 100%;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .dc-matrix-table-wrap {
@@ -852,7 +852,7 @@
 
 .dc-pos-tag.fno {
   background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
+  color: var(--accent-violet);
 }
 
 .dc-pos-ltp {
@@ -911,7 +911,7 @@
   padding: 4px 9px;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
   flex-shrink: 0;
 }

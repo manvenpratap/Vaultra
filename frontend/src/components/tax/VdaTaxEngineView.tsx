@@ -488,8 +488,8 @@ export const VdaTaxEngineView: React.FC = () => {
 
       {/* Modal: Record Crypto Trade */}
       {isModalOpen && (
-        <div className="vda-modal-backdrop" onClick={() => setIsModalOpen(false)}>
-          <div className="vda-modal-content" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="vda-modal-backdrop" onClick={() => setIsModalOpen(false)}>
+          <div role="presentation" className="vda-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="vda-modal-header">
               <h3 className="vda-modal-title">Record Crypto / VDA Transaction</h3>
               <button className="vda-modal-close" onClick={() => setIsModalOpen(false)}>

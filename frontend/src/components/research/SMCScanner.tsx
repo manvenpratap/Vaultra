@@ -1142,8 +1142,8 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
 
       {/* Contextual Setup Preview Modal */}
       {previewSetup && (
-        <div className="smc-modal-overlay" onClick={() => setPreviewSetup(null)}>
-          <div className="smc-modal-card" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="smc-modal-overlay" onClick={() => setPreviewSetup(null)}>
+          <div role="presentation" className="smc-modal-card" onClick={e => e.stopPropagation()}>
             <div className="smc-modal-header">
               <div>
                 <span className="smc-badge-pill">INSTITUTIONAL SPECIFICATION</span>

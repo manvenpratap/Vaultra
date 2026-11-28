@@ -501,8 +501,8 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
 
       {/* Compliance Dossier Modal */}
       {activeDossierModal !== null && (
-        <div className="banking-modal-overlay" onClick={() => setActiveDossierModal(null)}>
-          <div className="banking-modal-card dossier-modal" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="banking-modal-overlay" onClick={() => setActiveDossierModal(null)}>
+          <div role="presentation" className="banking-modal-card dossier-modal" onClick={(e) => e.stopPropagation()}>
             <div className="banking-modal-header">
               <div className="flex items-center gap-2">
                 <FileText size={16} className="text-cyan" />
@@ -544,8 +544,8 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
 
       {/* Edit Modal */}
       {editingRecord && (
-        <div className="banking-modal-overlay" onClick={() => setEditingRecord(null)}>
-          <div className="banking-modal-card" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="banking-modal-overlay" onClick={() => setEditingRecord(null)}>
+          <div role="presentation" className="banking-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="banking-modal-header">
               <h3 className="text-base font-bold text-white">
                 Edit Source of Funds &amp; Compliance Status ({editingRecord.txn_id})
@@ -615,8 +615,8 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
 
       {/* Ingest Modal */}
       {showIngestModal && (
-        <div className="banking-modal-overlay" onClick={() => setShowIngestModal(false)}>
-          <div className="banking-modal-card" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="banking-modal-overlay" onClick={() => setShowIngestModal(false)}>
+          <div role="presentation" className="banking-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="banking-modal-header">
               <h3 className="text-base font-bold text-white">Ingest Banking or Credit Card Transaction</h3>
               <button

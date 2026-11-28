@@ -566,8 +566,8 @@ export const AisTisFeedbackView: React.FC<AisTisFeedbackViewProps> = ({
 
       {/* ── Edit Feedback Modal ── */}
       {editingRecord && (
-        <div className="ais-modal-backdrop" onClick={() => setEditingRecord(null)}>
-          <div className="ais-modal-box" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="ais-modal-backdrop" onClick={() => setEditingRecord(null)}>
+          <div role="presentation" className="ais-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="ais-modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Edit3 size={16} color="var(--accent-cyan)" />
@@ -660,8 +660,8 @@ export const AisTisFeedbackView: React.FC<AisTisFeedbackViewProps> = ({
 
       {/* ── Ingest Transaction Modal ── */}
       {isIngestModalOpen && (
-        <div className="ais-modal-backdrop" onClick={() => setIsIngestModalOpen(false)}>
-          <div className="ais-modal-box" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="ais-modal-backdrop" onClick={() => setIsIngestModalOpen(false)}>
+          <div role="presentation" className="ais-modal-box" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={handleIngestSubmit}>
               <div className="ais-modal-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

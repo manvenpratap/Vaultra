@@ -1395,8 +1395,8 @@ export function Trading({ section }: TradingProps = {}) {
 
         {/* ── Modal: Modify Order Popover ── */}
         {isModifyingOrder && (
-          <div className="order-modify-modal-backdrop" onClick={() => setIsModifyingOrder(null)}>
-            <div className="order-modify-modal-card" onClick={e => e.stopPropagation()}>
+          <div role="presentation" className="order-modify-modal-backdrop" onClick={() => setIsModifyingOrder(null)}>
+            <div role="presentation" className="order-modify-modal-card" onClick={e => e.stopPropagation()}>
               <div className="order-modify-modal-header">
                 <div>
                   <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
@@ -2447,7 +2447,7 @@ export function Trading({ section }: TradingProps = {}) {
         <div className="trading-bento-grid">
           {/* Cell 1: Active Symbol Telemetry & Price Channel Radar (8 cols x 2 rows = 16 units) */}
           <div className="trading-cell-radar">
-            <div className="trading-bento-card" onClick={() => setActiveDockTab('order_form')}>
+            <div role="button" tabIndex={0} className="trading-bento-card" onClick={() => setActiveDockTab('order_form')}>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
@@ -2467,7 +2467,7 @@ export function Trading({ section }: TradingProps = {}) {
                       </div>
                     </div>
 
-                    <div className="trading-radar-quick-actions" onClick={e => e.stopPropagation()}>
+                    <div role="presentation" className="trading-radar-quick-actions" onClick={e => e.stopPropagation()}>
                       <button
                         type="button"
                         className="trading-fast-buy-btn"
@@ -2516,7 +2516,7 @@ export function Trading({ section }: TradingProps = {}) {
 
           {/* Cell 2: Multi-Broker Gateway Health & Status (4 cols x 2 rows = 8 units) */}
           <div className="trading-cell-health">
-            <div className="trading-bento-card" onClick={() => setActiveDockTab('audit_log')}>
+            <div role="button" tabIndex={0} className="trading-bento-card" onClick={() => setActiveDockTab('audit_log')}>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
@@ -3178,8 +3178,8 @@ export function Trading({ section }: TradingProps = {}) {
 
       {/* Emergency Panic Switch Confirmation Modal */}
       {showPanicModal && typeof document !== 'undefined' && createPortal(
-        <div className="panic-modal-overlay" onClick={() => setShowPanicModal(false)}>
-          <div className="panic-modal-card" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="panic-modal-overlay" onClick={() => setShowPanicModal(false)}>
+          <div role="presentation" className="panic-modal-card" onClick={e => e.stopPropagation()}>
             <div className="panic-modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-rose)' }}>
                 <AlertOctagon size={20} />

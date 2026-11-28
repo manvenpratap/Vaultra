@@ -29,7 +29,7 @@
   gap: 0.5rem;
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  color: var(--profit-green);
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -42,7 +42,7 @@
 .cg-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -71,18 +71,18 @@
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   text-decoration: none;
   border: none;
 }
 
 .cg-btn-primary {
-  background: #059669;
-  color: #ffffff;
+  background: var(--profit-green);
+  color: var(--color-accent-ink);
 }
 
 .cg-btn-primary:hover {
-  background: #047857;
+  background: var(--accent-emerald);
 }
 
 .cg-btn-secondary {
@@ -96,13 +96,13 @@
 }
 
 .cg-btn-sim {
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
   padding: 0.55rem 1rem;
 }
 
 .cg-btn-sim:hover {
-  background: #1d4ed8;
+  background: var(--color-accent-hi);
 }
 
 .cg-spin {
@@ -148,20 +148,20 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
   font-family: inherit;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .cg-sim-field input:focus,
 .cg-sim-field select:focus {
-  border-color: #10b981;
+  border-color: var(--profit-green);
 }
 
 .cg-sim-field select option {
   background: #18181b;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 /* ── Alerts & Loading ── */
@@ -265,16 +265,16 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .cg-tab-btn:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.04);
 }
 
 .cg-tab-btn.active {
-  color: #34d399;
+  color: var(--profit-green);
   background: rgba(16, 185, 129, 0.1);
   border-color: rgba(16, 185, 129, 0.25);
 }
@@ -295,7 +295,7 @@
 .cg-card-header h4 {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -352,7 +352,7 @@
 .cg-issuer-code {
   font-size: 0.9rem;
   font-weight: 800;
-  color: #fbbf24;
+  color: var(--accent-amber);
   letter-spacing: 0.05em;
 }
 
@@ -361,14 +361,14 @@
   font-weight: 700;
   padding: 0.2rem 0.5rem;
   background: rgba(16, 185, 129, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
   border-radius: 4px;
 }
 
 .cg-issuer-name {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0;
   line-height: 1.35;
 }
@@ -393,7 +393,7 @@
 }
 
 .cg-issuer-meta .val {
-  color: #d4d4d8;
+  color: var(--text-secondary);
   font-weight: 500;
 }
 
@@ -430,7 +430,7 @@
 .cg-stat-box .val {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .cg-progress-wrap {
@@ -455,7 +455,7 @@
 
 .cg-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #10b981, #06b6d4);
+  background: linear-gradient(90deg, var(--profit-green), #06b6d4);
   border-radius: 9999px;
   transition: width 0.3s ease;
 }
@@ -487,7 +487,7 @@
 .cg-table td {
   padding: 0.95rem 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -517,12 +517,12 @@
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
   background: rgba(16, 185, 129, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .cg-deadline-pill.expired {
   background: rgba(239, 68, 68, 0.12);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 .cg-action-icon {
@@ -623,7 +623,7 @@
 .cg-strat-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0;
   line-height: 1.35;
 }
@@ -728,7 +728,7 @@
 .cg-modal-header h4 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -741,14 +741,14 @@
 .cg-modal-close {
   background: transparent;
   border: none;
-  color: #a1a1aa;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 6px;
 }
 
 .cg-modal-close:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -773,17 +773,17 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cg-sec-btn:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .cg-sec-btn.active {
   background: rgba(16, 185, 129, 0.15);
-  border-color: #10b981;
-  color: #34d399;
+  border-color: var(--profit-green);
+  color: var(--profit-green);
 }
 
 .cg-form-row {
@@ -811,20 +811,20 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
   font-family: inherit;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .cg-form-field input:focus,
 .cg-form-field select:focus {
-  border-color: #10b981;
+  border-color: var(--profit-green);
 }
 
 .cg-form-field select option {
   background: #18181b;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .cg-modal-footer {
@@ -840,7 +840,7 @@
   padding: 0.6rem 1.15rem;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -853,9 +853,9 @@
 
 .cg-btn-submit {
   padding: 0.6rem 1.25rem;
-  background: #059669;
+  background: var(--profit-green);
   border: none;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -864,7 +864,7 @@
 }
 
 .cg-btn-submit:hover:not(:disabled) {
-  background: #047857;
+  background: var(--accent-emerald);
 }
 
 .cg-btn-submit:disabled {

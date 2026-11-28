@@ -259,7 +259,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
   if (!shouldRender) return null;
 
   return (
-    <div className={`notif-drawer-overlay ${isClosing ? 'is-closing' : ''}`} onClick={handleSmoothClose}>
+    <div role="presentation" className={`notif-drawer-overlay ${isClosing ? 'is-closing' : ''}`} onClick={handleSmoothClose}>
       <aside 
         className="notif-drawer" 
         onClick={e => e.stopPropagation()} 

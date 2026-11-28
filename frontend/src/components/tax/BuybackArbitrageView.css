@@ -29,7 +29,7 @@
   gap: 0.5rem;
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
+  color: var(--accent-amber);
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -42,7 +42,7 @@
 .bb-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -81,16 +81,16 @@
 .bb-slab-select {
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
   font-weight: 600;
-  outline: none;
+  outline: 2px solid transparent;
   cursor: pointer;
 }
 
 .bb-slab-select option {
   background: #18181b;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .bb-btn {
@@ -102,7 +102,7 @@
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   text-decoration: none;
   border: none;
 }
@@ -119,12 +119,12 @@
 }
 
 .bb-btn-refresh {
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .bb-btn-refresh:hover {
-  background: #1d4ed8;
+  background: var(--color-accent-hi);
 }
 
 .bb-spin {
@@ -239,7 +239,7 @@
 .bb-advice-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #fbbf24;
+  color: var(--accent-amber);
   margin: 0 0 0.35rem 0;
 }
 
@@ -266,7 +266,7 @@
 .bb-card-header h4 {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -301,7 +301,7 @@
 .bb-table td {
   padding: 0.95rem 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -341,7 +341,7 @@
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
   background: rgba(16, 185, 129, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
   font-weight: 700;
   font-size: 0.8rem;
 }
@@ -357,13 +357,13 @@
 
 .bb-cat-badge.retail {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .bb-cat-badge.general {
   background: rgba(239, 68, 68, 0.12);
-  color: #f87171;
+  color: var(--loss-red);
   border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
@@ -372,8 +372,8 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.4rem 0.75rem;
-  background: #3b82f6;
-  color: #ffffff;
+  background: var(--accent-blue);
+  color: var(--color-accent-ink);
   border: none;
   border-radius: 6px;
   font-size: 0.75rem;
@@ -383,7 +383,7 @@
 }
 
 .bb-tender-btn:hover {
-  background: #2563eb;
+  background: var(--color-accent);
 }
 
 .bb-empty-cell {
@@ -436,7 +436,7 @@
 .bb-modal-header h4 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -449,14 +449,14 @@
 .bb-modal-close {
   background: transparent;
   border: none;
-  color: #a1a1aa;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 6px;
 }
 
 .bb-modal-close:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -491,14 +491,14 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .bb-form-field input:focus,
 .bb-form-field select:focus {
-  border-color: #3b82f6;
+  border-color: var(--accent-blue);
 }
 
 .bb-tender-preview-box {
@@ -516,7 +516,7 @@
   justify-content: space-between;
   align-items: center;
   font-size: 0.8rem;
-  color: #a1a1aa;
+  color: var(--text-muted);
 }
 
 .bb-modal-footer {
@@ -532,7 +532,7 @@
   padding: 0.6rem 1.15rem;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -545,9 +545,9 @@
 
 .bb-btn-submit {
   padding: 0.6rem 1.25rem;
-  background: #3b82f6;
+  background: var(--accent-blue);
   border: none;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -556,7 +556,7 @@
 }
 
 .bb-btn-submit:hover:not(:disabled) {
-  background: #2563eb;
+  background: var(--color-accent);
 }
 
 .bb-btn-submit:disabled {

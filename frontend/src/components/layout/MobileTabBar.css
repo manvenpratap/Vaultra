@@ -95,7 +95,7 @@
   }
 
   .mobile-tab-item.active .tab-label {
-    color: #ffffff;
+    color: var(--color-accent-ink);
     font-weight: 700;
   }
 }

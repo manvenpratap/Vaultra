@@ -389,7 +389,7 @@ export const AdvanceTaxComplianceView: React.FC<AdvanceTaxComplianceViewProps> =
       {/* ── Log ITNS 280 Challan Modal ── */}
       {isModalOpen && (
         <div className="adv-modal-overlay">
-          <div className="adv-modal-backdrop" onClick={() => setIsModalOpen(false)} />
+          <div role="presentation" className="adv-modal-backdrop" onClick={() => setIsModalOpen(false)} />
           <div className="adv-modal-box">
             <div className="adv-modal-header">
               <div>

@@ -169,7 +169,7 @@ export const RebalanceExecutionModal: React.FC<RebalanceExecutionModalProps> = (
 
   return (
     <div className="rebal-modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="rebal-modal-title">
-      <div className="rebal-modal-container" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="rebal-modal-container" onClick={e => e.stopPropagation()}>
         {/* ── Modal Header ── */}
         <div className="rebal-modal-header">
           <div className="rebal-header-title-stack">

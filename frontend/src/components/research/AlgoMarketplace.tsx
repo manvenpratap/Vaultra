@@ -1650,7 +1650,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               const curSlip = slippage === '0%' ? s0 : s1;
 
               return (
-                <div key={card.code} className="algo-strategy-card" onClick={() => setSelectedStrategyModal(card)}>
+                <div role="button" tabIndex={0} key={card.code} className="algo-strategy-card" onClick={() => setSelectedStrategyModal(card)}>
                   <div className="card-top-bar">
                     <div className="card-badge-cluster">
                       <span className="card-code mono">{card.code}</span>
@@ -1799,8 +1799,8 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
       {/* ── MODAL: STRATEGY BLUEPRINT INSPECTOR ─────────────── */}
       {/* ══════════════════════════════════════════════════════ */}
       {selectedStrategyModal && (
-        <div className="algo-modal-backdrop" onClick={() => setSelectedStrategyModal(null)}>
-          <div className="algo-modal-sheet" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="algo-modal-backdrop" onClick={() => setSelectedStrategyModal(null)}>
+          <div role="presentation" className="algo-modal-sheet" onClick={e => e.stopPropagation()}>
             <div className="algo-modal-header">
               <div className="modal-title-cluster">
                 <span className="card-code mono">{selectedStrategyModal.code}</span>
@@ -1929,8 +1929,8 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
       {/* ── Pre-Flight Multi-Broker Confirmation Modal ──────────────── */}
       {showPreFlightModal && (
-        <div className="algo-modal-backdrop" onClick={() => setShowPreFlightModal(false)}>
-          <div className="algo-modal-sheet preflight-modal-sheet" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="algo-modal-backdrop" onClick={() => setShowPreFlightModal(false)}>
+          <div role="presentation" className="algo-modal-sheet preflight-modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="algo-modal-header">
               <div className="modal-title-cluster">
                 <Shield size={18} className="text-cyan" />

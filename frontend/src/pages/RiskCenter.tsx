@@ -1828,8 +1828,8 @@ function RiskDetailDrawer({
   const accentColor = typeColorMap[type] || 'var(--accent-cyan)';
 
   return (
-    <div className="risk-drawer-backdrop" onClick={onClose}>
-      <div className="risk-drawer-content" onClick={(e) => e.stopPropagation()}>
+    <div role="presentation" className="risk-drawer-backdrop" onClick={onClose}>
+      <div role="presentation" className="risk-drawer-content" onClick={(e) => e.stopPropagation()}>
         {/* Accent Strip */}
         <div style={{ height: 3, background: `linear-gradient(90deg, ${accentColor}, transparent)`, flexShrink: 0 }} />
 

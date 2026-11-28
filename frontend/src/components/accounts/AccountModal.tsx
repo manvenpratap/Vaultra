@@ -418,7 +418,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
 
   const modalContent = (
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="modal-card glass-card" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="modal-card glass-card" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <h3>{accountToEdit ? `Edit Account: ${accountToEdit.label}` : 'Add Family Account & Credentials'}</h3>

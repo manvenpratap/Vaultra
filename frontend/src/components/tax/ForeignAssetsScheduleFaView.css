@@ -42,7 +42,7 @@
 .fa-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -81,16 +81,16 @@
 .fa-control-pill select {
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.82rem;
   font-weight: 600;
-  outline: none;
+  outline: 2px solid transparent;
   cursor: pointer;
 }
 
 .fa-control-pill select option {
   background: #18181b;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 /* ── Buttons ── */
@@ -103,18 +103,18 @@
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   text-decoration: none;
   border: none;
 }
 
 .fa-btn-primary {
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .fa-btn-primary:hover {
-  background: #1d4ed8;
+  background: var(--color-accent-hi);
 }
 
 .fa-btn-secondary {
@@ -237,11 +237,11 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .fa-tab-btn:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -267,7 +267,7 @@
 .fa-card-header h4 {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -313,7 +313,7 @@
 .fa-table td {
   padding: 0.95rem 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -332,7 +332,7 @@
 
 .fa-badge-compliant {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
@@ -405,7 +405,7 @@
 .fa-modal-header h4 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -418,14 +418,14 @@
 .fa-modal-close {
   background: transparent;
   border: none;
-  color: #a1a1aa;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 6px;
 }
 
 .fa-modal-close:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -450,16 +450,16 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fa-sec-btn:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .fa-sec-btn.active {
   background: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
+  border-color: var(--accent-blue);
   color: #60a5fa;
 }
 
@@ -488,20 +488,20 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
   font-family: inherit;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .fa-form-field input:focus,
 .fa-form-field select:focus {
-  border-color: #3b82f6;
+  border-color: var(--accent-blue);
 }
 
 .fa-form-field select option {
   background: #18181b;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .fa-modal-footer {
@@ -517,7 +517,7 @@
   padding: 0.6rem 1.15rem;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -530,9 +530,9 @@
 
 .fa-btn-submit {
   padding: 0.6rem 1.25rem;
-  background: #2563eb;
+  background: var(--color-accent);
   border: none;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -541,7 +541,7 @@
 }
 
 .fa-btn-submit:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--color-accent-hi);
 }
 
 .fa-btn-submit:disabled {

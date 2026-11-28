@@ -72,12 +72,12 @@
   cursor: pointer;
   padding: 6px;
   border-radius: 6px;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .close-btn:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 /* Presets Bar */
@@ -102,7 +102,7 @@
   border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .preset-btn:hover {
@@ -128,7 +128,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text-primary);
   font-size: 12.5px;
-  outline: none;
+  outline: 2px solid transparent;
   transition: border-color 0.15s;
   box-sizing: border-box;
 }
@@ -154,7 +154,7 @@
   border-radius: 20px;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cat-pill.active {
@@ -183,7 +183,7 @@
   border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.015);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .indicator-row:hover {
@@ -204,7 +204,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
   flex-shrink: 0;
 }
 
@@ -263,7 +263,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--bg-card);
   position: absolute;
   top: 2px;
   left: 2px;

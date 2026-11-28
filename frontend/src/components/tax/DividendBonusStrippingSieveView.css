@@ -32,7 +32,7 @@
   font-family: var(--font-mono, monospace);
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #fb7185;
+  color: var(--loss-red);
   margin-bottom: 6px;
 }
 
@@ -68,7 +68,7 @@
   font-weight: 600;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: 1px solid transparent;
   text-decoration: none;
   background: var(--surface-card, #1e293b);
@@ -82,7 +82,7 @@
 .stripping-btn-audit {
   background: rgba(244, 63, 94, 0.15);
   border-color: rgba(244, 63, 94, 0.4);
-  color: #fb7185;
+  color: var(--loss-red);
 }
 
 .stripping-btn-audit:hover:not(:disabled) {
@@ -92,7 +92,7 @@
 .stripping-btn-memo {
   background: rgba(245, 158, 11, 0.15);
   border-color: rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .stripping-btn-memo:hover {
@@ -112,7 +112,7 @@
 .stripping-btn-export {
   background: rgba(16, 185, 129, 0.15);
   border-color: rgba(16, 185, 129, 0.4);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .stripping-btn-export:hover {
@@ -142,13 +142,13 @@
 .stripping-alert-success {
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .stripping-alert-danger {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 /* Scorecards */
@@ -192,15 +192,15 @@
 }
 
 .stripping-kpi-sec94-7 {
-  border-left: 3px solid #f43f5e;
+  background: color-mix(in srgb, var(--accent-rose) 7%, transparent); border-color: color-mix(in srgb, var(--accent-rose) 28%, transparent);
 }
 
 .stripping-kpi-sec94-8 {
-  border-left: 3px solid #f59e0b;
+  background: color-mix(in srgb, var(--accent-amber) 7%, transparent); border-color: color-mix(in srgb, var(--accent-amber) 28%, transparent);
 }
 
 .stripping-kpi-safe {
-  border-left: 3px solid #10b981;
+  background: color-mix(in srgb, var(--profit-green) 7%, transparent); border-color: color-mix(in srgb, var(--profit-green) 28%, transparent);
 }
 
 /* Filter Row */
@@ -234,7 +234,7 @@
   border-radius: 4px;
   padding: 5px 10px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .stripping-filter-count {
@@ -314,7 +314,7 @@
 .pill-bonus {
   background: rgba(245, 158, 11, 0.15);
   border: 1px solid rgba(245, 158, 11, 0.3);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .stripping-pill-asset {
@@ -352,19 +352,19 @@
 .badge-disallowed_sec_94_7 {
   background: rgba(244, 63, 94, 0.15);
   border: 1px solid rgba(244, 63, 94, 0.4);
-  color: #fb7185;
+  color: var(--loss-red);
 }
 
 .badge-disallowed_sec_94_8 {
   background: rgba(245, 158, 11, 0.15);
   border: 1px solid rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .badge-safe_allowable_loss {
   background: rgba(16, 185, 129, 0.15);
   border: 1px solid rgba(16, 185, 129, 0.4);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .badge-profitable_no_disallowance {
@@ -385,7 +385,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: var(--surface-card, #1e293b);
   color: var(--text-secondary, #94a3b8);
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .stripping-btn-action:hover {
@@ -394,7 +394,7 @@
 }
 
 .stripping-btn-delete:hover {
-  color: #ef4444;
+  color: var(--loss-red);
   border-color: rgba(239, 68, 68, 0.3);
 }
 
@@ -482,7 +482,7 @@
   font-family: var(--font-mono, monospace);
   font-size: 11px;
   line-height: 1.5;
-  color: #e2e8f0;
+  color: var(--text-primary);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 55vh;
@@ -521,19 +521,19 @@
   border-radius: 5px;
   padding: 6px 10px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .stripping-form-group input:focus,
 .stripping-form-group select:focus,
 .stripping-form-group textarea:focus {
-  border-color: #f43f5e;
+  border-color: var(--accent-rose);
 }
 
 /* Colors & Utilities */
-.text-emerald { color: #10b981; }
-.text-rose { color: #f43f5e; }
-.text-amber { color: #f59e0b; }
+.text-emerald { color: var(--profit-green); }
+.text-rose { color: var(--accent-rose); }
+.text-amber { color: var(--accent-amber); }
 .text-primary { color: var(--text-primary, #ffffff); }
 .text-secondary { color: var(--text-secondary, #94a3b8); }
 .text-muted { color: var(--text-muted, #64748b); }

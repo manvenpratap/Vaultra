@@ -334,7 +334,7 @@ export function QuickTradeDrawer({
   };
 
   const drawerContent = (
-    <div className={`drawer-overlay ${isClosing ? 'is-closing' : ''}`} onClick={handleSmoothClose}>
+    <div role="presentation" className={`drawer-overlay ${isClosing ? 'is-closing' : ''}`} onClick={handleSmoothClose}>
       <div 
         className="quick-trade-drawer" 
         onClick={e => e.stopPropagation()} 

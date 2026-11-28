@@ -252,8 +252,8 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
 
       {/* Risk Matrix Drawer / Modal */}
       {showDrawer && (
-        <div className="modal-overlay" onClick={() => setShowDrawer(false)}>
-          <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '580px', width: '90%' }}>
+        <div role="presentation" className="modal-overlay" onClick={() => setShowDrawer(false)}>
+          <div role="presentation" className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '580px', width: '90%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '12px' }}>
               <div>
                 <span className="section-tag">Risk Analytics Engine</span>

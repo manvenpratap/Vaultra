@@ -101,7 +101,7 @@ export const TaxAuditVaultDrawer: React.FC<TaxAuditVaultDrawerProps> = ({
 
   return (
     <div className="tax-vault-overlay">
-      <div className="tax-vault-backdrop" onClick={onClose} />
+      <div role="presentation" className="tax-vault-backdrop" onClick={onClose} />
       <div className="tax-vault-drawer">
         {/* Header */}
         <div className="tax-vault-header">

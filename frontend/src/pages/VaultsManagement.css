@@ -109,7 +109,7 @@
   box-shadow: var(--btn-primary-shadow, 0 2px 8px rgba(0, 0, 0, 0.25));
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .vaults-btn-hero-primary:hover {
@@ -131,7 +131,7 @@
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .vaults-btn-hero-secondary:hover {
@@ -232,7 +232,7 @@
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease-out;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
   white-space: nowrap;
 }
 
@@ -352,7 +352,7 @@
     white-space: nowrap;
     min-height: 38px;
     -webkit-tap-highlight-color: transparent;
-    transition: all 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .mobile-vaults-bar-btn:active,
@@ -393,8 +393,8 @@
 
   .mobile-vaults-killswitch-btn:active,
   .mobile-vaults-killswitch-btn.active {
-    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--loss-red) 0%, var(--accent-rose) 100%);
+    color: var(--color-accent-ink);
     box-shadow: 0 2px 12px rgba(220, 38, 38, 0.4);
   }
 
@@ -402,8 +402,8 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #ef4444;
-    box-shadow: 0 0 6px #ef4444;
+    background: var(--loss-red);
+    box-shadow: 0 0 6px var(--loss-red);
   }
 
   [data-theme="light"] .mobile-vaults-action-bar {

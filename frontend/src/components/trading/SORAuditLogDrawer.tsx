@@ -64,8 +64,8 @@ export function SORAuditLogDrawer({ isOpen, onClose, onSelectSymbol }: SORAuditL
   });
 
   return (
-    <div className="sor-audit-backdrop" onClick={onClose}>
-      <div className="sor-audit-container" onClick={e => e.stopPropagation()}>
+    <div role="presentation" className="sor-audit-backdrop" onClick={onClose}>
+      <div role="presentation" className="sor-audit-container" onClick={e => e.stopPropagation()}>
         {/* ── Header ── */}
         <div className="sor-audit-header">
           <div className="sor-audit-header-left">

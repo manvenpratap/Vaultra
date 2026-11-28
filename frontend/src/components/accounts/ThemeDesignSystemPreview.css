@@ -6,23 +6,23 @@
   --prev-dusk-bg-top: #0e1524;
   --prev-dusk-bg-bot: #080c14;
   --prev-dusk-border: rgba(99, 102, 241, 0.28);
-  --prev-dusk-text: #f1f5f9;
+  --prev-dusk-text: var(--text-primary);
   --prev-dusk-border-subtle: rgba(255, 255, 255, 0.06);
-  --prev-dusk-muted: #94a3b8;
+  --prev-dusk-muted: var(--text-muted);
   --prev-dusk-dim: #627288;
   --prev-dusk-cyan: #06b6d4;
   --prev-dusk-accent: #5e60ee;
-  --prev-dusk-accent-hi: #818cf8;
+  --prev-dusk-accent-hi: var(--accent-violet);
   --prev-dusk-accent-bg: rgba(99, 102, 241, 0.12);
-  --prev-dusk-gain: #10b981;
+  --prev-dusk-gain: var(--profit-green);
   --prev-dusk-gain-bg: rgba(16, 185, 129, 0.12);
   --prev-dusk-gain-border: rgba(16, 185, 129, 0.28);
-  --prev-dusk-loss: #f43f5e;
+  --prev-dusk-loss: var(--accent-rose);
   --prev-dusk-loss-bg: rgba(244, 63, 94, 0.12);
   --prev-dusk-loss-border: rgba(244, 63, 94, 0.28);
   --prev-dusk-action-bg: rgba(255, 255, 255, 0.05);
   --prev-dusk-action-border: rgba(255, 255, 255, 0.1);
-  --prev-dusk-action-text: #e2e8f0;
+  --prev-dusk-action-text: var(--text-primary);
   --prev-dusk-kbd-bg: rgba(0, 0, 0, 0.4);
   --prev-dusk-kbd-border: rgba(255, 255, 255, 0.15);
 
@@ -60,10 +60,10 @@
   --prev-zen-seg-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   --prev-zen-btn-shadow: 0 2px 10px rgba(10, 132, 255, 0.4);
 
-  --prev-swiss-bg: #FFFFFF;
+  --prev-swiss-bg: var(--color-accent-ink);
   --prev-swiss-surface: #F5F1E8;
-  --prev-swiss-border: #E5E7EB;
-  --prev-swiss-border-subtle: #E5E7EB;
+  --prev-swiss-border: var(--text-primary);
+  --prev-swiss-border-subtle: var(--text-primary);
   --prev-swiss-accent: #000000;
   --prev-swiss-text: #000000;
   --prev-swiss-gain: #15803d;
@@ -77,15 +77,15 @@
 
   --prev-light-bg: #fcfdfe;
   --prev-light-surface: #f9fafc;
-  --prev-light-border: #e2e8f0;
-  --prev-light-border-subtle: #f1f5f9;
+  --prev-light-border: var(--text-primary);
+  --prev-light-border-subtle: var(--text-primary);
   --prev-light-text: #0e172a;
   --prev-light-muted: #647082;
-  --prev-light-body: #334155;
-  --prev-light-accent: #1d4ed8;
+  --prev-light-body: var(--text-secondary);
+  --prev-light-accent: var(--color-accent-hi);
   --prev-light-accent-bg: #eff6ff;
   --prev-light-accent-border: #bfdbfe;
-  --prev-light-gain: #047857;
+  --prev-light-gain: var(--accent-emerald);
   --prev-light-gain-bg: #ecfdf5;
   --prev-light-gain-border: #a7f3d0;
   --prev-shadow-light: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 24px -4px rgba(15, 23, 42, 0.08);
@@ -434,12 +434,12 @@
   color: var(--prev-zen-muted);
   padding: 4px 0;
   border-radius: 980px;
-  transition: all 0.15s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 0.15s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.15s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.15s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.15s cubic-bezier(0.25, 1, 0.5, 1), color 0.15s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.15s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .zen-seg-item.active {
   background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   box-shadow: var(--prev-zen-seg-shadow);
 }
 
@@ -466,7 +466,7 @@
 
 .zen-apple-btn.primary {
   background: linear-gradient(180deg, var(--prev-zen-accent) 0%, var(--prev-zen-accent-deep) 100%);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   box-shadow: var(--prev-zen-btn-shadow);
 }
 

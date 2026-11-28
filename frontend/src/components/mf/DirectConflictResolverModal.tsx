@@ -195,7 +195,7 @@ export const DirectConflictResolverModal: React.FC<DirectConflictResolverModalPr
 
   return (
     <div className="conflict-modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="conflict-modal-title">
-      <div className="conflict-modal-container" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="conflict-modal-container" onClick={e => e.stopPropagation()}>
         {/* ── Header ── */}
         <div className="conflict-modal-header">
           <div className="conflict-title-stack">
@@ -375,7 +375,7 @@ export const DirectConflictResolverModal: React.FC<DirectConflictResolverModalPr
                     </div>
 
                     {selectedAction === 'TRIM_DIRECT_EQUITY' && (
-                      <div className="trim-calculator-subpanel" onClick={e => e.stopPropagation()}>
+                      <div role="presentation" className="trim-calculator-subpanel" onClick={e => e.stopPropagation()}>
                         <div className="calc-inputs-row">
                           <div className="calc-field">
                             <label className="calc-label">Shares to Sell:</label>

@@ -24,7 +24,7 @@
   border-radius: 20px;
   padding: 3px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   gap: 2px;
 }
 
@@ -54,7 +54,7 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
   user-select: none;
   min-width: 0;
@@ -122,7 +122,7 @@
   padding: 1px 4.5px;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.45);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border: 1px solid rgba(255, 255, 255, 0.2);
   line-height: 1.2;
   flex-shrink: 0;
@@ -152,8 +152,8 @@
   left: 56px;
   top: 50%;
   transform: translateY(-50%) translateX(-4px);
-  background: #0f172a;
-  color: #f1f5f9;
+  background: var(--bg-primary);
+  color: var(--text-primary);
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 11px;
@@ -248,7 +248,7 @@
   padding: 8px 10px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: 1px solid transparent;
 }
 
@@ -300,13 +300,13 @@
 }
 
 .account-selected-check {
-  color: #818cf8;
+  color: var(--accent-violet);
 }
 
 /* ── Light Theme Adaptations (Editorial Daylight) ────────────────────── */
 [data-theme="light"] .scope-pill-switch {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--bg-primary);
+  border-color: var(--border-strong);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
 }
 
@@ -315,24 +315,24 @@
 }
 
 [data-theme="light"] .scope-btn {
-  color: #334155;
+  color: var(--text-secondary);
   font-weight: 600;
 }
 
 [data-theme="light"] .scope-btn:hover {
-  color: #0f172a;
+  color: var(--text-primary);
   background: #e2e8f0;
 }
 
 [data-theme="light"] .scope-btn.active.consolidated {
-  background: #ffffff;
-  color: #1d4ed8;
+  background: var(--bg-card);
+  color: var(--color-accent-hi);
   border-color: #93c5fd;
   box-shadow: 0 1px 3px rgba(37, 99, 235, 0.14);
 }
 
 [data-theme="light"] .scope-btn.active.individual {
-  background: #ffffff;
+  background: var(--bg-card);
   color: #4338ca;
   border-color: #c7d2fe;
   box-shadow: 0 1px 3px rgba(67, 56, 202, 0.14);
@@ -340,32 +340,32 @@
 
 [data-theme="light"] .scope-badge-count {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: var(--color-accent-hi);
   border-color: #bfdbfe;
 }
 
 [data-theme="light"] .scope-btn.mini::after {
-  background: #ffffff;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
 [data-theme="light"] .account-dropdown-menu {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
   box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 [data-theme="light"] .account-dropdown-header {
-  border-bottom-color: #e2e8f0;
-  color: #475569;
+  border-bottom-color: var(--border-color);
+  color: var(--text-muted);
   font-weight: 700;
 }
 
 [data-theme="light"] .account-option-item:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--bg-primary);
+  border-color: var(--border-strong);
 }
 
 [data-theme="light"] .account-option-item.selected {
@@ -374,12 +374,12 @@
 }
 
 [data-theme="light"] .account-option-name {
-  color: #0f172a;
+  color: var(--text-primary);
   font-weight: 600;
 }
 
 [data-theme="light"] .account-option-sub {
-  color: #475569;
+  color: var(--text-muted);
 }
 
 [data-theme="light"] .account-weight-tag {

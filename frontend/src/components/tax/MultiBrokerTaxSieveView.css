@@ -41,7 +41,7 @@
 .mbs-heading {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -69,19 +69,19 @@
   font-weight: 600;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
   text-decoration: none;
   border: none;
 }
 
 .mbs-btn-primary {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-accent), #4f46e5);
+  color: var(--color-accent-ink);
   box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
 }
 
 .mbs-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #818cf8, #6366f1);
+  background: linear-gradient(135deg, var(--accent-violet), var(--color-accent));
   transform: translateY(-1px);
 }
 
@@ -93,7 +93,7 @@
 
 .mbs-btn-secondary:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.09);
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 /* ── Statutory Callout Banner ── */
@@ -120,7 +120,7 @@
 
 .mbs-banner-text {
   font-size: 0.82rem;
-  color: #d4d4d8;
+  color: var(--text-secondary);
   line-height: 1.55;
   margin: 0;
 }
@@ -130,7 +130,7 @@
   align-items: center;
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #f87171;
+  color: var(--loss-red);
   padding: 0.85rem 1rem;
   border-radius: 8px;
   font-size: 0.875rem;
@@ -216,12 +216,12 @@
   border: 1px solid transparent;
   border-radius: 7px;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
   white-space: nowrap;
 }
 
 .mbs-tab-btn:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -253,7 +253,7 @@
 .mbs-card-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -277,7 +277,7 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .mbs-filter-group select {
@@ -285,9 +285,9 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   padding: 0.35rem 0.65rem;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.8rem;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 /* ── Table Styling ── */
@@ -316,7 +316,7 @@
 .mbs-table td {
   padding: 0.75rem 0.85rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   vertical-align: middle;
 }
 
@@ -342,19 +342,19 @@
 
 .mbs-broker-tag.upstox {
   background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
+  color: var(--accent-violet);
   border: 1px solid rgba(168, 85, 247, 0.3);
 }
 
 .mbs-broker-tag.groww {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .mbs-broker-tag.angel_one {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
@@ -368,12 +368,12 @@
 
 .mbs-type-tag.ltcg {
   background: rgba(16, 185, 129, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .mbs-type-tag.stcg {
   background: rgba(245, 158, 11, 0.12);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .mbs-type-tag.intraday {
@@ -383,7 +383,7 @@
 
 .mbs-type-tag.fno {
   background: rgba(99, 102, 241, 0.12);
-  color: #818cf8;
+  color: var(--accent-violet);
 }
 
 /* ── Discrepancy Cards ── */
@@ -420,7 +420,7 @@
 .mbs-disc-title {
   font-size: 0.9rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .mbs-disc-badge {
@@ -432,17 +432,17 @@
 
 .mbs-disc-badge.critical_invariant {
   background: rgba(239, 68, 68, 0.2);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 .mbs-disc-badge.warning {
   background: rgba(245, 158, 11, 0.2);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .mbs-disc-desc {
   font-size: 0.82rem;
-  color: #d4d4d8;
+  color: var(--text-secondary);
   line-height: 1.45;
   margin: 0;
 }
@@ -453,7 +453,7 @@
   align-items: center;
   justify-content: center;
   padding: 2.5rem;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-size: 0.85rem;
 }
 
@@ -494,21 +494,21 @@
 .mbs-modal-title {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0;
 }
 
 .mbs-modal-close {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0.3rem;
   border-radius: 6px;
 }
 
 .mbs-modal-close:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -533,7 +533,7 @@
 .mbs-form-field label {
   font-size: 0.78rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .mbs-form-field input,
@@ -542,15 +542,15 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 7px;
   padding: 0.55rem 0.75rem;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
-  outline: none;
+  outline: 2px solid transparent;
   transition: border-color 0.15s ease;
 }
 
 .mbs-form-field input:focus,
 .mbs-form-field select:focus {
-  border-color: #6366f1;
+  border-color: var(--color-accent);
 }
 
 .mbs-modal-footer {
@@ -565,7 +565,7 @@
 .mbs-btn-cancel {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   padding: 0.55rem 1rem;
   border-radius: 7px;
   font-size: 0.85rem;
@@ -575,13 +575,13 @@
 
 .mbs-btn-cancel:hover {
   background: rgba(255, 255, 255, 0.09);
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .mbs-btn-submit {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: linear-gradient(135deg, var(--color-accent), #4f46e5);
   border: none;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   padding: 0.55rem 1.25rem;
   border-radius: 7px;
   font-size: 0.85rem;
@@ -591,7 +591,7 @@
 }
 
 .mbs-btn-submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, #818cf8, #6366f1);
+  background: linear-gradient(135deg, var(--accent-violet), var(--color-accent));
 }
 
 .mbs-btn-submit:disabled {

@@ -81,7 +81,7 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
       </div>
 
       {/* ── Mobile Expandable Detail Drawer ── */}
-      <div className="account-card-mobile-drawer" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="account-card-mobile-drawer" onClick={e => e.stopPropagation()}>
         <div className="account-drawer-stats">
           <div className="drawer-stat">
             <span className="drawer-stat-label">Used Margin</span>

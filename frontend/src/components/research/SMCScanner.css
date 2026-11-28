@@ -115,7 +115,7 @@
   background: transparent;
   color: var(--text-muted, #64748b);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .smc-view-btn.mini:hover {
@@ -145,7 +145,7 @@
   border: none;
   font-size: 10.5px;
   color: var(--text-primary, #ffffff);
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .smc-refresh-btn.mini {
@@ -295,7 +295,7 @@
   color: var(--text-secondary, #94a3b8);
   cursor: pointer;
   border-radius: 4px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .smc-toggle-btn:hover {
@@ -341,7 +341,7 @@
   color: var(--text-primary, #f8fafc);
   font-size: 12px;
   padding: 6px 0;
-  outline: none;
+  outline: 2px solid transparent;
   width: 120px;
 }
 
@@ -381,7 +381,7 @@
   padding: 6px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .smc-refresh-btn:hover:not(:disabled) {
@@ -459,7 +459,7 @@
 }
 
 .smc-card.bullish-card {
-  border-top: 3px solid var(--accent-emerald, #10b981);
+  border-color: color-mix(in srgb, var(--accent-emerald, #10b981) 32%, transparent);
 }
 
 .smc-card.bullish-card:hover {
@@ -469,7 +469,7 @@
 }
 
 .smc-card.bearish-card {
-  border-top: 3px solid var(--accent-rose, #f43f5e);
+  border-color: color-mix(in srgb, var(--accent-rose, #f43f5e) 32%, transparent);
 }
 
 .smc-card.bearish-card:hover {
@@ -616,7 +616,7 @@
   padding: 6px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: 1px solid transparent;
 }
 
@@ -921,7 +921,7 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -959,11 +959,11 @@
   font-size: 11px;
   color: var(--text-primary, #f8fafc);
   width: 115px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .scatter-search-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--accent-cyan, #00f5d4);
   width: 140px;
   box-shadow: 0 0 0 1px var(--accent-cyan, #00f5d4);
@@ -1087,7 +1087,7 @@
 .sft-symbol {
   font-size: 13px;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .sft-direction-badge {
@@ -1100,13 +1100,13 @@
 
 .sft-direction-badge.bull {
   background: rgba(16, 185, 129, 0.18);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.35);
 }
 
 .sft-direction-badge.bear {
   background: rgba(244, 63, 94, 0.18);
-  color: #fb7185;
+  color: var(--loss-red);
   border: 1px solid rgba(244, 63, 94, 0.35);
 }
 
@@ -1135,7 +1135,7 @@
 }
 
 .sft-val {
-  color: #f1f5f9;
+  color: var(--text-primary);
   font-size: 11px;
 }
 
@@ -1159,11 +1159,11 @@
   justify-content: center;
   gap: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sft-trade-btn:hover {
-  background: #34d399;
+  background: var(--profit-green);
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
 }
 

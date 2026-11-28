@@ -116,7 +116,7 @@
   align-items: center;
   gap: 5px;
   touch-action: manipulation;
-  transition: all var(--dur-micro, 0.12s) ease;
+  transition: transform var(--dur-micro, 0.12s) ease, opacity var(--dur-micro, 0.12s) ease, background-color var(--dur-micro, 0.12s) ease, border-color var(--dur-micro, 0.12s) ease, color var(--dur-micro, 0.12s) ease, box-shadow var(--dur-micro, 0.12s) ease;
 }
 
 .notif-btn-ghost:hover {
@@ -139,7 +139,7 @@
   justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
-  transition: all var(--dur-micro, 0.12s) ease;
+  transition: transform var(--dur-micro, 0.12s) ease, opacity var(--dur-micro, 0.12s) ease, background-color var(--dur-micro, 0.12s) ease, border-color var(--dur-micro, 0.12s) ease, color var(--dur-micro, 0.12s) ease, box-shadow var(--dur-micro, 0.12s) ease;
 }
 
 .notif-close-btn::after {
@@ -149,7 +149,7 @@
 }
 
 .notif-close-btn:hover {
-  color: #fff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.2);
 }
@@ -174,7 +174,7 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all var(--dur-micro, 0.12s) ease;
+  transition: transform var(--dur-micro, 0.12s) ease, opacity var(--dur-micro, 0.12s) ease, background-color var(--dur-micro, 0.12s) ease, border-color var(--dur-micro, 0.12s) ease, color var(--dur-micro, 0.12s) ease, box-shadow var(--dur-micro, 0.12s) ease;
 }
 
 .notif-tab:hover {
@@ -334,13 +334,13 @@
   padding: 4px 10px;
   text-decoration: none;
   cursor: pointer;
-  transition: all var(--dur-micro, 0.12s) ease;
+  transition: transform var(--dur-micro, 0.12s) ease, opacity var(--dur-micro, 0.12s) ease, background-color var(--dur-micro, 0.12s) ease, border-color var(--dur-micro, 0.12s) ease, color var(--dur-micro, 0.12s) ease, box-shadow var(--dur-micro, 0.12s) ease;
 }
 
 .notif-action-btn:hover {
   background: rgba(0, 212, 255, 0.18);
   border-color: rgba(0, 212, 255, 0.4);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 /* Empty State */
@@ -426,9 +426,9 @@
 }
 
 [data-theme="light"] .notif-title {
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .notif-desc {
-  color: #475569;
+  color: var(--text-muted);
 }

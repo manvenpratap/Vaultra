@@ -28,7 +28,7 @@
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
-  animation: sectionHelpModalIn 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: sectionHelpModalIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes sectionHelpModalIn {
@@ -100,7 +100,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .section-help-close-btn:hover {
@@ -246,7 +246,7 @@
   font-weight: 700;
   font-size: 12.5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .section-help-dismiss-btn:hover {
@@ -289,19 +289,19 @@
 }
 
 [data-theme="light"] .section-help-container {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(0, 0, 0, 0.12);
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.15);
 }
 
 [data-theme="light"] .section-help-card.summary-card {
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  background: var(--bg-section);
+  border-color: var(--border-color);
 }
 
 [data-theme="light"] .methodology-card {
-  background: #f1f5f9;
-  border-color: #e2e8f0;
+  background: var(--bg-primary);
+  border-color: var(--border-color);
 }
 
 [data-theme="light"] .section-help-tips-card {

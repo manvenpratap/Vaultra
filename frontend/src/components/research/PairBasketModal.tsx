@@ -87,8 +87,8 @@ export const PairBasketModal: React.FC<PairBasketModalProps> = ({
   };
 
   return (
-    <div className="pair-basket-modal-backdrop" onClick={onClose}>
-      <div className="pair-basket-modal-dialog" onClick={(e) => e.stopPropagation()}>
+    <div role="presentation" className="pair-basket-modal-backdrop" onClick={onClose}>
+      <div role="presentation" className="pair-basket-modal-dialog" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="pair-basket-header">
           <div className="pair-basket-header-left">

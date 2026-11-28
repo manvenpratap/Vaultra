@@ -176,7 +176,7 @@ dialog.app-modal-dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .app-modal-close-btn:hover {
@@ -308,7 +308,7 @@ dialog.app-modal-dialog::backdrop {
 
 .btn-modal-danger {
   background: var(--loss-red, #ef4444) !important;
-  color: #ffffff !important;
+  color: var(--color-accent-ink) !important;
   border: 1px solid color-mix(in srgb, var(--loss-red, #ef4444) 60%, transparent) !important;
 }
 

@@ -446,8 +446,8 @@ export const MultiBrokerTaxSieveView: React.FC = () => {
 
       {/* Modal: Import Statement */}
       {isModalOpen && (
-        <div className="mbs-modal-backdrop" onClick={() => setIsModalOpen(false)}>
-          <div className="mbs-modal-content" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="mbs-modal-backdrop" onClick={() => setIsModalOpen(false)}>
+          <div role="presentation" className="mbs-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="mbs-modal-header">
               <h3 className="mbs-modal-title">Import Broker Tax P&amp;L Statement</h3>
               <button className="mbs-modal-close" onClick={() => setIsModalOpen(false)}>

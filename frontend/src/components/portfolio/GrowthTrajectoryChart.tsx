@@ -597,7 +597,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   }
 
   return (
-    <div className="trajectory-container clickable-risk-card" onClick={onOpenDrawer}>
+    <div role="button" tabIndex={0} className="trajectory-container clickable-risk-card" onClick={onOpenDrawer}>
       {/* 1. Header Deck: Title & View Mode / History Segmented Controls */}
       <div className="trajectory-header">
         <div className="trajectory-title-wrap">
@@ -614,7 +614,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         </div>
 
         {/* View Mode & Historical Range Controls */}
-        <div className="trajectory-header-controls" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="trajectory-header-controls" onClick={e => e.stopPropagation()}>
           {/* Visual Mode Selector */}
           <div className="trajectory-control-group">
             <button
@@ -660,7 +660,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       </div>
 
       {/* 2. Sub-Toolbar: Horizon Selector & Scenario Filter Strip */}
-      <div className="trajectory-subtoolbar" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="trajectory-subtoolbar" onClick={e => e.stopPropagation()}>
         {/* Timeframe Horizon Selector (1Y -> 20Y) */}
         <div className="trajectory-toolbar-left">
           <div className="trajectory-control-group horizon-group">
@@ -715,7 +715,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       </div>
 
       {/* 4. Interactive Legend & Milestone Projection Summary */}
-      <div className="trajectory-footer" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="trajectory-footer" onClick={e => e.stopPropagation()}>
         <div className="trajectory-legend-list">
           {viewMode === 'consolidated' && (
             <>
@@ -899,7 +899,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       </div>
 
       {/* 6. Interactive What-If SIP Booster Simulation Bar */}
-      <div className="sip-booster-bar" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="sip-booster-bar" onClick={e => e.stopPropagation()}>
         <div className="sip-booster-label">
           <Zap size={14} className="sip-booster-icon" />
           <span>Interactive SIP Booster Simulator:</span>

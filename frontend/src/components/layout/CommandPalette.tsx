@@ -579,7 +579,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
 
   return (
     <div className="command-palette-backdrop" onClick={closePalette} role="dialog" aria-modal="true" aria-label="Command Palette">
-      <div className="command-palette-container" onClick={(e) => e.stopPropagation()}>
+      <div role="presentation" className="command-palette-container" onClick={(e) => e.stopPropagation()}>
         {/* Search Input Bar */}
         <div className="command-palette-search">
           <Search size={18} className="command-search-icon" />

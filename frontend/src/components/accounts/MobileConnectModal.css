@@ -76,7 +76,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .mobile-qr-close-btn:hover {
@@ -102,7 +102,7 @@
 }
 
 .mobile-qr-frame {
-  background: #ffffff;
+  background: var(--bg-card);
   padding: 14px;
   border-radius: 14px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
@@ -130,7 +130,7 @@
 
 .mobile-qr-loading {
   font-size: 11px;
-  color: #64748b;
+  color: var(--text-muted);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
@@ -194,7 +194,7 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .mobile-qr-action-btn:hover {

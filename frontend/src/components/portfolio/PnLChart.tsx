@@ -506,7 +506,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
         </div>
 
         {/* View Mode & Timeframe Controls */}
-        <div className="valuation-controls-row" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="valuation-controls-row" onClick={e => e.stopPropagation()}>
           {/* View Mode Selector */}
           <div className="valuation-mode-switch" role="tablist" aria-label="Valuation perspective">
             <button

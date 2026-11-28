@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   FileSpreadsheet,
@@ -48,41 +48,41 @@ import {
   Schedule112AResult
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
-import { TaxAuditVaultDrawer } from './TaxAuditVaultDrawer';
-import { AdvanceTaxComplianceView } from './AdvanceTaxComplianceView';
-import { TaxDeductionOptimizerView } from './TaxDeductionOptimizerView';
-import { FoTaxAuditView } from './FoTaxAuditView';
-import { BuybackArbitrageView } from './BuybackArbitrageView';
-import { CapitalGainsExemptionView } from './CapitalGainsExemptionView';
-import { ForeignAssetsScheduleFaView } from './ForeignAssetsScheduleFaView';
-import { HufTaxOptimizerView } from './HufTaxOptimizerView';
-import { VdaTaxEngineView } from './VdaTaxEngineView';
-import { MultiBrokerTaxSieveView } from './MultiBrokerTaxSieveView';
-import { ItrJsonExporterView } from './ItrJsonExporterView';
-import { CpcIntimationDiffView } from './CpcIntimationDiffView';
-import { AisTisFeedbackView } from './AisTisFeedbackView';
-import { PeakMarginAuditView } from './PeakMarginAuditView';
-import { BankingComplianceSieveView } from './BankingComplianceSieveView';
-import { IepfRecoveryConciergeView } from './IepfRecoveryConciergeView';
-import { GiftTaxSieveView } from './GiftTaxSieveView';
-import { DividendBonusStrippingSieveView } from './DividendBonusStrippingSieveView';
-import { IncomeClubbingSieveView } from './IncomeClubbingSieveView';
-import { TdsTcs206AbSieveView } from './TdsTcs206AbSieveView';
-import { VdaTds194sSieveView } from './VdaTds194sSieveView';
-import { LrsTcs206c1gSieveView } from './LrsTcs206c1gSieveView';
-import { CashWithdrawal194nSieveView } from './CashWithdrawal194nSieveView';
-import { SpeculativeLoss73SieveView } from './SpeculativeLoss73SieveView';
-import { CapitalLoss74SieveView } from './CapitalLoss74SieveView';
-import { ForeignRetirement89ASieveView } from './ForeignRetirement89ASieveView';
-import { UnexplainedCredits115BbeSieveView } from './UnexplainedCredits115BbeSieveView';
-import { CashLoan269ss269tSieveView } from './CashLoan269ss269tSieveView';
-import { TransferPricing92ESieveView } from './TransferPricing92ESieveView';
-import { BrokerPerks194RSieveView } from './BrokerPerks194RSieveView';
-import { NonResidentRemittance195SieveView } from './NonResidentRemittance195SieveView';
-import { TcsTds206C194QSieveView } from './TcsTds206C194QSieveView';
-import { ThinCapitalization94BSieveView } from './ThinCapitalization94BSieveView';
-import { Tds194J194CSieveView } from './Tds194J194CSieveView';
-import { Ecommerce194OEqualisationSieveView } from './Ecommerce194OEqualisationSieveView';
+const TaxAuditVaultDrawer = lazy(() => import('./TaxAuditVaultDrawer').then(m => ({ default: m.TaxAuditVaultDrawer })));
+const AdvanceTaxComplianceView = lazy(() => import('./AdvanceTaxComplianceView').then(m => ({ default: m.AdvanceTaxComplianceView })));
+const TaxDeductionOptimizerView = lazy(() => import('./TaxDeductionOptimizerView').then(m => ({ default: m.TaxDeductionOptimizerView })));
+const FoTaxAuditView = lazy(() => import('./FoTaxAuditView').then(m => ({ default: m.FoTaxAuditView })));
+const BuybackArbitrageView = lazy(() => import('./BuybackArbitrageView').then(m => ({ default: m.BuybackArbitrageView })));
+const CapitalGainsExemptionView = lazy(() => import('./CapitalGainsExemptionView').then(m => ({ default: m.CapitalGainsExemptionView })));
+const ForeignAssetsScheduleFaView = lazy(() => import('./ForeignAssetsScheduleFaView').then(m => ({ default: m.ForeignAssetsScheduleFaView })));
+const HufTaxOptimizerView = lazy(() => import('./HufTaxOptimizerView').then(m => ({ default: m.HufTaxOptimizerView })));
+const VdaTaxEngineView = lazy(() => import('./VdaTaxEngineView').then(m => ({ default: m.VdaTaxEngineView })));
+const MultiBrokerTaxSieveView = lazy(() => import('./MultiBrokerTaxSieveView').then(m => ({ default: m.MultiBrokerTaxSieveView })));
+const ItrJsonExporterView = lazy(() => import('./ItrJsonExporterView').then(m => ({ default: m.ItrJsonExporterView })));
+const CpcIntimationDiffView = lazy(() => import('./CpcIntimationDiffView').then(m => ({ default: m.CpcIntimationDiffView })));
+const AisTisFeedbackView = lazy(() => import('./AisTisFeedbackView').then(m => ({ default: m.AisTisFeedbackView })));
+const PeakMarginAuditView = lazy(() => import('./PeakMarginAuditView').then(m => ({ default: m.PeakMarginAuditView })));
+const BankingComplianceSieveView = lazy(() => import('./BankingComplianceSieveView').then(m => ({ default: m.BankingComplianceSieveView })));
+const IepfRecoveryConciergeView = lazy(() => import('./IepfRecoveryConciergeView').then(m => ({ default: m.IepfRecoveryConciergeView })));
+const GiftTaxSieveView = lazy(() => import('./GiftTaxSieveView').then(m => ({ default: m.GiftTaxSieveView })));
+const DividendBonusStrippingSieveView = lazy(() => import('./DividendBonusStrippingSieveView').then(m => ({ default: m.DividendBonusStrippingSieveView })));
+const IncomeClubbingSieveView = lazy(() => import('./IncomeClubbingSieveView').then(m => ({ default: m.IncomeClubbingSieveView })));
+const TdsTcs206AbSieveView = lazy(() => import('./TdsTcs206AbSieveView').then(m => ({ default: m.TdsTcs206AbSieveView })));
+const VdaTds194sSieveView = lazy(() => import('./VdaTds194sSieveView').then(m => ({ default: m.VdaTds194sSieveView })));
+const LrsTcs206c1gSieveView = lazy(() => import('./LrsTcs206c1gSieveView').then(m => ({ default: m.LrsTcs206c1gSieveView })));
+const CashWithdrawal194nSieveView = lazy(() => import('./CashWithdrawal194nSieveView').then(m => ({ default: m.CashWithdrawal194nSieveView })));
+const SpeculativeLoss73SieveView = lazy(() => import('./SpeculativeLoss73SieveView').then(m => ({ default: m.SpeculativeLoss73SieveView })));
+const CapitalLoss74SieveView = lazy(() => import('./CapitalLoss74SieveView').then(m => ({ default: m.CapitalLoss74SieveView })));
+const ForeignRetirement89ASieveView = lazy(() => import('./ForeignRetirement89ASieveView').then(m => ({ default: m.ForeignRetirement89ASieveView })));
+const UnexplainedCredits115BbeSieveView = lazy(() => import('./UnexplainedCredits115BbeSieveView').then(m => ({ default: m.UnexplainedCredits115BbeSieveView })));
+const CashLoan269ss269tSieveView = lazy(() => import('./CashLoan269ss269tSieveView').then(m => ({ default: m.CashLoan269ss269tSieveView })));
+const TransferPricing92ESieveView = lazy(() => import('./TransferPricing92ESieveView').then(m => ({ default: m.TransferPricing92ESieveView })));
+const BrokerPerks194RSieveView = lazy(() => import('./BrokerPerks194RSieveView').then(m => ({ default: m.BrokerPerks194RSieveView })));
+const NonResidentRemittance195SieveView = lazy(() => import('./NonResidentRemittance195SieveView').then(m => ({ default: m.NonResidentRemittance195SieveView })));
+const TcsTds206C194QSieveView = lazy(() => import('./TcsTds206C194QSieveView').then(m => ({ default: m.TcsTds206C194QSieveView })));
+const ThinCapitalization94BSieveView = lazy(() => import('./ThinCapitalization94BSieveView').then(m => ({ default: m.ThinCapitalization94BSieveView })));
+const Tds194J194CSieveView = lazy(() => import('./Tds194J194CSieveView').then(m => ({ default: m.Tds194J194CSieveView })));
+const Ecommerce194OEqualisationSieveView = lazy(() => import('./Ecommerce194OEqualisationSieveView').then(m => ({ default: m.Ecommerce194OEqualisationSieveView })));
 import './Schedule112ATaxExporterView.css';
 
 const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N', 'SPECULATIVE_LOSS_73', 'CAPITAL_LOSS_74', 'FOREIGN_RETIREMENT_89A', 'UNEXPLAINED_CREDITS_115BBE', 'CASH_LOAN_269SS_269T', 'TRANSFER_PRICING_92E', 'BROKER_PERKS_194R', 'NON_RESIDENT_REMITTANCE_195', 'TCS_TDS_206C_194Q', 'THIN_CAP_94B', 'TDS_194J_194C', 'ECOMMERCE_194O_EL'] as const;
@@ -747,6 +747,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           )}
 
           {/* ── Section 234C Advance Tax Schedule & ITNS 280 Challan Tracker ── */}
+          <Suspense fallback={<div style={{ padding: '24px', color: 'var(--text-muted)' }}>Loading tax module…</div>}>
           {activeSection === 'ADVANCE_TAX' && (
             <AdvanceTaxComplianceView fy={fy} accountId={accountId} />
           )}
@@ -915,15 +916,18 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {activeSection === 'ECOMMERCE_194O_EL' && (
             <Ecommerce194OEqualisationSieveView />
           )}
+          </Suspense>
         </>
       ) : null}
 
-      <TaxAuditVaultDrawer
-        isOpen={isVaultOpen}
-        onClose={() => setIsVaultOpen(false)}
-        currentFy={fy}
-        accountId={accountId}
-      />
+      <Suspense fallback={null}>
+        <TaxAuditVaultDrawer
+          isOpen={isVaultOpen}
+          onClose={() => setIsVaultOpen(false)}
+          currentFy={fy}
+          accountId={accountId}
+        />
+      </Suspense>
     </div>
   );
 };

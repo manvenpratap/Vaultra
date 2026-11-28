@@ -15,7 +15,7 @@
   --ai-green-soft:               oklch(62% 0.17 155 / 0.12);
   --ai-amber:                    var(--accent-amber, #f59e0b);
   --ai-amber-soft:               oklch(83% 0.095 62 / 0.12);
-  --ai-purple:                   #a855f7;
+  --ai-purple:                   var(--accent-violet);
   --ai-purple-soft:              oklch(65% 0.18 290 / 0.12);
 }
 
@@ -121,14 +121,14 @@
   height: 34px;
   min-height: 34px;
   background: #0369a1;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-weight: 700;
   font-size: 12px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   text-decoration: none;
 }
 
@@ -155,7 +155,7 @@
   border-radius: 6px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   text-decoration: none;
 }
 
@@ -536,7 +536,7 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.18s ease;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 @media (max-width: 768px) {
@@ -642,7 +642,7 @@
   flex-direction: column;
   justify-content: space-between;
   text-decoration: none;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ai-launchpad-card:hover {
@@ -707,7 +707,7 @@
 }
 
 [data-theme="light"] .ai-bento-card {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(0, 0, 0, 0.08);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
@@ -715,23 +715,23 @@
 [data-theme="light"] .ai-radar-stat-tile,
 [data-theme="light"] .ai-radar-factor-item,
 [data-theme="light"] .ai-scorecard-gauge-box {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-color: rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="light"] .ai-bento-icon-box,
 [data-theme="light"] .ai-launchpad-icon-wrap {
-  background: #f1f5f9;
+  background: var(--bg-primary);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="light"] .ai-tabs-nav-bar {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="light"] .ai-launchpad-card {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
@@ -1078,7 +1078,7 @@
 .confidence-bar-fill {
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, #00f5d4 0%, #10b981 50%, #00f5d4 100%);
+  background: linear-gradient(90deg, #00f5d4 0%, var(--profit-green) 50%, #00f5d4 100%);
   background-size: 200% 100%;
   animation: shimmerBar 2.5s infinite linear;
   transition: width 0.4s ease;
@@ -1151,8 +1151,8 @@
   height: 38px;
   padding: 0 12px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--profit-green) 0%, var(--profit-green) 100%);
+  color: var(--color-accent-ink);
   font-weight: 800;
   font-size: 12px;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -1162,7 +1162,7 @@
   justify-content: center;
   gap: 8px;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-approve:hover {
@@ -1186,7 +1186,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-reject:hover {

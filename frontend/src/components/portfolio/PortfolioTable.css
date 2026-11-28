@@ -43,7 +43,7 @@
   width: 240px;
   max-width: 100%;
   color: var(--text-secondary);
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .search-box:focus-within {
@@ -70,7 +70,7 @@
 }
 
 .search-box input:focus {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow: none !important;
 }
 
@@ -185,7 +185,7 @@
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -363,7 +363,7 @@ table[data-density="comfortable"] td {
 }
 
 .account-group-header-row td:first-child {
-  border-left: 3px solid var(--accent-cyan);
+  background: color-mix(in srgb, var(--accent-cyan) 7%, transparent); border-color: color-mix(in srgb, var(--accent-cyan) 28%, transparent);
 }
 
 .account-group-header-row:hover td {
@@ -404,7 +404,7 @@ table[data-density="comfortable"] td {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .group-collapse-btn:focus-visible {
@@ -559,7 +559,7 @@ table[data-density="comfortable"] td {
   font-size: 11px;
   font-weight: 600;
   user-select: none;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -656,7 +656,7 @@ table[data-density="comfortable"] td {
   justify-content: center;
   border-radius: 3px;
   opacity: 0.6;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .symbol-info-btn:hover {
@@ -710,7 +710,7 @@ table[data-density="comfortable"] td {
   gap: 4px;
   font-family: var(--font-mono, monospace);
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .btn-table-action:focus-visible {
@@ -736,7 +736,7 @@ table[data-density="comfortable"] td {
 .btn-table-action.btn-exit {
   background: color-mix(in srgb, var(--loss-red) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--loss-red) 35%, transparent);
-  color: color-mix(in srgb, var(--loss-red) 85%, #ffffff);
+  color: color-mix(in srgb, var(--loss-red) 85%, var(--color-accent-ink));
 }
 
 .btn-table-action.btn-sell:hover,
@@ -907,7 +907,7 @@ table[data-density="comfortable"] td {
     flex-direction: column;
     gap: 6px;
     border-radius: 10px;
-    transition: all 0.2s ease;
+    transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   }
 
   .mobile-account-group-header {
@@ -918,7 +918,7 @@ table[data-density="comfortable"] td {
     padding: 6px 10px;
     background: color-mix(in srgb, var(--text-primary) 3.5%, var(--bg-card));
     border: 1px solid var(--border-subtle);
-    border-left: 3px solid var(--accent-cyan);
+    background: color-mix(in srgb, var(--accent-cyan) 7%, transparent); border-color: color-mix(in srgb, var(--accent-cyan) 28%, transparent);
     border-radius: 8px;
     cursor: pointer;
     text-align: left;
@@ -1200,7 +1200,7 @@ table[data-density="comfortable"] td {
     align-items: center;
     justify-content: center;
     gap: 4px;
-    transition: all 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
@@ -1270,13 +1270,13 @@ table[data-density="comfortable"] td {
 }
 
 [data-theme="light"] .portfolio-table-container {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(15, 23, 42, 0.08);
   box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
 }
 
 [data-theme="light"] .table-toolbar {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-color: rgba(15, 23, 42, 0.06);
 }
 
@@ -1290,29 +1290,29 @@ table[data-density="comfortable"] td {
 }
 
 [data-theme="light"] .account-vault-badge {
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .broker-tag {
   background: rgba(180, 83, 9, 0.08);
-  color: #b45309;
+  color: var(--accent-amber);
   border-color: rgba(180, 83, 9, 0.25);
 }
 
 [data-theme="light"] .group-items-badge {
   background: rgba(15, 23, 42, 0.05);
-  color: #475569;
+  color: var(--text-muted);
   border-color: rgba(15, 23, 42, 0.08);
 }
 
 [data-theme="light"] .vault-weight-badge {
   background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
+  color: var(--color-accent);
   border-color: rgba(37, 99, 235, 0.2);
 }
 
 [data-theme="light"] .vault-subtotal-row td {
-  background: #f8fafc;
+  background: var(--bg-section);
   border-color: rgba(15, 23, 42, 0.08);
 }
 
@@ -1322,7 +1322,7 @@ table[data-density="comfortable"] td {
 }
 
 [data-theme="light"] .mobile-holding-card {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: rgba(15, 23, 42, 0.08);
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
 }
@@ -1360,7 +1360,7 @@ table[data-density="comfortable"] td {
 [data-theme="zen"] .mode-btn.active,
 [data-theme="zen"] .density-btn.active {
   background: rgba(255, 255, 255, 0.2) !important;
-  color: #ffffff !important;
+  color: var(--color-accent-ink) !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
 }
 

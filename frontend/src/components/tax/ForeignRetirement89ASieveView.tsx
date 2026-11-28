@@ -542,8 +542,8 @@ export const ForeignRetirement89ASieveView: React.FC = () => {
 
       {/* Memorandum / Docket Viewer Modal */}
       {memoModalOpen && (
-        <div className="foreign-ret-modal-overlay" onClick={() => setMemoModalOpen(false)}>
-          <div className="foreign-ret-modal" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="foreign-ret-modal-overlay" onClick={() => setMemoModalOpen(false)}>
+          <div role="presentation" className="foreign-ret-modal" onClick={e => e.stopPropagation()}>
             <div className="foreign-ret-modal-header">
               <h3>
                 <FileText size={20} />
@@ -593,8 +593,8 @@ export const ForeignRetirement89ASieveView: React.FC = () => {
 
       {/* Add / Edit Account Modal */}
       {editModalOpen && (
-        <div className="foreign-ret-modal-overlay" onClick={() => setEditModalOpen(false)}>
-          <div className="foreign-ret-modal" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="foreign-ret-modal-overlay" onClick={() => setEditModalOpen(false)}>
+          <div role="presentation" className="foreign-ret-modal" onClick={e => e.stopPropagation()}>
             <div className="foreign-ret-modal-header">
               <h3>
                 <Globe size={20} />

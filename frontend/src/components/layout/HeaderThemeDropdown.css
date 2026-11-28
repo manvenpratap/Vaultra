@@ -21,17 +21,17 @@
   --hdr-badge-border: rgba(255, 255, 255, 0.12);
   --hdr-spec-pill-bg: rgba(0, 0, 0, 0.36);
   --hdr-spec-pill-border: rgba(255, 255, 255, 0.08);
-  --hdr-chip-text: #94a3b8;
+  --hdr-chip-text: var(--text-muted);
   --hdr-muted-text: #627288;
   --hdr-specimen-zen: #0a84ff;
-  --hdr-specimen-light: #2563eb;
+  --hdr-specimen-light: var(--color-accent);
   --hdr-light-popover-bg: #fdfefe;
-  --hdr-light-popover-border: #cbd5e1;
+  --hdr-light-popover-border: var(--text-secondary);
   --hdr-light-card-bg: #f6f9fc;
-  --hdr-light-card-border: #e2e8f0;
+  --hdr-light-card-border: var(--text-primary);
   --hdr-light-card-hover: #eef2f6;
   --hdr-light-card-selected-bg: rgba(37, 99, 235, 0.08);
-  --hdr-light-card-selected-border: #2563eb;
+  --hdr-light-card-selected-border: var(--color-accent);
   --hdr-font-mono: var(--font-mono, monospace);
 
   --hdr-specimen-dusk-bg: #0d131f;
@@ -49,12 +49,12 @@
 
   --hdr-specimen-light-bg: #fcfdfe;
   --hdr-specimen-light-surface: #f6f8fb;
-  --hdr-specimen-light-border: #e2e8f0;
+  --hdr-specimen-light-border: var(--text-primary);
   --hdr-specimen-light-text: #111827;
-  --hdr-specimen-light-body: #334155;
-  --hdr-specimen-light-muted: #475569;
+  --hdr-specimen-light-body: var(--text-secondary);
+  --hdr-specimen-light-muted: var(--text-muted);
   --hdr-specimen-light-dim: #637286;
-  --hdr-specimen-light-active: #2563eb;
+  --hdr-specimen-light-active: var(--color-accent);
   --hdr-specimen-light-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
   --hdr-specimen-light-active-shadow: 0 0 14px rgba(37, 99, 235, 0.25);
 
@@ -79,7 +79,7 @@
   padding: 4px 12px;
   color: var(--text-primary);
   cursor: pointer;
-  outline: none;
+  outline: 2px solid transparent;
   transition: border-color 0.15s ease, background-color 0.15s ease;
   font-size: 11px;
   font-weight: 700;
@@ -215,7 +215,7 @@
   border-radius: 10px;
   padding: 12px;
   cursor: pointer;
-  outline: none;
+  outline: 2px solid transparent;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 

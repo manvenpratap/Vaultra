@@ -506,8 +506,8 @@ export const TdsTcs206AbSieveView: React.FC<TdsTcs206AbSieveViewProps> = ({ pan 
 
       {/* Declaration Modal */}
       {activeDeclModal && (
-        <div className="modal-backdrop" onClick={() => setActiveDeclModal(null)}>
-          <div className="modal-content modal-lg" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="modal-backdrop" onClick={() => setActiveDeclModal(null)}>
+          <div role="presentation" className="modal-content modal-lg" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="title-row">
                 <FileText size={18} className="text-accent" />
@@ -554,8 +554,8 @@ export const TdsTcs206AbSieveView: React.FC<TdsTcs206AbSieveViewProps> = ({ pan 
 
       {/* Edit Modal */}
       {editingRecord && (
-        <div className="modal-backdrop" onClick={() => setEditingRecord(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="modal-backdrop" onClick={() => setEditingRecord(null)}>
+          <div role="presentation" className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>Edit Deduction Record: {editingRecord.record_id}</h3>
               <button className="btn-close" onClick={() => setEditingRecord(null)}>
@@ -609,8 +609,8 @@ export const TdsTcs206AbSieveView: React.FC<TdsTcs206AbSieveViewProps> = ({ pan 
 
       {/* Ingest Modal */}
       {showIngestModal && (
-        <div className="modal-backdrop" onClick={() => setShowIngestModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="modal-backdrop" onClick={() => setShowIngestModal(false)}>
+          <div role="presentation" className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>Add New Deduction / Withholding Transaction</h3>
               <button className="btn-close" onClick={() => setShowIngestModal(false)}>

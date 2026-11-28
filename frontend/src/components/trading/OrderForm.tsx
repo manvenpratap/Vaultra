@@ -1480,7 +1480,7 @@ export function OrderForm({
           aria-modal="true"
           aria-labelledby="charges-dialog-title"
         >
-          <div className="contract-note-dialog charges-modal-dialog" onClick={e => e.stopPropagation()}>
+          <div role="presentation" className="contract-note-dialog charges-modal-dialog" onClick={e => e.stopPropagation()}>
             <div className="charges-modal-header">
               <div className="cmh-title-group">
                 <div className="cmh-icon-box">

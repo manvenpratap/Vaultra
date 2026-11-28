@@ -606,7 +606,7 @@ export const TaxDeductionOptimizerView: React.FC<TaxDeductionOptimizerViewProps>
       {/* ── Log Tax Deduction Receipt Modal ── */}
       {isModalOpen && (
         <div className="ded-modal-overlay">
-          <div className="ded-modal-backdrop" onClick={() => setIsModalOpen(false)} />
+          <div role="presentation" className="ded-modal-backdrop" onClick={() => setIsModalOpen(false)} />
           <div className="ded-modal-box">
             <div className="ded-modal-header">
               <div>

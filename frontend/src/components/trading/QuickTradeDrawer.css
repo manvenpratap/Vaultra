@@ -14,18 +14,18 @@
   --otr-text-primary: var(--text-primary, #f1f5f9);
   --otr-text-secondary: var(--text-secondary, #94a3b8);
   --otr-text-muted: var(--text-muted, #627289);
-  --otr-action-ink: #ffffff;
-  --otr-buy-bg: #047857;
-  --otr-buy-hover: #059669;
+  --otr-action-ink: var(--color-accent-ink);
+  --otr-buy-bg: var(--accent-emerald);
+  --otr-buy-hover: var(--profit-green);
   --otr-buy-subtle: var(--profit-green-soft, rgba(16, 185, 129, 0.12));
   --otr-buy-text: var(--profit-green, #34d399);
-  --otr-sell-bg: #b91c1c;
-  --otr-sell-hover: #dc2626;
+  --otr-sell-bg: var(--accent-rose);
+  --otr-sell-hover: var(--loss-red);
   --otr-sell-subtle: var(--loss-red-soft, rgba(239, 68, 68, 0.12));
   --otr-sell-text: var(--loss-red, #f87171);
   --otr-amber-subtle: rgba(245, 158, 11, 0.12);
   --otr-amber-border: rgba(245, 158, 11, 0.28);
-  --otr-amber-text: #f59e0b;
+  --otr-amber-text: var(--accent-amber);
   --otr-cyan-text: #06b6d4;
   --otr-cyan-subtle: rgba(6, 182, 212, 0.12);
   --otr-focus: var(--color-focus, #38bdf8);
@@ -36,32 +36,32 @@
 
 [data-theme="light"] {
   --otr-bg-overlay: rgba(15, 23, 42, 0.48);
-  --otr-bg-modal: #ffffff;
-  --otr-bg-header: #ffffff;
+  --otr-bg-modal: var(--color-accent-ink);
+  --otr-bg-header: var(--color-accent-ink);
   --otr-bg-surface: #f7f9fb;
-  --otr-bg-subtle: #f1f5f9;
-  --otr-bg-hover: #e2e8f0;
+  --otr-bg-subtle: var(--text-primary);
+  --otr-bg-hover: var(--text-primary);
   --otr-border-modal: rgba(15, 23, 42, 0.12);
   --otr-border-subtle: rgba(15, 23, 42, 0.08);
   --otr-border-strong: rgba(15, 23, 42, 0.18);
   --otr-text-primary: #0c1527;
   --otr-text-secondary: #435165;
   --otr-text-muted: #627289;
-  --otr-action-ink: #ffffff;
-  --otr-buy-bg: #047857;
-  --otr-buy-hover: #059669;
+  --otr-action-ink: var(--color-accent-ink);
+  --otr-buy-bg: var(--accent-emerald);
+  --otr-buy-hover: var(--profit-green);
   --otr-buy-subtle: rgba(5, 150, 105, 0.08);
-  --otr-buy-text: #047857;
-  --otr-sell-bg: #b91c1c;
-  --otr-sell-hover: #dc2626;
+  --otr-buy-text: var(--accent-emerald);
+  --otr-sell-bg: var(--accent-rose);
+  --otr-sell-hover: var(--loss-red);
   --otr-sell-subtle: rgba(220, 38, 38, 0.08);
-  --otr-sell-text: #b91c1c;
+  --otr-sell-text: var(--accent-rose);
   --otr-amber-subtle: rgba(217, 119, 6, 0.08);
   --otr-amber-border: rgba(217, 119, 6, 0.24);
-  --otr-amber-text: #b45309;
-  --otr-cyan-text: #0284c7;
+  --otr-amber-text: var(--accent-amber);
+  --otr-cyan-text: var(--accent-cyan);
   --otr-cyan-subtle: rgba(2, 132, 199, 0.08);
-  --otr-focus: #0284c7;
+  --otr-focus: var(--accent-cyan);
 }
 
 [data-theme="zen"] {
@@ -74,16 +74,16 @@
   --otr-border-modal: rgba(255, 255, 255, 0.16);
   --otr-border-subtle: rgba(255, 255, 255, 0.08);
   --otr-border-strong: rgba(255, 255, 255, 0.25);
-  --otr-text-primary: #ffffff;
+  --otr-text-primary: var(--color-accent-ink);
   --otr-text-secondary: #c7c7cc;
   --otr-text-muted: #a1a1a6;
-  --otr-action-ink: #ffffff;
+  --otr-action-ink: var(--color-accent-ink);
   --otr-buy-bg: #30d158;
   --otr-buy-hover: #34c759;
-  --otr-buy-text: #ffffff;
+  --otr-buy-text: var(--color-accent-ink);
   --otr-sell-bg: #ff453a;
   --otr-sell-hover: #ff3b30;
-  --otr-sell-text: #ffffff;
+  --otr-sell-text: var(--color-accent-ink);
   --otr-focus: #0a84ff;
   --otr-radius-modal: 20px;
   --otr-radius-control: 10px;
@@ -127,13 +127,13 @@
   overflow: hidden;
   position: relative;
   box-sizing: border-box;
-  animation: quickTradeDrawerSpringIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: quickTradeDrawerEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
 .drawer-overlay.is-closing .quick-trade-drawer {
-  animation: quickTradeDrawerSpringOut 0.22s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  animation: quickTradeDrawerExit 0.22s cubic-bezier(0.7, 0, 0.84, 0) forwards;
 }
 
 @keyframes quickTradeOverlayFadeIn {
@@ -146,12 +146,12 @@
   to { opacity: 0; }
 }
 
-@keyframes quickTradeDrawerSpringIn {
+@keyframes quickTradeDrawerEnter {
   0% { transform: translateY(28px) scale(0.975); opacity: 0; }
   100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 
-@keyframes quickTradeDrawerSpringOut {
+@keyframes quickTradeDrawerExit {
   0% { transform: translateY(0) scale(1); opacity: 1; }
   100% { transform: translateY(20px) scale(0.98); opacity: 0; }
 }
@@ -417,7 +417,7 @@
   background: var(--otr-bg-subtle);
   color: var(--otr-text-secondary);
   cursor: pointer;
-  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ticker-chip-btn:active {
@@ -434,7 +434,7 @@
   color: var(--otr-amber-text);
   background: var(--otr-amber-subtle);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--otr-amber-border) 35%, transparent);
-  animation: chip-active-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: chip-active-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes chip-active-pop {
@@ -570,12 +570,12 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .amo-status-badge.open {
   background: rgba(168, 85, 247, 0.12);
-  color: #c084fc;
+  color: var(--accent-violet);
   border: 1px solid rgba(168, 85, 247, 0.28);
 }
 
@@ -608,10 +608,10 @@
 
 .seg-btn.amo-toggle-btn.active {
   background: #7e22ce;
-  color: #ffffff;
-  border-color: #a855f7;
+  color: var(--color-accent-ink);
+  border-color: var(--accent-violet);
   box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
-  animation: amo-pill-snap 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: amo-pill-snap 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes amo-pill-snap {
@@ -680,7 +680,7 @@
 
 [data-theme="light"] .seg-btn.amo-toggle-btn.active {
   background: #7e22ce;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border-color: #6b21a8;
 }
 
@@ -1063,7 +1063,7 @@
     font-size: 14px;
     position: relative;
     overflow: hidden;
-    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
   }
 
   .full-exec-btn:active {

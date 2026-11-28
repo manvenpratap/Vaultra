@@ -29,7 +29,7 @@
   gap: 0.5rem;
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
+  color: var(--accent-amber);
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -42,7 +42,7 @@
 .fo-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -85,7 +85,7 @@
 }
 
 .fo-currency-symbol {
-  color: #fbbf24;
+  color: var(--accent-amber);
   font-weight: 700;
   font-size: 0.85rem;
 }
@@ -93,12 +93,12 @@
 .fo-income-input {
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-weight: 700;
   font-family: var(--font-mono, monospace);
   font-size: 0.95rem;
   width: 105px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .fo-btn {
@@ -110,18 +110,18 @@
   font-size: 0.825rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   text-decoration: none;
   border: none;
 }
 
 .fo-btn-primary {
-  background: #f59e0b;
+  background: var(--accent-amber);
   color: #09090b;
 }
 
 .fo-btn-primary:hover {
-  background: #d97706;
+  background: var(--accent-amber);
   box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
 }
 
@@ -133,7 +133,7 @@
 
 .fo-btn-secondary:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .fo-btn-mini {
@@ -146,9 +146,9 @@
   font-weight: 600;
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
+  color: var(--accent-amber);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fo-btn-mini:hover {
@@ -234,11 +234,11 @@
 }
 
 .audit-exempt .fo-verdict-icon {
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .audit-required .fo-verdict-icon {
-  color: #fb7185;
+  color: var(--loss-red);
 }
 
 .fo-verdict-tag-row {
@@ -268,19 +268,19 @@
 .fo-verdict-status-pill.exempt {
   background: rgba(16, 185, 129, 0.15);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .fo-verdict-status-pill.required {
   background: rgba(244, 63, 94, 0.15);
   border: 1px solid rgba(244, 63, 94, 0.3);
-  color: #fb7185;
+  color: var(--loss-red);
 }
 
 .fo-verdict-title {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.35rem 0;
 }
 
@@ -314,7 +314,7 @@
 .fo-verdict-val {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .fo-verdict-forms {
@@ -333,7 +333,7 @@
 .fo-form-pill {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.7rem;
   font-weight: 700;
   font-family: var(--font-mono, monospace);
@@ -407,7 +407,7 @@
 
 .fo-kpi-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-amber));
   border-radius: 9999px;
 }
 
@@ -449,7 +449,7 @@
 .fo-card-header h4 {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.2rem 0;
 }
 
@@ -504,7 +504,7 @@
 .fo-seg-badge.futures {
   background: rgba(6, 182, 212, 0.12);
   border: 1px solid rgba(6, 182, 212, 0.25);
-  color: #38bdf8;
+  color: var(--accent-cyan);
 }
 
 .fo-seg-badge.options {
@@ -516,7 +516,7 @@
 .fo-seg-badge.intraday_equity {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .fo-loss-cell {
@@ -527,7 +527,7 @@
 
 .fo-loss-title {
   font-weight: 600;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .fo-loss-tag {
@@ -547,13 +547,13 @@
 .fo-years-pill.active {
   background: rgba(16, 185, 129, 0.15);
   border: 1px solid rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .fo-years-pill.expiring-soon {
   background: rgba(244, 63, 94, 0.15);
   border: 1px solid rgba(244, 63, 94, 0.25);
-  color: #fb7185;
+  color: var(--loss-red);
 }
 
 .fo-ack-cell {
@@ -565,7 +565,7 @@
 .fo-timely-badge {
   display: inline-block;
   font-size: 0.7rem;
-  color: #34d399;
+  color: var(--profit-green);
   font-weight: 600;
 }
 
@@ -592,11 +592,11 @@
   cursor: pointer;
   padding: 0.3rem;
   border-radius: 4px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fo-delete-btn:hover {
-  color: #ef4444;
+  color: var(--loss-red);
   background: rgba(239, 68, 68, 0.1);
 }
 
@@ -641,7 +641,7 @@
 .fo-modal-header h4 {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -654,7 +654,7 @@
 .fo-modal-close {
   background: transparent;
   border: none;
-  color: #a1a1aa;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 6px;
@@ -664,7 +664,7 @@
 }
 
 .fo-modal-close:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -707,16 +707,16 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
   font-family: inherit;
-  outline: none;
+  outline: 2px solid transparent;
   transition: border-color 0.15s ease;
 }
 
 .fo-form-field input:focus,
 .fo-form-field select:focus {
-  border-color: #f59e0b;
+  border-color: var(--accent-amber);
 }
 
 .fo-modal-footer {
@@ -744,7 +744,7 @@
 }
 
 .fo-btn-submit {
-  background: #f59e0b;
+  background: var(--accent-amber);
   color: #09090b;
   border: none;
   padding: 0.45rem 1rem;
@@ -752,11 +752,11 @@
   font-size: 0.825rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fo-btn-submit:hover:not(:disabled) {
-  background: #d97706;
+  background: var(--accent-amber);
 }
 
 .fo-btn-submit:disabled {

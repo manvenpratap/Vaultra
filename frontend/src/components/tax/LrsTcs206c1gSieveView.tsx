@@ -506,8 +506,8 @@ export const LrsTcs206c1gSieveView: React.FC<LrsTcs206c1gSieveViewProps> = ({ pa
 
       {/* Bank Requisition Notice Modal */}
       {activeNoticeModal && (
-        <div className="modal-backdrop" onClick={() => setActiveNoticeModal(null)}>
-          <div className="modal-content modal-lg" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="modal-backdrop" onClick={() => setActiveNoticeModal(null)}>
+          <div role="presentation" className="modal-content modal-lg" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="title-row">
                 <FileText size={18} className="text-accent" />
@@ -554,8 +554,8 @@ export const LrsTcs206c1gSieveView: React.FC<LrsTcs206c1gSieveViewProps> = ({ pa
 
       {/* Edit Modal */}
       {editingRecord && (
-        <div className="modal-backdrop" onClick={() => setEditingRecord(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="modal-backdrop" onClick={() => setEditingRecord(null)}>
+          <div role="presentation" className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>Edit Remittance Record: {editingRecord.remittance_id}</h3>
               <button className="btn-close" onClick={() => setEditingRecord(null)}>
@@ -618,8 +618,8 @@ export const LrsTcs206c1gSieveView: React.FC<LrsTcs206c1gSieveViewProps> = ({ pa
 
       {/* Ingest Modal */}
       {showIngestModal && (
-        <div className="modal-backdrop" onClick={() => setShowIngestModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="modal-backdrop" onClick={() => setShowIngestModal(false)}>
+          <div role="presentation" className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>Add New LRS Foreign Remittance</h3>
               <button className="btn-close" onClick={() => setShowIngestModal(false)}>

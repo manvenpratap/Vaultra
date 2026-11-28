@@ -345,7 +345,7 @@ export const BuybackArbitrageView: React.FC<BuybackArbitrageViewProps> = ({
       {/* ── Tender Instruction Modal ── */}
       {isModalOpen && selectedOpp && (
         <div className="bb-modal-overlay">
-          <div className="bb-modal-backdrop" onClick={() => setIsModalOpen(false)} />
+          <div role="presentation" className="bb-modal-backdrop" onClick={() => setIsModalOpen(false)} />
           <div className="bb-modal-box">
             <div className="bb-modal-header">
               <div>

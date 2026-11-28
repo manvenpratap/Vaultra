@@ -77,13 +77,13 @@
 
 .rebal-pill-badge.cyan {
   background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
+  color: var(--accent-cyan);
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
 .rebal-pill-badge.purple {
   background: rgba(192, 132, 252, 0.12);
-  color: #c084fc;
+  color: var(--accent-violet);
   border: 1px solid rgba(192, 132, 252, 0.3);
 }
 
@@ -124,7 +124,7 @@
   justify-content: center;
   color: var(--text-muted, #8b949e);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -182,9 +182,9 @@
   color: var(--text-primary, #f0f6fc);
 }
 
-.rebal-kpi-value.cyan { color: #38bdf8; }
-.rebal-kpi-value.amber { color: #fbbf24; }
-.rebal-kpi-value.green { color: #34d399; font-size: 14px; }
+.rebal-kpi-value.cyan { color: var(--accent-cyan); }
+.rebal-kpi-value.amber { color: var(--accent-amber); }
+.rebal-kpi-value.green { color: var(--profit-green); font-size: 14px; }
 
 .rebal-kpi-desc {
   font-size: 11px;
@@ -200,11 +200,11 @@
   background: rgba(251, 191, 36, 0.1);
   border: 1px solid rgba(251, 191, 36, 0.25);
   border-radius: 9999px;
-  color: #fbbf24;
+  color: var(--accent-amber);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .rebal-charges-toggle-btn:hover {
@@ -266,9 +266,9 @@
   font-weight: 700;
 }
 
-.text-amber { color: #fbbf24; }
-.text-emerald { color: #34d399; }
-.text-cyan { color: #38bdf8; }
+.text-amber { color: var(--accent-amber); }
+.text-emerald { color: var(--profit-green); }
+.text-cyan { color: var(--accent-cyan); }
 
 /* Alert Banner */
 .rebal-alert-banner {
@@ -283,7 +283,7 @@
 .rebal-alert-banner.error {
   background: rgba(244, 63, 94, 0.1);
   border: 1px solid rgba(244, 63, 94, 0.3);
-  color: #f43f5e;
+  color: var(--accent-rose);
 }
 
 .rebal-alert-banner p {
@@ -322,7 +322,7 @@
 .rebal-text-action-btn {
   background: transparent;
   border: none;
-  color: #38bdf8;
+  color: var(--accent-cyan);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -358,7 +358,7 @@
   border-radius: 10px;
   padding: 12px 14px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .rebal-action-card:hover {
@@ -383,7 +383,7 @@
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #38bdf8;
+  accent-color: var(--accent-cyan);
 }
 
 .rebal-action-content {
@@ -421,25 +421,25 @@
 
 .action-type-pill.sell {
   background: rgba(244, 63, 94, 0.12);
-  color: #f43f5e;
+  color: var(--accent-rose);
   border: 1px solid rgba(244, 63, 94, 0.28);
 }
 
 .action-type-pill.buy {
   background: rgba(52, 211, 153, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(52, 211, 153, 0.28);
 }
 
 .action-type-pill.realign {
   background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
+  color: var(--accent-cyan);
   border: 1px solid rgba(56, 189, 248, 0.28);
 }
 
 .action-type-pill.mf {
   background: rgba(192, 132, 252, 0.12);
-  color: #c084fc;
+  color: var(--accent-violet);
   border: 1px solid rgba(192, 132, 252, 0.28);
 }
 
@@ -484,7 +484,7 @@
 
 .rebal-item-charges {
   font-size: 11px;
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .rebal-action-rationale {
@@ -591,7 +591,7 @@
   height: 22px;
   border-radius: 50%;
   background: rgba(52, 211, 153, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -616,12 +616,12 @@
 
 .receipt-tx-badge.sell {
   background: rgba(244, 63, 94, 0.15);
-  color: #f43f5e;
+  color: var(--accent-rose);
 }
 
 .receipt-tx-badge.buy {
   background: rgba(52, 211, 153, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .receipt-qty {
@@ -647,7 +647,7 @@
 
 .receipt-status-pill.success {
   background: rgba(52, 211, 153, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(52, 211, 153, 0.28);
 }
 
@@ -691,7 +691,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .rebal-btn-cancel:hover:not(:disabled) {
@@ -706,10 +706,10 @@
 
 .rebal-btn-confirm {
   padding: 8px 20px;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: linear-gradient(135deg, var(--accent-cyan) 0%, #0369a1 100%);
   border: 1px solid rgba(56, 189, 248, 0.4);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -717,7 +717,7 @@
   align-items: center;
   gap: 8px;
   box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .rebal-btn-confirm:hover:not(:disabled) {
@@ -735,13 +735,13 @@
 }
 
 .rebal-btn-confirm.finish {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: linear-gradient(135deg, var(--profit-green) 0%, var(--accent-emerald) 100%);
   border-color: rgba(52, 211, 153, 0.4);
   box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
 }
 
 .rebal-btn-confirm.finish:hover {
-  background: linear-gradient(135deg, #047857 0%, #064e3b 100%);
+  background: linear-gradient(135deg, var(--accent-emerald) 0%, #064e3b 100%);
   border-color: rgba(52, 211, 153, 0.6);
 }
 

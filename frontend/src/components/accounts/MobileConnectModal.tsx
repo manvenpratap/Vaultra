@@ -96,7 +96,7 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
 
   const modal = (
     <div className="mobile-qr-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="mobile-qr-container anim-slide-up" onClick={e => e.stopPropagation()}>
+      <div role="presentation" className="mobile-qr-container anim-slide-up" onClick={e => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="mobile-qr-header">
           <div className="mobile-qr-header-left">

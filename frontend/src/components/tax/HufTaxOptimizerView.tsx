@@ -546,7 +546,7 @@ export const HufTaxOptimizerView: React.FC = () => {
       {/* ── Add Capital Infusion Modal ── */}
       {isModalOpen && (
         <div className="huf-modal-overlay">
-          <div className="huf-modal-backdrop" onClick={() => setIsModalOpen(false)} />
+          <div role="presentation" className="huf-modal-backdrop" onClick={() => setIsModalOpen(false)} />
           <div className="huf-modal-box">
             <div className="huf-modal-header">
               <div>

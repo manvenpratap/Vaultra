@@ -692,7 +692,7 @@ export function TradingViewChart({
 
             {/* Dropdown Menu */}
             {isSymbolDropdownOpen && (
-              <div className="symbol-dropdown-popover glass-card" onClick={e => e.stopPropagation()}>
+              <div role="presentation" className="symbol-dropdown-popover glass-card" onClick={e => e.stopPropagation()}>
                 <div style={{ padding: '4px', marginBottom: '8px' }}>
                   <TickerAutocomplete
                     value={symbolSearchQuery}
@@ -806,7 +806,7 @@ export function TradingViewChart({
 
           {/* Quick Buy / Sell Direct Execution Pills */}
           {onQuickTrade && (
-            <div className="quick-trade-pills" onClick={e => e.stopPropagation()}>
+            <div role="presentation" className="quick-trade-pills" onClick={e => e.stopPropagation()}>
               <button 
                 className="qtrade-btn buy" 
                 onClick={() => onQuickTrade(symbol, 'BUY')}
@@ -826,7 +826,7 @@ export function TradingViewChart({
         </div>
 
         {/* Action Controls & Indicators Modal Button */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={e => e.stopPropagation()}>
+        <div role="presentation" style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={e => e.stopPropagation()}>
           {/* 1-Click SMC Zones Quick Toggle */}
           <button
             className={`tf-btn smc-zone-toggle-btn ${(indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG) ? 'active' : ''}`}

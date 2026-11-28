@@ -77,13 +77,13 @@
 
 .sip-sweep-pill-badge.amber {
   background: rgba(251, 191, 36, 0.12);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(251, 191, 36, 0.3);
 }
 
 .sip-sweep-pill-badge.cyan {
   background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
+  color: var(--accent-cyan);
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
@@ -120,7 +120,7 @@
   justify-content: center;
   color: var(--text-muted, #8b949e);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -213,7 +213,7 @@
 .ter-label {
   font-size: 10px;
   font-weight: 700;
-  color: #f43f5e;
+  color: var(--accent-rose);
   letter-spacing: 0.04em;
 }
 
@@ -229,11 +229,11 @@
   background: transparent;
   border: none;
   border-bottom: 1px solid rgba(244, 63, 94, 0.4);
-  color: #f43f5e;
+  color: var(--accent-rose);
   font-size: 15px;
   font-weight: 700;
   text-align: right;
-  outline: none;
+  outline: 2px solid transparent;
   -moz-appearance: textfield;
 }
 
@@ -246,7 +246,7 @@
 .ter-input-wrap .unit {
   font-size: 13px;
   font-weight: 700;
-  color: #f43f5e;
+  color: var(--accent-rose);
 }
 
 .ter-sub {
@@ -271,7 +271,7 @@
 .source-checkbox {
   width: 15px;
   height: 15px;
-  accent-color: #38bdf8;
+  accent-color: var(--accent-cyan);
   cursor: pointer;
 }
 
@@ -318,7 +318,7 @@
   font-weight: 600;
   color: var(--text-muted, #8b949e);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sweep-tab-btn.active {
@@ -343,7 +343,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .etf-card:hover {
@@ -353,8 +353,8 @@
 
 .etf-card.selected {
   background: rgba(56, 189, 248, 0.06);
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 1px #38bdf8;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 1px var(--accent-cyan);
 }
 
 .etf-card-top {
@@ -378,7 +378,7 @@
   font-weight: 700;
   padding: 1px 5px;
   background: rgba(52, 211, 153, 0.12);
-  color: #34d399;
+  color: var(--profit-green);
   border-radius: 4px;
 }
 
@@ -438,7 +438,7 @@
   border-radius: 8px;
   cursor: pointer;
   position: relative;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .vault-option-card:hover {
@@ -447,7 +447,7 @@
 
 .vault-option-card.selected {
   background: rgba(56, 189, 248, 0.08);
-  border-color: #38bdf8;
+  border-color: var(--accent-cyan);
 }
 
 .vault-acc-id {
@@ -515,9 +515,9 @@
 }
 
 .cagr-pill.active {
-  background: #38bdf8;
+  background: var(--accent-cyan);
   color: #030712;
-  border-color: #38bdf8;
+  border-color: var(--accent-cyan);
 }
 
 .compounding-summary-strip {
@@ -705,7 +705,7 @@
 .sip-sweep-alert.error {
   background: rgba(244, 63, 94, 0.1);
   border: 1px solid rgba(244, 63, 94, 0.3);
-  color: #f43f5e;
+  color: var(--accent-rose);
 }
 
 .sip-sweep-alert p {
@@ -753,7 +753,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sip-btn-cancel:hover:not(:disabled) {
@@ -768,10 +768,10 @@
 
 .sip-btn-confirm {
   padding: 8px 20px;
-  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  background: linear-gradient(135deg, var(--accent-amber) 0%, var(--accent-amber) 100%);
   border: 1px solid rgba(251, 191, 36, 0.4);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -779,11 +779,11 @@
   align-items: center;
   gap: 8px;
   box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sip-btn-confirm:hover:not(:disabled) {
-  background: linear-gradient(135deg, #b45309 0%, #92400e 100%);
+  background: linear-gradient(135deg, var(--accent-amber) 0%, #92400e 100%);
   border-color: rgba(251, 191, 36, 0.65);
   box-shadow: 0 6px 18px rgba(217, 119, 6, 0.45);
   transform: translateY(-1px);
@@ -796,13 +796,13 @@
 }
 
 .sip-btn-confirm.finish {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: linear-gradient(135deg, var(--profit-green) 0%, var(--accent-emerald) 100%);
   border-color: rgba(52, 211, 153, 0.4);
 }
 
-.text-amber { color: #fbbf24; }
-.text-emerald { color: #34d399; }
-.text-cyan { color: #38bdf8; }
+.text-amber { color: var(--accent-amber); }
+.text-emerald { color: var(--profit-green); }
+.text-cyan { color: var(--accent-cyan); }
 
 .spinning {
   animation: spin 1s linear infinite;

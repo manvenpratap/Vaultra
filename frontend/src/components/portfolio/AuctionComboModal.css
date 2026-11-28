@@ -85,7 +85,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .acm-close-btn:hover {
@@ -120,11 +120,11 @@
 }
 
 .acm-leg-card.sell-leg {
-  border-left: 3px solid var(--accent-amber, #f59e0b);
+  background: color-mix(in srgb, var(--accent-amber, #f59e0b) 7%, transparent); border-color: color-mix(in srgb, var(--accent-amber, #f59e0b) 28%, transparent);
 }
 
 .acm-leg-card.buy-leg {
-  border-left: 3px solid var(--profit-green, #10b981);
+  background: color-mix(in srgb, var(--profit-green, #10b981) 7%, transparent); border-color: color-mix(in srgb, var(--profit-green, #10b981) 28%, transparent);
 }
 
 .acm-leg-label {
@@ -196,7 +196,7 @@
   padding: 8px 12px;
   font-size: 13px;
   color: var(--text-primary);
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .acm-number-input:focus {
@@ -218,7 +218,7 @@
   font-weight: 700;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.1s ease;
+  transition: transform 0.1s ease, opacity 0.1s ease, background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease, box-shadow 0.1s ease;
 }
 
 .acm-preset-btn:hover {
@@ -233,7 +233,7 @@
   padding: 8px 12px;
   font-size: 12.5px;
   color: var(--text-primary);
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 /* Cost & Yield Table */
@@ -320,7 +320,7 @@
 }
 
 .acm-submit-btn {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: linear-gradient(135deg, var(--accent-amber) 0%, var(--accent-amber) 100%);
   color: #000;
   border: none;
   border-radius: 6px;
@@ -331,7 +331,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .acm-submit-btn:hover:not(:disabled) {

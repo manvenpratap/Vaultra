@@ -53,7 +53,7 @@
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   animation: sor-venue-pulse 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-  transition: all 0.25s ease;
+  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
 }
 
 @keyframes sor-venue-pulse {
@@ -72,7 +72,7 @@
 
 .sor-venue-name {
   font-size: 12px;
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .sor-strat-label {
@@ -120,13 +120,13 @@
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .sor-audit-link-btn:hover {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.3);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 /* ── Telemetry Grid ── */
@@ -158,7 +158,7 @@
 .sor-tel-cost-row,
 .sor-tel-lat-row {
   font-size: 11px;
-  color: #fff;
+  color: var(--color-accent-ink);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -248,13 +248,13 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .sor-depth-toggle-btn:hover {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.25);
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .sor-depth-toggle-btn.active {
@@ -336,7 +336,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .sor-rec-tag {
@@ -356,7 +356,7 @@
 }
 
 .sor-book-wafp strong {
-  color: #fff;
+  color: var(--color-accent-ink);
 }
 
 .sor-depth-ratio-bar {
@@ -471,7 +471,7 @@
 }
 
 .sor-depth-cell.qty {
-  color: #fff;
+  color: var(--color-accent-ink);
   font-weight: 500;
 }
 

@@ -29,7 +29,7 @@
   gap: 0.5rem;
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
+  color: var(--accent-amber);
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -42,7 +42,7 @@
 .huf-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -71,18 +71,18 @@
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   text-decoration: none;
   border: none;
 }
 
 .huf-btn-primary {
-  background: #d97706;
-  color: #ffffff;
+  background: var(--accent-amber);
+  color: var(--color-accent-ink);
 }
 
 .huf-btn-primary:hover {
-  background: #b45309;
+  background: var(--accent-amber);
 }
 
 .huf-btn-secondary {
@@ -96,13 +96,13 @@
 }
 
 .huf-btn-sim {
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
   padding: 0.55rem 1rem;
 }
 
 .huf-btn-sim:hover {
-  background: #1d4ed8;
+  background: var(--color-accent-hi);
 }
 
 .huf-spin {
@@ -148,20 +148,20 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
   font-family: inherit;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .huf-sim-field input:focus,
 .huf-sim-field select:focus {
-  border-color: #f59e0b;
+  border-color: var(--accent-amber);
 }
 
 .huf-sim-field select option {
   background: #18181b;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 /* ── Alerts & Loading ── */
@@ -265,16 +265,16 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .huf-tab-btn:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.04);
 }
 
 .huf-tab-btn.active {
-  color: #fbbf24;
+  color: var(--accent-amber);
   background: rgba(245, 158, 11, 0.1);
   border-color: rgba(245, 158, 11, 0.25);
 }
@@ -314,19 +314,19 @@
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.08);
-  color: #a1a1aa;
+  color: var(--text-muted);
   margin-bottom: 0.5rem;
 }
 
 .huf-card-top .badge.highlight {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .huf-card-top h4 {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.35rem 0;
 }
 
@@ -349,7 +349,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #d4d4d8;
+  color: var(--text-secondary);
 }
 
 .huf-card-footer {
@@ -384,7 +384,7 @@
 .huf-card-header h4 {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -456,7 +456,7 @@
 .huf-table td {
   padding: 0.95rem 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -479,13 +479,13 @@
 
 .huf-badge-compliant {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
 .huf-badge-warning {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--loss-red);
   border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
@@ -552,7 +552,7 @@
 .huf-modal-header h4 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   margin: 0 0 0.25rem 0;
 }
 
@@ -565,14 +565,14 @@
 .huf-modal-close {
   background: transparent;
   border: none;
-  color: #a1a1aa;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 6px;
 }
 
 .huf-modal-close:hover {
-  color: #ffffff;
+  color: var(--color-accent-ink);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -607,20 +607,20 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   font-size: 0.85rem;
   font-family: inherit;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .huf-form-field input:focus,
 .huf-form-field select:focus {
-  border-color: #f59e0b;
+  border-color: var(--accent-amber);
 }
 
 .huf-form-field select option {
   background: #18181b;
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 
 .huf-modal-footer {
@@ -636,7 +636,7 @@
   padding: 0.6rem 1.15rem;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #d4d4d8;
+  color: var(--text-secondary);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -649,9 +649,9 @@
 
 .huf-btn-submit {
   padding: 0.6rem 1.25rem;
-  background: #d97706;
+  background: var(--accent-amber);
   border: none;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -660,7 +660,7 @@
 }
 
 .huf-btn-submit:hover:not(:disabled) {
-  background: #b45309;
+  background: var(--accent-amber);
 }
 
 .huf-btn-submit:disabled {

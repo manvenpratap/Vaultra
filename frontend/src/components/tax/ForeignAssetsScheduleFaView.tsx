@@ -596,7 +596,7 @@ export const ForeignAssetsScheduleFaView: React.FC<ForeignAssetsScheduleFaViewPr
       {/* ── Record Foreign Asset Modal ── */}
       {isModalOpen && (
         <div className="fa-modal-overlay">
-          <div className="fa-modal-backdrop" onClick={() => setIsModalOpen(false)} />
+          <div role="presentation" className="fa-modal-backdrop" onClick={() => setIsModalOpen(false)} />
           <div className="fa-modal-box">
             <div className="fa-modal-header">
               <div>

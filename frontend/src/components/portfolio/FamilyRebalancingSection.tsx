@@ -640,7 +640,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                     </div>
 
                     {/* Micro Stepper Controller */}
-                    <div className="divergence-stepper-col" onClick={e => e.stopPropagation()}>
+                    <div role="presentation" className="divergence-stepper-col" onClick={e => e.stopPropagation()}>
                       <button 
                         type="button" 
                         className="stepper-btn" 
@@ -779,7 +779,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
               </div>
 
               {/* Direct Micro-Stepper Controls */}
-              <div className="hud-controls-group" onClick={e => e.stopPropagation()}>
+              <div role="presentation" className="hud-controls-group" onClick={e => e.stopPropagation()}>
                 <span className="hud-adjust-label">Calibrate Target:</span>
                 <button type="button" className="hud-nudge-btn" onClick={() => handleNudge(inspectedAccount.id, -1.0)}>-1%</button>
                 <button type="button" className="hud-nudge-btn" onClick={() => handleNudge(inspectedAccount.id, -0.5)}>-0.5%</button>
@@ -953,7 +953,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
 
                   {/* Interactive Target Modifier & Slider */}
                   <td>
-                    <div className="matrix-target-controls" onClick={e => e.stopPropagation()}>
+                    <div role="presentation" className="matrix-target-controls" onClick={e => e.stopPropagation()}>
                       <input
                         type="range"
                         min="0.0"

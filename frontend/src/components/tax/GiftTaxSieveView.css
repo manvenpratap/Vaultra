@@ -32,7 +32,7 @@
   font-family: var(--font-mono, monospace);
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #fbbf24;
+  color: var(--accent-amber);
   margin-bottom: 6px;
 }
 
@@ -68,7 +68,7 @@
   font-weight: 600;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: 1px solid transparent;
   text-decoration: none;
   background: var(--surface-card, #1e293b);
@@ -82,7 +82,7 @@
 .gift-tax-btn-audit {
   background: rgba(245, 158, 11, 0.15);
   border-color: rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .gift-tax-btn-audit:hover:not(:disabled) {
@@ -102,7 +102,7 @@
 .gift-tax-btn-export {
   background: rgba(16, 185, 129, 0.15);
   border-color: rgba(16, 185, 129, 0.4);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .gift-tax-btn-export:hover {
@@ -132,13 +132,13 @@
 .gift-tax-alert-success {
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .gift-tax-alert-danger {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #f87171;
+  color: var(--loss-red);
 }
 
 /* Scorecards */
@@ -182,15 +182,15 @@
 }
 
 .gift-tax-kpi-exempt {
-  border: 1px solid #10b981;
+  border: 1px solid var(--profit-green);
 }
 
 .gift-tax-kpi-taxable {
-  border: 1px solid #ef4444;
+  border: 1px solid var(--loss-red);
 }
 
 .gift-tax-kpi-score {
-  border: 1px solid #f59e0b;
+  border: 1px solid var(--accent-amber);
 }
 
 /* Filter Row */
@@ -224,7 +224,7 @@
   border-radius: 4px;
   padding: 5px 10px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .gift-tax-filter-count {
@@ -298,13 +298,13 @@
 .pill-exempt {
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  color: #34d399;
+  color: var(--profit-green);
 }
 
 .pill-warn {
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.3);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .gift-tax-badge {
@@ -320,7 +320,7 @@
 .badge-exempt_relative_gift {
   background: rgba(16, 185, 129, 0.15);
   border: 1px solid rgba(16, 185, 129, 0.4);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .badge-exempt_de_minimis {
@@ -332,7 +332,7 @@
 .badge-deemed_gift_taxable {
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid rgba(239, 68, 68, 0.4);
-  color: #ef4444;
+  color: var(--loss-red);
 }
 
 /* Actions in Table */
@@ -354,7 +354,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: var(--surface-card, #1e293b);
   color: var(--text-secondary, #94a3b8);
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .gift-tax-btn-action:hover {
@@ -365,7 +365,7 @@
 .gift-tax-btn-deed {
   background: rgba(245, 158, 11, 0.1);
   border-color: rgba(245, 158, 11, 0.3);
-  color: #fbbf24;
+  color: var(--accent-amber);
 }
 
 .gift-tax-btn-deed:hover {
@@ -373,7 +373,7 @@
 }
 
 .gift-tax-btn-delete:hover {
-  color: #ef4444;
+  color: var(--loss-red);
   border-color: rgba(239, 68, 68, 0.3);
 }
 
@@ -461,7 +461,7 @@
   font-family: var(--font-mono, monospace);
   font-size: 11px;
   line-height: 1.5;
-  color: #e2e8f0;
+  color: var(--text-primary);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 55vh;
@@ -500,13 +500,13 @@
   border-radius: 5px;
   padding: 6px 10px;
   font-size: 12px;
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 .gift-tax-form-group input:focus,
 .gift-tax-form-group select:focus,
 .gift-tax-form-group textarea:focus {
-  border-color: #f59e0b;
+  border-color: var(--accent-amber);
 }
 
 /* Animations */
@@ -524,9 +524,9 @@
   to { transform: rotate(360deg); }
 }
 
-.text-emerald { color: #10b981; }
-.text-rose { color: #ef4444; }
-.text-amber { color: #f59e0b; }
+.text-emerald { color: var(--profit-green); }
+.text-rose { color: var(--loss-red); }
+.text-amber { color: var(--accent-amber); }
 .text-primary { color: var(--text-primary, #ffffff); }
 .text-secondary { color: var(--text-secondary, #94a3b8); }
 .text-muted { color: var(--text-muted, #64748b); }

@@ -52,7 +52,7 @@
 }
 
 [data-theme="light"] .vaults-touch-sheet {
-  background: #ffffff;
+  background: var(--bg-card);
   border-top: 1px solid rgba(15, 23, 42, 0.12);
   box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.15);
 }
@@ -142,12 +142,12 @@
   background: var(--bg-surface, rgba(255, 255, 255, 0.04));
   color: var(--text-secondary, #94a3b8);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .vaults-sheet-close-btn:active {
   background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  color: var(--loss-red);
   border-color: rgba(239, 68, 68, 0.3);
 }
 
@@ -184,7 +184,7 @@
   cursor: pointer;
   white-space: nowrap;
   min-height: 40px;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .vaults-sheet-tab-btn.active {
@@ -205,25 +205,25 @@
 
 .vaults-sheet-pill-badge.balanced {
   background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .vaults-sheet-pill-badge.warn {
   background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
+  color: var(--accent-amber);
 }
 
 .vaults-sheet-status-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #ef4444;
+  background: var(--loss-red);
   animation: pulse-dot 1.8s infinite;
 }
 
 .vaults-sheet-status-dot.active {
-  background: #10b981;
-  box-shadow: 0 0 6px #10b981;
+  background: var(--profit-green);
+  box-shadow: 0 0 6px var(--profit-green);
 }
 
 @keyframes pulse-dot {
@@ -281,14 +281,14 @@
 }
 
 .vaults-security-banner .banner-icon {
-  color: #10b981;
+  color: var(--profit-green);
   flex-shrink: 0;
 }
 
 .vaults-security-banner .banner-title {
   font-size: 12px;
   font-weight: 700;
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .vaults-security-banner .banner-desc {
@@ -324,7 +324,7 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  color: #ffffff;
+  color: var(--color-accent-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -364,12 +364,12 @@
 
 .vaults-acc-status-tag.connected {
   background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .vaults-acc-status-tag.error {
   background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  color: var(--loss-red);
 }
 
 .vaults-acc-meta {
@@ -405,7 +405,7 @@
   cursor: pointer;
   min-height: 36px;
   border: 1px solid transparent;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .vaults-acc-btn.secondary {
@@ -441,12 +441,12 @@
   min-height: 44px;
   border: none;
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .vaults-action-dock-btn.primary {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent-cyan) 0%, #0369a1 100%);
+  color: var(--color-accent-ink);
   box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
 }
 
@@ -518,13 +518,13 @@
 .vaults-total-weight-bar.balanced {
   background: rgba(16, 185, 129, 0.08);
   border-color: rgba(16, 185, 129, 0.25);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .vaults-total-weight-bar.unbalanced {
   background: rgba(245, 158, 11, 0.08);
   border-color: rgba(245, 158, 11, 0.25);
-  color: #f59e0b;
+  color: var(--accent-amber);
 }
 
 .total-weight-label {
@@ -630,12 +630,12 @@
 
 .vaults-drift-pill.pos {
   background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .vaults-drift-pill.neg {
   background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  color: var(--loss-red);
 }
 
 .vaults-drift-pill.zero {
@@ -689,7 +689,7 @@
 .mandate-tag {
   font-size: 10px;
   font-weight: 700;
-  color: #38bdf8;
+  color: var(--accent-cyan);
   letter-spacing: 0.04em;
 }
 
@@ -751,12 +751,12 @@
 
 .vaults-seg-status-badge.active {
   background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  color: var(--profit-green);
 }
 
 .vaults-seg-status-badge.locked {
   background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  color: var(--loss-red);
 }
 
 .vaults-seg-title {
@@ -795,7 +795,7 @@
   height: 36px;
   border-radius: 10px;
   background: rgba(220, 38, 38, 0.2);
-  color: #ef4444;
+  color: var(--loss-red);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -806,7 +806,7 @@
   margin: 0;
   font-size: 13px;
   font-weight: 800;
-  color: #ef4444;
+  color: var(--loss-red);
 }
 
 .vaults-panic-sub {
@@ -824,8 +824,8 @@
   width: 100%;
   padding: 10px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--loss-red) 0%, #991b1b 100%);
+  color: var(--color-accent-ink);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -873,8 +873,8 @@
   padding: 8px;
   border-radius: 8px;
   border: none;
-  background: #b91c1c;
-  color: #ffffff;
+  background: var(--accent-rose);
+  color: var(--color-accent-ink);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
@@ -883,8 +883,8 @@
 }
 
 @keyframes pulse-danger {
-  from { box-shadow: 0 0 4px #dc2626; }
-  to { box-shadow: 0 0 16px #dc2626; }
+  from { box-shadow: 0 0 4px var(--loss-red); }
+  to { box-shadow: 0 0 16px var(--loss-red); }
 }
 
 /* Guardrail Summary */
@@ -915,8 +915,8 @@
   font-size: 11px;
 }
 
-.text-rose { color: #f43f5e; }
-.text-emerald { color: #10b981; }
+.text-rose { color: var(--accent-rose); }
+.text-emerald { color: var(--profit-green); }
 
 /* Apple Switch reusable helper for drawer */
 .vaults-touch-sheet .apple-switch {
@@ -943,7 +943,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--bg-card);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;

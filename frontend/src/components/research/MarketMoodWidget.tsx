@@ -275,8 +275,8 @@ export function MarketMoodWidget() {
 
       {/* Delivery Accumulation Modal */}
       {showDeliveryModal && deliveryData && (
-        <div className="market-delivery-overlay" onClick={() => setShowDeliveryModal(false)}>
-          <div className="market-delivery-card" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="market-delivery-overlay" onClick={() => setShowDeliveryModal(false)}>
+          <div role="presentation" className="market-delivery-card" onClick={e => e.stopPropagation()}>
             <div className="market-delivery-modal-header">
               <div>
                 <span className="market-mood-badge">TRADEFINDER DELIVERY RADAR</span>

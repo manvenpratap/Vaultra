@@ -6,7 +6,7 @@
   background: var(--bg-card);
   border: 1px solid var(--glass-border);
   border-radius: var(--card-radius);
-  transition: all 0.22s ease;
+  transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
   height: 100%;
   box-sizing: border-box;
 }

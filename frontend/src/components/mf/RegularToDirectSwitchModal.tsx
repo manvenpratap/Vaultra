@@ -296,8 +296,8 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
   );
 
   return (
-    <div className="switch-direct-overlay" onClick={onClose}>
-      <div className="switch-direct-container" onClick={e => e.stopPropagation()}>
+    <div role="presentation" className="switch-direct-overlay" onClick={onClose}>
+      <div role="presentation" className="switch-direct-container" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="switch-direct-header">
           <div className="switch-title-stack">
@@ -915,7 +915,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
 
                       return (
                         <div key={batch.batch_id} className={`recon-batch-card ${isSettled ? 'settled' : 'in-flight'}`}>
-                          <div className="recon-batch-header" onClick={() => toggleBatchExpand(batch.batch_id)}>
+                          <div role="button" tabIndex={0} className="recon-batch-header" onClick={() => toggleBatchExpand(batch.batch_id)}>
                             <div className="recon-batch-left">
                               <span className={`recon-type-tag ${batch.batch_type === 'SIP_SWEEP' ? 'sip' : 'folio'}`}>
                                 {batch.batch_type === 'SIP_SWEEP' ? 'SIP Sweep' : 'Folio Switch'}

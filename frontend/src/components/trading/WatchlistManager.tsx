@@ -1226,7 +1226,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
                 </div>
               </div>
               {isDepthExpanded && (
-                <div className="wl-inline-depth-drawer" onClick={e => e.stopPropagation()}>
+                <div role="presentation" className="wl-inline-depth-drawer" onClick={e => e.stopPropagation()}>
                   <MarketDepthMatrix
                     symbol={sym}
                     currentPrice={ltp}

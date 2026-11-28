@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 20px;
   padding: 24px;
-  color: #e2e8f0;
+  color: var(--text-primary);
   background-color: #0b0f17;
   min-height: 100vh;
 }
@@ -36,7 +36,7 @@
   border-radius: 12px;
   background: rgba(14, 165, 233, 0.12);
   border: 1px solid rgba(14, 165, 233, 0.3);
-  color: #38bdf8;
+  color: var(--accent-cyan);
   flex-shrink: 0;
 }
 
@@ -55,14 +55,14 @@
 .thincap-title {
   font-size: 22px;
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--text-primary);
   margin: 0 0 6px 0;
   letter-spacing: -0.3px;
 }
 
 .thincap-subtitle {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin: 0;
   max-width: 860px;
   line-height: 1.5;
@@ -112,7 +112,7 @@
 .thincap-table th {
   padding: 12px 14px;
   background: rgba(255, 255, 255, 0.03);
-  color: #94a3b8;
+  color: var(--text-muted);
   font-weight: 500;
   font-size: 11px;
   text-transform: uppercase;
@@ -141,19 +141,19 @@
 
 .pill-non_resident_associated_enterprise {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--loss-red);
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .pill-deemed_associated_enterprise {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--accent-amber);
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .pill-independent_domestic_lender {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
@@ -176,7 +176,7 @@
 
 .range-slider {
   width: 100%;
-  accent-color: #6366f1;
+  accent-color: var(--color-accent);
   cursor: pointer;
   margin: 6px 0;
 }
@@ -199,12 +199,12 @@
 }
 
 .text-accent {
-  color: #818cf8;
+  color: var(--accent-violet);
 }
 
 /* Clause 30B Card */
 .clause-30b-card {
-  background: #0f172a;
+  background: var(--bg-primary);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   overflow: hidden;
@@ -224,14 +224,14 @@
 .clause-heading {
   margin: 6px 0 0 0;
   font-size: 16px;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .clause-meta {
   display: flex;
   gap: 16px;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .clause-subclauses-list {
@@ -255,12 +255,12 @@
 .subclause-title {
   font-size: 13px;
   font-weight: 600;
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 .subclause-desc {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
   line-height: 1.4;
 }
 
@@ -273,7 +273,7 @@
 
 /* Memorandum */
 .memo-container {
-  background: #0f172a;
+  background: var(--bg-primary);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   overflow: hidden;
@@ -285,7 +285,7 @@
   font-family: monospace;
   font-size: 12px;
   line-height: 1.6;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   white-space: pre-wrap;
   max-height: 650px;
   overflow-y: auto;
@@ -297,6 +297,6 @@
   justify-content: center;
   gap: 12px;
   padding: 60px;
-  color: #38bdf8;
+  color: var(--accent-cyan);
   font-size: 14px;
 }
