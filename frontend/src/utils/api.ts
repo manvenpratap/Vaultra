@@ -1240,7 +1240,8 @@ export const fetchInstrumentAnalytics = async (symbol: string): Promise<any> => 
   // 1. Try local backend first (only if healthy and reachable)
   if (isLocalBackendHealthy()) {
     try {
-      const res = await apiFetch<any>(`/market/instrument/${encodeURIComponent(symbol)}/analytics`, {}, null);
+      const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(10000) : undefined;
+      const res = await apiFetch<any>(`/market/instrument/${encodeURIComponent(symbol)}/analytics`, { signal }, null);
       if (res && Array.isArray(res.ohlc_history) && res.ohlc_history.length > 0) {
         return res;
       }

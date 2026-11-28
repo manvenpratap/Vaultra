@@ -632,15 +632,63 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
         "timestamp": time.strftime("%H:%M:%S")
     }
 
+_ANALYTICS_CACHE: Dict[str, tuple[float, dict]] = {}
+_ANALYTICS_CACHE_TTL_SEC = 300.0
+
+
 def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    cache_key = clean_sym.upper()
+    cached = _ANALYTICS_CACHE.get(cache_key)
+    if cached and (time.monotonic() - cached[0]) < _ANALYTICS_CACHE_TTL_SEC:
+        return cached[1]
+
     ticker = yf.Ticker(clean_sym)
 
-    # 1. Fundamental Information
-    info = {}
-    try:
-        info = ticker.info or {}
-    except Exception as e:
-        logger.warning(f"Failed to fetch info for {symbol}: {e}")
+    def _fetch_info():
+        try:
+            return ticker.info or {}
+        except Exception as e:
+            logger.warning(f"Failed to fetch info for {symbol}: {e}")
+            return {}
+
+    def _fetch_history():
+        try:
+            return ticker.history(period="1y")
+        except Exception as e:
+            logger.warning(f"Failed to fetch history for {symbol}: {e}")
+            return pd.DataFrame()
+
+    def _fetch_quarters():
+        try:
+            return ticker.quarterly_income_stmt
+        except Exception:
+            return None
+
+    def _fetch_news():
+        try:
+            return ticker.news or []
+        except Exception:
+            return []
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_info = pool.submit(_fetch_info)
+        f_hist = pool.submit(_fetch_history)
+        f_q = pool.submit(_fetch_quarters)
+        f_news = pool.submit(_fetch_news)
+
+        info = f_info.result(timeout=8) if not f_info.done() else f_info.result()
+        df = f_hist.result(timeout=8) if not f_hist.done() else f_hist.result()
+        try:
+            q_stmt = f_q.result(timeout=5)
+        except Exception:
+            q_stmt = None
+        try:
+            raw_news = f_news.result(timeout=4)
+        except Exception:
+            raw_news = []
 
     long_name = info.get("longName") or info.get("shortName") or symbol.upper()
     sector = info.get("sector") or "Equity / Stock"
@@ -698,10 +746,9 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
     technicals = {}
 
     try:
-        df = ticker.history(period="1y")
-        if not df.empty:
+        if df is not None and not df.empty:
             df = df.dropna(subset=["Close"]).copy()
-        if not df.empty:
+        if df is not None and not df.empty:
             df["Open"] = df["Open"].fillna(df["Close"])
             df["High"] = df["High"].fillna(df["Close"])
             df["Low"] = df["Low"].fillna(df["Close"])
@@ -885,7 +932,6 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
     # 3. Quarterly Financials (Revenue & Net Income in Cr)
     quarterly_financials = []
     try:
-        q_stmt = ticker.quarterly_income_stmt
         if q_stmt is not None and not q_stmt.empty:
             for col in list(q_stmt.columns)[:5][::-1]:
                 q_label = col.strftime("%b %Y") if hasattr(col, "strftime") else str(col)[:10]
@@ -911,8 +957,7 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
     # 4. Live Company News
     news_items = []
     try:
-        raw_news = ticker.news or []
-        for item in raw_news[:8]:
+        for item in (raw_news or [])[:8]:
             content = item.get("content") if isinstance(item.get("content"), dict) else item
             title = content.get("title") or item.get("title")
             if not title:
@@ -969,7 +1014,9 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
         "news": news_items,
         "ohlc_history": ohlc_history
     }
-    return sanitize_json_values(res)
+    sanitized = sanitize_json_values(res)
+    _ANALYTICS_CACHE[cache_key] = (time.monotonic(), sanitized)
+    return sanitized
 
 
 @router.get("/instrument/{symbol}/analytics")
