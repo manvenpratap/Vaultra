@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { syncPreferenceKey } from '../../utils/preferencesSync';
 import {
   LayoutGrid, RotateCcw, Plus, X, ExternalLink, Maximize2, Minimize2,
   Eye, LineChart, Zap, BarChart2, ClipboardList, Activity, Target, Columns,
@@ -169,14 +170,39 @@ export function KiteTerminalWorkspace({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const centerColRef = useRef<HTMLDivElement | null>(null);
+  const hasMountedRef = useRef(false);
 
   useEffect(() => {
     try {
-      localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
+      const serialized = JSON.stringify(layout);
+      localStorage.setItem(LAYOUT_STORAGE_KEY, serialized);
+      if (hasMountedRef.current) {
+        syncPreferenceKey(LAYOUT_STORAGE_KEY, serialized);
+      } else {
+        hasMountedRef.current = true;
+      }
     } catch {
       // Ignore storage quota errors
     }
   }, [layout]);
+
+  // Re-hydrate layout if backend SQLite preferences finish loading after mount or another tab updates it
+  useEffect(() => {
+    const onHydrated = () => {
+      setLayout(loadSavedLayout());
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === LAYOUT_STORAGE_KEY) {
+        setLayout(loadSavedLayout());
+      }
+    };
+    window.addEventListener('vaultra-preferences-hydrated', onHydrated);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('vaultra-preferences-hydrated', onHydrated);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
 
   // Close "+ Add Panel" dropdown on outside click or Escape
   useEffect(() => {
