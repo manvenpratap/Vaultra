@@ -1293,51 +1293,50 @@
   color: var(--text-muted);
 }
 
-/* Progress Bars */
+/* Progress Bars (read-only comparative allocation meters) */
 .sector-bar-wrapper {
   width: 100%;
+  cursor: default;
+  user-select: none;
 }
 
 .stacked-sector-progress {
   width: 100%;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 1px;
   display: flex;
-  overflow: visible;
+  overflow: hidden;
   position: relative;
 }
 
 .slice-direct {
   background: #38bdf8;
   height: 100%;
-  border-top-left-radius: 4px;
-  border-bottom-left-radius: 4px;
+  border-radius: 0;
 }
 
 .slice-mf {
   background: #c084fc;
   height: 100%;
-  border-top-right-radius: 4px;
-  border-bottom-right-radius: 4px;
+  border-radius: 0;
 }
 
 .benchmark-marker {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  top: 0;
+  bottom: 0;
   width: 2px;
-  background: #fbbf24;
-  box-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
+  background: rgba(251, 191, 36, 0.85);
   z-index: 2;
-  border-radius: 1px;
+  pointer-events: none;
 }
 
 .diverging-bar-container {
   width: 100%;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 1px;
   position: relative;
   overflow: hidden;
 }
@@ -1347,8 +1346,8 @@
   left: 50%;
   top: 0;
   bottom: 0;
-  width: 2px;
-  background: rgba(255, 255, 255, 0.2);
+  width: 1px;
+  background: rgba(255, 255, 255, 0.25);
   z-index: 1;
 }
 
@@ -1357,8 +1356,7 @@
   left: 50%;
   top: 0;
   bottom: 0;
-  border-top-right-radius: 4px;
-  border-bottom-right-radius: 4px;
+  border-radius: 0;
 }
 
 .diverging-fill.left {
@@ -1366,8 +1364,7 @@
   right: 50%;
   top: 0;
   bottom: 0;
-  border-top-left-radius: 4px;
-  border-bottom-left-radius: 4px;
+  border-radius: 0;
 }
 
 /* Breakdown Row */
