@@ -725,13 +725,6 @@ export function PortfolioTable({
               <GanttChart size={13} />
             </button>
           </div>
-
-          {isHoldings && (
-            <div className="ai-status-indicator" title="Real-time multi-agent technical evaluation">
-              <Sparkles size={12} color="var(--accent-cyan)" />
-              <span>AI Conviction Live</span>
-            </div>
-          )}
         </div>
       </div>
 
@@ -847,19 +840,10 @@ export function PortfolioTable({
                   ) : (
                     <EmptyState
                       compact
-                      badge={isHoldings ? "EQUITY_LEDGER_EMPTY" : "POSITIONS_LEDGER_EMPTY"}
-                      title={isHoldings ? "No Equity Holdings Found" : "No Open Day Positions"}
+                      title={isHoldings ? "No Equity Holdings" : "No Open Positions"}
                       description={isHoldings
-                        ? "Your connected broker accounts hold zero active equities in this scope. Route your first pro-rata execution or trigger an AI market scan to identify accumulation opportunities."
-                        : "All intraday positions have squared off. No active open risk exposed across your broker vaults."}
-                      primaryAction={isHoldings ? {
-                        label: "Scan Market with AI",
-                        onClick: () => { window.location.href = '/ai'; }
-                      } : undefined}
-                      suggestions={[
-                        { label: 'Place Pro-Rata Order', onClick: () => onQuickTrade ? onQuickTrade('RELIANCE', 'BUY', 0) : window.location.href = '/trading' },
-                        { label: 'Inspect Broker Vaults', onClick: () => { window.location.href = '/accounts'; } }
-                      ]}
+                        ? "No equity holdings found in the selected vault scope."
+                        : "No open intraday or F&O positions in the selected vault scope."}
                     />
                   )}
                 </td>
@@ -954,11 +938,9 @@ export function PortfolioTable({
                         </td>
                       )}
 
-                      {/* 8. Quick Trade / Expand Toggle */}
+                      {/* 8. Quick Trade column spacer for account group row */}
                       <td className="right-align" style={{ minWidth: '95px' }}>
-                        <span className="vault-toggle-pill">
-                          {isCollapsed ? 'Expand' : 'Collapse'}
-                        </span>
+                        <span className="mono text-muted" style={{ opacity: 0.4 }}>—</span>
                       </td>
                     </tr>
 

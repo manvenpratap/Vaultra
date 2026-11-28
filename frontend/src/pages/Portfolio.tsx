@@ -1382,30 +1382,62 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                   targetAccount: acc
                 })}
               />
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Activity size={16} color="var(--accent-cyan)" />
-                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                      Open Positions ({positions.length})
-                    </h3>
+              {positions.length === 0 ? (
+                <div
+                  className="glass-card"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '12px 16px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <Activity size={15} color="var(--accent-cyan)" />
+                    <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                      Open Positions (0)
+                    </strong>
+                    <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                      No open intraday or F&amp;O positions in the current scope.
+                    </span>
                   </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '4px 10px', fontSize: '11.5px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                    onClick={() => loadData(true)}
+                  >
+                    <RefreshCw size={12} />
+                    <span>Refresh</span>
+                  </button>
                 </div>
-                <PortfolioTable
-                  data={positions}
-                  type="positions"
-                  accounts={accounts}
-                  selectedAccountId={selectedAccountId}
-                  onRefresh={() => loadData(true)}
-                  onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
-                    symbol: sym,
-                    initialTxType: side || 'BUY',
-                    initialPrice: px || 0,
-                    initialQuantity: qty,
-                    targetAccount: acc
-                  })}
-                />
-              </div>
+              ) : (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Activity size={16} color="var(--accent-cyan)" />
+                      <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        Open Positions ({positions.length})
+                      </h3>
+                    </div>
+                  </div>
+                  <PortfolioTable
+                    data={positions}
+                    type="positions"
+                    accounts={accounts}
+                    selectedAccountId={selectedAccountId}
+                    onRefresh={() => loadData(true)}
+                    onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
+                      symbol: sym,
+                      initialTxType: side || 'BUY',
+                      initialPrice: px || 0,
+                      initialQuantity: qty,
+                      targetAccount: acc
+                    })}
+                  />
+                </div>
+              )}
             </div>
           )}
 
