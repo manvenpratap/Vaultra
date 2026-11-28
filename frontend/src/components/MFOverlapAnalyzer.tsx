@@ -43,6 +43,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [selectedPair, setSelectedPair] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'mcap' | 'factors' | 'stress' | 'smart_sip' | 'smart_swp' | 'observations'>('matrix');
   const [stockSearch, setStockSearch] = useState('');
+  const [expandedSchemeIds, setExpandedSchemeIds] = useState<Record<string, boolean>>({});
   const [showDirectOnly, setShowDirectOnly] = useState(false);
   const [expandedStockSchemes, setExpandedStockSchemes] = useState<Record<string, boolean>>({});
   const [isConsolidating, setIsConsolidating] = useState(false);
@@ -784,37 +785,67 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
       {activeTab === 'funds' && (
         <div className="mf-tab-content">
           <div className="scheme-profiles-grid">
-            {funds.map((fund: any) => (
-              <div key={fund.id || fund.symbol} className="scheme-profile-card">
-                <div className="scheme-profile-head">
-                  <div>
+            {funds.map((fund: any) => {
+              const cardKey = String(fund.id || fund.symbol || fund.name);
+              const holdingsList = fund.holdings || [];
+              const isExpanded = !!expandedSchemeIds[cardKey];
+              const visibleHoldings = isExpanded ? holdingsList : holdingsList.slice(0, 6);
+              const hiddenCount = Math.max(0, holdingsList.length - 6);
+              const isUnmapped = holdingsList.length === 0 && String(fund.category || '').toLowerCase().includes('unmapped');
+
+              return (
+                <div key={cardKey} className="scheme-profile-card">
+                  <div className="scheme-profile-head">
                     <h4 className="scheme-profile-title">{fund.name}</h4>
-                    <div className="scheme-profile-isin mono">{fund.symbol} · {fund.broker || 'PORTFOLIO'}</div>
+                    <div className="scheme-profile-meta-row">
+                      <span className="scheme-profile-isin mono">{fund.symbol} · {fund.broker || 'PORTFOLIO'}</span>
+                      <span className={`scheme-profile-category ${isUnmapped ? 'is-unmapped' : ''}`} title={fund.category}>
+                        {isUnmapped ? 'No Factsheet Disclosure' : fund.category}
+                      </span>
+                    </div>
                   </div>
-                  <span className="scheme-profile-category">{fund.category}</span>
-                </div>
 
-                <div className="scheme-profile-metrics">
-                  <div>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Corpus Value: </span>
-                    <span className="scheme-profile-val mono">{formatCurrency(fund.value)}</span>
+                  <div className="scheme-profile-metrics">
+                    <div>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Corpus Value: </span>
+                      <span className="scheme-profile-val mono">{formatCurrency(fund.value)}</span>
+                    </div>
+                    <div className="scheme-profile-weight mono">{fund.weight_pct}% of MF Corpus</div>
                   </div>
-                  <div className="scheme-profile-weight mono">{fund.weight_pct}% of MF Corpus</div>
-                </div>
 
-                <div className="scheme-top-holdings-block">
-                  <div className="scheme-top-holdings-title">Top Underlying Stock Holdings ({fund.holdings?.length || 0})</div>
-                  <div className="scheme-holdings-chips">
-                    {(fund.holdings || []).map((h: any, hIdx: number) => (
-                      <div key={hIdx} className="scheme-holding-pill" title={`${h.name || h.symbol} (${h.sector || ''})`}>
-                        <span className="stk-sym">{h.symbol}</span>
-                        <span className="stk-wt mono">{h.weight}%</span>
+                  <div className="scheme-top-holdings-block">
+                    {holdingsList.length > 0 ? (
+                      <>
+                        <div className="scheme-top-holdings-header">
+                          <span className="scheme-top-holdings-title">Top Underlying Holdings ({holdingsList.length})</span>
+                          {hiddenCount > 0 && (
+                            <button
+                              type="button"
+                              className="scheme-expand-btn mono"
+                              onClick={() => setExpandedSchemeIds(prev => ({ ...prev, [cardKey]: !prev[cardKey] }))}
+                            >
+                              {isExpanded ? 'Show top 6' : `+${hiddenCount} more`}
+                            </button>
+                          )}
+                        </div>
+                        <div className="scheme-holdings-chips">
+                          {visibleHoldings.map((h: any, hIdx: number) => (
+                            <div key={hIdx} className="scheme-holding-pill" title={`${h.name || h.symbol} (${h.sector || ''})`}>
+                              <span className="stk-sym">{h.symbol}</span>
+                              <span className="stk-wt mono">{h.weight}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="scheme-unmapped-note">
+                        AMC monthly portfolio disclosure not available for this scheme.
                       </div>
-                    ))}
+                    )}
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
