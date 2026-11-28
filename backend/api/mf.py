@@ -508,16 +508,16 @@ async def get_smart_sip_market_condition(
         rsi_14 = float(test_rsi)
     else:
         try:
-            from market_data.historical import fetch_ohlcv
-            df = await asyncio.to_thread(fetch_ohlcv, "^NSEI", "1d", 60)
-            if df is not None and len(df) >= 15 and "Close" in df.columns:
-                delta = df["Close"].diff()
-                gain = delta.clip(lower=0.0).ewm(alpha=1 / 14, adjust=False).mean()
-                loss = (-delta.clip(upper=0.0)).ewm(alpha=1 / 14, adjust=False).mean()
-                rs = gain / loss.replace(0, float("nan"))
-                rsi_series = 100.0 - (100.0 / (1.0 + rs))
+            from api.market import hist_service, calculate_rsi_series
+            import pandas as pd
+            to_date = datetime.date.today()
+            from_date = to_date - datetime.timedelta(days=60)
+            df = await hist_service.get_index_history("^NSEI", from_date, to_date)
+            close_col = "CLOSE" if df is not None and "CLOSE" in df.columns else "Close"
+            if df is not None and len(df) >= 15 and close_col in df.columns:
+                rsi_series = calculate_rsi_series(pd.Series(df[close_col]).astype(float), period=14)
                 last_rsi = rsi_series.iloc[-1]
-                if last_rsi == last_rsi:  # not NaN
+                if not pd.isna(last_rsi):
                     rsi_14 = round(float(last_rsi), 1)
         except Exception as e:
             logger.debug(f"Live Nifty 14-day RSI lookup unavailable: {e}")
