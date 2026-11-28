@@ -119,6 +119,9 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
   const [defaultTablesCollapsed, setDefaultTablesCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('multitrader_tables_collapsed_default') !== 'false';
   });
+  const [showInstrumentIcons, setShowInstrumentIcons] = useState<boolean>(() => {
+    return localStorage.getItem('multitrader_show_instrument_icons') !== 'false';
+  });
 
   // Acoustic Feedback & Sensory Engine State
   const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => getSoundSettings());
@@ -898,6 +901,25 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
             </div>
             <div className="settings-themes-wrapper">
               <ThemeSwitcher />
+              <div className="settings-control-row settings-toggle-row" style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)' }}>
+                <div className="settings-control-text-group">
+                  <div className="settings-control-label">Show Instrument Icons</div>
+                  <div className="settings-control-hint">Display high-resolution company &amp; AMC logos across Portfolio, Watchlist, and Research</div>
+                </div>
+                <div className="settings-switch-group">
+                  <AppleSwitch
+                    checked={showInstrumentIcons}
+                    onChange={(val) => {
+                      setShowInstrumentIcons(val);
+                      localStorage.setItem('multitrader_show_instrument_icons', val.toString());
+                      syncPreferenceKey('multitrader_show_instrument_icons', val.toString());
+                      window.dispatchEvent(new Event('vaultra-instrument-icons-changed'));
+                      showToast(`Instrument icons ${val ? 'shown' : 'hidden'}`);
+                    }}
+                    ariaLabel="Toggle Instrument Icons Visibility"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 

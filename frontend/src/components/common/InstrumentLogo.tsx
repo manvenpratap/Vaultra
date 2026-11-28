@@ -1,6 +1,13 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { getApiBase } from '../../utils/api';
 import './InstrumentLogo.css';
+
+export const INSTRUMENT_ICONS_KEY = 'multitrader_show_instrument_icons';
+
+export function areInstrumentIconsEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  return localStorage.getItem(INSTRUMENT_ICONS_KEY) !== 'false';
+}
 
 export interface InstrumentLogoProps {
   symbol: string;
@@ -42,6 +49,19 @@ function getInitials(symbol: string, name?: string, type?: string): string {
 
 export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }: InstrumentLogoProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [iconsEnabled, setIconsEnabled] = useState<boolean>(areInstrumentIconsEnabled);
+
+  useEffect(() => {
+    const syncVisibility = () => setIconsEnabled(areInstrumentIconsEnabled());
+    window.addEventListener('vaultra-instrument-icons-changed', syncVisibility);
+    window.addEventListener('vaultra-preferences-hydrated', syncVisibility);
+    window.addEventListener('storage', syncVisibility);
+    return () => {
+      window.removeEventListener('vaultra-instrument-icons-changed', syncVisibility);
+      window.removeEventListener('vaultra-preferences-hydrated', syncVisibility);
+      window.removeEventListener('storage', syncVisibility);
+    };
+  }, []);
 
   const initials = useMemo(() => getInitials(symbol, name, type), [symbol, name, type]);
   const accentColor = useMemo(() => {
@@ -62,6 +82,8 @@ export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }
     if (name) params.set('name', name);
     return `${getApiBase()}/market/logo?${params.toString()}`;
   }, [symbol, name, type]);
+
+  if (!iconsEnabled) return null;
 
   return (
     <span
@@ -84,6 +106,12 @@ export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }
           alt=""
           className="instrument-logo-img"
           loading="lazy"
+          onLoad={(e) => {
+            const img = e.currentTarget;
+            if (img.naturalWidth < 40 || img.naturalHeight < 40) {
+              setImgFailed(true);
+            }
+          }}
           onError={() => setImgFailed(true)}
         />
       )}

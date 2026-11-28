@@ -3285,13 +3285,25 @@ def _normalize_logo_symbol(raw_symbol: str, instrument_type: str, name: str) -> 
     return safe_sym, _EQUITY_DOMAIN_MAP.get(safe_sym)
 
 
+def _is_high_res_image(data: bytes) -> bool:
+    """Reject tiny (< 48x48) favicons so low-res icons fall back to crisp monograms."""
+    if len(data) < 400:
+        return False
+    # PNG IHDR check (width/height at bytes 16..24)
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        w = int.from_bytes(data[16:20], "big")
+        h = int.from_bytes(data[20:24], "big")
+        return w >= 48 and h >= 48
+    return True
+
+
 def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: str) -> Optional[bytes]:
     import urllib.request
     from urllib.parse import urlparse
 
     os.makedirs(_LOGO_CACHE_DIR, exist_ok=True)
-    cache_file = os.path.join(_LOGO_CACHE_DIR, f"{cache_key}.png")
-    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 200:
+    cache_file = os.path.join(_LOGO_CACHE_DIR, f"{cache_key}_v2.png")
+    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 400:
         with open(cache_file, "rb") as f:
             return f.read()
 
@@ -3309,18 +3321,23 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
     if not resolved_domain:
         return None
 
-    url = f"https://www.google.com/s2/favicons?domain={resolved_domain}&sz=64"
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=4.0) as resp:
-            ctype = (resp.headers.get("Content-Type") or "").lower()
-            data = resp.read()
-            if "image" in ctype and len(data) > 250:
-                with open(cache_file, "wb") as f:
-                    f.write(data)
-                return data
-    except Exception:
-        return None
+    candidate_urls = [
+        f"https://www.google.com/s2/favicons?domain={resolved_domain}&sz=256",
+        f"https://icon.horse/icon/{resolved_domain}",
+        f"https://logo.clearbit.com/{resolved_domain}?size=128",
+    ]
+    for url in candidate_urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=4.0) as resp:
+                ctype = (resp.headers.get("Content-Type") or "").lower()
+                data = resp.read()
+                if "image" in ctype and _is_high_res_image(data):
+                    with open(cache_file, "wb") as f:
+                        f.write(data)
+                    return data
+        except Exception:
+            continue
     return None
 
 
