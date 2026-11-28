@@ -27,9 +27,35 @@
 .sysdiag-container.sysdiag-embedded {
   max-width: none;
   max-height: none;
-  background: var(--bg-card, #111726);
-  box-shadow: var(--card-shadow);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   overflow: visible;
+}
+
+.sysdiag-embedded .sysdiag-header {
+  background: transparent;
+  padding: 6px 0 14px;
+}
+
+.sysdiag-embedded .sysdiag-filter-bar {
+  background: transparent;
+  padding: 10px 0;
+}
+
+.sysdiag-embedded .sysdiag-body {
+  padding: 18px 0;
+}
+
+.sysdiag-embedded .sysdiag-footer {
+  background: transparent;
+  padding: 12px 0;
+}
+
+.sysdiag-container:not(.sysdiag-embedded) .sysdiag-kpi,
+.sysdiag-container:not(.sysdiag-embedded) .sysdiag-row-card {
+  border: none;
 }
 
 .sysdiag-header {
