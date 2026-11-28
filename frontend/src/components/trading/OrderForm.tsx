@@ -10,17 +10,16 @@ import { formatCurrency } from '../../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../../utils/orderSplit';
 import { getSpotIndexMapping, TRADABLE_DEFAULT_SYMBOL } from '../../utils/indices';
 import { 
-  Zap, Info, CheckCircle2, AlertTriangle, Layers, 
+  Zap, Info, CheckCircle2, AlertTriangle, Layers,
   Receipt, X, Clock, Plus, Minus, ArrowUpRight, 
-  ArrowDownRight, RefreshCw, ChevronDown, ChevronUp,
-  SplitSquareVertical
+  ArrowDownRight, RefreshCw, SlidersHorizontal
 } from 'lucide-react';
 import { InstrumentDetailsModal } from '../research/InstrumentDetailsModal';
 import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from '../common/StateView';
 import { OrderPreFlightModal, PreFlightInstruction } from '../common/OrderPreFlightModal';
 import { TickerAutocomplete } from './TickerAutocomplete';
-import { BrokerLogo } from '../accounts/BrokerLogo';
-import { SmartOrderRouterStrip } from './SmartOrderRouterStrip';
+import { VaultRoutingPicker } from './VaultRoutingPicker';
+import { OrderCostFooter } from './OrderCostFooter';
 import { SORAuditLogDrawer } from './SORAuditLogDrawer';
 import { BrokerChargesComparison } from '../research/BrokerChargesComparison';
 import { playOrderFillSound, playOrderDispatchedSound, playRiskAlertSound } from '../../utils/soundService';
@@ -74,6 +73,8 @@ export function OrderForm({
   }, [isSingleAccountMode, activeAccount, accounts, selectedAccountId]);
 
   const [symbol, setSymbol] = useState(initialSymbol || TRADABLE_DEFAULT_SYMBOL);
+  const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
+  const [showRoutingPanel, setShowRoutingPanel] = useState<boolean>(false);
   const [qty, setQty] = useState<number>(50);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>(initialSide || 'BUY');
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>(
@@ -708,6 +709,17 @@ export function OrderForm({
         </div>
 
         <div className="oht-right">
+          <button
+            type="button"
+            className={`order-mode-toggle-btn ${showAdvanced ? 'active' : ''}`}
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            title={showAdvanced ? 'Switch to clean Simple ticket' : 'Show quick chips, SL/SL-M, and AMO options'}
+            aria-pressed={showAdvanced}
+          >
+            <SlidersHorizontal size={12} />
+            <span>{showAdvanced ? 'Simple' : 'Advanced'}</span>
+          </button>
+
           <div className="tx-toggle-tactile">
             <button 
               type="button" 
@@ -789,7 +801,8 @@ export function OrderForm({
         </div>
       )}
 
-      {/* ── Quick Symbol Suggestion Chips (Equities & Derivatives) ── */}
+      {/* ── Quick Symbol Suggestion Chips (Advanced Mode Only) ── */}
+      {showAdvanced && (
       <div className="symbol-chips-strip">
         <span className="chips-label">{product === 'NRML' ? 'F&O Hot:' : 'Popular:'}</span>
         <div className="chips-scroll">
@@ -827,6 +840,7 @@ export function OrderForm({
           ))}
         </div>
       </div>
+      )}
 
       {/* ── Spot Index Non-Tradable Warning & Smart Conversion ── */}
       {spotIndexInfo && (
@@ -919,7 +933,8 @@ export function OrderForm({
               </button>
             </div>
 
-            {/* Quick lots chips: Exactly 6 items on 1 crisp single row */}
+            {/* Quick lots chips: Advanced Mode Only */}
+            {showAdvanced && (
             <div className="quick-lots-grid">
               {[10, 25, 50, 100, 500].map(val => (
                 <button
@@ -941,6 +956,7 @@ export function OrderForm({
                 ×1
               </button>
             </div>
+            )}
 
             {qtyError && (
               <FormValidationBadge
@@ -1005,7 +1021,8 @@ export function OrderForm({
                   </div>
                 </div>
 
-                {/* Quick price adjust strip matching quantity's 6 grid items */}
+                {/* Quick price adjust strip: Advanced Mode Only */}
+                {showAdvanced && (
                 <div className="quick-lots-grid">
                   {[-1.0, -0.5, 0.5, 1.0].map(val => (
                     <button
@@ -1027,6 +1044,7 @@ export function OrderForm({
                     Snap LTP
                   </button>
                 </div>
+                )}
 
                 {priceWarning && (
                   <FormValidationBadge
@@ -1040,8 +1058,8 @@ export function OrderForm({
           </div>
         </div>
 
-        {/* ── Form Row 2: Product, Order Type & Window Controls ── */}
-        <div className="form-grid grid-cols-3">
+        {/* ── Form Row 2: Product, Order Type & Optional Window Controls ── */}
+        <div className={`form-grid ${showAdvanced || isAmo ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {/* Product Segmented Control */}
           <div className="form-group">
             <label className="form-group-label">Product</label>
@@ -1067,7 +1085,10 @@ export function OrderForm({
           <div className="form-group">
             <label className="form-group-label">Order type</label>
             <div className="segmented-pill-group" role="radiogroup" aria-label="Order Execution Type">
-              {(['MARKET', 'LIMIT', 'SL', 'SL-M'] as const).map(ot => (
+              {((showAdvanced || orderType === 'SL' || orderType === 'SL-M')
+                ? (['MARKET', 'LIMIT', 'SL', 'SL-M'] as const)
+                : (['MARKET', 'LIMIT'] as const)
+              ).map(ot => (
                 <button
                   key={ot}
                   type="button"
@@ -1082,7 +1103,8 @@ export function OrderForm({
             </div>
           </div>
 
-          {/* Execution Window / AMO Control */}
+          {/* Execution Window / AMO Control (Advanced or active AMO) */}
+          {(showAdvanced || isAmo) && (
           <div className="form-group">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <label className="form-group-label" style={{ marginBottom: 0 }}>Window</label>
@@ -1112,6 +1134,7 @@ export function OrderForm({
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {isAmo && (
@@ -1147,237 +1170,44 @@ export function OrderForm({
           </div>
         )}
 
-        {/* ── Form Row 3: Multi-Vault Routing Engine Selector & Allocation Bar ── */}
-        {!isSingleAccountMode && (
-          <div className="routing-mode-selector-bar">
-            <div className="rms-tabs">
-              <button
-                type="button"
-                className={`rms-tab ${routingMode === 'SOR' ? 'active sor' : ''}`}
-                onClick={() => setRoutingMode('SOR')}
-                title="Smart Order Router: Best-execution bid-ask spread & statutory cost routing"
-              >
-                <Zap size={12} className={routingMode === 'SOR' ? 'sor-pulse' : ''} />
-                <span>Smart Router (SOR)</span>
-                <span className="rms-badge">Best Execution</span>
-              </button>
-              <button
-                type="button"
-                className={`rms-tab ${routingMode === 'PRO_RATA' ? 'active' : ''}`}
-                onClick={() => setRoutingMode('PRO_RATA')}
-                title="Pro-rata allocation across vaults according to capital allocation weight"
-              >
-                <Layers size={12} />
-                <span>Pro-Rata Vaults</span>
-              </button>
-            </div>
+        {/* ── Form Row 3: Compact Multi-Vault Routing Summary + Expandable Split Drawer ── */}
+        <VaultRoutingPicker
+          isSingleAccountMode={isSingleAccountMode}
+          singleAccount={singleAccount}
+          activeAccounts={activeAccounts}
+          targetAccounts={targetAccounts}
+          routingMode={routingMode}
+          setRoutingMode={setRoutingMode}
+          isAllAccounts={isAllAccounts}
+          setIsAllAccounts={setIsAllAccounts}
+          selectedAccounts={selectedAccounts}
+          setSelectedAccounts={setSelectedAccounts}
+          autoSlice={autoSlice}
+          setAutoSlice={setAutoSlice}
+          showPanel={showRoutingPanel}
+          setShowPanel={setShowRoutingPanel}
+          isVaultsExpanded={isVaultsExpanded}
+          setIsVaultsExpanded={setIsVaultsExpanded}
+          proRataAllocations={proRataAllocations}
+          symbol={symbol}
+          qty={qty}
+          txType={txType}
+          product={product}
+          orderType={orderType}
+          price={price}
+          onOpenAuditLogs={() => setShowAuditDrawer(true)}
+          onAnalysisUpdate={setSorAnalysis}
+        />
 
-            <button
-              type="button"
-              className="rms-audit-btn"
-              onClick={() => setShowAuditDrawer(true)}
-              title="View Realized Price Improvements & Statutory Savings Audit Trail"
-            >
-              <Receipt size={12} />
-              <span>SOR Audit Trail</span>
-            </button>
-          </div>
-        )}
-
-        {isSingleAccountMode && singleAccount ? (
-          <div className="single-vault-routing-bar">
-            <div className="svr-left">
-              <div className="svr-dot live-pulse" />
-              <BrokerLogo broker={singleAccount.broker} size="xs" />
-              <div className="svr-info">
-                <span className="svr-name">{singleAccount.label}</span>
-                <span className="mono svr-sub">({singleAccount.id}) · Direct Route</span>
-              </div>
-            </div>
-            <div className="svr-right">
-              <label className={`autoslice-toggle-chip ${autoSlice ? 'active' : ''}`} title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce slippage">
-                <input 
-                  type="checkbox" 
-                  checked={autoSlice} 
-                  onChange={e => setAutoSlice(e.target.checked)} 
-                />
-                <SplitSquareVertical size={12} color={autoSlice ? 'var(--profit-green)' : 'var(--text-muted)'} />
-                <span className="mono slice-text">Iceberg Slice</span>
-              </label>
-              <span className="mono svr-pill">Single Account (100%)</span>
-            </div>
-          </div>
-        ) : routingMode === 'SOR' ? (
-          <SmartOrderRouterStrip
-            symbol={symbol}
-            quantity={Number(qty) || 1}
-            transactionType={txType}
-            product={product}
-            orderType={orderType}
-            price={Number(price) || undefined}
-            onOpenAuditLogs={() => setShowAuditDrawer(true)}
-            onAnalysisUpdate={setSorAnalysis}
-          />
-        ) : (
-          <div className="vaults-allocation-section">
-            <div className="vaults-unified-bar">
-              <label className="vaults-toggle-label">
-                <input 
-                  type="checkbox" 
-                  checked={isAllAccounts} 
-                  onChange={e => setIsAllAccounts(e.target.checked)} 
-                />
-                <span className="vth-text">
-                  <Layers size={13} color="var(--accent-cyan)" />
-                  <span className="vth-title">Auto-split pro-rata</span>
-                </span>
-              </label>
-
-              <div className="vaults-bar-right">
-                <label className={`autoslice-toggle-chip ${autoSlice ? 'active' : ''}`} title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce slippage">
-                  <input 
-                    type="checkbox" 
-                    checked={autoSlice} 
-                    onChange={e => setAutoSlice(e.target.checked)} 
-                  />
-                  <SplitSquareVertical size={12} color={autoSlice ? 'var(--profit-green)' : 'var(--text-muted)'} />
-                  <span className="mono slice-text">Iceberg Slice</span>
-                </label>
-
-                {targetAccounts.length > 0 && qty > 0 && (
-                  <button
-                    type="button"
-                    className={`vaults-summary-pill ${isVaultsExpanded ? 'expanded' : ''}`}
-                    onClick={() => setIsVaultsExpanded(!isVaultsExpanded)}
-                    aria-expanded={isVaultsExpanded}
-                  >
-                    <span className="mono vsp-badge">{targetAccounts.length} Vaults</span>
-                    <span className="mono vsp-shares">{qty} sh</span>
-                    {isVaultsExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                  </button>
-                )}
-              </div>
-            </div>
-            
-            {/* Custom Vault Selection */}
-            {!isAllAccounts && (
-              <div className="custom-accounts-grid">
-                {activeAccounts.map(acc => {
-                  const isSelected = selectedAccounts.includes(acc.id);
-                  return (
-                    <label key={acc.id} className={`custom-account-chip ${isSelected ? 'selected' : ''}`}>
-                      <input 
-                        type="checkbox" 
-                        checked={isSelected}
-                        onChange={(e) => {
-                          if (e.target.checked) setSelectedAccounts([...selectedAccounts, acc.id]);
-                          else setSelectedAccounts(selectedAccounts.filter(id => id !== acc.id));
-                        }}
-                      />
-                      <div className="chip-content">
-                        <span className="chip-label">{acc.label}</span>
-                        <span className="mono chip-broker" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <BrokerLogo broker={acc.broker} size="xs" />
-                          <span>{(acc.allocationWeight * 100).toFixed(0)}%</span>
-                        </span>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Expandable Pro-Rata Allocation Table */}
-            {isVaultsExpanded && targetAccounts.length > 0 && (
-              <div className="vault-table-wrapper animated-fade-in">
-                <div className="vault-table-head-info mono">
-                  <span>Weight Allocation across {targetAccounts.length} Connected Vaults</span>
-                  <span className="text-secondary">{qty} Total Shares</span>
-                </div>
-                <table className="vault-table">
-                  <thead>
-                    <tr>
-                      <th>Vault account</th>
-                      <th style={{ textAlign: 'center' }}>Weight</th>
-                      <th style={{ textAlign: 'right' }}>Shares</th>
-                      <th style={{ textAlign: 'right' }}>Est. value</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {proRataAllocations.map(alloc => (
-                      <tr key={alloc.accountId}>
-                        <td>
-                          <div className="vault-cell-account" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <BrokerLogo broker={alloc.broker} size="xs" />
-                            <span className="vault-name">{alloc.label}</span>
-                          </div>
-                        </td>
-                        <td style={{ textAlign: 'center' }} className="mono text-muted">
-                          {(alloc.weight * 100).toFixed(1)}%
-                        </td>
-                        <td style={{ textAlign: 'right' }} className="mono bold">
-                          {alloc.qty} <span className="text-muted" style={{ fontWeight: 400, fontSize: '11px' }}>shares</span>
-                        </td>
-                        <td style={{ textAlign: 'right' }} className="mono text-secondary">
-                          {formatCurrency(alloc.estValue)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── Required Margin & Virtual Contract Note Preview ── */}
-        <div className="telemetry-twin-grid">
-          {/* Required Margin Card */}
-          <div className="telemetry-cell margin">
-            <div className="tc-header">
-              <span className="tc-title">Required margin</span>
-              <span className="tc-badge mono" style={{ fontSize: '10px' }}>
-                {marginSource === 'upstox_live' ? 'Upstox SPAN' : (marginSource === 'kite_live' ? 'Kite SPAN' : product)}
-              </span>
-            </div>
-            <div className="mono tc-value margin">
-              {marginLoading ? 'Calculating…' : formatCurrency(effectiveMargin)}
-            </div>
-            <div className="tc-sub mono">
-              Avail: {formatCurrency(totalAvailableMargin)}
-            </div>
-          </div>
-
-          {/* Virtual Contract Note Preview Card */}
-          <div 
-            id="charges-preview-btn"
-            className="telemetry-cell charges"
-            onClick={() => setShowChargesModal(true)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowChargesModal(true); } }}
-            title="Click to view full Virtual Contract Note fee breakdown"
-          >
-            <div className="tc-header">
-              <span className="tc-title charges">
-                <Receipt size={12} /> Est. taxes & charges
-              </span>
-              <span className="tc-link">
-                Breakdown ↗
-              </span>
-            </div>
-            <div className="mono tc-value charges">
-              {formatCurrency(activeNote.charges?.total ?? 0)}
-            </div>
-            <div className="tc-sub mono">
-              {activeNote?.breakeven_points > 0 ? (
-                <span>Breakeven: +₹{activeNote.breakeven_points}</span>
-              ) : (
-                <span>SEBI / STT schedule</span>
-              )}
-            </div>
-          </div>
-        </div>
+        {/* ── Compact 1-Line Margin & Charges Summary ── */}
+        <OrderCostFooter
+          marginLoading={marginLoading}
+          effectiveMargin={effectiveMargin}
+          totalAvailableMargin={totalAvailableMargin}
+          marginSource={marginSource}
+          chargesTotal={activeNote.charges?.total ?? 0}
+          onOpenChargesModal={() => setShowChargesModal(true)}
+        />
 
         {/* ── Execution Action Button ── */}
         <div className="execute-btn-wrap">

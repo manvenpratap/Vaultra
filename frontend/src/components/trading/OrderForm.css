@@ -2356,3 +2356,103 @@
   border-color: #e9d5ff;
   color: #6b21a8;
 }
+
+/* ── Simplified Progressive Order Ticket Controls ── */
+.order-mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--button-radius, 8px);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  background: var(--bg-surface, rgba(255, 255, 255, 0.04));
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: 8px;
+}
+
+.order-mode-toggle-btn.active {
+  background: var(--color-accent-soft, rgba(99, 102, 241, 0.14));
+  color: var(--color-accent, #6366f1);
+  border-color: color-mix(in srgb, var(--color-accent, #6366f1) 32%, transparent);
+}
+
+.order-routing-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-compact-bar,
+.order-cost-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: var(--radius-inner, 8px);
+  background: var(--bg-section, var(--bg-secondary));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  font-size: 12px;
+}
+
+.ocb-left,
+.ocb-right,
+.ocf-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ocb-title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ocb-meta,
+.ocf-lbl,
+.ocf-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.ocf-val {
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+
+.ocb-link-btn,
+.ocf-charges-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--button-radius, 6px);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ocb-link-btn:hover,
+.ocf-charges-btn:hover {
+  background: var(--bg-surface, rgba(255, 255, 255, 0.05));
+  color: var(--text-primary);
+}
+
+.ocf-link {
+  color: var(--color-accent, #38bdf8);
+}
+
+.order-routing-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
