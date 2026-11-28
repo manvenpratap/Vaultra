@@ -43,9 +43,22 @@ interface MFOverlapAnalyzerProps {
   accounts?: Account[];
   sips?: SIPItem[];
   initialTab?: MFTabKey;
+  visibleTabs?: MFTabKey[];
+  pageTitle?: string;
+  pageSubtitle?: string;
+  hideKpiStrip?: boolean;
 }
 
-export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [], initialTab }: MFOverlapAnalyzerProps) {
+export function MFOverlapAnalyzer({
+  accountId = 'ALL',
+  accounts = [],
+  sips = [],
+  initialTab,
+  visibleTabs,
+  pageTitle,
+  pageSubtitle,
+  hideKpiStrip = false,
+}: MFOverlapAnalyzerProps) {
   const { openQuickTrade } = useQuickTrade();
   const [sweepTarget, setSweepTarget] = useState<{
     sip: SIPItem;
@@ -395,11 +408,11 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
       <div className="mf-overlap-header">
         <div className="mf-header-title-stack">
           <h3 className="mf-header-title">
-            MF Overlap &amp; Underlying Composition Analyzer
+            {pageTitle || 'MF Overlap & Underlying Composition Analyzer'}
           </h3>
           <div className="mf-header-desc-row">
             <span className="mf-header-desc">
-              Look-through duplication, cross-asset concentration, and active SIP cash-flow drag.
+              {pageSubtitle || 'Look-through duplication, cross-asset concentration, and active SIP cash-flow drag.'}
             </span>
             <button
               type="button"
@@ -413,6 +426,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
           </div>
         </div>
 
+        {!hideKpiStrip && (
         <div className="mf-kpi-strip">
           <div className="mf-kpi-box">
             <div className="kpi-label">Overlap Index</div>
@@ -454,10 +468,13 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
             <div className="kpi-sub">Across all connected folios</div>
           </div>
         </div>
+        )}
       </div>
 
       {/* ── Navigation Tabs ── */}
+      {(!visibleTabs || visibleTabs.length > 1) && (
       <div className="mf-overlap-tabs" role="tablist" aria-label="Mutual Fund Analysis Modes">
+        {(!visibleTabs || visibleTabs.includes('matrix')) && (
         <button
           type="button"
           role="tab"
@@ -467,6 +484,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <Layers size={14} aria-hidden="true" /> Overlapping Pairs ({overlappingPairs.length})
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('funds')) && (
         <button
           type="button"
           role="tab"
@@ -476,6 +495,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <Briefcase size={14} aria-hidden="true" /> Holding Scheme Profiles ({funds.length})
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('stocks')) && (
         <button
           type="button"
           role="tab"
@@ -485,6 +506,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <TrendingUp size={14} aria-hidden="true" /> Underlying Stock Exposure ({underlying_stocks.length})
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('sectors')) && (
         <button
           type="button"
           role="tab"
@@ -494,6 +517,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <PieChart size={14} aria-hidden="true" /> Underlying Sector Mix ({underlying_sectors.length})
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('mcap')) && (
         <button
           type="button"
           role="tab"
@@ -503,6 +528,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <BarChart2 size={14} aria-hidden="true" /> Market-Cap Drift ({market_cap_distribution?.tiers?.length || 3})
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('factors')) && (
         <button
           type="button"
           role="tab"
@@ -512,6 +539,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <Sliders size={14} aria-hidden="true" /> Factor Radar ({factor_attribution?.factors?.length || 5})
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('stress')) && (
         <button
           type="button"
           role="tab"
@@ -521,6 +550,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <ShieldAlert size={14} aria-hidden="true" /> Crisis Simulator
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('smart_sip')) && (
         <button
           type="button"
           role="tab"
@@ -530,6 +561,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <Activity size={14} aria-hidden="true" /> Smart SIP Dip-Catcher {marketCondition?.is_dip_active ? <span className="mf-dip-badge">ACTIVE</span> : null}
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('smart_swp')) && (
         <button
           type="button"
           role="tab"
@@ -539,6 +572,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <ArrowDownRight size={14} aria-hidden="true" /> Smart SWP Cashflow
         </button>
+        )}
+        {(!visibleTabs || visibleTabs.includes('observations')) && (
         <button
           type="button"
           role="tab"
@@ -548,7 +583,9 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [],
         >
           <Activity size={14} aria-hidden="true" /> Diagnostic Observations ({observations.length})
         </button>
+        )}
       </div>
+      )}
 
       {/* ── TAB 1: PAIRWISE OVERLAP MATRIX & INSPECTOR ── */}
       {activeTab === 'matrix' && (

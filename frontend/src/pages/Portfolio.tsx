@@ -1007,6 +1007,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
           {/* ──────────────────────────────────────────────────────────────────
           ASSET TELEMETRY & BREAKDOWN
           ────────────────────────────────────────────────────────────────── */}
+          {!mfSection && (
           <section className="portfolio-bento-section">
             <div className="portfolio-section-header">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
@@ -1257,12 +1258,15 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
               </div>
             </div>
           </section>
+          )}
 
           {/* ──────────────────────────────────────────────────────────────────
           AIDA STEP 3: DESIRE - INTERACTIVE MULTI-ASSET TABS & ANALYSIS
           Segmented glass tab bar with badge counts and smooth active states
           ────────────────────────────────────────────────────────────────── */}
           <section id="portfolio-tabs-section" className={`portfolio-tabs-section ${isDetailedCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
+            {!mfSection && (
+            <>
             <div
               className="portfolio-collapsible-header"
               onClick={() => setIsDetailedCollapsed(prev => !prev)}
@@ -1353,6 +1357,8 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                   <ArrowRight size={12} />
                 </a>
               </div>
+            )}
+            </>
             )}
           </section>
         </>
@@ -1921,6 +1927,31 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                     : mfSection === 'swp' ? 'smart_swp'
                     : undefined
                 }
+                visibleTabs={
+                  mfSection === 'schemes' ? ['funds']
+                    : mfSection === 'overlap' ? ['matrix', 'stocks']
+                    : mfSection === 'allocation' ? ['sectors', 'mcap']
+                    : mfSection === 'factors' ? ['factors', 'stress', 'observations']
+                    : mfSection === 'swp' ? ['smart_swp', 'observations']
+                    : undefined
+                }
+                pageTitle={
+                  mfSection === 'schemes' ? 'Scheme Holdings & Profiles'
+                    : mfSection === 'overlap' ? 'Overlap & Duplication'
+                    : mfSection === 'allocation' ? 'Sector & Cap Drift'
+                    : mfSection === 'factors' ? 'Factor Radar & Hedging'
+                    : mfSection === 'swp' ? 'SWP & Cashflow'
+                    : undefined
+                }
+                pageSubtitle={
+                  mfSection === 'schemes' ? 'Mutual fund folio holdings, TER profiles, factsheet mapping, and top underlying constituents.'
+                    : mfSection === 'overlap' ? 'Pairwise scheme overlap matrix, concurrent SIP conflict detection, and underlying stock concentration.'
+                    : mfSection === 'allocation' ? 'Look-through sector weights vs Nifty 50 and Large / Mid / Small-Cap drift vs SEBI risk models.'
+                    : mfSection === 'factors' ? 'Smart Beta factor tilts, tactical ETF hedging blueprints, and historical crisis stress simulation.'
+                    : mfSection === 'swp' ? 'Tax-optimized Systematic Withdrawal planner and diagnostic portfolio observations.'
+                    : undefined
+                }
+                hideKpiStrip={mfSection === 'swp'}
               />
             </div>
           )}
@@ -2444,6 +2475,10 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                     accounts={accounts}
                     sips={sips}
                     initialTab="smart_sip"
+                    visibleTabs={['smart_sip']}
+                    pageTitle="Smart SIP Dip-Catcher"
+                    pageSubtitle="Automated opportunistic dip-buying rules and Smart SIP Sweep execution."
+                    hideKpiStrip={true}
                   />
                 </div>
               )}
