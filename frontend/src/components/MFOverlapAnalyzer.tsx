@@ -1972,9 +1972,9 @@ export function MFOverlapAnalyzer({
                     </span>
                     {loadingSmartSIP && <RefreshCw size={11} className="spin text-cyan" />}
                   </div>
-                  <h3 className="radar-title">Market Depth &amp; Momentum Dip-Catcher Engine</h3>
+                  <h3 className="radar-title">Market Depth &amp; Bidirectional Momentum SIP Engine</h3>
                   <p className="radar-sub">
-                    Monitors live benchmark index depth, 14-day RSI oversold signals, and India VIX volatility to automatically scale monthly SIP capital (+20% to +50%) during panic mispricings.
+                    Monitors live benchmark depth, 14-day RSI, and India VIX to scale SIP capital up (+20% to +50%) on oversold dips and throttle down (-15% to -50%) during overbought rallies.
                   </p>
                 </div>
 
@@ -2016,6 +2016,27 @@ export function MFOverlapAnalyzer({
                   >
                     Shock (-3.5%)
                   </button>
+                  <button 
+                    type="button" 
+                    className={`scenario-btn ${testDipScenario === 1.5 ? 'active' : ''}`}
+                    onClick={() => setTestDipScenario(1.5)}
+                  >
+                    Stretched (+1.5%)
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`scenario-btn ${testDipScenario === 2.5 ? 'active' : ''}`}
+                    onClick={() => setTestDipScenario(2.5)}
+                  >
+                    Overbought (+2.5%)
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`scenario-btn ${testDipScenario === 3.5 ? 'active' : ''}`}
+                    onClick={() => setTestDipScenario(3.5)}
+                  >
+                    Euphoria (+3.5%)
+                  </button>
                 </div>
               </div>
 
@@ -2024,7 +2045,9 @@ export function MFOverlapAnalyzer({
                 <div className="radar-kpi-card">
                   <span className="kpi-mini-label">Nifty 50 Benchmark</span>
                   <div className="kpi-main-row">
-                    <span className="kpi-main-val mono">₹{marketCondition?.nifty_ltp?.toLocaleString('en-IN') || '24,180'}</span>
+                    <span className="kpi-main-val mono">
+                      {marketCondition?.nifty_ltp != null ? `₹${marketCondition.nifty_ltp.toLocaleString('en-IN')}` : '—'}
+                    </span>
                     <span className={`kpi-change-pill mono ${(marketCondition?.nifty_change_pct || 0) < 0 ? 'loss' : 'profit'}`}>
                       {(marketCondition?.nifty_change_pct || 0) >= 0 ? '+' : ''}{marketCondition?.nifty_change_pct || 0}%
                     </span>
@@ -2035,35 +2058,44 @@ export function MFOverlapAnalyzer({
                 <div className="radar-kpi-card">
                   <span className="kpi-mini-label">14-Day Benchmark RSI</span>
                   <div className="kpi-main-row">
-                    <span className={`kpi-main-val mono ${(marketCondition?.rsi_14 || 50) < 32 ? 'text-amber' : 'text-cyan'}`}>
-                      {marketCondition?.rsi_14 || 42.0}
+                    <span className={`kpi-main-val mono ${(marketCondition?.rsi_14 ?? 50) < 35 ? 'text-amber' : ((marketCondition?.rsi_14 ?? 50) >= 68 ? 'text-rose' : 'text-cyan')}`}>
+                      {marketCondition?.rsi_14 != null ? marketCondition.rsi_14 : 'N/A'}
                     </span>
-                    <span className={`kpi-change-pill mono ${(marketCondition?.rsi_14 || 50) < 30 ? 'loss' : ((marketCondition?.rsi_14 || 50) < 35 ? 'amber' : 'profit')}`}>
-                      {(marketCondition?.rsi_14 || 50) < 30 ? 'DEEP OVERSOLD' : ((marketCondition?.rsi_14 || 50) < 35 ? 'OVERSOLD' : 'NEUTRAL')}
+                    <span className={`kpi-change-pill mono ${(marketCondition?.rsi_14 ?? 50) < 30 || (marketCondition?.rsi_14 ?? 50) >= 75 ? 'loss' : ((marketCondition?.rsi_14 ?? 50) < 35 || (marketCondition?.rsi_14 ?? 50) >= 68 ? 'amber' : 'profit')}`}>
+                      {marketCondition?.rsi_14 == null ? 'UNAVAILABLE'
+                        : marketCondition.rsi_14 < 30 ? 'DEEP OVERSOLD'
+                        : marketCondition.rsi_14 < 35 ? 'OVERSOLD'
+                        : marketCondition.rsi_14 >= 75 ? 'EUPHORIA'
+                        : marketCondition.rsi_14 >= 68 ? 'OVERBOUGHT'
+                        : 'NEUTRAL'}
                     </span>
                   </div>
-                  <span className="kpi-caption">Threshold: &lt; 32.0 Triggers Boost</span>
+                  <span className="kpi-caption">&lt; 35 Boosts · &gt; 68 Throttles</span>
                 </div>
 
                 <div className="radar-kpi-card">
                   <span className="kpi-mini-label">India VIX Volatility</span>
                   <div className="kpi-main-row">
-                    <span className="kpi-main-val mono">{marketCondition?.india_vix || 14.8}</span>
+                    <span className="kpi-main-val mono">{marketCondition?.india_vix != null ? marketCondition.india_vix : 'N/A'}</span>
                     <span className="kpi-change-pill mono cyan">
-                      {(marketCondition?.india_vix || 14.8) >= 18 ? 'ELEVATED' : 'STABLE'}
+                      {marketCondition?.india_vix == null ? 'UNAVAILABLE' : (marketCondition.india_vix >= 18 ? 'ELEVATED' : 'STABLE')}
                     </span>
                   </div>
                   <span className="kpi-caption">Option Implied Fear Gauge</span>
                 </div>
 
                 <div className="radar-kpi-card highlight">
-                  <span className="kpi-mini-label">Dynamic Dip Multiplier</span>
+                  <span className="kpi-mini-label">Dynamic SIP Multiplier</span>
                   <div className="kpi-main-row">
                     <span className="kpi-main-val mono text-amber">
-                      {marketCondition?.active_multiplier || 1.0}x
+                      {marketCondition?.active_multiplier ?? 1.0}x
                     </span>
-                    <span className="kpi-change-pill mono amber">
-                      +{marketCondition?.boost_pct || 0}% CAPITAL BOOST
+                    <span className={`kpi-change-pill mono ${(marketCondition?.boost_pct ?? 0) < 0 ? 'loss' : 'amber'}`}>
+                      {(marketCondition?.boost_pct ?? 0) > 0
+                        ? `+${marketCondition?.boost_pct}% CAPITAL BOOST`
+                        : (marketCondition?.boost_pct ?? 0) < 0
+                          ? `${marketCondition?.boost_pct}% THROTTLE`
+                          : '0% BASELINE'}
                     </span>
                   </div>
                   <span className="kpi-caption">Armed for Next Installment</span>

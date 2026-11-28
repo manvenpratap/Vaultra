@@ -522,34 +522,54 @@ async def get_smart_sip_market_condition(
         except Exception as e:
             logger.debug(f"Live Nifty 14-day RSI lookup unavailable: {e}")
 
-    # Determine Dynamic Dip Multiplier
+    # Determine Bidirectional Dynamic Multiplier (Boost on Dips, Throttle on Overbought Rallies)
     vix_val = india_vix if india_vix is not None else 0.0
     rsi_val = rsi_14 if rsi_14 is not None else 50.0
     rsi_label = f"{rsi_14}" if rsi_14 is not None else "N/A"
     if nifty_chg <= -3.0 or (rsi_14 is not None and rsi_val < 30.0) or (india_vix is not None and vix_val >= 22.0):
-        dip_level = "SEVERE"
+        dip_level = "SEVERE_DIP"
         multiplier = 1.50
         boost_pct = 50.0
         urgency = "HIGH"
         headline = f"Severe Market Shock ({nifty_chg:+.2f}%, RSI: {rsi_label}): Maximum 1.50x installment boost armed (+50% capital deployment)."
     elif nifty_chg <= -2.0 or (rsi_14 is not None and rsi_val < 35.0) or (india_vix is not None and vix_val >= 18.0):
-        dip_level = "MODERATE"
+        dip_level = "MODERATE_DIP"
         multiplier = 1.35
         boost_pct = 35.0
         urgency = "ELEVATED"
         headline = f"Technical Oversold Dip ({nifty_chg:+.2f}%, RSI: {rsi_label}): 1.35x dynamic installment boost armed (+35% deployment)."
     elif nifty_chg <= -1.0 or (rsi_14 is not None and rsi_val < 42.0):
-        dip_level = "MILD"
+        dip_level = "MILD_DIP"
         multiplier = 1.20
         boost_pct = 20.0
         urgency = "MODERATE"
         headline = f"Mild Pullback ({nifty_chg:+.2f}%, RSI: {rsi_label}): 1.20x installment boost armed (+20% deployment)."
+    elif nifty_chg >= 3.0 or (rsi_14 is not None and rsi_val >= 75.0):
+        dip_level = "EUPHORIA"
+        multiplier = 0.50
+        boost_pct = -50.0
+        urgency = "HIGH"
+        headline = f"Euphoria Rally ({nifty_chg:+.2f}%, RSI: {rsi_label}): Throttle SIP to 0.50x (-50% deployment) to preserve dry powder."
+    elif nifty_chg >= 2.0 or (rsi_14 is not None and rsi_val >= 68.0):
+        dip_level = "OVERBOUGHT"
+        multiplier = 0.70
+        boost_pct = -30.0
+        urgency = "ELEVATED"
+        headline = f"Overbought Rally ({nifty_chg:+.2f}%, RSI: {rsi_label}): Throttle SIP to 0.70x (-30% deployment) into stretched highs."
+    elif nifty_chg >= 1.0 or (rsi_14 is not None and rsi_val >= 60.0):
+        dip_level = "STRETCHED"
+        multiplier = 0.85
+        boost_pct = -15.0
+        urgency = "MODERATE"
+        headline = f"Stretched Upside ({nifty_chg:+.2f}%, RSI: {rsi_label}): Trim SIP to 0.85x (-15% deployment) and hold reserve."
     else:
         dip_level = "NORMAL"
         multiplier = 1.0
         boost_pct = 0.0
         urgency = "LOW"
-        headline = f"Market Steady ({nifty_chg:+.2f}%, RSI: {rsi_label}): Standard baseline 1.0x SIP execution (no dip surcharge)."
+        headline = f"Market Steady ({nifty_chg:+.2f}%, RSI: {rsi_label}): Standard baseline 1.0x SIP execution (no tilt)."
+
+    direction = "BOOST" if multiplier > 1.0 else ("THROTTLE" if multiplier < 1.0 else "NEUTRAL")
 
     return {
         "status": "success",
@@ -558,10 +578,11 @@ async def get_smart_sip_market_condition(
         "rsi_14": rsi_14,
         "india_vix": india_vix,
         "dip_level": dip_level,
+        "direction": direction,
         "active_multiplier": multiplier,
         "boost_pct": boost_pct,
         "urgency": urgency,
-        "is_dip_active": multiplier > 1.0,
+        "is_dip_active": multiplier != 1.0,
         "headline": headline
     }
 
