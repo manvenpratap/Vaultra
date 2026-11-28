@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
-import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
+import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { Send, Target, Repeat, BarChart3, BookOpen } from 'lucide-react';
 import './TradingTerminal.css';
 

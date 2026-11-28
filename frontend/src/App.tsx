@@ -9,10 +9,10 @@ import { MobileNavProvider } from './context/MobileNavContext';
 import { AppModalProvider } from './context/AppModalContext';
 import { CommandPaletteProvider } from './context/CommandPaletteContext';
 import { QuickTradeProvider, useQuickTrade } from './context/QuickTradeContext';
-import { Sidebar } from './components/Sidebar';
-import { Header } from './components/Header';
-import { SessionMonitorBanner } from './components/SessionMonitorBanner';
-import { InvestmentProfileWizard } from './components/InvestmentProfileWizard';
+import { Sidebar } from './components/layout/Sidebar';
+import { Header } from './components/layout/Header';
+import { SessionMonitorBanner } from './components/layout/SessionMonitorBanner';
+import { InvestmentProfileWizard } from './components/accounts/InvestmentProfileWizard';
 import { NoInternetBanner, LoadingState } from './components/common/StateView';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
@@ -39,18 +39,18 @@ const VaultsIndex = lazy(() => import('./pages/VaultsIndex').then(m => ({ defaul
 // Quant Lab routes
 const QuantLabIndex = lazy(() => import('./pages/QuantLabIndex').then(m => ({ default: m.QuantLabIndex })));
 const CockpitView = lazy(() => import('./pages/CockpitView').then(m => ({ default: m.CockpitView })));
-const AlgoMarketplace = lazy(() => import('./components/AlgoMarketplace').then(m => ({ default: m.AlgoMarketplace })));
-const SMCScanner = lazy(() => import('./components/SMCScanner').then(m => ({ default: m.SMCScanner })));
-const OptionsMatrix = lazy(() => import('./components/OptionsMatrix').then(m => ({ default: m.OptionsMatrix })));
+const AlgoMarketplace = lazy(() => import('./components/research/AlgoMarketplace').then(m => ({ default: m.AlgoMarketplace })));
+const SMCScanner = lazy(() => import('./components/research/SMCScanner').then(m => ({ default: m.SMCScanner })));
+const OptionsMatrix = lazy(() => import('./components/research/OptionsMatrix').then(m => ({ default: m.OptionsMatrix })));
 const Backtest = lazy(() => import('./pages/Backtest').then(m => ({ default: m.Backtest })));
 const AICommand = lazy(() => import('./pages/AICommand').then(m => ({ default: m.AICommand })));
-const MarketNewsFeed = lazy(() => import('./components/MarketNewsFeed').then(m => ({ default: m.MarketNewsFeed })));
-const ArbitrageSpreadScanner = lazy(() => import('./components/ArbitrageSpreadScanner').then(m => ({ default: m.ArbitrageSpreadScanner })));
-const AlphaScreeners = lazy(() => import('./components/AlphaScreeners').then(m => ({ default: m.AlphaScreeners })));
-const SectorRotationRRG = lazy(() => import('./components/SectorRotationRRG').then(m => ({ default: m.SectorRotationRRG })));
-const BrokerChargesComparison = lazy(() => import('./components/BrokerChargesComparison').then(m => ({ default: m.BrokerChargesComparison })));
-const EventCalendarWidget = lazy(() => import('./components/EventCalendarWidget').then(m => ({ default: m.EventCalendarWidget })));
-const DerivativesHedgingConsole = lazy(() => import('./components/DerivativesHedgingConsole').then(m => ({ default: m.DerivativesHedgingConsole })));
+const MarketNewsFeed = lazy(() => import('./components/research/MarketNewsFeed').then(m => ({ default: m.MarketNewsFeed })));
+const ArbitrageSpreadScanner = lazy(() => import('./components/research/ArbitrageSpreadScanner').then(m => ({ default: m.ArbitrageSpreadScanner })));
+const AlphaScreeners = lazy(() => import('./components/research/AlphaScreeners').then(m => ({ default: m.AlphaScreeners })));
+const SectorRotationRRG = lazy(() => import('./components/research/SectorRotationRRG').then(m => ({ default: m.SectorRotationRRG })));
+const BrokerChargesComparison = lazy(() => import('./components/research/BrokerChargesComparison').then(m => ({ default: m.BrokerChargesComparison })));
+const EventCalendarWidget = lazy(() => import('./components/research/EventCalendarWidget').then(m => ({ default: m.EventCalendarWidget })));
+const DerivativesHedgingConsole = lazy(() => import('./components/research/DerivativesHedgingConsole').then(m => ({ default: m.DerivativesHedgingConsole })));
 
 // Vaults tool routes
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
@@ -59,11 +59,11 @@ const Accounts = lazy(() => import('./pages/Accounts').then(m => ({ default: m.A
 const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
 
 import './index.css';
-import { MobileTabBar } from './components/MobileTabBar';
-import { MobileBreadcrumbBack } from './components/MobileBreadcrumbBack';
+import { MobileTabBar } from './components/layout/MobileTabBar';
+import { MobileBreadcrumbBack } from './components/layout/MobileBreadcrumbBack';
 import { SubPageTabs } from './components/common/SubPageTabs';
-import { QuickTradeDrawer } from './components/QuickTradeDrawer';
-import { CommandPalette } from './components/CommandPalette';
+import { QuickTradeDrawer } from './components/trading/QuickTradeDrawer';
+import { CommandPalette } from './components/layout/CommandPalette';
 
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();

@@ -22,7 +22,7 @@ import {
   TrendingUp, ShieldCheck, Cpu, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search,
   ChevronDown, ChevronUp, ArrowUpDown
 } from 'lucide-react';
-import { TickerAutocomplete } from '../components/TickerAutocomplete';
+import { TickerAutocomplete } from '../components/trading/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
 import { useMorphPolyline } from '../hooks/useMorphPolyline';
 import { MonteCarloFiberRibbon } from '../components/common/MonteCarloFiberRibbon';

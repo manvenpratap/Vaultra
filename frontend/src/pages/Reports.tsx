@@ -16,8 +16,8 @@ import {
 } from '../utils/api';
 import { usePortfolioScope, filterByExecutionFilter } from '../context/PortfolioScopeContext';
 import { useQuickTrade } from '../context/QuickTradeContext';
-import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
-import { BrokerLogo } from '../components/BrokerLogo';
+import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
+import { BrokerLogo } from '../components/accounts/BrokerLogo';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
 import {
@@ -54,8 +54,8 @@ import {
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
-const Schedule112ATaxExporterView = lazy(() => import('../components/Schedule112ATaxExporterView').then(m => ({ default: m.Schedule112ATaxExporterView })));
-const AisTaxReconciliationView = lazy(() => import('../components/AisTaxReconciliationView').then(m => ({ default: m.AisTaxReconciliationView })));
+const Schedule112ATaxExporterView = lazy(() => import('../components/tax/Schedule112ATaxExporterView').then(m => ({ default: m.Schedule112ATaxExporterView })));
+const AisTaxReconciliationView = lazy(() => import('../components/tax/AisTaxReconciliationView').then(m => ({ default: m.AisTaxReconciliationView })));
 const TaxLossCascade = lazy(() => import('../components/common/TaxLossCascade').then(m => ({ default: m.TaxLossCascade })));
 import './Reports.css';
 

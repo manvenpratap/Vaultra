@@ -15,7 +15,7 @@ import {
   ArrowRight,
   Info
 } from 'lucide-react';
-import { BrokerLogo } from '../BrokerLogo';
+import { BrokerLogo } from '../accounts/BrokerLogo';
 import { formatCurrency } from '../../utils/formatters';
 import './OrderPreFlightModal.css';
 

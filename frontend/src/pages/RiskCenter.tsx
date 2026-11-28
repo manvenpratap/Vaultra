@@ -40,11 +40,11 @@ import {
   getFrequencySuffix
 } from '../utils/formatters';
 import { useNavigate } from 'react-router-dom';
-import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
-import { CrisisStressSimulator } from '../components/CrisisStressSimulator';
-import { ExposureCoachWidget } from '../components/ExposureCoachWidget';
-import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
-import { DerivativesHedgingConsole } from '../components/DerivativesHedgingConsole';
+import { GrowthTrajectoryChart } from '../components/portfolio/GrowthTrajectoryChart';
+import { CrisisStressSimulator } from '../components/portfolio/CrisisStressSimulator';
+import { ExposureCoachWidget } from '../components/research/ExposureCoachWidget';
+import { MFOverlapAnalyzer } from '../components/mf/MFOverlapAnalyzer';
+import { DerivativesHedgingConsole } from '../components/research/DerivativesHedgingConsole';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './RiskCenter.css';

@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Outlet, useSearchParams, Navigate, useLocation } from 'react-router-dom';
-import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
+import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { LoadingState } from '../components/common/StateView';
 
 export function QuantLabLayout() {

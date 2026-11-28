@@ -31,9 +31,9 @@ import {
 import './AICommand.css';
 
 import { useProfile } from '../context/ProfileContext';
-import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
+import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { EmptyState, LoadingState, NoSearchResults } from '../components/common/StateView';
-import { TickerAutocomplete } from '../components/TickerAutocomplete';
+import { TickerAutocomplete } from '../components/trading/TickerAutocomplete';
 import { useAppModal } from '../context/AppModalContext';
 
 export function AICommand() {

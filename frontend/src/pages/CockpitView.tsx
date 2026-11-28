@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Crosshair, Clock, Columns2, Maximize2, Minimize2, ArrowLeft, ArrowRight } from 'lucide-react';
-import { SMCScanner } from '../components/SMCScanner';
-import { OptionsMatrix } from '../components/OptionsMatrix';
+import { SMCScanner } from '../components/research/SMCScanner';
+import { OptionsMatrix } from '../components/research/OptionsMatrix';
 import './QuantLab.css';
 
 type CockpitSplit = '50-50' | '60-40' | '40-60' | 'focus-left' | 'focus-right';

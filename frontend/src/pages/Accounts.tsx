@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { EmptyState, LoadingState } from '../components/common/StateView';
-import { AccountCard } from '../components/AccountCard';
-import { AccountModal } from '../components/AccountModal';
+import { AccountCard } from '../components/accounts/AccountCard';
+import { AccountModal } from '../components/accounts/AccountModal';
 import { AccountAvatar } from '../components/common/AccountAvatar';
 import { useAccounts } from '../hooks/useAccounts';
 import { useAppModal } from '../context/AppModalContext';
@@ -29,7 +29,7 @@ import {
   Scale,
   QrCode
 } from 'lucide-react';
-import { MobileConnectModal } from '../components/MobileConnectModal';
+import { MobileConnectModal } from '../components/accounts/MobileConnectModal';
 import './Accounts.css';
 
 export interface AccountsProps {

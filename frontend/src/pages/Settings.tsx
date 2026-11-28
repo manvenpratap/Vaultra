@@ -44,10 +44,10 @@ import {
   setBatterySaverOverride 
 } from '../utils/motionBudget';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
-import { ThemeSwitcher } from '../components/ThemeSwitcher';
+import { ThemeSwitcher } from '../components/accounts/ThemeSwitcher';
 import { useProfile } from '../context/ProfileContext';
 import { useAccounts } from '../hooks/useAccounts';
-import { InvestmentProfileWizard } from '../components/InvestmentProfileWizard';
+import { InvestmentProfileWizard } from '../components/accounts/InvestmentProfileWizard';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './Settings.css';

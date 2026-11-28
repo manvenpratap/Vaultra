@@ -14,14 +14,14 @@ import {
   TrendingUp,
   Newspaper
 } from 'lucide-react';
-import { MarketTicker } from '../components/MarketTicker';
-import { PnLChart } from '../components/PnLChart';
-import { RiskGauge } from '../components/RiskGauge';
-import { BrokerLogo } from '../components/BrokerLogo';
-import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
-import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
-import { MarketMoodWidget } from '../components/MarketMoodWidget';
-import { SectorPulseWidget } from '../components/SectorPulseWidget';
+import { MarketTicker } from '../components/research/MarketTicker';
+import { PnLChart } from '../components/portfolio/PnLChart';
+import { RiskGauge } from '../components/portfolio/RiskGauge';
+import { BrokerLogo } from '../components/accounts/BrokerLogo';
+import { ReturnBreakdownModal } from '../components/portfolio/ReturnBreakdownModal';
+import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/DashboardDetailDrawer';
+import { MarketMoodWidget } from '../components/research/MarketMoodWidget';
+import { SectorPulseWidget } from '../components/research/SectorPulseWidget';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 
 import { useAccounts } from '../hooks/useAccounts';
@@ -34,7 +34,7 @@ import { PortfolioSummary, Account } from '../types';
 import { formatCurrency, formatAccountingCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
-import { FinancialStatementDashboard } from '../components/FinancialStatementDashboard';
+import { FinancialStatementDashboard } from '../components/tax/FinancialStatementDashboard';
 import './Dashboard.css';
 
 interface ClickableCardProps {
