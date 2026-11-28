@@ -1395,8 +1395,8 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
 
           {/* Tab 1b: Dedicated Open Positions Screen */}
           {activeTab === 'positions' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className="glass-card" style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ padding: '4px 2px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <Activity size={16} color="var(--accent-cyan)" />
                   <div>
@@ -2014,8 +2014,8 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
 
           {/* Tab 3: Systematic Investment Plans (SIPs) or Dedicated Smart SIP Sweep Page */}
           {activeTab === 'sips' && mfSection === 'sweep' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className="glass-card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ padding: '4px 2px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                     Smart SIP Sweep

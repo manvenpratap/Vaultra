@@ -14,7 +14,11 @@ import { BrokerLogo } from '../accounts/BrokerLogo';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 
-export function GTTManager() {
+export interface GTTManagerProps {
+  embedded?: boolean;
+}
+
+export function GTTManager({ embedded = false }: GTTManagerProps = {}) {
   const [gttOrders, setGttOrders] = useState<any[]>([]);
   const [trailingRules, setTrailingRules] = useState<Record<number, any>>({});
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -174,17 +178,15 @@ export function GTTManager() {
   const cancelledCount = gttOrders.filter(g => g.status === 'cancelled').length;
 
   return (
-    <div className="glass-card" style={{ position: 'relative' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <div>
-          <span className="section-tag">Advanced Order Management</span>
-
-          <h2 style={{ margin: '4px 0 0 0', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+    <div className={embedded ? 'gtt-embedded' : 'glass-card'} style={{ position: 'relative' }}>
+      <div style={{ display: 'flex', justifyContent: showForm || !embedded ? 'space-between' : 'flex-end', alignItems: 'center', marginBottom: '12px' }}>
+        {!embedded && (
+          <h2 style={{ margin: 0, fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Target size={20} className="text-accent-amber" />
             GTT Order Manager
           </h2>
-        </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
+        )}
+        <div style={{ display: 'flex', gap: '10px', marginLeft: embedded ? 'auto' : undefined }}>
           <button className="btn-secondary" onClick={loadData} disabled={loading}>
             <RefreshCw size={16} className={loading ? 'spin' : ''} />
           </button>

@@ -2587,16 +2587,32 @@
   container-name: kitepane;
 }
 
-/* Strip nested card chrome inside Kite Terminal panes */
+/* Strip nested card chrome inside Kite Terminal panes & Execution Docks */
 .kite-pane-body .watchlist-manager-card,
 .kite-pane-body .order-form-container,
 .kite-pane-body .dock-card,
+.kite-pane-body .glass-card,
+.dock-body .glass-card,
 .kite-pane-body .multi-chart-toolbar {
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   padding: 2px 0 !important;
+}
+
+.kite-pane-body .glass-card::before,
+.dock-body .glass-card::before {
+  display: none !important;
+}
+
+.kite-pane-body .wl-eyebrow,
+.kite-pane-body .wl-main-title {
+  display: none !important;
+}
+
+.kite-pane-body .dock-card .dock-header {
+  padding: 2px 0 8px !important;
 }
 
 .kite-pane-body .watchlist-manager-card {

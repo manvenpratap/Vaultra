@@ -2123,9 +2123,9 @@ export function Trading({ section }: TradingProps = {}) {
       case 'audit_log':
         return renderPositionsAndAuditDock();
       case 'gtt':
-        return <GTTManager />;
+        return <GTTManager embedded />;
       case 'trailing_stop':
-        return <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />;
+        return <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} embedded />;
     }
   };
 
@@ -2338,7 +2338,7 @@ export function Trading({ section }: TradingProps = {}) {
                 </span>
               </div>
               <div className="dock-body">
-                <GTTManager />
+                <GTTManager embedded />
               </div>
             </div>
           )}
@@ -2354,7 +2354,7 @@ export function Trading({ section }: TradingProps = {}) {
                     <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
                   </div>
                   <div className="dock-body">
-                    <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+                    <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} embedded />
                   </div>
                 </div>
               </div>

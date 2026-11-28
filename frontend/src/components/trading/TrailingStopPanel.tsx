@@ -8,9 +8,10 @@ import './TrailingStopPanel.css';
 interface TrailingStopPanelProps {
   symbol: string;
   currentPrice: number;
+  embedded?: boolean;
 }
 
-export function TrailingStopPanel({ symbol, currentPrice }: TrailingStopPanelProps) {
+export function TrailingStopPanel({ symbol, currentPrice, embedded = false }: TrailingStopPanelProps) {
   const [enabled, setEnabled] = useState(false);
   const [stopPct, setStopPct] = useState(3.0); // Default 3% trailing stop
   const [initialStop, setInitialStop] = useState(currentPrice * (1 - 3.0 / 100));
@@ -40,17 +41,18 @@ export function TrailingStopPanel({ symbol, currentPrice }: TrailingStopPanelPro
   };
 
   return (
-    <div className="glass-card tsl-panel">
+    <div className={embedded ? 'tsl-panel tsl-embedded' : 'glass-card tsl-panel'}>
       <div className="tsl-header">
-        <div className="tsl-title">
-          <div style={{ background: 'rgba(255, 171, 0, 0.15)', padding: '6px', borderRadius: '8px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center' }}>
-            <Target size={18} />
-          </div>
-          <div>
-            <span className="section-tag" style={{ margin: 0 }}>Automated Risk Shield</span>
+        {!embedded ? (
+          <div className="tsl-title">
+            <div style={{ background: 'rgba(255, 171, 0, 0.15)', padding: '6px', borderRadius: '8px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center' }}>
+              <Target size={18} />
+            </div>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>Smart Trailing Stop Loss</h3>
           </div>
-        </div>
+        ) : (
+          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>Auto-Trail Shield ({symbol})</span>
+        )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span className={`badge ${enabled ? 'badge-success' : 'badge-secondary'}`} style={{ fontSize: '10px' }}>

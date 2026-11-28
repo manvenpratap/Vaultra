@@ -2212,7 +2212,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
 
                   {/* Rolling Walk-Forward Folds & Deployment Gate */}
                   {walkForward.deployment_gate && (
-                    <div className="glass-card" style={{ padding: '14px 16px', marginTop: '16px', borderColor: walkForward.deployment_gate.approved ? 'rgba(0, 245, 160, 0.35)' : 'rgba(255, 171, 0, 0.35)' }}>
+                    <div style={{ padding: '12px 0', marginTop: '16px', borderTop: `1px solid ${walkForward.deployment_gate.approved ? 'rgba(0, 245, 160, 0.35)' : 'rgba(255, 171, 0, 0.35)'}`, borderBottom: '1px solid var(--border-subtle)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                         <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                           Institutional Deployment Gate ({walkForward.deployment_gate.look_ahead_guard})
@@ -2300,17 +2300,17 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   {!optimizingLoading && optimizeData && (
                     <>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '18px' }}>
-                        <div className="glass-card" style={{ padding: '12px' }}>
+                        <div style={{ padding: '10px 4px', borderBottom: '1px solid var(--border-subtle)' }}>
                           <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Trials Evaluated</div>
                           <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{optimizeData.total_trials}</div>
                         </div>
-                        <div className="glass-card" style={{ padding: '12px' }}>
+                        <div style={{ padding: '10px 4px', borderBottom: '1px solid var(--border-subtle)' }}>
                           <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Best Sharpe / DSR</div>
                           <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--profit-green)' }}>
                             {optimizeData.top_by_sharpe?.[0]?.sharpe_ratio ?? '-'} / {optimizeData.top_by_sharpe?.[0]?.dsr ?? '-'}
                           </div>
                         </div>
-                        <div className="glass-card" style={{ padding: '12px' }}>
+                        <div style={{ padding: '10px 4px', borderBottom: '1px solid var(--border-subtle)' }}>
                           <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>NIFTY 50 Benchmark</div>
                           <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-amber)' }}>
                             {optimizeData.benchmark?.total_return_pct >= 0 ? '+' : ''}{optimizeData.benchmark?.total_return_pct ?? 0}% (SR {optimizeData.benchmark?.sharpe_ratio ?? 0})
@@ -2458,7 +2458,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
 
                   {/* Long-Only vs Short-Only vs Long+Short Matrix */}
                   {compareSubTab === 'single' && (
-                    <div className="glass-card" style={{ padding: '16px', marginBottom: '18px' }}>
+                    <div style={{ padding: '14px 0', marginBottom: '18px', borderTop: '1px solid var(--border-subtle)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
                         <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
                           Direction Matrix: Long Only vs Short Only vs Both ({symbol} · {strategyType.toUpperCase()})
