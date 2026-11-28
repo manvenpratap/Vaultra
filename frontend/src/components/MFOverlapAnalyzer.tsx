@@ -75,6 +75,8 @@ export function MFOverlapAnalyzer({
     }
   }, [initialTab]);
   const [stockSearch, setStockSearch] = useState('');
+  const [schemeSearch, setSchemeSearch] = useState('');
+  const [schemeFilterMode, setSchemeFilterMode] = useState<'all' | 'sip' | 'legacy'>('all');
   const [expandedSchemeIds, setExpandedSchemeIds] = useState<Record<string, boolean>>({});
   const [showDirectOnly, setShowDirectOnly] = useState(false);
   const [expandedStockSchemes, setExpandedStockSchemes] = useState<Record<string, boolean>>({});
@@ -859,21 +861,78 @@ export function MFOverlapAnalyzer({
       {/* ── TAB: HOLDING SCHEME PROFILES ── */}
       {activeTab === 'funds' && (
         <div className="mf-tab-content">
+          <div className="scheme-toolbar-row">
+            <div className="scheme-search-wrap">
+              <input
+                type="text"
+                className="scheme-search-input"
+                placeholder="Filter schemes by name, ISIN, or category..."
+                value={schemeSearch}
+                onChange={(e) => setSchemeSearch(e.target.value)}
+              />
+            </div>
+            <div className="scheme-filter-pills">
+              <button
+                type="button"
+                className={`scheme-filter-btn ${schemeFilterMode === 'all' ? 'active' : ''}`}
+                onClick={() => setSchemeFilterMode('all')}
+              >
+                All ({funds.length})
+              </button>
+              <button
+                type="button"
+                className={`scheme-filter-btn ${schemeFilterMode === 'sip' ? 'active' : ''}`}
+                onClick={() => setSchemeFilterMode('sip')}
+              >
+                Active SIP
+              </button>
+              <button
+                type="button"
+                className={`scheme-filter-btn ${schemeFilterMode === 'legacy' ? 'active' : ''}`}
+                onClick={() => setSchemeFilterMode('legacy')}
+              >
+                Legacy
+              </button>
+            </div>
+          </div>
+
           <div className="scheme-profiles-grid">
-            {funds.map((fund: any) => {
+            {funds
+              .filter((fund: any) => {
+                if (schemeFilterMode === 'sip' && !fund.has_active_sip) return false;
+                if (schemeFilterMode === 'legacy' && fund.has_active_sip) return false;
+                if (!schemeSearch.trim()) return true;
+                const q = schemeSearch.toLowerCase();
+                return (
+                  String(fund.name || '').toLowerCase().includes(q) ||
+                  String(fund.symbol || '').toLowerCase().includes(q) ||
+                  String(fund.category || '').toLowerCase().includes(q)
+                );
+              })
+              .map((fund: any) => {
               const cardKey = String(fund.id || fund.symbol || fund.name);
               const holdingsList = fund.holdings || [];
               const isExpanded = !!expandedSchemeIds[cardKey];
-              const visibleHoldings = isExpanded ? holdingsList : holdingsList.slice(0, 6);
-              const hiddenCount = Math.max(0, holdingsList.length - 6);
+              const visibleHoldings = isExpanded ? holdingsList : holdingsList.slice(0, 5);
+              const hiddenCount = Math.max(0, holdingsList.length - 5);
               const isUnmapped = holdingsList.length === 0 && String(fund.category || '').toLowerCase().includes('unmapped');
+              const acc = accounts.find((a) => a.id === fund.account_id || a.account_id === fund.account_id);
+              const ownerLabel = acc?.label || (fund.account_id && fund.account_id !== 'default' ? fund.account_id : null);
+              const maxWt = holdingsList.length > 0 ? Math.max(...holdingsList.map((h: any) => Number(h.weight) || 0), 1) : 1;
 
               return (
                 <div key={cardKey} className="scheme-profile-card">
                   <div className="scheme-profile-head">
-                    <h4 className="scheme-profile-title">{fund.name}</h4>
+                    <div className="scheme-profile-title-row">
+                      <h4 className="scheme-profile-title" title={fund.name}>{fund.name}</h4>
+                      {fund.has_active_sip && (
+                        <span className="sip-badge mono">SIP</span>
+                      )}
+                    </div>
                     <div className="scheme-profile-meta-row">
-                      <span className="scheme-profile-isin mono">{fund.symbol} · {fund.broker || 'PORTFOLIO'}</span>
+                      <span className="scheme-profile-isin mono">
+                        {fund.symbol}{ownerLabel ? ` · ${ownerLabel}` : ''}
+                      </span>
                       <span className={`scheme-profile-category ${isUnmapped ? 'is-unmapped' : ''}`} title={fund.category}>
                         {isUnmapped ? 'No Factsheet Disclosure' : fund.category}
                       </span>
@@ -882,34 +941,46 @@ export function MFOverlapAnalyzer({
 
                   <div className="scheme-profile-metrics">
                     <div>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Corpus Value: </span>
-                      <span className="scheme-profile-val mono">{formatCurrency(fund.value)}</span>
+                      <span className="scheme-metric-lbl">Corpus Value</span>
+                      <div className="scheme-profile-val mono">{formatCurrency(fund.value)}</div>
                     </div>
-                    <div className="scheme-profile-weight mono">{fund.weight_pct}% of MF Corpus</div>
+                    <div style={{ textAlign: 'right' }}>
+                      <span className="scheme-metric-lbl">MF Share</span>
+                      <div className="scheme-profile-weight mono">{fund.weight_pct}%</div>
+                    </div>
                   </div>
 
                   <div className="scheme-top-holdings-block">
                     {holdingsList.length > 0 ? (
                       <>
                         <div className="scheme-top-holdings-header">
-                          <span className="scheme-top-holdings-title">Top Underlying Holdings ({holdingsList.length})</span>
+                          <span className="scheme-top-holdings-title">Top Holdings ({holdingsList.length})</span>
                           {hiddenCount > 0 && (
                             <button
                               type="button"
                               className="scheme-expand-btn mono"
                               onClick={() => setExpandedSchemeIds(prev => ({ ...prev, [cardKey]: !prev[cardKey] }))}
                             >
-                              {isExpanded ? 'Show top 6' : `+${hiddenCount} more`}
+                              {isExpanded ? 'Show top 5' : `View all ${holdingsList.length}`}
                             </button>
                           )}
                         </div>
-                        <div className="scheme-holdings-chips">
-                          {visibleHoldings.map((h: any, hIdx: number) => (
-                            <div key={hIdx} className="scheme-holding-pill" title={`${h.name || h.symbol} (${h.sector || ''})`}>
-                              <span className="stk-sym">{h.symbol}</span>
-                              <span className="stk-wt mono">{h.weight}%</span>
-                            </div>
-                          ))}
+                        <div className="scheme-holdings-bars">
+                          {visibleHoldings.map((h: any, hIdx: number) => {
+                            const pct = Number(h.weight) || 0;
+                            const barWidth = Math.min(100, (pct / maxWt) * 100);
+                            return (
+                              <div key={hIdx} className="scheme-holding-row" title={`${h.name || h.symbol} (${h.sector || 'Equity'})`}>
+                                <div className="scheme-holding-label-col">
+                                  <span className="scheme-holding-name">{h.name || h.symbol}</span>
+                                  <div className="scheme-holding-track">
+                                    <div className="scheme-holding-fill" style={{ width: `${barWidth}%` }} />
+                                  </div>
+                                </div>
+                                <span className="scheme-holding-wt mono">{pct.toFixed(2)}%</span>
+                              </div>
+                            );
+                          })}
                         </div>
                       </>
                     ) : (
