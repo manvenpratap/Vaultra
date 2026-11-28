@@ -2022,7 +2022,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                     : mfSection === 'swp' ? 'Tax-optimized Systematic Withdrawal planner and diagnostic portfolio observations.'
                     : undefined
                 }
-                hideKpiStrip={mfSection === 'swp'}
+                hideKpiStrip={mfSection === 'allocation' || mfSection === 'factors' || mfSection === 'sips' || mfSection === 'swp'}
               />
             </div>
           )}
