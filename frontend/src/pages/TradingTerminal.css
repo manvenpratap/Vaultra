@@ -2854,7 +2854,7 @@
 }
 
 .kite-order-flyout-drawer {
-  width: min(520px, 95vw);
+  width: min(680px, 95vw);
   height: 100vh;
   height: 100dvh;
   background: var(--bg-primary, #0b0f19);
