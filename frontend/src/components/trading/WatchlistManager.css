@@ -964,3 +964,32 @@
   opacity: 1;
   background: rgba(239, 68, 68, 0.08);
 }
+
+/* Inline Market Depth Accordion inside Watchlist Engine */
+.wl-grid-row.depth-expanded {
+  border-color: var(--accent-cyan);
+  background: rgba(0, 245, 212, 0.06);
+}
+
+.wl-inline-depth-drawer {
+  flex-shrink: 0;
+  margin: 2px 0 6px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: rgba(15, 23, 42, 0.45);
+  overflow-x: auto;
+  animation: fadeIn 0.16s ease-out;
+}
+
+.wl-inline-depth-drawer .institutional-depth {
+  padding: 8px !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+[data-theme="light"] .wl-inline-depth-drawer {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+}

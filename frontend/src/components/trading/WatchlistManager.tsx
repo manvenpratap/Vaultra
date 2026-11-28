@@ -15,6 +15,7 @@ import { Quote, Holding, Account } from '../../types';
 import { AccountAvatar } from '../common/AccountAvatar';
 import { formatCurrency, formatPercent } from '../../utils/formatters';
 import { InstrumentDetailsModal } from '../research/InstrumentDetailsModal';
+import { MarketDepthMatrix } from './MarketDepthMatrix';
 import { EmptyState, NoSearchResults } from '../common/StateView';
 import { TickerAutocomplete } from './TickerAutocomplete';
 import { useAppModal } from '../../context/AppModalContext';
@@ -96,6 +97,7 @@ const getWatchlistIcon = (w: Watchlist) => {
 
 export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propHoldings, accounts: propAccounts }: WatchlistManagerProps) {
   const { showConfirm, showSuccess, showError } = useAppModal();
+  const [expandedDepthSymbol, setExpandedDepthSymbol] = useState<string | null>(null);
   const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
   const [fetchedHoldings, setFetchedHoldings] = useState<Holding[]>([]);
   const [fetchedAccounts, setFetchedAccounts] = useState<Account[]>([]);
@@ -1005,12 +1007,16 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
             const w52Pct = Math.min(Math.max(((ltp - w52Low) / w52Span) * 100, 0), 100);
             const distFromHigh = w52High > 0 ? ((ltp - w52High) / w52High) * 100 : 0;
 
+            const isDepthExpanded = expandedDepthSymbol === sym;
             return (
+              <React.Fragment key={sym}>
               <div
-                key={sym}
-                className={`wl-grid-row ${flash ? `wl-tick-flash-${flash}` : ''} ${isPinned ? 'pinned-row' : ''}`}
-                onClick={() => onSelectSymbol && onSelectSymbol(sym)}
-                title={`Click to load ${sym} in Trading Terminal`}
+                className={`wl-grid-row ${flash ? `wl-tick-flash-${flash}` : ''} ${isPinned ? 'pinned-row' : ''} ${isDepthExpanded ? 'depth-expanded' : ''}`}
+                onClick={() => {
+                  onSelectSymbol && onSelectSymbol(sym);
+                  setExpandedDepthSymbol(prev => prev === sym ? null : sym);
+                }}
+                title={`Click to toggle Market Depth & load ${sym}`}
               >
                 {/* Col 1: Symbol & Exchange & Pin */}
                 <div className="wl-col-symbol">
@@ -1194,6 +1200,17 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
                     <Info size={11} />
                   </button>
 
+                  <button
+                    className={`wl-action-btn depth-btn ${isDepthExpanded ? 'active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpandedDepthSymbol(prev => prev === sym ? null : sym);
+                    }}
+                    title="Toggle Inline Market Depth"
+                  >
+                    <BarChart2 size={11} />
+                  </button>
+
                   {activeWatchlist && !activeWatchlist.is_auto && (
                     <button
                       className="wl-action-btn remove"
@@ -1208,6 +1225,16 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
                   )}
                 </div>
               </div>
+              {isDepthExpanded && (
+                <div className="wl-inline-depth-drawer" onClick={e => e.stopPropagation()}>
+                  <MarketDepthMatrix
+                    symbol={sym}
+                    currentPrice={ltp}
+                    onSelectPrice={(_price, side) => onQuickTrade && onQuickTrade(sym, side)}
+                  />
+                </div>
+              )}
+              </React.Fragment>
             );
           })
         )}
