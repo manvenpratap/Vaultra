@@ -10,7 +10,7 @@
   width: var(--sidebar-width, 260px);
   display: flex;
   flex-direction: column;
-  z-index: 100;
+  z-index: 1000;
   background: var(--sidebar-bg, rgba(13, 19, 33, 0.92));
   backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
   -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
@@ -997,11 +997,40 @@
 .sidebar-flyout-popover::before {
   content: '';
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  left: -12px;
-  width: 14px;
+  top: -16px;
+  bottom: -16px;
+  left: -18px;
+  width: 22px;
   background: transparent;
+}
+
+/* Desktop Focus Backdrop: dims & blurs rest of app while choosing in sidebar */
+.sidebar-focus-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--sidebar-width, 260px);
+  background: rgba(5, 9, 18, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 950;
+  pointer-events: auto;
+  transition: left 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
+}
+
+.sidebar-focus-backdrop.collapsed {
+  left: var(--sidebar-collapsed-width, 72px);
+}
+
+[data-theme="light"] .sidebar-focus-backdrop {
+  background: rgba(15, 23, 42, 0.28);
+}
+
+@media (max-width: 768px) {
+  .sidebar-focus-backdrop {
+    display: none;
+  }
 }
 
 .flyout-header {

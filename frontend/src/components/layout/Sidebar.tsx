@@ -68,8 +68,36 @@ export function Sidebar() {
     };
   });
 
-  // Hover state for collapsed flyout popover
+  // Hover state for collapsed flyout popover & desktop navigation focus backdrop
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
+  const [isNavFocused, setIsNavFocused] = useState(false);
+  const hoverCloseTimer = useRef<number | null>(null);
+
+  const openFlyout = (path: string) => {
+    if (hoverCloseTimer.current) {
+      window.clearTimeout(hoverCloseTimer.current);
+      hoverCloseTimer.current = null;
+    }
+    setHoveredPath(path);
+  };
+
+  const scheduleCloseFlyout = () => {
+    if (hoverCloseTimer.current) {
+      window.clearTimeout(hoverCloseTimer.current);
+    }
+    hoverCloseTimer.current = window.setTimeout(() => {
+      setHoveredPath(null);
+      hoverCloseTimer.current = null;
+    }, 180);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hoverCloseTimer.current) {
+        window.clearTimeout(hoverCloseTimer.current);
+      }
+    };
+  }, []);
 
   const toggleCollapse = () => {
     userManualOverride.current = true;
@@ -163,6 +191,7 @@ export function Sidebar() {
   const handleSubItemClick = (path: string, sub: SubNavItem) => {
     closeSidebar();
     setHoveredPath(null);
+    setIsNavFocused(false);
     if (sub.path) {
       navigate(sub.path, { viewTransition: true });
     } else if (sub.tabKey.includes('?')) {
@@ -183,7 +212,23 @@ export function Sidebar() {
           aria-label="Close Navigation Sidebar"
         />
       )}
-      <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isSidebarOpen ? 'mobile-open' : ''}`}>
+      {(isNavFocused || hoveredPath !== null) && (
+        <div
+          className={`sidebar-focus-backdrop ${isCollapsed ? 'collapsed' : ''}`}
+          onClick={() => {
+            setHoveredPath(null);
+            setIsNavFocused(false);
+          }}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isSidebarOpen ? 'mobile-open' : ''}`}
+        onMouseLeave={() => {
+          setIsNavFocused(false);
+          if (isCollapsed) scheduleCloseFlyout();
+        }}
+      >
         {/* Brand Header */}
         <div className="sidebar-header">
           <div className="sidebar-brand-wrap">
@@ -235,7 +280,14 @@ export function Sidebar() {
         </div>
       
         {/* Navigation Groups with Logical Sub-Navigations */}
-        <nav className="sidebar-nav">
+        <nav
+          className="sidebar-nav"
+          aria-label="Main Navigation"
+          onMouseEnter={() => setIsNavFocused(true)}
+          onMouseLeave={() => {
+            if (!hoveredPath) setIsNavFocused(false);
+          }}
+        >
           <div className="sidebar-section">
             <div className="sidebar-section-header">
               <span className="sidebar-section-title">
@@ -258,8 +310,8 @@ export function Sidebar() {
                 <div 
                   key={path} 
                   className={`nav-item-wrap ${isParentActive ? 'parent-active' : ''}`}
-                  onMouseEnter={() => isCollapsed && hasSubItems && setHoveredPath(path)}
-                  onMouseLeave={() => isCollapsed && setHoveredPath(null)}
+                  onMouseEnter={() => isCollapsed && hasSubItems && openFlyout(path)}
+                  onMouseLeave={() => isCollapsed && scheduleCloseFlyout()}
                 >
                   <div className="nav-item-row">
                     <NavLink
@@ -329,7 +381,11 @@ export function Sidebar() {
 
                   {/* Flyout Popover in Collapsed Sidebar Mode */}
                   {hasSubItems && isCollapsed && hoveredPath === path && (
-                    <div className="sidebar-flyout-popover anim-fade-in">
+                    <div
+                      className="sidebar-flyout-popover anim-fade-in"
+                      onMouseEnter={() => openFlyout(path)}
+                      onMouseLeave={() => scheduleCloseFlyout()}
+                    >
                       <div className="flyout-header">
                         <Icon size={14} className="flyout-header-icon" />
                         <span className="flyout-title">{label}</span>
