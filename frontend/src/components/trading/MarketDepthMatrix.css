@@ -677,24 +677,36 @@
 }
 
 [data-theme="light"] .depth-levels-pills,
-[data-theme="light"] .depth-view-tabs {
+[data-theme="light"] .depth-view-tabs,
+[data-theme="light"] .depth-pill-selector {
   background: #f1f5f9;
   border-color: rgba(15, 23, 42, 0.12);
 }
 
 [data-theme="light"] .depth-pill,
-[data-theme="light"] .depth-view-tab {
+[data-theme="light"] .depth-view-tab,
+[data-theme="light"] .depth-level-btn,
+[data-theme="light"] .depth-refresh-btn {
   color: #475569;
+  background: transparent;
+}
+
+[data-theme="light"] .depth-refresh-btn {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.12);
 }
 
 [data-theme="light"] .depth-pill:hover,
-[data-theme="light"] .depth-view-tab:hover {
+[data-theme="light"] .depth-view-tab:hover,
+[data-theme="light"] .depth-level-btn:hover,
+[data-theme="light"] .depth-refresh-btn:hover {
   color: #0f172a;
-  background: rgba(15, 23, 42, 0.05);
+  background: rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="light"] .depth-pill.active,
-[data-theme="light"] .depth-view-tab.active {
+[data-theme="light"] .depth-view-tab.active,
+[data-theme="light"] .depth-level-btn.active {
   background: #ffffff;
   color: #2563eb;
   border-color: rgba(37, 99, 235, 0.3);
@@ -703,7 +715,8 @@
 
 [data-theme="light"] .depth-summary-row,
 [data-theme="light"] .depth-telemetry-bar,
-[data-theme="light"] .depth-router-bar {
+[data-theme="light"] .depth-router-bar,
+[data-theme="light"] .depth-midpoint-bar {
   background: #f8fafc;
   border-color: rgba(15, 23, 42, 0.1);
   color: #334155;
