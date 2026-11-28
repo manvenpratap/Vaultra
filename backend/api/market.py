@@ -657,10 +657,41 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
     debt_to_equity = _safe_float(info.get("debtToEquity"))
     roe_raw = info.get("returnOnEquity")
     roe = _safe_float(roe_raw * 100) if roe_raw else None
+    roa_raw = info.get("returnOnAssets")
+    roa = _safe_float(roa_raw * 100) if roa_raw else None
     eps = _safe_float(info.get("trailingEps"))
     book_value = _safe_float(info.get("bookValue"))
     fifty_two_high = _safe_float(info.get("fiftyTwoWeekHigh"))
     fifty_two_low = _safe_float(info.get("fiftyTwoWeekLow"))
+
+    ev_to_ebitda = _safe_float(info.get("enterpriseToEbitda"))
+    peg_ratio = _safe_float(info.get("pegRatio"))
+    price_to_sales = _safe_float(info.get("priceToSalesTrailing12Months"))
+    beta = _safe_float(info.get("beta"))
+    op_margin_raw = info.get("operatingMargins")
+    operating_margin_pct = _safe_float(op_margin_raw * 100) if op_margin_raw is not None else None
+    prof_margin_raw = info.get("profitMargins")
+    profit_margin_pct = _safe_float(prof_margin_raw * 100) if prof_margin_raw is not None else None
+    rev_growth_raw = info.get("revenueGrowth")
+    revenue_growth_pct = _safe_float(rev_growth_raw * 100) if rev_growth_raw is not None else None
+    earn_growth_raw = info.get("earningsGrowth")
+    earnings_growth_pct = _safe_float(earn_growth_raw * 100) if earn_growth_raw is not None else None
+    current_ratio = _safe_float(info.get("currentRatio"))
+    fcf_raw = info.get("freeCashflow")
+    free_cashflow_cr = _safe_float(fcf_raw / 1e7) if fcf_raw else None
+
+    insiders_raw = info.get("heldPercentInsiders")
+    institutions_raw = info.get("heldPercentInstitutions")
+    insider_holding_pct = _safe_float(insiders_raw * 100) if insiders_raw is not None else None
+    institutional_holding_pct = _safe_float(institutions_raw * 100) if institutions_raw is not None else None
+
+    analyst_consensus = {
+        "target_low": _safe_float(info.get("targetLowPrice")),
+        "target_mean": _safe_float(info.get("targetMeanPrice")),
+        "target_high": _safe_float(info.get("targetHighPrice")),
+        "recommendation": (info.get("recommendationKey") or "").upper() or None,
+        "analyst_count": _safe_int(info.get("numberOfAnalystOpinions")) if info.get("numberOfAnalystOpinions") else None,
+    }
 
     # 2. Historical & Technical Computation (1 Year OHLC for Advanced Indicators)
     ohlc_history = []
@@ -714,6 +745,65 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
             r2 = _safe_float(pivot + (day_high - day_low)) or ltp
             s2 = _safe_float(pivot - (day_high - day_low)) or ltp
 
+            # MACD (12, 26, 9)
+            ema12 = df["Close"].ewm(span=12, adjust=False).mean()
+            ema26 = df["Close"].ewm(span=26, adjust=False).mean()
+            macd_series = ema12 - ema26
+            macd_signal_series = macd_series.ewm(span=9, adjust=False).mean()
+            macd_val = _safe_float(macd_series.iloc[-1]) or 0.0
+            macd_sig_val = _safe_float(macd_signal_series.iloc[-1]) or 0.0
+            macd_hist_val = _safe_float(macd_val - macd_sig_val) or 0.0
+
+            # Bollinger Bands (20, 2)
+            bb_mid = sma20_val
+            std20 = _safe_float(df["Close"].rolling(window=20).std().iloc[-1]) or 0.0
+            bb_upper = _safe_float(bb_mid + 2 * std20) or ltp
+            bb_lower = _safe_float(bb_mid - 2 * std20) or ltp
+            bb_width_pct = _safe_float(((bb_upper - bb_lower) / bb_mid) * 100) if bb_mid > 0 else 0.0
+
+            # ATR (14)
+            prev_c = df["Close"].shift(1)
+            tr = pd.concat([
+                (df["High"] - df["Low"]).abs(),
+                (df["High"] - prev_c).abs(),
+                (df["Low"] - prev_c).abs()
+            ], axis=1).max(axis=1)
+            atr14 = _safe_float(tr.rolling(window=14).mean().iloc[-1]) or 0.0
+            atr_pct = _safe_float((atr14 / ltp) * 100) if ltp > 0 else 0.0
+
+            # Volume vs 20D Average
+            avg_vol_20d = int(df["Volume"].rolling(window=20).mean().iloc[-1]) if len(df) >= 20 else volume
+            volume_ratio = _safe_float(volume / avg_vol_20d) if avg_vol_20d > 0 else 1.0
+
+            # Multi-horizon Returns
+            def _ret_n(bars: int) -> Optional[float]:
+                if len(df) > bars:
+                    base = _safe_float(df["Close"].iloc[-1 - bars])
+                    if base and base > 0:
+                        return _safe_float(((ltp - base) / base) * 100)
+                return None
+
+            period_returns = {
+                "1W": _ret_n(5),
+                "1M": _ret_n(21),
+                "3M": _ret_n(63),
+                "6M": _ret_n(126),
+                "1Y": _ret_n(len(df) - 1),
+            }
+
+            # Moving Average Signal Matrix
+            ma_items = [
+                {"label": "EMA 9", "value": ema9_val, "signal": "BULLISH" if ltp >= ema9_val else "BEARISH"},
+                {"label": "EMA 20", "value": ema20_val, "signal": "BULLISH" if ltp >= ema20_val else "BEARISH"},
+                {"label": "SMA 20", "value": sma20_val, "signal": "BULLISH" if ltp >= sma20_val else "BEARISH"},
+                {"label": "EMA 50", "value": ema50_val, "signal": "BULLISH" if ltp >= ema50_val else "BEARISH"},
+                {"label": "SMA 50", "value": sma50_val, "signal": "BULLISH" if ltp >= sma50_val else "BEARISH"},
+                {"label": "SMA 100", "value": sma100_val, "signal": "BULLISH" if ltp >= sma100_val else "BEARISH"},
+                {"label": "SMA 200", "value": sma200_val, "signal": "BULLISH" if ltp >= sma200_val else "BEARISH"},
+                {"label": "EMA 200", "value": ema200_val, "signal": "BULLISH" if ltp >= ema200_val else "BEARISH"},
+            ]
+            bullish_ma_count = sum(1 for m in ma_items if m["signal"] == "BULLISH")
+
             # Sentiment Tag
             if rsi_val > 70:
                 sentiment = "OVERBOUGHT (STRONG MOMENTUM)"
@@ -752,6 +842,23 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
                 "resistance_r2": r2,
                 "support_s1": s1,
                 "support_s2": s2,
+                "macd": macd_val,
+                "macd_signal": macd_sig_val,
+                "macd_hist": macd_hist_val,
+                "bb_upper": bb_upper,
+                "bb_middle": bb_mid,
+                "bb_lower": bb_lower,
+                "bb_width_pct": bb_width_pct,
+                "atr_14": atr14,
+                "atr_pct": atr_pct,
+                "avg_volume_20d": avg_vol_20d,
+                "volume_ratio": volume_ratio,
+                "returns": period_returns,
+                "ma_signals": {
+                    "bullish_count": bullish_ma_count,
+                    "total_count": len(ma_items),
+                    "items": ma_items,
+                },
                 "sentiment": sentiment,
                 "sentiment_class": sentiment_class
             }
@@ -775,6 +882,55 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
     except Exception as e:
         logger.error(f"Error computing technicals for {symbol}: {e}")
 
+    # 3. Quarterly Financials (Revenue & Net Income in Cr)
+    quarterly_financials = []
+    try:
+        q_stmt = ticker.quarterly_income_stmt
+        if q_stmt is not None and not q_stmt.empty:
+            for col in list(q_stmt.columns)[:5][::-1]:
+                q_label = col.strftime("%b %Y") if hasattr(col, "strftime") else str(col)[:10]
+                rev_val = None
+                net_val = None
+                for rev_key in ("Total Revenue", "Operating Revenue", "TotalRevenue"):
+                    if rev_key in q_stmt.index and not pd.isna(q_stmt.loc[rev_key, col]):
+                        rev_val = _safe_float(float(q_stmt.loc[rev_key, col]) / 1e7)
+                        break
+                for net_key in ("Net Income", "Net Income Common Stockholders", "NetIncome"):
+                    if net_key in q_stmt.index and not pd.isna(q_stmt.loc[net_key, col]):
+                        net_val = _safe_float(float(q_stmt.loc[net_key, col]) / 1e7)
+                        break
+                if rev_val is not None or net_val is not None:
+                    quarterly_financials.append({
+                        "quarter": q_label,
+                        "revenue_cr": rev_val,
+                        "net_income_cr": net_val,
+                    })
+    except Exception as e:
+        logger.debug(f"Quarterly financials unavailable for {symbol}: {e}")
+
+    # 4. Live Company News
+    news_items = []
+    try:
+        raw_news = ticker.news or []
+        for item in raw_news[:8]:
+            content = item.get("content") if isinstance(item.get("content"), dict) else item
+            title = content.get("title") or item.get("title")
+            if not title:
+                continue
+            provider = content.get("provider") if isinstance(content.get("provider"), dict) else {}
+            publisher = provider.get("displayName") or item.get("publisher") or "Market Feed"
+            canonical = content.get("canonicalUrl") if isinstance(content.get("canonicalUrl"), dict) else {}
+            link = canonical.get("url") or item.get("link") or ""
+            pub_time = content.get("pubDate") or item.get("providerPublishTime")
+            news_items.append({
+                "title": title,
+                "publisher": publisher,
+                "link": link,
+                "published_at": str(pub_time) if pub_time else None,
+            })
+    except Exception as e:
+        logger.debug(f"News unavailable for {symbol}: {e}")
+
     res = {
         "symbol": symbol.upper(),
         "clean_symbol": clean_sym,
@@ -786,15 +942,31 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
             "pe_ratio": pe_ratio,
             "forward_pe": forward_pe,
             "pb_ratio": pb_ratio,
+            "ev_to_ebitda": ev_to_ebitda,
+            "peg_ratio": peg_ratio,
+            "price_to_sales": price_to_sales,
+            "beta": beta,
             "dividend_yield_pct": dividend_yield,
             "debt_to_equity": debt_to_equity,
             "roe_pct": roe,
+            "roa_pct": roa,
+            "operating_margin_pct": operating_margin_pct,
+            "profit_margin_pct": profit_margin_pct,
+            "revenue_growth_pct": revenue_growth_pct,
+            "earnings_growth_pct": earnings_growth_pct,
+            "current_ratio": current_ratio,
+            "free_cashflow_cr": free_cashflow_cr,
+            "insider_holding_pct": insider_holding_pct,
+            "institutional_holding_pct": institutional_holding_pct,
+            "analyst_consensus": analyst_consensus,
             "eps": eps,
             "book_value": book_value,
             "fifty_two_high": fifty_two_high,
             "fifty_two_low": fifty_two_low
         },
         "technicals": technicals,
+        "quarterly_financials": quarterly_financials,
+        "news": news_items,
         "ohlc_history": ohlc_history
     }
     return sanitize_json_values(res)

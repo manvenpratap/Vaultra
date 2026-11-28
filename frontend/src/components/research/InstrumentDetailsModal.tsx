@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchInstrumentAnalytics, fetchMultibaggerAnalysis, MultibaggerAnalysis } from '../../utils/api';
 import { formatCurrency, getPnlClass } from '../../utils/formatters';
-import { X, TrendingUp, BarChart2, Zap, Activity, Info, Gem, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import {
+  X, TrendingUp, BarChart2, Zap, Activity, Info, Gem,
+  AlertTriangle, CheckCircle2, Newspaper, ExternalLink
+} from 'lucide-react';
 import './InstrumentDetailsModal.css';
 
 interface InstrumentDetailsModalProps {
@@ -11,16 +14,39 @@ interface InstrumentDetailsModalProps {
   onQuickTrade?: (symbol: string) => void;
 }
 
+type ModalTab = 'technicals' | 'fundamentals' | 'news' | 'multibagger' | 'history';
+type ChartHorizon = '1M' | '3M' | '6M' | '1Y';
+
+const HORIZON_BARS: Record<ChartHorizon, number> = {
+  '1M': 21,
+  '3M': 63,
+  '6M': 126,
+  '1Y': 252,
+};
+
+function formatCrore(val: number | null | undefined): string {
+  if (val === null || val === undefined || Number.isNaN(val)) return 'N/A';
+  return `₹${val.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Cr`;
+}
+
+function formatNum(val: number | null | undefined, suffix = ''): string {
+  if (val === null || val === undefined || Number.isNaN(val)) return 'N/A';
+  return `${val}${suffix}`;
+}
+
 export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: InstrumentDetailsModalProps) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'technicals' | 'fundamentals' | 'history' | 'multibagger'>('technicals');
+  const [activeTab, setActiveTab] = useState<ModalTab>('technicals');
+  const [chartHorizon, setChartHorizon] = useState<ChartHorizon>('3M');
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [mbData, setMbData] = useState<MultibaggerAnalysis | null>(null);
   const [mbLoading, setMbLoading] = useState<boolean>(false);
 
   useEffect(() => {
     setMbData(null);
+    setHoverIdx(null);
   }, [symbol]);
 
   useEffect(() => {
@@ -48,7 +74,6 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
       .finally(() => setLoading(false));
   }, [symbol]);
 
-  // Lock background body scroll while modal is mounted
   useEffect(() => {
     if (!symbol) return;
     const originalOverflow = document.body.style.overflow;
@@ -58,7 +83,6 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
     };
   }, [symbol]);
 
-  // Close on ESC keypress
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -67,307 +91,501 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  if (!symbol) return null;
-
   const technicals = data?.technicals || {};
   const fundamentals = data?.fundamentals || {};
-  const ohlc = data?.ohlc_history || [];
+  const ohlc: any[] = data?.ohlc_history || [];
+  const quarterlyFinancials: any[] = data?.quarterly_financials || [];
+  const newsItems: any[] = data?.news || [];
 
-  // Calculate 52W position percentage
+  const slicedOhlc = useMemo(() => {
+    const bars = HORIZON_BARS[chartHorizon];
+    return ohlc.slice(-bars);
+  }, [ohlc, chartHorizon]);
+
+  const chartGeometry = useMemo(() => {
+    if (slicedOhlc.length < 2) return null;
+    const width = 820;
+    const height = 160;
+    const padY = 14;
+    const closes = slicedOhlc.map(d => Number(d.close) || 0);
+    const minC = Math.min(...closes);
+    const maxC = Math.max(...closes);
+    const range = maxC - minC || 1;
+    const pts = closes.map((val, i) => {
+      const x = (i / (closes.length - 1)) * width;
+      const y = height - ((val - minC) / range) * (height - padY * 2) - padY;
+      return { x, y, val, date: slicedOhlc[i].date };
+    });
+    const linePoints = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const areaPath = `M 0,${height} L ${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L ')} L ${width},${height} Z`;
+    const isPositive = closes[closes.length - 1] >= closes[0];
+    return { width, height, pts, linePoints, areaPath, isPositive, minC, maxC };
+  }, [slicedOhlc]);
+
+  if (!symbol) return null;
+
   const low52 = fundamentals.fifty_two_low || technicals.day_low || 1;
   const high52 = fundamentals.fifty_two_high || technicals.day_high || 1;
   const ltp = technicals.ltp || 0;
   const pos52Pct = high52 > low52 ? Math.max(0, Math.min(100, ((ltp - low52) / (high52 - low52)) * 100)) : 50;
+  const periodReturns = technicals.returns || {};
+  const maSignals = technicals.ma_signals || { bullish_count: 0, total_count: 0, items: [] };
+  const consensus = fundamentals.analyst_consensus || {};
 
-  // Simple SVG Sparkline points calculation
-  const sparklinePoints = ohlc.length > 1 ? (() => {
-    const closes = ohlc.map((d: any) => d.close);
-    const minC = Math.min(...closes);
-    const maxC = Math.max(...closes);
-    const range = maxC - minC || 1;
-    const width = 760;
-    const height = 120;
-    return closes.map((val: number, i: number) => {
-      const x = (i / (closes.length - 1)) * width;
-      const y = height - ((val - minC) / range) * (height - 20) - 10;
-      return `${x},${y}`;
-    }).join(' ');
-  })() : '';
+  const hoveredPoint =
+    hoverIdx !== null && chartGeometry && chartGeometry.pts[hoverIdx]
+      ? chartGeometry.pts[hoverIdx]
+      : null;
 
   const modalContent = (
     <div className="instrument-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="instrument-modal-content" onClick={e => e.stopPropagation()}>
-        {/* Modal Header */}
+        {/* ── Hero Header ── */}
         <div className="instrument-modal-header">
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
-              <span className="badge badge-success" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>NSE LISTED</span>
-              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{data?.clean_symbol || symbol}</span>
+          <div style={{ minWidth: 0 }}>
+            <div className="im-badge-row">
+              <span className="badge badge-success" style={{ fontSize: '10.5px', letterSpacing: '0.5px' }}>NSE LISTED</span>
+              <span className="mono im-clean-sym">{data?.clean_symbol || symbol}</span>
+              {data?.sector && <span className="im-sector-pill">{data.sector}</span>}
+              {data?.industry && <span className="im-industry-pill">{data.industry}</span>}
             </div>
-            <h2 style={{ fontSize: '24px', fontWeight: '800', margin: '2px 0', color: 'var(--text-primary)' }}>
-              {symbol}
-            </h2>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-              {data?.company_name || 'NSE Instrument Analytics'} • <strong style={{ color: 'var(--accent-amber)' }}>{data?.sector || 'NSE'}</strong>
-            </div>
+            <h2 className="im-title">{symbol}</h2>
+            <div className="im-subtitle">{data?.company_name || 'Loading instrument profile…'}</div>
+
+            {/* Multi-Horizon Return Chips */}
+            {!loading && !error && (
+              <div className="im-returns-strip">
+                {(['1W', '1M', '3M', '6M', '1Y'] as const).map(h => {
+                  const val = periodReturns[h];
+                  return (
+                    <div key={h} className="im-return-chip">
+                      <span className="im-ret-label">{h}</span>
+                      <span className={`mono im-ret-val ${val !== null && val !== undefined ? getPnlClass(val) : ''}`}>
+                        {val !== null && val !== undefined ? `${val >= 0 ? '+' : ''}${val}%` : '—'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div className="im-header-right">
             {technicals.ltp !== undefined && (
               <div style={{ textAlign: 'right' }}>
-                <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                  {formatCurrency(technicals.ltp)}
-                </div>
-                <div className={`mono ${getPnlClass(technicals.change_pct)}`} style={{ fontSize: '13px', fontWeight: '700' }}>
-                  {technicals.change_pct >= 0 ? '+' : ''}{technicals.change_pct}%
+                <div className="mono im-ltp">{formatCurrency(technicals.ltp)}</div>
+                <div className={`mono ${getPnlClass(technicals.change_pct)}`} style={{ fontSize: '13px', fontWeight: 700 }}>
+                  {technicals.change_pct >= 0 ? '+' : ''}{technicals.change_pct}% (1D)
                 </div>
               </div>
             )}
 
             {onQuickTrade && (
-              <button 
+              <button
                 className="btn-primary"
                 onClick={() => {
                   onQuickTrade(symbol);
                   onClose();
                 }}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 18px' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 16px' }}
               >
-                <Zap size={16} /> Quick Trade
+                <Zap size={15} /> Quick Trade
               </button>
             )}
 
-            <button 
-              onClick={onClose}
-              aria-label="Close modal"
-              style={{ background: 'var(--border-subtle)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', borderRadius: '50%', width: '36px', height: '36px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <X size={20} />
+            <button onClick={onClose} aria-label="Close modal" className="im-close-btn">
+              <X size={18} />
             </button>
-
           </div>
         </div>
 
-        {/* Modal Navigation Tabs */}
-        <div style={{ display: 'flex', gap: '12px', padding: '12px 24px 0 24px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-          <button
-            className={activeTab === 'technicals' ? 'btn-primary' : 'btn-secondary'}
-            onClick={() => setActiveTab('technicals')}
-            style={{ padding: '8px 16px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Activity size={15} /> Technical Analysis
+        {/* ── Navigation Tabs ── */}
+        <div className="im-tabs-bar">
+          <button className={`im-tab-btn ${activeTab === 'technicals' ? 'active' : ''}`} onClick={() => setActiveTab('technicals')}>
+            <Activity size={14} /> Technicals
           </button>
-          <button
-            className={activeTab === 'fundamentals' ? 'btn-primary' : 'btn-secondary'}
-            onClick={() => setActiveTab('fundamentals')}
-            style={{ padding: '8px 16px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <BarChart2 size={15} /> Fundamental Valuation
+          <button className={`im-tab-btn ${activeTab === 'fundamentals' ? 'active' : ''}`} onClick={() => setActiveTab('fundamentals')}>
+            <BarChart2 size={14} /> Fundamentals
           </button>
-          <button
-            className={activeTab === 'history' ? 'btn-primary' : 'btn-secondary'}
-            onClick={() => setActiveTab('history')}
-            style={{ padding: '8px 16px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <TrendingUp size={15} /> Daily OHLC History ({ohlc.length})
+          <button className={`im-tab-btn ${activeTab === 'news' ? 'active' : ''}`} onClick={() => setActiveTab('news')}>
+            <Newspaper size={14} /> News ({newsItems.length})
           </button>
-          <button
-            className={activeTab === 'multibagger' ? 'btn-primary' : 'btn-secondary'}
-            onClick={() => setActiveTab('multibagger')}
-            style={{ padding: '8px 16px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Gem size={15} /> Multibagger Score
+          <button className={`im-tab-btn ${activeTab === 'multibagger' ? 'active' : ''}`} onClick={() => setActiveTab('multibagger')}>
+            <Gem size={14} /> Multibagger Score
+          </button>
+          <button className={`im-tab-btn ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')}>
+            <TrendingUp size={14} /> OHLC ({ohlc.length})
           </button>
         </div>
 
-        {/* Modal Body Content */}
+        {/* ── Body ── */}
         <div className="instrument-modal-body">
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--accent-cyan)' }} className="mono">
-              <div className="pulse-glow" style={{ fontSize: '16px', fontWeight: '700' }}>
-                Fetching Live Fundamental & Technical Data from NSE for {symbol}...
+            <div style={{ textAlign: 'center', padding: '64px 0', color: 'var(--accent-cyan)' }} className="mono">
+              <div className="pulse-glow" style={{ fontSize: '15px', fontWeight: 700 }}>
+                Fetching Live Technicals, Financials & News for {symbol}…
               </div>
             </div>
           ) : error ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--accent-rose)' }}>
+            <div style={{ textAlign: 'center', padding: '44px', color: 'var(--accent-rose)' }}>
               <Info size={32} style={{ marginBottom: '12px' }} />
               <div>{error}</div>
             </div>
           ) : (
             <>
-              {/* TAB 1: TECHNICAL ANALYSIS */}
+              {/* ── TAB 1: TECHNICALS ── */}
               {activeTab === 'technicals' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                  {/* Sentiment Badge */}
-                  <div className={`glass-card stat-card-${technicals.sentiment_class || 'cyan'}`} style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="im-tab-stack">
+                  {/* Consensus & Key Momentum Strip */}
+                  <div className={`glass-card stat-card-${technicals.sentiment_class || 'cyan'} im-consensus-banner`}>
                     <div>
-                      <span className="section-tag">Technical Sentiment</span>
-
-                      <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '2px 0 0 0' }}>
+                      <span className="section-tag">Technical Regime</span>
+                      <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '2px 0 0' }}>
                         {technicals.sentiment || 'NEUTRAL'}
                       </h3>
-                    </div>
-                    <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
-                      <span>RSI (14): <strong style={{ color: 'var(--accent-cyan)' }}>{technicals.rsi_14 || '-'}</strong></span>
-                      <span>SMA (20): <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(technicals.sma_20)}</strong></span>
-                      <span>SMA (50): <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(technicals.sma_50)}</strong></span>
-                    </div>
-                  </div>
-
-                  {/* 52-Week Price Range Slider Bar */}
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '4px' }}>
-                      <span>52W Low: <strong className="mono" style={{ color: 'var(--accent-rose)' }}>{formatCurrency(low52)}</strong></span>
-                      <span className="mono" style={{ color: 'var(--text-muted)' }}>52-WEEK RANGE</span>
-                      <span>52W High: <strong className="mono" style={{ color: 'var(--accent-lime)' }}>{formatCurrency(high52)}</strong></span>
-                    </div>
-                    <div className="range-bar-container">
-                      <div className="range-bar-fill" style={{ width: `${pos52Pct}%` }}></div>
-                      <div className="range-bar-marker" style={{ left: `${pos52Pct}%` }} title={`LTP: ₹${ltp}`}></div>
-                    </div>
-                  </div>
-
-                  {/* Dynamic Price Sparkline Chart */}
-                  {sparklinePoints && (
-                    <div className="sparkline-container">
-                      <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-secondary)', marginBottom: '12px', display: 'flex', justifyContent: 'space-between' }}>
-                        <span>3-MONTH PRICE TRAJECTORY</span>
-                        <span className="mono" style={{ color: 'var(--accent-cyan)' }}>30 TRADING DAYS</span>
+                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                        Moving Averages: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>
+                          {maSignals.bullish_count}/{maSignals.total_count} Bullish
+                        </strong>
                       </div>
-                      <svg width="100%" height="120" viewBox="0 0 760 120" style={{ overflow: 'visible' }}>
+                    </div>
+                    <div className="mono im-consensus-metrics">
+                      <div><span>RSI (14)</span><strong>{technicals.rsi_14 ?? '—'}</strong></div>
+                      <div><span>MACD</span><strong className={getPnlClass(technicals.macd_hist)}>{technicals.macd ?? '—'}</strong></div>
+                      <div><span>ATR (14)</span><strong>{technicals.atr_14 ? `${formatCurrency(technicals.atr_14)} (${technicals.atr_pct}%)` : '—'}</strong></div>
+                      <div><span>Vol / 20D</span><strong>{technicals.volume_ratio ? `${technicals.volume_ratio}x` : '—'}</strong></div>
+                    </div>
+                  </div>
+
+                  {/* Interactive Price Trajectory Chart */}
+                  {chartGeometry && (
+                    <div className="im-chart-panel">
+                      <div className="im-chart-toolbar">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <span className="im-panel-title">PRICE TRAJECTORY</span>
+                          {hoveredPoint ? (
+                            <span className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
+                              {hoveredPoint.date} · <strong>{formatCurrency(hoveredPoint.val)}</strong>
+                            </span>
+                          ) : (
+                            <span className="mono" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                              Range: {formatCurrency(chartGeometry.minC)} – {formatCurrency(chartGeometry.maxC)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="im-horizon-pills">
+                          {(['1M', '3M', '6M', '1Y'] as const).map(h => (
+                            <button
+                              key={h}
+                              type="button"
+                              className={`im-horizon-btn ${chartHorizon === h ? 'active' : ''}`}
+                              onClick={() => { setChartHorizon(h); setHoverIdx(null); }}
+                            >
+                              {h}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <svg
+                        width="100%"
+                        height="160"
+                        viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
+                        style={{ overflow: 'visible', display: 'block' }}
+                        onMouseLeave={() => setHoverIdx(null)}
+                        onMouseMove={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                          const idx = Math.round(relX * (chartGeometry.pts.length - 1));
+                          setHoverIdx(idx);
+                        }}
+                      >
                         <defs>
-                          <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="var(--accent-cyan)" stopOpacity="0.4" />
-                            <stop offset="100%" stopColor="var(--accent-cyan)" stopOpacity="0.0" />
+                          <linearGradient id="imChartGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={chartGeometry.isPositive ? '#10b981' : '#f43f5e'} stopOpacity="0.34" />
+                            <stop offset="100%" stopColor={chartGeometry.isPositive ? '#10b981' : '#f43f5e'} stopOpacity="0.0" />
                           </linearGradient>
                         </defs>
+                        <path d={chartGeometry.areaPath} fill="url(#imChartGrad)" />
                         <polyline
                           fill="none"
-                          stroke="var(--accent-cyan)"
-                          strokeWidth="2.5"
-                          points={sparklinePoints}
+                          stroke={chartGeometry.isPositive ? '#10b981' : '#f43f5e'}
+                          strokeWidth="2.4"
+                          points={chartGeometry.linePoints}
                         />
+                        {hoveredPoint && (
+                          <>
+                            <line
+                              x1={hoveredPoint.x}
+                              y1={0}
+                              x2={hoveredPoint.x}
+                              y2={chartGeometry.height}
+                              stroke="rgba(255,255,255,0.25)"
+                              strokeDasharray="3 3"
+                            />
+                            <circle
+                              cx={hoveredPoint.x}
+                              cy={hoveredPoint.y}
+                              r={4.5}
+                              fill="#00f5d4"
+                              stroke="#0b0f19"
+                              strokeWidth="2"
+                            />
+                          </>
+                        )}
                       </svg>
                     </div>
                   )}
 
-                  {/* Technical Pivots & Moving Averages Grid */}
-                  <div className="grid grid-cols-4">
+                  {/* 52-Week Range Bar */}
+                  <div className="im-range-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '4px' }}>
+                      <span>52W Low: <strong className="mono" style={{ color: 'var(--accent-rose)' }}>{formatCurrency(low52)}</strong></span>
+                      <span className="mono" style={{ color: 'var(--text-muted)' }}>52-WEEK POSITION ({pos52Pct.toFixed(0)}%)</span>
+                      <span>52W High: <strong className="mono" style={{ color: 'var(--accent-lime)' }}>{formatCurrency(high52)}</strong></span>
+                    </div>
+                    <div className="range-bar-container" style={{ marginBottom: '4px' }}>
+                      <div className="range-bar-fill" style={{ width: `${pos52Pct}%` }} />
+                      <div className="range-bar-marker" style={{ left: `${pos52Pct}%` }} title={`LTP: ₹${ltp}`} />
+                    </div>
+                  </div>
+
+                  {/* Volatility & Bollinger Strip */}
+                  <div className="im-grid-4">
                     <div className="metric-box">
-                      <div className="metric-label">Pivot Point (P)</div>
-                      <div className="metric-value" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(technicals.pivot)}</div>
+                      <div className="metric-label">Bollinger Upper (20,2)</div>
+                      <div className="metric-value">{formatCurrency(technicals.bb_upper)}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">Resistance 1 (R1)</div>
-                      <div className="metric-value" style={{ color: 'var(--accent-rose)' }}>{formatCurrency(technicals.resistance_r1)}</div>
+                      <div className="metric-label">Bollinger Lower (20,2)</div>
+                      <div className="metric-value">{formatCurrency(technicals.bb_lower)}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">Support 1 (S1)</div>
-                      <div className="metric-value" style={{ color: 'var(--accent-lime)' }}>{formatCurrency(technicals.support_s1)}</div>
+                      <div className="metric-label">BB Bandwidth</div>
+                      <div className="metric-value">{technicals.bb_width_pct !== undefined ? `${technicals.bb_width_pct}%` : 'N/A'}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">EMA 20</div>
-                      <div className="metric-value">{formatCurrency(technicals.ema_20)}</div>
+                      <div className="metric-label">20D Avg Volume</div>
+                      <div className="metric-value">{technicals.avg_volume_20d ? technicals.avg_volume_20d.toLocaleString('en-IN') : 'N/A'}</div>
+                    </div>
+                  </div>
+
+                  {/* Moving Averages Matrix */}
+                  {maSignals.items && maSignals.items.length > 0 && (
+                    <div>
+                      <div className="im-section-heading">Moving Averages Matrix</div>
+                      <div className="im-grid-4">
+                        {maSignals.items.map((m: any) => (
+                          <div key={m.label} className="metric-box im-ma-card">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                              <span className="metric-label" style={{ marginBottom: 0 }}>{m.label}</span>
+                              <span className={`im-signal-pill ${m.signal === 'BULLISH' ? 'bull' : 'bear'}`}>
+                                {m.signal}
+                              </span>
+                            </div>
+                            <div className="metric-value" style={{ fontSize: '15px' }}>{formatCurrency(m.value)}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Floor Pivots */}
+                  <div>
+                    <div className="im-section-heading">Classic Floor Pivot Levels</div>
+                    <div className="im-grid-5">
+                      <div className="metric-box">
+                        <div className="metric-label">Support 2 (S2)</div>
+                        <div className="metric-value" style={{ color: 'var(--accent-lime)' }}>{formatCurrency(technicals.support_s2)}</div>
+                      </div>
+                      <div className="metric-box">
+                        <div className="metric-label">Support 1 (S1)</div>
+                        <div className="metric-value" style={{ color: 'var(--accent-lime)' }}>{formatCurrency(technicals.support_s1)}</div>
+                      </div>
+                      <div className="metric-box">
+                        <div className="metric-label">Pivot (P)</div>
+                        <div className="metric-value" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(technicals.pivot)}</div>
+                      </div>
+                      <div className="metric-box">
+                        <div className="metric-label">Resistance 1 (R1)</div>
+                        <div className="metric-value" style={{ color: 'var(--accent-rose)' }}>{formatCurrency(technicals.resistance_r1)}</div>
+                      </div>
+                      <div className="metric-box">
+                        <div className="metric-label">Resistance 2 (R2)</div>
+                        <div className="metric-value" style={{ color: 'var(--accent-rose)' }}>{formatCurrency(technicals.resistance_r2)}</div>
+                      </div>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* TAB 2: FUNDAMENTAL VALUATION */}
+              {/* ── TAB 2: FUNDAMENTALS & FINANCIALS ── */}
               {activeTab === 'fundamentals' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                  <div className="grid grid-cols-3">
+                <div className="im-tab-stack">
+                  <div className="im-grid-4">
                     <div className="metric-box">
-                      <div className="metric-label">Market Cap (₹ Cr)</div>
-                      <div className="metric-value" style={{ color: 'var(--accent-cyan)' }}>
-                        {fundamentals.market_cap_cr ? `₹${fundamentals.market_cap_cr.toLocaleString('en-IN')} Cr` : 'N/A'}
-                      </div>
+                      <div className="metric-label">Market Cap</div>
+                      <div className="metric-value" style={{ color: 'var(--accent-cyan)' }}>{formatCrore(fundamentals.market_cap_cr)}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">P/E Ratio (TTM)</div>
-                      <div className="metric-value" style={{ color: 'var(--accent-amber)' }}>
-                        {fundamentals.pe_ratio ? fundamentals.pe_ratio : 'N/A'}
-                      </div>
+                      <div className="metric-label">P/E (TTM)</div>
+                      <div className="metric-value" style={{ color: 'var(--accent-amber)' }}>{formatNum(fundamentals.pe_ratio)}</div>
                     </div>
                     <div className="metric-box">
                       <div className="metric-label">Forward P/E</div>
-                      <div className="metric-value">
-                        {fundamentals.forward_pe ? fundamentals.forward_pe : 'N/A'}
-                      </div>
+                      <div className="metric-value">{formatNum(fundamentals.forward_pe)}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">Price-to-Book (P/B)</div>
-                      <div className="metric-value">
-                        {fundamentals.pb_ratio ? fundamentals.pb_ratio : 'N/A'}
-                      </div>
+                      <div className="metric-label">Price / Book</div>
+                      <div className="metric-value">{formatNum(fundamentals.pb_ratio)}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">Dividend Yield %</div>
-                      <div className="metric-value" style={{ color: 'var(--accent-lime)' }}>
-                        {fundamentals.dividend_yield_pct !== null ? `${fundamentals.dividend_yield_pct}%` : 'N/A'}
-                      </div>
+                      <div className="metric-label">EV / EBITDA</div>
+                      <div className="metric-value">{formatNum(fundamentals.ev_to_ebitda)}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">Debt-to-Equity</div>
-                      <div className="metric-value">
-                        {fundamentals.debt_to_equity !== null ? fundamentals.debt_to_equity : 'N/A'}
-                      </div>
+                      <div className="metric-label">PEG Ratio</div>
+                      <div className="metric-value">{formatNum(fundamentals.peg_ratio)}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">EPS (TTM)</div>
-                      <div className="metric-value">
-                        {fundamentals.eps ? formatCurrency(fundamentals.eps) : 'N/A'}
-                      </div>
+                      <div className="metric-label">ROE %</div>
+                      <div className="metric-value" style={{ color: 'var(--accent-lime)' }}>{formatNum(fundamentals.roe_pct, '%')}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">Book Value</div>
-                      <div className="metric-value">
-                        {fundamentals.book_value ? formatCurrency(fundamentals.book_value) : 'N/A'}
-                      </div>
+                      <div className="metric-label">Operating Margin</div>
+                      <div className="metric-value">{formatNum(fundamentals.operating_margin_pct, '%')}</div>
                     </div>
                     <div className="metric-box">
-                      <div className="metric-label">Industry Classification</div>
-                      <div className="metric-value" style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                        {data?.industry || 'NSE Equity'}
+                      <div className="metric-label">Net Profit Margin</div>
+                      <div className="metric-value">{formatNum(fundamentals.profit_margin_pct, '%')}</div>
+                    </div>
+                    <div className="metric-box">
+                      <div className="metric-label">Debt / Equity</div>
+                      <div className="metric-value">{formatNum(fundamentals.debt_to_equity)}</div>
+                    </div>
+                    <div className="metric-box">
+                      <div className="metric-label">Dividend Yield</div>
+                      <div className="metric-value" style={{ color: 'var(--accent-lime)' }}>{formatNum(fundamentals.dividend_yield_pct, '%')}</div>
+                    </div>
+                    <div className="metric-box">
+                      <div className="metric-label">Beta (Volatility)</div>
+                      <div className="metric-value">{formatNum(fundamentals.beta)}</div>
+                    </div>
+                  </div>
+
+                  {/* Quarterly Revenue & Net Income */}
+                  {quarterlyFinancials.length > 0 && (
+                    <div className="im-panel-box">
+                      <div className="im-section-heading" style={{ marginBottom: '12px' }}>Quarterly Revenue &amp; Net Profit (₹ Cr)</div>
+                      <div className="im-quarters-grid">
+                        {(() => {
+                          const maxRev = Math.max(...quarterlyFinancials.map(q => Math.abs(q.revenue_cr || 0)), 1);
+                          return quarterlyFinancials.map(q => {
+                            const revPct = q.revenue_cr ? Math.max(8, (Math.abs(q.revenue_cr) / maxRev) * 100) : 0;
+                            const netPct = q.net_income_cr ? Math.max(6, (Math.abs(q.net_income_cr) / maxRev) * 100) : 0;
+                            return (
+                              <div key={q.quarter} className="im-quarter-col">
+                                <div className="im-quarter-bars">
+                                  <div className="im-q-bar rev" style={{ height: `${revPct}%` }} title={`Revenue: ${formatCrore(q.revenue_cr)}`} />
+                                  <div className={`im-q-bar net ${(q.net_income_cr ?? 0) < 0 ? 'neg' : ''}`} style={{ height: `${netPct}%` }} title={`Net Profit: ${formatCrore(q.net_income_cr)}`} />
+                                </div>
+                                <div className="mono im-q-val">{q.revenue_cr ? `₹${Math.round(q.revenue_cr).toLocaleString('en-IN')}` : '—'}</div>
+                                <div className="mono im-q-net">{q.net_income_cr ? `PAT ₹${Math.round(q.net_income_cr).toLocaleString('en-IN')}` : ''}</div>
+                                <div className="im-q-lbl">{q.quarter}</div>
+                              </div>
+                            );
+                          });
+                        })()}
                       </div>
+                    </div>
+                  )}
+
+                  {/* Ownership & Analyst Consensus */}
+                  <div className="im-grid-2">
+                    <div className="im-panel-box">
+                      <div className="im-section-heading" style={{ marginBottom: '10px' }}>Shareholding Pattern</div>
+                      {fundamentals.insider_holding_pct !== null || fundamentals.institutional_holding_pct !== null ? (
+                        (() => {
+                          const ins = fundamentals.insider_holding_pct ?? 0;
+                          const inst = fundamentals.institutional_holding_pct ?? 0;
+                          const pub = Math.max(0, Number((100 - ins - inst).toFixed(1)));
+                          return (
+                            <>
+                              <div className="im-ownership-bar">
+                                <div style={{ width: `${ins}%`, background: '#00f5d4' }} title={`Promoters / Insiders: ${ins}%`} />
+                                <div style={{ width: `${inst}%`, background: '#38bdf8' }} title={`Institutions: ${inst}%`} />
+                                <div style={{ width: `${pub}%`, background: '#475569' }} title={`Public / Float: ${pub}%`} />
+                              </div>
+                              <div className="im-ownership-legend mono">
+                                <span><i style={{ background: '#00f5d4' }} /> Promoters {ins}%</span>
+                                <span><i style={{ background: '#38bdf8' }} /> Institutions {inst}%</span>
+                                <span><i style={{ background: '#475569' }} /> Public {pub}%</span>
+                              </div>
+                            </>
+                          );
+                        })()
+                      ) : (
+                        <div className="text-muted" style={{ fontSize: '12px' }}>Shareholding breakdown unavailable for this symbol.</div>
+                      )}
+                    </div>
+
+                    <div className="im-panel-box">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                        <span className="im-section-heading" style={{ marginBottom: 0 }}>Analyst Consensus</span>
+                        {consensus.recommendation && (
+                          <span className="im-signal-pill bull">{consensus.recommendation}</span>
+                        )}
+                      </div>
+                      {consensus.target_mean ? (
+                        <div className="im-consensus-targets mono">
+                          <div><span>Low</span><strong>{formatCurrency(consensus.target_low)}</strong></div>
+                          <div><span>Mean Target</span><strong style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(consensus.target_mean)}</strong></div>
+                          <div><span>High</span><strong style={{ color: 'var(--accent-lime)' }}>{formatCurrency(consensus.target_high)}</strong></div>
+                          <div><span>Analysts</span><strong>{consensus.analyst_count ?? '—'}</strong></div>
+                        </div>
+                      ) : (
+                        <div className="text-muted" style={{ fontSize: '12px' }}>Analyst target estimates unavailable for this symbol.</div>
+                      )}
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* TAB 3: DAILY OHLC HISTORY */}
-              {activeTab === 'history' && (
-                <div>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Open</th>
-                        <th>High</th>
-                        <th>Low</th>
-                        <th>Close (LTP)</th>
-                        <th>Volume</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {ohlc.slice().reverse().map((row: any, i: number) => (
-                        <tr key={i}>
-                          <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{row.date}</td>
-                          <td className="mono">{formatCurrency(row.open)}</td>
-                          <td className="mono" style={{ color: 'var(--accent-lime)' }}>{formatCurrency(row.high)}</td>
-                          <td className="mono" style={{ color: 'var(--accent-rose)' }}>{formatCurrency(row.low)}</td>
-                          <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{formatCurrency(row.close)}</td>
-                          <td className="mono" style={{ color: 'var(--text-secondary)' }}>{row.volume.toLocaleString('en-IN')}</td>
-                        </tr>
+              {/* ── TAB 3: LIVE NEWS ── */}
+              {activeTab === 'news' && (
+                <div className="im-tab-stack">
+                  {newsItems.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                      No recent news headlines available for {symbol}.
+                    </div>
+                  ) : (
+                    <div className="im-news-list">
+                      {newsItems.map((n, idx) => (
+                        <a
+                          key={idx}
+                          href={n.link || '#'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="im-news-card"
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div className="im-news-meta">
+                              <span className="im-news-pub">{n.publisher}</span>
+                              {n.published_at && <span className="mono">{String(n.published_at).slice(0, 16).replace('T', ' ')}</span>}
+                            </div>
+                            <div className="im-news-title">{n.title}</div>
+                          </div>
+                          <ExternalLink size={15} style={{ flexShrink: 0, opacity: 0.65 }} />
+                        </a>
                       ))}
-                    </tbody>
-                  </table>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* TAB 4: MULTIBAGGER SCORECARD */}
+              {/* ── TAB 4: MULTIBAGGER SCORECARD ── */}
               {activeTab === 'multibagger' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="im-tab-stack">
                   {mbLoading ? (
                     <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--accent-cyan)' }} className="mono">
                       Computing 80-point Multibagger Scorecard for {symbol}…
@@ -423,6 +641,44 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                       )}
                     </>
                   )}
+                </div>
+              )}
+
+              {/* ── TAB 5: DAILY OHLC HISTORY ── */}
+              {activeTab === 'history' && (
+                <div style={{ overflowX: 'auto' }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Open</th>
+                        <th>High</th>
+                        <th>Low</th>
+                        <th>Close (LTP)</th>
+                        <th>Day Chg</th>
+                        <th>Volume</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ohlc.slice().reverse().map((row: any, i: number, arr: any[]) => {
+                        const prev = arr[i + 1]?.close;
+                        const chg = prev && prev > 0 ? ((row.close - prev) / prev) * 100 : null;
+                        return (
+                          <tr key={i}>
+                            <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{row.date}</td>
+                            <td className="mono">{formatCurrency(row.open)}</td>
+                            <td className="mono" style={{ color: 'var(--accent-lime)' }}>{formatCurrency(row.high)}</td>
+                            <td className="mono" style={{ color: 'var(--accent-rose)' }}>{formatCurrency(row.low)}</td>
+                            <td className="mono" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{formatCurrency(row.close)}</td>
+                            <td className={`mono ${chg !== null ? getPnlClass(chg) : ''}`}>
+                              {chg !== null ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '—'}
+                            </td>
+                            <td className="mono" style={{ color: 'var(--text-secondary)' }}>{row.volume.toLocaleString('en-IN')}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </>
