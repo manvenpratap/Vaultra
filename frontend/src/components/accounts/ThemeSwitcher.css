@@ -348,14 +348,13 @@
   padding: 4px 12px;
   border-radius: 6px;
   background: var(--thm-chip-bg);
-  border: 1px solid var(--thm-chip-border);
+  border: none;
   font-size: 11px;
   white-space: nowrap;
 }
 
 .theme-marquee-item.is-active {
   background: var(--thm-marquee-active-bg);
-  border-color: var(--thm-marquee-active-border);
 }
 
 .theme-marquee-tag {
@@ -392,36 +391,34 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-flow: dense;
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
   width: 100%;
   align-items: stretch;
 }
 
-/* Double-Bezel: Outer Machined Shell */
+/* Single-Card Wrapper (No Double-Bezel Nested Border) */
 .theme-card-shell {
   position: relative;
-  padding: 8px;
-  background: var(--thm-shell-bg);
-  border: 1px solid var(--thm-shell-border);
+  padding: 0;
+  background: transparent;
+  border: none;
   cursor: pointer;
   outline: none;
-  overflow: hidden;
+  overflow: visible;
   user-select: none;
-  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), 
-              border-color 0.25s cubic-bezier(0.32, 0.72, 0, 1),
-              box-shadow 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
   will-change: transform;
 }
 
 .theme-card-shell:hover {
-  transform: translateY(-3px) scale(1.01);
-  border-color: var(--thm-shell-border-hover);
+  transform: translateY(-2px);
 }
 
 .theme-card-shell:active {
-  transform: translateY(0px) scale(0.985);
+  transform: translateY(0px) scale(0.99);
 }
 
 .theme-card-shell:focus-visible {
@@ -429,70 +426,27 @@
   outline-offset: 2px;
 }
 
-/* 12-Column Spans on Outer Shell (3 balanced 12-col rows for 6 themes) */
 .theme-shell-dusk {
-  grid-column: span 7;
-  border-radius: var(--thm-shell-radius-dusk);
-}
-
-.theme-shell-swiss {
-  grid-column: span 6;
-  border-radius: var(--thm-shell-radius-swiss);
-}
-
-.theme-shell-financial {
-  grid-column: span 6;
   border-radius: var(--thm-shell-radius-dusk);
 }
 
 .theme-shell-zen {
-  grid-column: span 6;
   border-radius: var(--thm-shell-radius-zen);
 }
 
 .theme-shell-light {
-  grid-column: span 6;
   border-radius: var(--thm-shell-radius-light);
 }
 
-.theme-shell-dusk.active {
-  border-color: var(--thm-shell-border-active-dusk);
-}
-
-.theme-shell-swiss.active {
-  border-color: var(--thm-shell-border-active-swiss);
-}
-
-.theme-shell-financial.active {
-  border-color: #10b981;
-}
-
-.theme-shell-zen.active {
-  border-color: var(--thm-shell-border-active-zen);
-}
-
-.theme-shell-light.active {
-  border-color: var(--thm-shell-border-active-light);
-}
-
 @media (max-width: 1100px) {
-  .theme-shell-dusk { grid-column: span 12; }
-  .theme-shell-swiss { grid-column: span 6; }
-  .theme-shell-financial { grid-column: span 6; }
-  .theme-shell-zen { grid-column: span 6; }
-  .theme-shell-light { grid-column: span 6; }
+  .theme-bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 680px) {
   .theme-bento-grid {
     grid-template-columns: 1fr;
-  }
-  .theme-shell-dusk,
-  .theme-shell-swiss,
-  .theme-shell-financial,
-  .theme-shell-zen,
-  .theme-shell-light {
-    grid-column: span 1;
   }
 }
 
@@ -989,7 +943,7 @@
   margin: 12px 0 12px 0;
   padding: 8px;
   background: var(--thm-dark-pill-bg);
-  border: 1px solid var(--thm-neutral-border);
+  border: none;
   border-radius: 6px;
 }
 

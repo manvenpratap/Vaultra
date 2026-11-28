@@ -77,7 +77,7 @@ export function ThemeSwitcher() {
         <div className="theme-nav-pill-right">
           <div className="theme-engine-chip">
             <Sparkles size={13} strokeWidth={1.75} />
-            <span>6 Institutional Philosophies</span>
+            <span>3 Design Systems</span>
           </div>
           <div className="theme-telemetry-chip">
             <span>Sub-millisecond Cascade</span>
@@ -91,12 +91,12 @@ export function ThemeSwitcher() {
           Visual Workspace Engine
           <span className="theme-hero-inline-badge">
             <Palette size={13} strokeWidth={1.75} />
-            Six Institutional Philosophies
+            Three Design Systems
           </span>
         </h2>
         <p className="theme-hero-subtitle">
-          Calibrated specifically for multi-broker algorithmic execution, high-frequency terminal consoles, 
-          Swiss mathematical apportionment, family office vault governance, and statutory audit.
+          Calibrated for multi-broker algorithmic execution, Cupertino liquid glass ergonomics, 
+          and daylight CFO statutory audit.
         </p>
       </div>
 
