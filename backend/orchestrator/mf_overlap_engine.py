@@ -188,16 +188,11 @@ DEFAULT_CATEGORY_TEMPLATES = {
     ]
 }
 
-def _resolve_fund_constituents(fund_name: str) -> Tuple[str, List[Dict[str, Any]]]:
-    """Resolve top holdings from verified factsheet map or live NSE index constituents; never fabricates templates."""
+def _resolve_fund_constituents(fund_name: str, isin: str = "") -> Tuple[str, List[Dict[str, Any]]]:
+    """Resolve top holdings from live NSE index constituents, Groww/AMFI factsheets, or verified factsheet map; never fabricates templates."""
     name_clean = fund_name.lower().strip()
 
-    # 1. Direct match in factsheet-derived constituent map
-    for key, data in MF_PORTFOLIO_CONSTITUENTS.items():
-        if key in name_clean:
-            return data["category"], data["top_holdings"]
-
-    # 2. Live NSE / NiftyIndices constituents for index funds (ordered most-specific first)
+    # 1. Live NSE / NiftyIndices constituents for index funds (ordered most-specific first)
     index_map = [
         ("smallcap 250", "Small Cap (Nifty Smallcap 250)", "NIFTY SMALLCAP 250"),
         ("smallcap250", "Small Cap (Nifty Smallcap 250)", "NIFTY SMALLCAP 250"),
@@ -230,6 +225,21 @@ def _resolve_fund_constituents(fund_name: str) -> Tuple[str, List[Dict[str, Any]
                     return cat_label, top
             except Exception:
                 pass
+
+    # 2. Live AMC monthly portfolio disclosure via Groww public scheme API (24h disk-cached)
+    try:
+        from market_data.amfi_mf_client import get_amfi_client
+        factsheet = get_amfi_client().get_scheme_factsheet_by_query(fund_name, isin)
+        if factsheet and factsheet.get("holdings"):
+            cat = str(factsheet.get("category") or "Equity Mutual Fund").strip()
+            return cat, factsheet["holdings"][:30]
+    except Exception:
+        pass
+
+    # 3. Direct match in offline factsheet-derived constituent map
+    for key, data in MF_PORTFOLIO_CONSTITUENTS.items():
+        if key in name_clean:
+            return data["category"], data["top_holdings"]
 
     return "Unmapped Scheme (No Factsheet Disclosure)", []
 
@@ -564,7 +574,10 @@ class MFOverlapEngine:
             if cur_val <= 0:
                 cur_val = mf.get("invested_amount") or mf.get("investedAmount") or (total_mf_value / len(mf_holdings))
 
-            category, top_holdings = _resolve_fund_constituents(fund_name)
+            isin_arg = str(raw_s or "").strip().upper()
+            if not isin_arg.startswith("INF"):
+                isin_arg = ""
+            category, top_holdings = _resolve_fund_constituents(fund_name, isin_arg)
             weight_in_portfolio = (cur_val / total_mf_value) * 100.0
 
             fund_profiles.append({
