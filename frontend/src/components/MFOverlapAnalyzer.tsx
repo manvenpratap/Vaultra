@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { InstrumentLogo } from './common/InstrumentLogo';
 import {
   Layers, AlertTriangle, PieChart,
   CheckCircle2, TrendingUp,
@@ -924,6 +925,7 @@ export function MFOverlapAnalyzer({
                 <div key={cardKey} className="scheme-profile-card">
                   <div className="scheme-profile-head">
                     <div className="scheme-profile-title-row">
+                      <InstrumentLogo symbol={fund.symbol || fund.name} name={fund.name} type="mf" size={26} />
                       <h4 className="scheme-profile-title" title={fund.name}>{fund.name}</h4>
                       {fund.has_active_sip && (
                         <span className="sip-badge mono">SIP</span>
@@ -2875,9 +2877,12 @@ export function MFOverlapAnalyzer({
                           <span className="priority-badge tier-1">Tier {alloc.priority_tier}</span>
                         </td>
                         <td>
-                          <div className="scheme-title-wrap">
-                            <strong className="scheme-name">{alloc.fund_name}</strong>
-                            <span className="scheme-cat mono">{alloc.category}</span>
+                          <div className="scheme-title-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <InstrumentLogo symbol={alloc.fund_name} name={alloc.fund_name} type="mf" size={22} />
+                            <div>
+                              <strong className="scheme-name">{alloc.fund_name}</strong>
+                              <span className="scheme-cat mono" style={{ display: 'block' }}>{alloc.category}</span>
+                            </div>
                           </div>
                         </td>
                         <td className="mono font-bold text-cyan">

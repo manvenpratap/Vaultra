@@ -2961,6 +2961,182 @@ async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExec
     }
 
 
+# ─── Backend-Cached Instrument Logo Proxy ─────────────────────────────────────
+_LOGO_CACHE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "logo_cache"))
+_LOGO_NEGATIVE_CACHE: Dict[str, float] = {}
+_LOGO_NEG_TTL = 86400.0  # 24 hours
+
+_AMC_DOMAIN_MAP: Dict[str, str] = {
+    "HDFC": "hdfcfund.com",
+    "SBI": "sbimf.com",
+    "ICICI": "icicipruamc.com",
+    "PPFAS": "amc.ppfas.com",
+    "PARAG PARIKH": "amc.ppfas.com",
+    "NAVI": "navimutualfund.com",
+    "HSBC": "assetmanagement.hsbc.co.in",
+    "UTI": "utimf.com",
+    "QUANT": "quantmutual.com",
+    "NIPPON": "mf.nipponindiaim.com",
+    "KOTAK": "kotakmf.com",
+    "AXIS": "axismf.com",
+    "MIRAE": "miraeassetmf.co.in",
+    "DSP": "dspim.com",
+    "MOTILAL": "motilaloswalmf.com",
+    "TATA": "tatamutualfund.com",
+    "BANDHAN": "bandhanmutual.com",
+    "EDELWEISS": "edelweissmf.com",
+    "CANARA": "canararobeco.com",
+    "FRANKLIN": "franklintempletonindia.com",
+    "INVESCO": "invescomutualfund.com",
+    "PGIM": "pgimindiamf.com",
+    "SUNDARAM": "sundarammutual.com",
+    "UNION": "unionmf.com",
+    "ZERODHA": "zerodhafundhouse.com",
+    "GROWW": "growwmf.in",
+    "WHITEOAK": "mf.whiteoakamc.com",
+    "360": "360.one",
+    "BAJAJ": "bajajamc.com",
+    "MAHINDRA": "mahindramanulife.com",
+    "ADITYA BIRLA": "mutualfund.adityabirlacapital.com",
+    "ABSL": "mutualfund.adityabirlacapital.com",
+}
+
+_EQUITY_DOMAIN_MAP: Dict[str, str] = {
+    "NIFTY": "nseindia.com", "BANKNIFTY": "nseindia.com", "FINNIFTY": "nseindia.com",
+    "MIDCPNIFTY": "nseindia.com", "SENSEX": "bseindia.com", "INDIAVIX": "nseindia.com",
+    "RELIANCE": "ril.com", "TCS": "tcs.com", "HDFCBANK": "hdfcbank.com",
+    "INFY": "infosys.com", "ICICIBANK": "icicibank.com", "SBIN": "sbi.co.in",
+    "BHARTIARTL": "airtel.in", "ITC": "itcportal.com", "LT": "larsentoubro.com",
+    "AXISBANK": "axisbank.com", "KOTAKBANK": "kotak.com", "BAJFINANCE": "bajajfinserv.in",
+    "BAJAJFINSV": "bajajfinserv.in", "MARUTI": "marutisuzuki.com", "SUNPHARMA": "sunpharma.com",
+    "TITAN": "titan.co.in", "ASIANPAINT": "asianpaints.com", "TATAMOTORS": "tatamotors.com",
+    "TATASTEEL": "tatasteel.com", "WIPRO": "wipro.com", "HCLTECH": "hcltech.com",
+    "ZOMATO": "eternal.com", "ETERNAL": "eternal.com", "DMART": "dmartindia.com",
+    "ADANIENT": "adani.com", "ADANIPORTS": "adaniports.com", "TRENT": "trentlimited.com",
+    "BEL": "bel-india.in", "HAL": "hal-india.co.in", "NTPC": "ntpc.co.in",
+    "ONGC": "ongcindia.com", "POWERGRID": "powergrid.in", "COALINDIA": "coalindia.in",
+    "JSWSTEEL": "jsw.in", "ULTRACEMCO": "ultratechcement.com", "NESTLEIND": "nestle.in",
+    "HINDUNILVR": "hul.co.in", "M&M": "mahindra.com", "TECHM": "techmahindra.com",
+    "INDUSINDBK": "indusind.com", "APOLLOHOSP": "apollohospitals.com", "DRREDDY": "drreddys.com",
+    "CIPLA": "cipla.com", "EICHERMOT": "eichermotors.com", "GRASIM": "grasim.com",
+    "HEROMOTOCO": "heromotocorp.com", "HINDALCO": "hindalco.com", "JIOFIN": "jfs.in",
+    "SHRIRAMFIN": "shriramfinance.in", "TATACONSUM": "tataconsum.com", "SBILIFE": "sbilife.co.in",
+    "HDFCLIFE": "hdfclife.com", "DIVISLAB": "divislabs.com", "BPCL": "bharatpetroleum.in",
+    "IOC": "iocl.com", "GAIL": "gailonline.com", "DLF": "dlf.in",
+    "SIEMENS": "siemens.com", "ABB": "abb.com", "CGPOWER": "cgglobal.com",
+    "PERSISTENT": "persistent.com", "COFORGE": "coforge.com", "LTIM": "ltimindtree.com",
+    "POLYCAB": "polycab.com", "DIXON": "dixoninfo.com", "VBL": "varunbeverages.com",
+    "PIDILITIND": "pidilite.com", "HAVELLS": "havells.com", "GODREJCP": "godrejcp.com",
+    "DABUR": "dabur.com", "MARICO": "marico.com", "COLPAL": "colgatepalmolive.co.in",
+    "BRITANNIA": "britannia.co.in", "CHOLAFIN": "cholamandalam.com", "BAJAJ-AUTO": "bajajauto.com",
+    "TVSMOTOR": "tvsmotor.com", "BOSCHLTD": "bosch.in", "MOTHERSON": "motherson.com",
+    "INDIGO": "goindigo.in", "IRCTC": "irctc.co.in", "RVNL": "rvnl.org",
+    "IRFC": "irfc.co.in", "MAZDOCK": "mazagondock.in", "VEDL": "vedantalimited.com",
+    "SUZLON": "suzlon.com", "YESBANK": "yesbank.in", "IDFCFIRSTB": "idfcfirstbank.com",
+    "FEDERALBNK": "federalbank.co.in", "PNB": "pnbindia.in", "BANKBARODA": "bankofbaroda.in",
+    "CANBK": "canarabank.com", "RECLTD": "recindia.nic.in", "PFC": "pfcindia.com",
+    "BSE": "bseindia.com", "CDSL": "cdslindia.com", "MCX": "mcxindia.com",
+    "ANGELONE": "angelone.in", "SWIGGY": "swiggy.com", "PAYTM": "paytm.com",
+    "POLICYBZR": "policybazaar.com", "NYKAA": "nykaa.com",
+}
+
+
+def _normalize_logo_symbol(raw_symbol: str, instrument_type: str, name: str) -> Tuple[str, Optional[str]]:
+    """Normalizes equity/F&O/MF symbols and resolves a cache key + known domain."""
+    sym = (raw_symbol or "").strip().upper()
+    for suffix in (".NS", ".BO", "-EQ", "-BE", "-BL", "-BZ"):
+        if sym.endswith(suffix):
+            sym = sym[: -len(suffix)]
+
+    # Strip F&O expiry/strike suffixes (e.g., NIFTY25NOV24500CE, RELIANCE25NOVFUT)
+    fno_match = re.match(r"^([A-Z&-]+?)\d{2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|\d{2})", sym)
+    if fno_match:
+        sym = fno_match.group(1)
+
+    if instrument_type == "mf":
+        haystack = f"{name} {sym}".upper()
+        for amc_key, domain in _AMC_DOMAIN_MAP.items():
+            if amc_key in haystack:
+                safe_key = f"MF_{re.sub(r'[^A-Z0-9]', '_', amc_key)}"
+                return safe_key, domain
+        safe_key = f"MF_{re.sub(r'[^A-Z0-9_-]', '', sym)[:24] or 'FUND'}"
+        return safe_key, None
+
+    safe_sym = re.sub(r"[^A-Z0-9&-]", "", sym)
+    return safe_sym, _EQUITY_DOMAIN_MAP.get(safe_sym)
+
+
+def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: str) -> Optional[bytes]:
+    import urllib.request
+    from urllib.parse import urlparse
+
+    os.makedirs(_LOGO_CACHE_DIR, exist_ok=True)
+    cache_file = os.path.join(_LOGO_CACHE_DIR, f"{cache_key}.png")
+    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 200:
+        with open(cache_file, "rb") as f:
+            return f.read()
+
+    resolved_domain = domain
+    if not resolved_domain and raw_sym and not cache_key.startswith("MF_"):
+        try:
+            import yfinance as yf
+            info = yf.Ticker(f"{raw_sym}.NS").info or {}
+            website = info.get("website") or ""
+            if website:
+                resolved_domain = urlparse(website).netloc.replace("www.", "")
+        except Exception:
+            resolved_domain = None
+
+    if not resolved_domain:
+        return None
+
+    url = f"https://www.google.com/s2/favicons?domain={resolved_domain}&sz=64"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=4.0) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            data = resp.read()
+            if "image" in ctype and len(data) > 250:
+                with open(cache_file, "wb") as f:
+                    f.write(data)
+                return data
+    except Exception:
+        return None
+    return None
+
+
+@router.get("/logo")
+async def get_instrument_logo(
+    symbol: str = Query(..., min_length=1, max_length=64),
+    name: str = Query("", max_length=160),
+    type: str = Query("equity", max_length=16),
+):
+    """Serves a disk-cached company or AMC logo PNG for an instrument, or 404 for monogram fallback."""
+    from fastapi import Response
+
+    inst_type = (type or "equity").strip().lower()
+    cache_key, known_domain = _normalize_logo_symbol(symbol, inst_type, name)
+    if not cache_key:
+        raise HTTPException(status_code=404, detail="Invalid symbol")
+
+    neg_ts = _LOGO_NEGATIVE_CACHE.get(cache_key)
+    if neg_ts and (time.time() - neg_ts) < _LOGO_NEG_TTL:
+        raise HTTPException(status_code=404, detail="Logo unavailable")
+
+    raw_base = cache_key if not cache_key.startswith("MF_") else ""
+    img_bytes = await asyncio.to_thread(_fetch_and_cache_logo_sync, cache_key, known_domain, raw_base)
+    if not img_bytes:
+        _LOGO_NEGATIVE_CACHE[cache_key] = time.time()
+        raise HTTPException(status_code=404, detail="Logo unavailable")
+
+    return Response(
+        content=img_bytes,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
+
+
+
 
 
 

@@ -1,0 +1,92 @@
+import { useState, useMemo } from 'react';
+import { getApiBase } from '../../utils/api';
+import './InstrumentLogo.css';
+
+export interface InstrumentLogoProps {
+  symbol: string;
+  name?: string;
+  type?: 'equity' | 'fno' | 'mf' | 'index';
+  size?: number;
+}
+
+const PALETTE = [
+  '#0ea5e9',
+  '#8b5cf6',
+  '#10b981',
+  '#f59e0b',
+  '#ec4899',
+  '#06b6d4',
+  '#6366f1',
+  '#14b8a6',
+];
+
+function cleanBaseSymbol(raw: string): string {
+  let s = (raw || '').trim().toUpperCase();
+  for (const suffix of ['.NS', '.BO', '-EQ', '-BE', '-BL', '-BZ']) {
+    if (s.endsWith(suffix)) s = s.slice(0, -suffix.length);
+  }
+  const fno = s.match(/^([A-Z&-]+?)\d{2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|\d{2})/);
+  if (fno) s = fno[1];
+  return s;
+}
+
+function getInitials(symbol: string, name?: string, type?: string): string {
+  if (type === 'mf' && name) {
+    const words = name.replace(/[^a-zA-Z0-9\s]/g, '').trim().split(/\s+/);
+    if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+    if (words[0]) return words[0].slice(0, 2).toUpperCase();
+  }
+  const clean = cleanBaseSymbol(symbol).replace(/[^A-Z0-9]/g, '');
+  return (clean.slice(0, 2) || 'EQ').toUpperCase();
+}
+
+export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }: InstrumentLogoProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const initials = useMemo(() => getInitials(symbol, name, type), [symbol, name, type]);
+  const accentColor = useMemo(() => {
+    const key = `${type}:${name || symbol}`.toUpperCase();
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) {
+      hash = (hash * 31 + key.charCodeAt(i)) | 0;
+    }
+    return PALETTE[Math.abs(hash) % PALETTE.length];
+  }, [symbol, name, type]);
+
+  const logoUrl = useMemo(() => {
+    if (!symbol && !name) return '';
+    const params = new URLSearchParams({
+      symbol: symbol || name,
+      type,
+    });
+    if (name) params.set('name', name);
+    return `${getApiBase()}/market/logo?${params.toString()}`;
+  }, [symbol, name, type]);
+
+  return (
+    <span
+      className="instrument-logo-wrap"
+      style={{
+        width: size,
+        height: size,
+        minWidth: size,
+        borderColor: `${accentColor}38`,
+        background: `${accentColor}16`,
+        color: accentColor,
+        fontSize: Math.max(9, Math.round(size * 0.38)),
+      }}
+      aria-hidden="true"
+    >
+      <span className="instrument-logo-initials mono">{initials}</span>
+      {!imgFailed && logoUrl && (
+        <img
+          src={logoUrl}
+          alt=""
+          className="instrument-logo-img"
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+        />
+      )}
+    </span>
+  );
+}

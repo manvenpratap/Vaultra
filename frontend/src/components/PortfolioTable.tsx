@@ -11,6 +11,7 @@ import { convertPosition, analyzeSymbolAI } from '../utils/api';
 import { EmptyState, LoadingState, NoSearchResults } from './common/StateView';
 import { BrokerLogo } from './BrokerLogo';
 import { AccountAvatar } from './common/AccountAvatar';
+import { InstrumentLogo } from './common/InstrumentLogo';
 import { useAppModal } from '../context/AppModalContext';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from './common/TablePagination';
@@ -974,6 +975,11 @@ export function PortfolioTable({
                                 {/* Symbol & Metadata */}
                                 <td className="symbol-cell">
                                   <div className="symbol-flex">
+                                    <InstrumentLogo
+                                      symbol={item.symbol}
+                                      type={_type === 'positions' ? 'fno' : 'equity'}
+                                      size={22}
+                                    />
                                     <span className="symbol-name mono bold">{item.symbol}</span>
                                     <span className="exchange-tag">NSE · EQ</span>
                                     <button
@@ -1183,11 +1189,16 @@ export function PortfolioTable({
 
                       <td className="symbol-cell">
                         <div className="symbol-flex">
+                          <InstrumentLogo
+                            symbol={group.symbol}
+                            type={_type === 'positions' ? 'fno' : 'equity'}
+                            size={24}
+                          />
                           <span className="symbol-name mono bold" style={{ fontSize: '14px' }}>
                             {group.symbol}
                           </span>
                           <span className="exchange-tag">
-                            {group.items.length} {group.items.length === 1 ? 'Vault' : 'Vaults'}
+                            {group.items.length} {group.items.length === 1 ? 'Account' : 'Accounts'}
                           </span>
                           <button
                             type="button"
