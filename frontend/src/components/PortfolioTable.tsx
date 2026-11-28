@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { convertPosition, analyzeSymbolAI } from '../utils/api';
-import { EmptyState, NoSearchResults } from './common/StateView';
+import { EmptyState, LoadingState, NoSearchResults } from './common/StateView';
 import { BrokerLogo } from './BrokerLogo';
 import { AccountAvatar } from './common/AccountAvatar';
 import { useAppModal } from '../context/AppModalContext';
@@ -20,6 +20,7 @@ import './PortfolioTable.css';
 interface PortfolioTableProps {
   data: (Holding | Position | any)[];
   type: 'holdings' | 'positions';
+  loading?: boolean;
   onQuickTrade?: (symbol: string, side?: 'BUY' | 'SELL', price?: number, quantity?: number, targetAccount?: string) => void;
   onRefresh?: () => void;
   accounts?: Account[];
@@ -217,6 +218,7 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
 export function PortfolioTable({
   data,
   type: _type,
+  loading = false,
   onQuickTrade,
   onRefresh,
   accounts = [],
@@ -831,7 +833,13 @@ export function PortfolioTable({
             {data.length === 0 ? (
               <tr>
                 <td colSpan={isHoldings ? (groupBy === 'symbol' ? 9 : 8) : 8} style={{ padding: '24px 16px' }}>
-                  {filter ? (
+                  {loading ? (
+                    <LoadingState
+                      compact
+                      title={isHoldings ? 'Loading Equity Holdings' : 'Loading Open Positions'}
+                      telemetrySteps={['Syncing broker demat ledger…', 'Computing live MTM…']}
+                    />
+                  ) : filter ? (
                     <NoSearchResults
                       query={filter}
                       onSelectSuggestion={(s) => setFilter(s)}

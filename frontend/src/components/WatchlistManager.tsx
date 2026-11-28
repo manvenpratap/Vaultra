@@ -253,7 +253,10 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
     refreshQuotes();
   }, [activeWatchlistId, activeSymbolsKey]);
 
+  const [loadingWatchlists, setLoadingWatchlists] = useState(true);
+
   const loadWatchlists = async () => {
+    setLoadingWatchlists(true);
     try {
       const data = await fetchWatchlists();
       if (data && data.watchlists) {
@@ -264,6 +267,8 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
       }
     } catch (e) {
       console.error('Failed loading watchlists:', e);
+    } finally {
+      setLoadingWatchlists(false);
     }
   };
 
@@ -948,7 +953,11 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
 
       {/* ── Symbol List Grid ── */}
       <div className="wl-symbols-list">
-        {processedSymbols.length === 0 ? (
+        {loadingWatchlists && watchlists.length === 0 ? (
+          <div style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+            Loading watchlists and live quotes…
+          </div>
+        ) : processedSymbols.length === 0 ? (
           filterQuery ? (
             <NoSearchResults
               query={filterQuery}

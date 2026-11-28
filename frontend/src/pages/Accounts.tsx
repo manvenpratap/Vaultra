@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { EmptyState } from '../components/common/StateView';
+import { EmptyState, LoadingState } from '../components/common/StateView';
 import { AccountCard } from '../components/AccountCard';
 import { AccountModal } from '../components/AccountModal';
 import { AccountAvatar } from '../components/common/AccountAvatar';
@@ -37,7 +37,7 @@ export interface AccountsProps {
 }
 
 export function Accounts({ embedded = false }: AccountsProps = {}) {
-  const { accounts, margins, reconnect, saveAccount, deleteAccount, reconnectAll } = useAccounts();
+  const { accounts, margins, loading: accountsLoading, reconnect, saveAccount, deleteAccount, reconnectAll } = useAccounts();
   const { showSuccess, showError, showConfirm } = useAppModal();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
@@ -612,7 +612,11 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
           </div>
 
           {/* Accounts Cards Grid */}
-          {accounts.length === 0 ? (
+          {accountsLoading && accounts.length === 0 ? (
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <LoadingState compact title="Loading Family Vaults" telemetrySteps={['Connecting to vault store…', 'Checking broker sessions…']} />
+            </div>
+          ) : accounts.length === 0 ? (
             <div className="glass-card" style={{ padding: '24px' }}>
               <EmptyState
                 title="No Family Accounts Connected"

@@ -583,7 +583,9 @@ export const TcsTds206C194QSieveView: React.FC = () => {
                 {form27EQSchedules.length === 0 && (
                   <tr>
                     <td colSpan={10} className="empty-state">
-                      No sales transactions requiring Form 27EQ TCS filing for {selectedQuarter}.
+                      {loading
+                        ? `Generating Form 27EQ TCS schedules for ${selectedQuarter}…`
+                        : `No sales transactions requiring Form 27EQ TCS filing for ${selectedQuarter}.`}
                     </td>
                   </tr>
                 )}
@@ -625,7 +627,11 @@ export const TcsTds206C194QSieveView: React.FC = () => {
             </div>
           </div>
 
-          {noticeData && (
+          {!noticeData ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+              Drafting Section 206C(1H) reversal requisition notice…
+            </div>
+          ) : (
             <div className="notice-container">
               <div className="notice-metadata-bar">
                 <div>

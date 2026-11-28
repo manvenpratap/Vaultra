@@ -2187,6 +2187,11 @@ export function MFOverlapAnalyzer({
 
                 {/* Comparative Results Display */}
                 <div className="sim-results-pane">
+                  {!simDipYield ? (
+                    <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+                      Running multi-year compounding simulation…
+                    </div>
+                  ) : (
                   <div className="sim-kpi-comparison-grid">
                     {/* Static SIP Card */}
                     <div className="sim-card static">
@@ -2240,6 +2245,7 @@ export function MFOverlapAnalyzer({
                       </div>
                     </div>
                   </div>
+                  )}
 
                   {/* Year-by-Year Progression Table */}
                   {simDipYield?.trajectory && simDipYield.trajectory.length > 0 && (

@@ -522,7 +522,11 @@ export const NonResidentRemittance195SieveView: React.FC = () => {
               </div>
             </div>
 
-            {form15CBData && (
+            {!form15CBData ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+                Generating Form 15CB CA Certificate…
+              </div>
+            ) : (
               <div className="remittance-pre-box">{form15CBData.certificate_text}</div>
             )}
           </div>
@@ -530,6 +534,11 @@ export const NonResidentRemittance195SieveView: React.FC = () => {
       )}
 
       {/* Tab 3: Form 15CA Multi-Part Docket */}
+      {activeTab === 'FORM_15CA_PARTS' && !form15CAData && (
+        <div className="remittance-card" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+          Loading Electronic Form 15CA Multi-Part Docket…
+        </div>
+      )}
       {activeTab === 'FORM_15CA_PARTS' && form15CAData && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="remittance-card">

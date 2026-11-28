@@ -151,6 +151,11 @@ export function BrokerChargesComparison({
       </div>
 
       {/* ── Broker Comparison Cards ─────────────────────────────────── */}
+      {loading && brokersList.length === 0 ? (
+        <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+          Calculating statutory charges and brokerage across connected brokers…
+        </div>
+      ) : (
       <div className="broker-cards-grid">
         {brokersList.map((b) => {
           const isCheapest = data?.cheapest_broker === b.broker_id;
@@ -223,6 +228,7 @@ export function BrokerChargesComparison({
           );
         })}
       </div>
+      )}
     </div>
   );
 }

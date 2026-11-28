@@ -22,7 +22,7 @@ import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
 import { MarketMoodWidget } from '../components/MarketMoodWidget';
 import { SectorPulseWidget } from '../components/SectorPulseWidget';
-import { EmptyState } from '../components/common/StateView';
+import { EmptyState, LoadingState } from '../components/common/StateView';
 
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
@@ -190,7 +190,7 @@ function AnimatedCurrency({ value, prefix = '' }: { value?: number; prefix?: str
 export function Dashboard() {
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const { accounts, margins } = useAccounts();
+  const { accounts, margins, loading: accountsLoading } = useAccounts();
   const { selectedAccountId } = usePortfolioScope();
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any | null>(null);
@@ -701,7 +701,11 @@ export function Dashboard() {
         </div>
 
         {section3Open && (
-          accounts.length === 0 ? (
+          accountsLoading && accounts.length === 0 ? (
+            <div style={{ padding: '12px 0' }}>
+              <LoadingState compact title="Syncing Family Vaults" telemetrySteps={['Loading connected accounts…', 'Fetching pooled margin limits…']} />
+            </div>
+          ) : accounts.length === 0 ? (
             <div style={{ padding: '12px 0' }}>
               <EmptyState
                 badge="NO VAULTS CONNECTED"

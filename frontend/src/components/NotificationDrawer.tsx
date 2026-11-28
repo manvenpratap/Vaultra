@@ -10,7 +10,8 @@ import {
   ArrowRight, 
   CheckCheck, 
   Trash2, 
-  Radio
+  Radio,
+  RefreshCw
 } from 'lucide-react';
 import { fetchSessionHealth, fetchDriftAnalysis, fetchPortfolioSummary, fetchPollingStatus } from '../utils/api';
 import './NotificationDrawer.css';
@@ -46,7 +47,10 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
     }
   });
 
+  const [loading, setLoading] = useState(true);
+
   const loadLiveNotifications = async () => {
+    setLoading(true);
     const notifs: NotificationItem[] = [];
 
     try {
@@ -154,6 +158,8 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
       setNotifications(notifs);
     } catch (err) {
       console.error('Failed to load system notifications:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -319,7 +325,15 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
 
         {/* Notification Cards List */}
         <div className="notif-list">
-          {filteredNotifications.length === 0 ? (
+          {loading && notifications.length === 0 ? (
+            <div className="notif-empty">
+              <div className="notif-empty-icon">
+                <RefreshCw size={22} className="spin" />
+              </div>
+              <h4>Syncing Live Alerts</h4>
+              <p>Checking broker sessions, portfolio drift, and system telemetry…</p>
+            </div>
+          ) : filteredNotifications.length === 0 ? (
             <div className="notif-empty">
               <div className="notif-empty-icon">
                 <CheckCircle2 size={24} />

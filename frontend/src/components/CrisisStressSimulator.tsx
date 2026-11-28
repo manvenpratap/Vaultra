@@ -70,11 +70,14 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
                 <ShieldAlert size={12} /> BLACK SWAN &amp; CRISIS STRESS SIMULATOR
               </span>
               <span className={`stress-pill-badge ${
-                activeStress?.resilience_rating === 'CRITICAL_VULNERABILITY' ? 'red' :
-                activeStress?.resilience_rating === 'ELEVATED_RISK' ? 'amber' :
-                activeStress?.resilience_rating === 'MODERATE_DEFENSE' ? 'cyan' : 'green'
+                !activeStress ? 'cyan' :
+                activeStress.resilience_rating === 'CRITICAL_VULNERABILITY' ? 'red' :
+                activeStress.resilience_rating === 'ELEVATED_RISK' ? 'amber' :
+                activeStress.resilience_rating === 'MODERATE_DEFENSE' ? 'cyan' : 'green'
               }`}>
-                {(activeStress?.resilience_rating || 'HIGH_RESILIENCE').replace(/_/g, ' ')}
+                {!activeStress && loadingStress
+                  ? 'RUNNING SIMULATION…'
+                  : (activeStress?.resilience_rating || 'UNAVAILABLE').replace(/_/g, ' ')}
               </span>
               {loadingStress && <RefreshCw size={11} className="spin text-cyan" />}
             </div>

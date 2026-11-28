@@ -470,6 +470,8 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
   const [positions, setPositions] = useState<Position[]>([]);
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [analyzerData, setAnalyzerData] = useState<any>(null);
   const [selectedSweepSip, setSelectedSweepSip] = useState<SIPItem | null>(null);
   const [isSweepModalOpen, setIsSweepModalOpen] = useState(false);
@@ -487,6 +489,8 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
   };
 
   const loadData = useCallback(async (refresh: boolean = false) => {
+    if (refresh) setIsRefreshing(true);
+    else setLoading(true);
     try {
       const [h, mf, s, p, o, sum, mfConv] = await Promise.all([
         fetchHoldings(selectedAccountId),
@@ -506,6 +510,9 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
       setMfConvictionMap(mfConv);
     } catch (err: any) {
       console.warn('[Portfolio] Data load notice:', err?.message || err);
+    } finally {
+      setLoading(false);
+      setIsRefreshing(false);
     }
   }, [selectedAccountId]);
 
@@ -1372,6 +1379,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
               <PortfolioTable
                 data={holdings}
                 type="holdings"
+                loading={loading && holdings.length === 0}
                 accounts={accounts}
                 selectedAccountId={selectedAccountId}
                 onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
@@ -1396,20 +1404,23 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <Activity size={15} color="var(--accent-cyan)" />
                     <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                      Open Positions (0)
+                      {loading ? 'Open Positions' : 'Open Positions (0)'}
                     </strong>
                     <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
-                      No open intraday or F&amp;O positions in the current scope.
+                      {loading
+                        ? 'Syncing intraday and F&O positions from connected brokers…'
+                        : 'No open intraday or F&O positions in the current scope.'}
                     </span>
                   </div>
                   <button
                     type="button"
                     className="btn-secondary"
+                    disabled={isRefreshing || loading}
                     style={{ padding: '4px 10px', fontSize: '11.5px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                     onClick={() => loadData(true)}
                   >
-                    <RefreshCw size={12} />
-                    <span>Refresh</span>
+                    <RefreshCw size={12} className={isRefreshing || loading ? 'animate-spin' : ''} />
+                    <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
                   </button>
                 </div>
               ) : (

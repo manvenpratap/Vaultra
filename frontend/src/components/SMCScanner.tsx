@@ -586,7 +586,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
         </div>
       )}
 
-      {loading && setups.length === 0 ? (
+      {loading && filteredSetups.length === 0 ? (
         <div className="smc-loading-state">
           <RefreshCw size={24} className="spinning" />
           <p>Scanning NSE F&amp;O universe for institutional order blocks and liquidity voids...</p>

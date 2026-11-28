@@ -418,6 +418,8 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     }
   };
 
+  const [loadingPaperPositions, setLoadingPaperPositions] = useState(true);
+
   // Paper Positions Polling
   const fetchPaperPositions = async () => {
     try {
@@ -427,6 +429,8 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
       }
     } catch {
       // ignore
+    } finally {
+      setLoadingPaperPositions(false);
     }
   };
 
@@ -967,6 +971,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 pageSizeOptions={[10, 25, 50, 100]}
               />
             )}
+          </div>
+        ) : loadingPaperPositions && !paperPositionsData ? (
+          <div className="paper-empty-blotter">
+            <div className="paper-empty-icon-wrap">
+              <RefreshCw size={22} className="spin" />
+            </div>
+            <h4 className="paper-empty-title">Loading Paper Trading Blotter…</h4>
+            <p className="paper-empty-desc">
+              Syncing active simulated positions and MTM from the 12-Algo Paper Engine.
+            </p>
           </div>
         ) : (
           <div className="paper-empty-blotter">

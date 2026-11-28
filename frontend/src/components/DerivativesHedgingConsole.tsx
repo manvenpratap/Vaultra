@@ -244,6 +244,14 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
         </div>
       )}
 
+      {/* ── Loading Indicator when fetching initial telemetry ── */}
+      {loading && !hedgeData && !oiData ? (
+        <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+          <RefreshCw size={22} className="spin-icon" style={{ margin: '0 auto 10px', display: 'block', color: 'var(--accent-cyan)' }} />
+          Syncing derivatives exposure, option chain, and hedging strategies…
+        </div>
+      ) : (
+      <>
       {/* ── Telemetry KPI Strip ── */}
       <div className="dc-telemetry-grid">
         <div className="dc-metric-cell">
@@ -951,6 +959,8 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
             />
           )}
         </div>
+      )}
+      </>
       )}
       {/* Pre-Flight Order Verification Modal */}
       <OrderPreFlightModal

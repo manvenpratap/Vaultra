@@ -9,7 +9,7 @@ import { MultiChartGrid } from '../components/MultiChartGrid';
 import { MarketDepthMatrix } from '../components/MarketDepthMatrix';
 import { MarketTicker } from '../components/MarketTicker';
 import { GTTManager } from '../components/GTTManager';
-import { EmptyState } from '../components/common/StateView';
+import { EmptyState, LoadingState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
@@ -215,8 +215,8 @@ export function Trading() {
   const [preFlightInstruction, setPreFlightInstruction] = useState<PreFlightInstruction | null>(null);
   const [isSubmittingPreFlight, setIsSubmittingPreFlight] = useState<boolean>(false);
   const [accountsList, setAccountsList] = useState<any[]>([]);
-  const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(false);
-  const [isRefreshingPositions, setIsRefreshingPositions] = useState<boolean>(false);
+  const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(true);
+  const [isRefreshingPositions, setIsRefreshingPositions] = useState<boolean>(true);
 
   const { tradeExecutionFilter, setTradeExecutionFilter } = usePortfolioScope();
 
@@ -402,6 +402,8 @@ export function Trading() {
   }, [executedOrdersList]);
 
   const loadPositionsData = async () => {
+    setIsRefreshingOrders(true);
+    setIsRefreshingPositions(true);
     try {
       const [posData, hData, ordData, paperData] = await Promise.all([
         fetchPositions(),
@@ -479,6 +481,9 @@ export function Trading() {
       }
     } catch (err) {
       console.warn('[Trading] Failed to load positions/audit data:', err);
+    } finally {
+      setIsRefreshingOrders(false);
+      setIsRefreshingPositions(false);
     }
   };
 
@@ -1008,7 +1013,14 @@ export function Trading() {
         <div style={{ overflowX: 'auto', width: '100%' }}>
           {displayedOrders.length === 0 ? (
             <div style={{ padding: '32px 16px' }}>
-              <EmptyState
+              {isRefreshingOrders ? (
+                <LoadingState
+                  compact
+                  title="Syncing Broker Order Book"
+                  telemetrySteps={['Polling Zerodha & Upstox order ledgers…', 'Reconciling execution statuses…']}
+                />
+              ) : (
+                <EmptyState
                 compact
                 badge={orderBookSubView.toUpperCase()}
                 title={
@@ -1029,6 +1041,7 @@ export function Trading() {
                   onClick: () => setActiveDockTab('order_form')
                 } : undefined}
               />
+              )}
             </div>
           ) : (
             <table className="terminal-positions-table">

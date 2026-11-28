@@ -448,6 +448,25 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
               </div>
 
               {/* Intelligent Sweep Advisor & Glitch Opportunity Banner */}
+              {advisorLoading && !advisorData && (
+                <div
+                  style={{
+                    background: 'rgba(0, 245, 212, 0.06)',
+                    border: '1px solid rgba(0, 245, 212, 0.25)',
+                    borderRadius: '10px',
+                    padding: '10px 14px',
+                    marginBottom: '14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '12px',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <Loader2 size={14} className="spin" />
+                  <span>Scanning live ETF iNAV, expense ratio, and market mispricing…</span>
+                </div>
+              )}
               {advisorData && (
                 <div
                   style={{

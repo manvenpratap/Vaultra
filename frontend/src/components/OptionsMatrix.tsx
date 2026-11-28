@@ -155,6 +155,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
     (activeView === 'clock' && !clockData) ||
     (activeView === 'apex' && !apexData) ||
     (activeView === 'chain' && !chainData) ||
+    (activeView === 'volsurf' && !chainData) ||
     (activeView === 'carry' && !carryData) ||
     (activeView === 'rsi' && !rsiData)
   );

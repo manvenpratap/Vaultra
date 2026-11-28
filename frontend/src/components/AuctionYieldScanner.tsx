@@ -103,7 +103,18 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
             </tr>
           </thead>
           <tbody>
-            {(!auctionData?.opportunities || auctionData.opportunities.length === 0) ? (
+            {loading && (!auctionData?.opportunities || auctionData.opportunities.length === 0) ? (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--text-muted)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                    <RefreshCw size={22} className="spin" style={{ color: 'var(--accent-cyan)' }} />
+                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                      Scanning NSE/BSE Auction &amp; Buyback Windows…
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            ) : (!auctionData?.opportunities || auctionData.opportunities.length === 0) ? (
               <tr>
                 <td colSpan={8} style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--text-muted)' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>

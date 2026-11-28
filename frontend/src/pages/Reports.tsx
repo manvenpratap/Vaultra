@@ -122,7 +122,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
   const [marginsSummary, setMarginsSummary] = useState<any>(null);
   const [harvestingData, setHarvestingData] = useState<any>(null);
   const [dividendData, setDividendData] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // Emergency Risk Firewall & De-Leveraging States
@@ -4147,7 +4147,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
             })()}
 
             {/* ── Tab: Dividend Income Studio ── */}
-            {activeTab === 'dividends' && (
+            {!loading && activeTab === 'dividends' && (
               <div className="animated-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                 {/* Studio Header Card */}
                 <div className="glass-card" style={{ padding: '24px' }}>

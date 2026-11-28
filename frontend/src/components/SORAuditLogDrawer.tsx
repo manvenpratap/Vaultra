@@ -174,7 +174,15 @@ export function SORAuditLogDrawer({ isOpen, onClose, onSelectSymbol }: SORAuditL
 
         {/* ── Audit Logs Table ── */}
         <div className="sor-table-wrapper">
-          {filteredLogs.length === 0 ? (
+          {loading && filteredLogs.length === 0 ? (
+            <div className="sor-empty-state">
+              <RefreshCw size={28} className="spin" color="var(--accent-cyan)" />
+              <div className="sor-empty-title">Loading Smart Order Router Audit Trail</div>
+              <p className="sor-empty-desc">
+                Fetching multi-broker execution logs, spread capture, and statutory savings…
+              </p>
+            </div>
+          ) : filteredLogs.length === 0 ? (
             <div className="sor-empty-state">
               <ShieldCheck size={36} color="var(--accent-cyan)" />
               <div className="sor-empty-title">No Smart Order Router Executions Logged</div>

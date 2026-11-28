@@ -16,7 +16,7 @@ const TOOL_DESCRIPTIONS: Record<string, string> = {
 export function VaultsIndex() {
   const vaultsSection = NAV_SECTIONS.find(s => s.path === '/vaults');
   const subItems = vaultsSection?.subItems || [];
-  const { accounts } = useAccounts();
+  const { accounts, loading: accountsLoading } = useAccounts();
   const connectedCount = useMemo(() => accounts.filter(a => a.status === 'connected').length, [accounts]);
 
   return (
@@ -59,7 +59,9 @@ export function VaultsIndex() {
           <div className="vaults-hero-telemetry-bar v-hero-telemetry-bar">
             <div className="vaults-telemetry-item v-hero-telemetry-item">
               <span className="vaults-telemetry-label">Connected Vaults</span>
-              <span className="vaults-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>{connectedCount} / {accounts.length} Live</span>
+              <span className="vaults-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
+                {accountsLoading && accounts.length === 0 ? 'Syncing…' : `${connectedCount} / ${accounts.length} Live`}
+              </span>
             </div>
             <div className="vaults-telemetry-item v-hero-telemetry-item">
               <span className="vaults-telemetry-label">SEBI Circuit Kill-Switch</span>

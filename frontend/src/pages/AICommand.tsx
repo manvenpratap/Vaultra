@@ -41,7 +41,7 @@ export function AICommand() {
   const { showConfirm, showSuccess, showError } = useAppModal();
   const [activeSignals, setActiveSignals] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [scanLoading, setScanLoading] = useState(false);
   const [portfolioScanLoading, setPortfolioScanLoading] = useState(false);
   const [searchSymbol, setSearchSymbol] = useState('');
@@ -830,9 +830,13 @@ export function AICommand() {
             </div>
           </div>
 
-          {loading && (
+          {(loading || scanLoading || portfolioScanLoading) && (
             <LoadingState
-              title="Executing AI Multi-Account Signal Scanner"
+              title={
+                portfolioScanLoading ? "Scanning Family Portfolio & Hedging Opportunities"
+                  : scanLoading ? "Scanning Market Universe for Setups"
+                  : "Executing AI Multi-Account Signal Scanner"
+              }
               telemetrySteps={[
                 'Ingesting consolidated Zerodha holdings and live tick prices…',
                 'Evaluating multi-factor technical indicators (RSI, ADX, SMA, BB)…',
@@ -843,7 +847,7 @@ export function AICommand() {
             />
           )}
 
-          {!loading && filteredActiveSignals.length > 0 ? (
+          {!(loading || scanLoading || portfolioScanLoading) && filteredActiveSignals.length > 0 ? (
             <div className="signal-cards-grid">
               {filteredActiveSignals.map((sig: any) => (
 
