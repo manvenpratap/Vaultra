@@ -6,6 +6,7 @@ import {
   Globe,
   X,
   ChevronDown,
+  ChevronRight,
   Sparkles,
 } from 'lucide-react';
 import { NAV_SECTIONS, SubNavItem, findNavMatch } from '../../navigation/navRoutes';
@@ -68,8 +69,10 @@ export function Sidebar() {
     };
   });
 
-  // Hover state for collapsed flyout popover & desktop navigation focus backdrop
+  // Hover state for collapsed flyout popover & 3rd-level sub-flyout
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
+  const [hoveredSubId, setHoveredSubId] = useState<string | null>(null);
+  const [expandedSubSections, setExpandedSubSections] = useState<Record<string, boolean>>({});
   const [isNavFocused, setIsNavFocused] = useState(false);
   const hoverCloseTimer = useRef<number | null>(null);
 
@@ -77,6 +80,9 @@ export function Sidebar() {
     if (hoverCloseTimer.current) {
       window.clearTimeout(hoverCloseTimer.current);
       hoverCloseTimer.current = null;
+    }
+    if (hoveredPath !== path) {
+      setHoveredSubId(null);
     }
     setHoveredPath(path);
   };
@@ -87,8 +93,15 @@ export function Sidebar() {
     }
     hoverCloseTimer.current = window.setTimeout(() => {
       setHoveredPath(null);
+      setHoveredSubId(null);
       hoverCloseTimer.current = null;
     }, 180);
+  };
+
+  const toggleSubSection = (subId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setExpandedSubSections(prev => ({ ...prev, [subId]: !prev[subId] }));
   };
 
   useEffect(() => {
@@ -350,30 +363,70 @@ export function Sidebar() {
                     <div className="sidebar-sub-nav-list anim-slide-down">
                       {subItems.map((sub) => {
                         const SubIcon = sub.icon;
-                        const isSubActive = sub.children
-                          ? sub.children.some(c => c.path === location.pathname)
+                        const hasChildren = !!(sub.children && sub.children.length > 0);
+                        const isChildRouteActive = hasChildren && sub.children!.some(c => c.path === location.pathname);
+                        const isSubActive = hasChildren
+                          ? isChildRouteActive
                           : sub.path
                             ? location.pathname === sub.path
                             : isParentActive && (
                                 (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
                                 (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
                               );
+                        const isSubExpanded = expandedSubSections[sub.id] ?? isChildRouteActive;
 
                         return (
-                          <button
-                            key={sub.id}
-                            type="button"
-                            className={`sub-nav-item ${isSubActive ? 'active' : ''}`}
-                            onClick={() => handleSubItemClick(path, sub)}
-                            title={sub.label}
-                          >
-                            <span className="sub-nav-pip" />
-                            <SubIcon size={13} className="sub-nav-icon" />
-                            <span className="sub-nav-label">{sub.label}</span>
-                            {sub.badge && (
-                              <span className="sub-nav-badge mono">{sub.badge}</span>
+                          <div key={sub.id} className="sub-nav-group">
+                            <div className="sub-nav-row">
+                              <button
+                                type="button"
+                                className={`sub-nav-item ${isSubActive ? 'active' : ''}`}
+                                onClick={() => handleSubItemClick(path, sub)}
+                                title={sub.label}
+                              >
+                                <span className="sub-nav-pip" />
+                                <SubIcon size={13} className="sub-nav-icon" />
+                                <span className="sub-nav-label">{sub.label}</span>
+                                {sub.badge && (
+                                  <span className="sub-nav-badge mono">{sub.badge}</span>
+                                )}
+                              </button>
+                              {hasChildren && (
+                                <button
+                                  type="button"
+                                  className={`sub-nav-chevron-btn ${isSubExpanded ? 'expanded' : ''}`}
+                                  onClick={(e) => toggleSubSection(sub.id, e)}
+                                  aria-label={isSubExpanded ? `Collapse ${sub.label}` : `Expand ${sub.label}`}
+                                >
+                                  <ChevronDown size={12} />
+                                </button>
+                              )}
+                            </div>
+
+                            {hasChildren && isSubExpanded && (
+                              <div className="sidebar-third-nav-list anim-slide-down">
+                                {sub.children!.map((child) => {
+                                  const ChildIcon = child.icon;
+                                  const isChildActive = child.path ? location.pathname === child.path : false;
+                                  return (
+                                    <button
+                                      key={child.id}
+                                      type="button"
+                                      className={`third-nav-item ${isChildActive ? 'active' : ''}`}
+                                      onClick={() => handleSubItemClick(path, child)}
+                                      title={child.label}
+                                    >
+                                      <ChildIcon size={12} className="third-nav-icon" />
+                                      <span className="third-nav-label">{child.label}</span>
+                                      {child.badge && (
+                                        <span className="sub-nav-badge mono">{child.badge}</span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             )}
-                          </button>
+                          </div>
                         );
                       })}
                     </div>
@@ -393,8 +446,9 @@ export function Sidebar() {
                       <div className="flyout-list">
                         {subItems.map((sub) => {
                           const SubIcon = sub.icon;
-                          const isSubActive = sub.children
-                            ? sub.children.some(c => c.path === location.pathname)
+                          const hasChildren = !!(sub.children && sub.children.length > 0);
+                          const isSubActive = hasChildren
+                            ? sub.children!.some(c => c.path === location.pathname)
                             : sub.path
                               ? location.pathname === sub.path
                               : isParentActive && (
@@ -402,18 +456,55 @@ export function Sidebar() {
                                   (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
                                 );
                           return (
-                            <button
+                            <div
                               key={sub.id}
-                              type="button"
-                              className={`flyout-item ${isSubActive ? 'active' : ''}`}
-                              onClick={() => handleSubItemClick(path, sub)}
+                              className="flyout-item-wrap"
+                              onMouseEnter={() => setHoveredSubId(hasChildren ? sub.id : null)}
                             >
-                              <SubIcon size={13} className="flyout-item-icon" />
-                              <span className="flyout-item-label">{sub.label}</span>
-                              {sub.badge && (
-                                <span className="sub-nav-badge mono">{sub.badge}</span>
+                              <button
+                                type="button"
+                                className={`flyout-item ${isSubActive ? 'active' : ''}`}
+                                onClick={() => handleSubItemClick(path, sub)}
+                              >
+                                <SubIcon size={13} className="flyout-item-icon" />
+                                <span className="flyout-item-label">{sub.label}</span>
+                                {sub.badge && (
+                                  <span className="sub-nav-badge mono">{sub.badge}</span>
+                                )}
+                                {hasChildren && (
+                                  <ChevronRight size={12} className="flyout-item-chevron" />
+                                )}
+                              </button>
+
+                              {hasChildren && hoveredSubId === sub.id && (
+                                <div className="sidebar-flyout-subpopover anim-fade-in">
+                                  <div className="flyout-header">
+                                    <SubIcon size={13} className="flyout-header-icon" />
+                                    <span className="flyout-title">{sub.label}</span>
+                                  </div>
+                                  <div className="flyout-list">
+                                    {sub.children!.map((child) => {
+                                      const ChildIcon = child.icon;
+                                      const isChildActive = child.path ? location.pathname === child.path : false;
+                                      return (
+                                        <button
+                                          key={child.id}
+                                          type="button"
+                                          className={`flyout-item ${isChildActive ? 'active' : ''}`}
+                                          onClick={() => handleSubItemClick(path, child)}
+                                        >
+                                          <ChildIcon size={12} className="flyout-item-icon" />
+                                          <span className="flyout-item-label">{child.label}</span>
+                                          {child.badge && (
+                                            <span className="sub-nav-badge mono">{child.badge}</span>
+                                          )}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
                               )}
-                            </button>
+                            </div>
                           );
                         })}
                       </div>

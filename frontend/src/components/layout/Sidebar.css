@@ -978,9 +978,7 @@
   top: 0;
   min-width: 230px;
   max-width: 280px;
-  max-height: 80vh;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
   background: #090d18;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 8px;
@@ -990,7 +988,149 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.flyout-item-wrap {
+  position: relative;
+}
+
+.flyout-item-chevron {
+  margin-left: auto;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.sidebar-flyout-subpopover {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: -8px;
+  min-width: 220px;
+  max-width: 270px;
+  max-height: 75vh;
+  overflow-y: auto;
+  background: #090d18;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+  z-index: 1020;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   scrollbar-width: thin;
+}
+
+.sidebar-flyout-subpopover::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  bottom: -12px;
+  left: -14px;
+  width: 18px;
+  background: transparent;
+}
+
+[data-theme="light"] .sidebar-flyout-subpopover {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+/* ── 3rd-Level Expanded Accordion Sub-Navigation ─────────────────────────── */
+.sub-nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.sub-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sub-nav-row .sub-nav-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.sub-nav-chevron-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.sub-nav-chevron-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sub-nav-chevron-btn.expanded {
+  transform: rotate(180deg);
+  color: var(--accent-cyan);
+}
+
+.sidebar-third-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-left: 18px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+
+[data-theme="light"] .sidebar-third-nav-list {
+  border-left-color: rgba(15, 23, 42, 0.1);
+}
+
+.third-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.third-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+}
+
+.third-nav-item.active {
+  background: rgba(0, 245, 212, 0.12);
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.third-nav-icon {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.third-nav-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Invisible hover bridge to prevent cursor gap dropouts */
