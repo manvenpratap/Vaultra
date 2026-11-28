@@ -268,31 +268,38 @@
 
 .pair-card {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 14px 16px;
+  text-align: left;
+  font: inherit;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  padding: 12px 14px;
   cursor: pointer;
-  transition: background var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
+  transition: background-color 140ms ease, border-color 140ms ease;
   min-width: 0;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   position: relative;
 }
 
 .pair-card:hover {
-  background: rgba(255, 255, 255, 0.045);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--color-paper-2) 55%, transparent);
+}
+
+.pair-card:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: -2px;
 }
 
 .pair-card.selected {
-  background: color-mix(in srgb, var(--color-accent-2) 9%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-accent-2) 55%, transparent);
-  box-shadow: none;
+  background: color-mix(in srgb, var(--color-accent-2) 8%, transparent);
+  border-left-color: var(--color-accent-2);
 }
 
 .pair-card-header {
@@ -301,15 +308,28 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .pair-pct {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.pair-pct.is-warn {
+  color: var(--color-accent-2);
+}
+
+.pair-pct.is-critical {
+  color: var(--loss-red);
+}
+
+.pair-shared-badge {
+  font-size: 11px;
+  background: var(--color-shade);
+  color: var(--text-muted);
 }
 
 .pair-badges-wrap {
@@ -332,31 +352,50 @@
 .pair-fund-names {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   width: 100%;
   min-width: 0;
 }
 
 .pair-fund-names .p-name {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .p-name .fund-name-txt {
   flex: 1;
   min-width: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
-  word-break: break-word;
+  text-overflow: ellipsis;
+}
+
+.p-meta-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.owner-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--color-shade) 70%, transparent);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .p-name .sip-badge {

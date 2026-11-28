@@ -614,43 +614,41 @@ export function MFOverlapAnalyzer({
                     const isSelected = selectedPair && selectedPair.fund_a_id === pair.fund_a_id && selectedPair.fund_b_id === pair.fund_b_id;
                     const isConcurrent = Boolean(pair.is_concurrent_sip);
                     const isSingleSip = pair.inflow_classification === 'SINGLE_ACTIVE_SIP';
+                    const getOwnerTag = (accId?: string) => {
+                      if (!accId || accId === 'default' || accId === 'ALL') return null;
+                      const acc = accounts.find((a) => a.id === accId || a.account_id === accId);
+                      return acc?.label || accId;
+                    };
+                    const ownerA = getOwnerTag(pair.fund_a_account_id);
+                    const ownerB = getOwnerTag(pair.fund_b_account_id);
 
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={idx}
                         className={`pair-card ${isSelected ? 'selected' : ''}`}
                         onClick={() => setSelectedPair(pair)}
                       >
                         <div className="pair-card-header">
-                          <span className="pair-pct mono" style={{
-                            color: isConcurrent
-                              ? (pair.overlap_pct > 40 ? 'var(--loss-red)' : 'var(--color-accent-2)')
-                              : (pair.overlap_pct > 40 ? 'var(--color-accent-2)' : 'var(--text-primary)'),
-                            fontWeight: 800,
-                            fontSize: '15px'
-                          }}>
-                            {pair.overlap_pct}% Overlap
+                          <span className={`pair-pct mono ${isConcurrent ? (pair.overlap_pct > 40 ? 'is-critical' : 'is-warn') : (pair.overlap_pct > 40 ? 'is-warn' : '')}`}>
+                            {pair.overlap_pct}%
                           </span>
                           <div className="pair-badges-wrap">
                             {isConcurrent ? (
-                              <span className="badge badge-sip-concurrent" title={pair.inflow_summary}>
-                                <Zap size={10} /> Dual Active SIPs
+                              <span className="badge badge-sip-concurrent">
+                                <Zap size={10} aria-hidden="true" /> Dual SIP
                               </span>
                             ) : isSingleSip ? (
-                              <span className="badge badge-sip-single" title={pair.inflow_summary}>
-                                <CheckCircle2 size={10} /> 1 Active SIP · Legacy
+                              <span className="badge badge-sip-single">
+                                <CheckCircle2 size={10} aria-hidden="true" /> 1 Active SIP
                               </span>
                             ) : (
-                              <span className="badge badge-sip-passive" title={pair.inflow_summary}>
-                                <Clock size={10} /> Passive Holdings
+                              <span className="badge badge-sip-passive">
+                                <Clock size={10} aria-hidden="true" /> Passive
                               </span>
                             )}
-                            <span className="badge" style={{
-                              fontSize: '11px',
-                              background: 'var(--color-shade)',
-                              color: 'var(--text-muted)'
-                            }}>
-                              {pair.common_stocks_count} Shared
+                            <span className="badge pair-shared-badge">
+                              {pair.common_stocks_count} shared
                             </span>
                           </div>
                         </div>
@@ -658,30 +656,20 @@ export function MFOverlapAnalyzer({
                         <div className="pair-fund-names">
                           <div className="p-name">
                             <span className="fund-name-txt" title={pair.fund_a_name}>{pair.fund_a_name}</span>
-                            {pair.fund_a_has_sip && (
-                              <span className="sip-badge mono">
-                                SIP ₹{Math.round(pair.fund_a_sip_commitment || 0).toLocaleString()}/mo
-                              </span>
-                            )}
+                            <div className="p-meta-tags">
+                              {ownerA && <span className="owner-pill" title={`Account: ${ownerA}`}>{ownerA}</span>}
+                              {pair.fund_a_has_sip && <span className="sip-badge mono">SIP</span>}
+                            </div>
                           </div>
-                          <div className="p-divider">⟷</div>
                           <div className="p-name">
                             <span className="fund-name-txt" title={pair.fund_b_name}>{pair.fund_b_name}</span>
-                            {pair.fund_b_has_sip && (
-                              <span className="sip-badge mono">
-                                SIP ₹{Math.round(pair.fund_b_sip_commitment || 0).toLocaleString()}/mo
-                              </span>
-                            )}
+                            <div className="p-meta-tags">
+                              {ownerB && <span className="owner-pill" title={`Account: ${ownerB}`}>{ownerB}</span>}
+                              {pair.fund_b_has_sip && <span className="sip-badge mono">SIP</span>}
+                            </div>
                           </div>
                         </div>
-
-                        {pair.inflow_summary && (
-                          <div className="pair-inflow-note" title={pair.inflow_summary}>
-                            {isConcurrent ? <AlertTriangle size={11} color="var(--loss-red)" style={{ flexShrink: 0 }} /> : <Info size={11} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />}
-                            <span>{pair.inflow_summary}</span>
-                          </div>
-                        )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
