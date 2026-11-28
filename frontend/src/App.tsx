@@ -165,6 +165,7 @@ function AppInner() {
                   <Route path="vaults" element={<Accounts embedded />} />
                   <Route path="accounting" element={<Reports embedded defaultTab="harvesting" />} />
                   <Route path="system" element={<Settings mode="system" embedded />} />
+                  <Route path="diagnostics" element={<Settings mode="diagnostics" embedded />} />
                 </Route>
 
                 {/* ── Quant Lab & Alpha Engine ── */}

@@ -33,10 +33,16 @@ function formatUptime(seconds: number): string {
   return `${s}s`;
 }
 
-export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
-  isOpen,
-  onClose,
+export interface SystemDiagnosticsPanelProps {
+  isWsConnected: boolean;
+  onClose?: () => void;
+  embedded?: boolean;
+}
+
+export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
   isWsConnected,
+  onClose,
+  embedded = true,
 }) => {
   const [report, setReport] = useState<SystemDiagnosticsReport | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -57,33 +63,15 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
     runDiagnostics();
-  }, [isOpen, runDiagnostics]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [runDiagnostics]);
 
   const overallState = error
     ? 'down'
     : report?.status || (loading ? 'checking' : 'down');
 
-  const modalNode = (
-    <div className="sysdiag-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="sysdiag-title">
-      <div className="sysdiag-container" onClick={e => e.stopPropagation()}>
+  return (
+    <div className={`sysdiag-container ${embedded ? 'sysdiag-embedded' : ''}`} onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="sysdiag-header">
           <div className="sysdiag-title-group">
@@ -124,14 +112,16 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
               <RefreshCw size={13} className={loading ? 'spin-fast' : ''} />
               <span>{loading ? 'Probing…' : 'Re-check'}</span>
             </button>
-            <button
-              type="button"
-              className="sysdiag-close-btn"
-              onClick={onClose}
-              aria-label="Close diagnostics modal"
-            >
-              <X size={16} />
-            </button>
+            {onClose && (
+              <button
+                type="button"
+                className="sysdiag-close-btn"
+                onClick={onClose}
+                aria-label="Close diagnostics modal"
+              >
+                <X size={16} />
+              </button>
+            )}
           </div>
         </div>
 
@@ -285,13 +275,41 @@ export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
             <Server size={12} style={{ verticalAlign: 'middle', marginRight: 6 }} />
             {report ? `Last probed: ${new Date(report.checked_at).toLocaleTimeString('en-IN')}` : 'Live diagnostic probe'}
           </span>
-          <button type="button" className="sysdiag-done-btn" onClick={onClose}>
-            Close
-          </button>
+          {onClose && (
+            <button type="button" className="sysdiag-done-btn" onClick={onClose}>
+              Close
+            </button>
+          )}
         </div>
       </div>
-    </div>
   );
+};
 
-  return createPortal(modalNode, document.body);
+export const SystemDiagnosticsModal: React.FC<SystemDiagnosticsModalProps> = ({
+  isOpen,
+  onClose,
+  isWsConnected,
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return createPortal(
+    <div className="sysdiag-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="sysdiag-title">
+      <SystemDiagnosticsPanel isWsConnected={isWsConnected} onClose={onClose} embedded={false} />
+    </div>,
+    document.body
+  );
 };

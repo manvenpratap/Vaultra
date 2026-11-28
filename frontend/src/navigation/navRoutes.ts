@@ -351,6 +351,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         children: [
           { id: 'guardrails', tabKey: 'guardrails', path: '/vaults/guardrails', label: 'Trading Limits', icon: ShieldCheck, keywords: ['guardrails'] },
           { id: 'system', tabKey: 'system', path: '/vaults/system', label: 'App Settings', icon: Sliders, keywords: ['system configuration'] },
+          { id: 'diagnostics', tabKey: 'diagnostics', path: '/vaults/diagnostics', label: 'System Diagnostics', icon: Activity, keywords: ['health', 'connectivity', 'diagnostics', 'probes', 'latency'] },
         ],
       },
     ],

@@ -45,8 +45,10 @@ import {
 } from '../utils/motionBudget';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { ThemeSwitcher } from '../components/accounts/ThemeSwitcher';
+import { SystemDiagnosticsPanel } from '../components/accounts/SystemDiagnosticsModal';
 import { useProfile } from '../context/ProfileContext';
 import { useAccounts } from '../hooks/useAccounts';
+import { useLiveMTM } from '../hooks/useLiveMTM';
 import { InvestmentProfileWizard } from '../components/accounts/InvestmentProfileWizard';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
@@ -76,7 +78,7 @@ function AppleSwitch({ checked, onChange, disabled, ariaLabel }: AppleSwitchProp
 }
 
 export interface SettingsProps {
-  mode?: 'all' | 'guardrails' | 'system';
+  mode?: 'all' | 'guardrails' | 'system' | 'diagnostics';
   embedded?: boolean;
 }
 
@@ -84,9 +86,11 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
   const isEmbedded = embedded || mode !== 'all';
   const isGuardrailsOnly = mode === 'guardrails';
   const isSystemOnly = mode === 'system';
+  const isDiagnosticsOnly = mode === 'diagnostics';
   const navigate = useNavigate();
   const { profile, setProfile } = useProfile();
   const { accounts } = useAccounts();
+  const { isConnected: isWsConnected } = useLiveMTM();
   const [editingProfile, setEditingProfile] = useState(false);
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
   const [customApi, setCustomApi] = useState(() => localStorage.getItem('multitrader_api_base') || '');
@@ -386,6 +390,12 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
         </section>
       )}
 
+      {isDiagnosticsOnly ? (
+        <section className="settings-bento-section">
+          <SystemDiagnosticsPanel isWsConnected={isWsConnected} embedded />
+        </section>
+      ) : (
+      <>
       {/* ── 2. Interest: System Architecture Matrix Bento Grid ────────── */}
       <section className="settings-bento-section">
         <div className="settings-section-header">
@@ -1185,6 +1195,8 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
           </div>
         </div>
       </section>
+      )}
+      </>
       )}
 
       {/* Edit Profile Wizard Modal */}
