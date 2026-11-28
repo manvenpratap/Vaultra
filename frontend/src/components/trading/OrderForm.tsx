@@ -80,7 +80,15 @@ export function OrderForm({
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>(
     initialTriggerPrice && initialTriggerPrice > 0 ? 'LIMIT' : 'MARKET'
   );
-  const [product, setProduct] = useState<'CNC' | 'MIS' | 'NRML'>('CNC');
+  const [product, setProduct] = useState<'CNC' | 'MIS' | 'NRML' | 'MTF'>('CNC');
+  const [validity, setValidity] = useState<'DAY' | 'IOC' | 'TTL'>('DAY');
+  const [validityTtl, setValidityTtl] = useState<number>(10);
+  const [disclosedQty, setDisclosedQty] = useState<number | ''>('');
+  const [useIceberg, setUseIceberg] = useState<boolean>(false);
+  const [icebergLegs, setIcebergLegs] = useState<number>(2);
+  const [marketProtectionMode, setMarketProtectionMode] = useState<'auto' | 'off' | 'custom'>('auto');
+  const [marketProtectionPct, setMarketProtectionPct] = useState<number>(2);
+  const [orderTag, setOrderTag] = useState<string>('');
   const [price, setPrice] = useState<number>(
     initialTriggerPrice && initialTriggerPrice > 0
       ? initialTriggerPrice
@@ -408,14 +416,26 @@ export function OrderForm({
     setPendingPreFlight(null);
     setLoading(true);
     playOrderDispatchedSound();
+    const resolvedVariety: OrderRequest['variety'] = isAmo ? 'amo' : (useIceberg ? 'iceberg' : 'regular');
+    const resolvedMarketProtection =
+      orderType === 'MARKET' || orderType === 'SL-M'
+        ? (marketProtectionMode === 'auto' ? -1 : marketProtectionMode === 'off' ? 0 : Math.min(100, Math.max(1, Number(marketProtectionPct) || 2)))
+        : undefined;
     const req: OrderRequest = {
       symbol: symbol.toUpperCase(),
       quantity: Number(qty),
       transactionType: txType,
       orderType,
       product,
-      variety: isAmo ? 'amo' : 'regular',
+      variety: resolvedVariety,
       is_amo: isAmo,
+      validity,
+      validity_ttl: validity === 'TTL' ? Math.max(1, Number(validityTtl) || 10) : undefined,
+      disclosed_quantity: Number(disclosedQty) > 0 ? Number(disclosedQty) : undefined,
+      iceberg_legs: useIceberg && !isAmo ? Math.min(50, Math.max(2, Number(icebergLegs) || 2)) : undefined,
+      iceberg_quantity: useIceberg && !isAmo ? Math.max(1, Math.ceil(Number(qty) / Math.max(2, Number(icebergLegs) || 2))) : undefined,
+      market_protection: resolvedMarketProtection,
+      tag: orderTag.trim() ? orderTag.trim().slice(0, 20) : undefined,
       price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price) : undefined,
       triggerPrice: orderType === 'SL' || orderType === 'SL-M' ? Number(triggerPrice) : undefined,
       accounts: routingMode === 'SOR'
@@ -1064,7 +1084,10 @@ export function OrderForm({
           <div className="form-group">
             <label className="form-group-label">Product</label>
             <div className="segmented-pill-group" role="radiogroup" aria-label="Product Type">
-              {(['CNC', 'MIS', 'NRML'] as const).map(p => (
+              {((showAdvanced || product === 'MTF')
+                ? (['CNC', 'MIS', 'NRML', 'MTF'] as const)
+                : (['CNC', 'MIS', 'NRML'] as const)
+              ).map(p => (
                 <button
                   key={p}
                   type="button"
@@ -1072,10 +1095,17 @@ export function OrderForm({
                   aria-checked={product === p}
                   className={`segmented-pill-btn ${product === p ? 'active' : ''}`}
                   onClick={() => setProduct(p)}
-                  title={p === 'CNC' ? 'Delivery (CNC)' : p === 'MIS' ? 'Intraday (MIS)' : 'Derivatives (NRML)'}
+                  title={
+                    p === 'CNC' ? 'Delivery (CNC)' :
+                    p === 'MIS' ? 'Intraday (MIS)' :
+                    p === 'NRML' ? 'Derivatives (NRML)' :
+                    'Margin Trading Facility (MTF)'
+                  }
                 >
                   <span className="pill-label-short">{p}</span>
-                  <span className="pill-label-long">{p === 'CNC' ? 'Delivery' : p === 'MIS' ? 'Intraday' : 'Derivatives'}</span>
+                  <span className="pill-label-long">
+                    {p === 'CNC' ? 'Delivery' : p === 'MIS' ? 'Intraday' : p === 'NRML' ? 'Derivatives' : 'MTF'}
+                  </span>
                 </button>
               ))}
             </div>
@@ -1167,6 +1197,161 @@ export function OrderForm({
               placeholder="e.g. 1330.00"
               required
             />
+          </div>
+        )}
+
+        {/* ── Advanced Kite Connect v3 Options (Validity, Iceberg, Disclosed, Market Protection, Tag) ── */}
+        {showAdvanced && (
+          <div
+            className="kite-advanced-options-grid"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '10px',
+              padding: '10px',
+              borderRadius: '8px',
+              background: 'rgba(15, 23, 42, 0.35)',
+              border: '1px solid var(--border-subtle)',
+              marginBottom: '10px',
+            }}
+          >
+            {/* Validity */}
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-group-label">Validity</label>
+              <div className="segmented-pill-group" role="radiogroup" aria-label="Order Validity">
+                {(['DAY', 'IOC', 'TTL'] as const).map(v => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={validity === v}
+                    className={`segmented-pill-btn ${validity === v ? 'active' : ''}`}
+                    onClick={() => setValidity(v)}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {validity === 'TTL' && (
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-group-label">TTL (Minutes)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={1440}
+                  value={validityTtl}
+                  onChange={e => setValidityTtl(Math.max(1, Number(e.target.value)))}
+                  className="mono price-input-field"
+                />
+              </div>
+            )}
+
+            {/* Disclosed Quantity */}
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-group-label">Disclosed Qty</label>
+              <input
+                type="number"
+                min={0}
+                value={disclosedQty}
+                onChange={e => setDisclosedQty(e.target.value === '' ? '' : Math.max(0, Number(e.target.value)))}
+                className="mono price-input-field"
+                placeholder="Optional (0 = none)"
+              />
+            </div>
+
+            {/* Iceberg Order */}
+            {!isAmo && (
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <label className="form-group-label" style={{ marginBottom: 0 }}>Iceberg Split</label>
+                  <button
+                    type="button"
+                    className={`segmented-pill-btn ${useIceberg ? 'active' : ''}`}
+                    style={{ padding: '2px 8px', fontSize: '10.5px' }}
+                    onClick={() => setUseIceberg(v => !v)}
+                  >
+                    {useIceberg ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                {useIceberg ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <input
+                      type="number"
+                      min={2}
+                      max={50}
+                      value={icebergLegs}
+                      onChange={e => setIcebergLegs(Math.min(50, Math.max(2, Number(e.target.value))))}
+                      className="mono price-input-field"
+                      title="Iceberg legs (2-50)"
+                    />
+                    <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      {Math.max(1, Math.ceil(Number(qty) / Math.max(2, icebergLegs)))}/leg
+                    </span>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', paddingTop: '6px' }}>
+                    Split large orders (2–50 legs)
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Market Protection for MARKET / SL-M */}
+            {(orderType === 'MARKET' || orderType === 'SL-M') && (
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-group-label">Market Protection</label>
+                <div className="segmented-pill-group">
+                  <button
+                    type="button"
+                    className={`segmented-pill-btn ${marketProtectionMode === 'auto' ? 'active' : ''}`}
+                    onClick={() => setMarketProtectionMode('auto')}
+                  >
+                    Auto
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-pill-btn ${marketProtectionMode === 'off' ? 'active' : ''}`}
+                    onClick={() => setMarketProtectionMode('off')}
+                  >
+                    Off
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-pill-btn ${marketProtectionMode === 'custom' ? 'active' : ''}`}
+                    onClick={() => setMarketProtectionMode('custom')}
+                  >
+                    %
+                  </button>
+                </div>
+                {marketProtectionMode === 'custom' && (
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={marketProtectionPct}
+                    onChange={e => setMarketProtectionPct(Math.min(100, Math.max(1, Number(e.target.value))))}
+                    className="mono price-input-field"
+                    style={{ marginTop: '6px' }}
+                    placeholder="1-100%"
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Order Tag */}
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-group-label">Order Tag</label>
+              <input
+                type="text"
+                maxLength={20}
+                value={orderTag}
+                onChange={e => setOrderTag(e.target.value)}
+                className="mono price-input-field"
+                placeholder="Max 20 chars"
+              />
+            </div>
           </div>
         )}
 

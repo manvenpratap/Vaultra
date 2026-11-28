@@ -232,15 +232,22 @@ export interface OrderRequest {
   quantity: number;
   transactionType: 'BUY' | 'SELL';
   orderType: 'MARKET' | 'LIMIT' | 'SL' | 'SL-M';
-  product: 'CNC' | 'MIS' | 'NRML';
+  product: 'CNC' | 'MIS' | 'NRML' | 'MTF';
   price?: number;
   triggerPrice?: number;
   accounts: string[] | 'ALL' | 'SOR' | 'SMART_ROUTER';
   autoslice?: boolean;
   smart_route?: boolean;
   strategy_preference?: string;
-  variety?: 'regular' | 'amo';
+  variety?: 'regular' | 'amo' | 'iceberg' | 'co' | 'auction';
   is_amo?: boolean;
+  validity?: 'DAY' | 'IOC' | 'TTL';
+  validity_ttl?: number;
+  disclosed_quantity?: number;
+  iceberg_legs?: number;
+  iceberg_quantity?: number;
+  market_protection?: number;
+  tag?: string;
 }
 
 export interface AmoStatusResponse {

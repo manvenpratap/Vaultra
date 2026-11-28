@@ -21,7 +21,7 @@ interface SmartOrderRouterStripProps {
   symbol: string;
   quantity: number;
   transactionType: 'BUY' | 'SELL';
-  product: 'CNC' | 'MIS' | 'NRML';
+  product: 'CNC' | 'MIS' | 'NRML' | 'MTF';
   orderType: 'MARKET' | 'LIMIT' | 'SL' | 'SL-M';
   price?: number;
   onOpenAuditLogs?: () => void;

@@ -106,6 +106,7 @@ _ROUTES: Dict[str, str] = {
 PRODUCT_MIS   = "MIS"
 PRODUCT_CNC   = "CNC"
 PRODUCT_NRML  = "NRML"
+PRODUCT_MTF   = "MTF"
 PRODUCT_CO    = "CO"
 
 # Order types
@@ -325,6 +326,7 @@ class VaultraKiteSession:
         iceberg_legs: Optional[int] = None,
         iceberg_quantity: Optional[int] = None,
         auction_number: Optional[str] = None,
+        market_protection: Optional[int] = None,
         tag: Optional[str] = None,
     ) -> str:
         """
@@ -347,7 +349,7 @@ class VaultraKiteSession:
             "squareoff": squareoff, "stoploss": stoploss,
             "trailing_stoploss": trailing_stoploss,
             "iceberg_legs": iceberg_legs, "iceberg_quantity": iceberg_quantity,
-            "auction_number": auction_number, "tag": tag,
+            "auction_number": auction_number, "market_protection": market_protection, "tag": tag,
         }.items():
             if v is not None:
                 params[k] = v

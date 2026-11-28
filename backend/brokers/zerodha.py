@@ -192,14 +192,27 @@ class ZerodhaClient(BrokerClient):
                 if ot not in ("MARKET", "LIMIT", "SL", "SL-M"):
                     return OrderResponse(order_id="", status="REJECTED", message=f"Invalid order type: {order_type}")
                 prod = product.strip().upper()
-                if prod not in ("CNC", "MIS", "NRML"):
+                if prod not in ("CNC", "MIS", "NRML", "MTF"):
                     return OrderResponse(order_id="", status="REJECTED", message=f"Invalid product: {product}")
 
                 order_price = price if ot in ("LIMIT", "SL") else None
                 trig_price = trigger_price if (trigger_price > 0 or ot in ("SL", "SL-M")) else None
                 placed_status = "OPEN" if is_amo else ("COMPLETE" if ot == "MARKET" else "OPEN")
 
+                extra_kite_params: Dict[str, Any] = {}
+                for opt_key in (
+                    "validity", "validity_ttl", "disclosed_quantity",
+                    "iceberg_legs", "iceberg_quantity", "auction_number",
+                    "market_protection", "tag"
+                ):
+                    if kwargs.get(opt_key) is not None:
+                        extra_kite_params[opt_key] = kwargs[opt_key]
+
                 if kwargs.get("autoslice", False) and hasattr(self.kite, "place_autoslice_order"):
+                    autoslice_extras = {
+                        k: v for k, v in extra_kite_params.items()
+                        if k in ("validity", "validity_ttl", "disclosed_quantity", "market_protection", "tag")
+                    }
                     order_id = await self._execute_kite(
                         "place_autoslice_order",
                         variety=variety,
@@ -210,14 +223,11 @@ class ZerodhaClient(BrokerClient):
                         product=prod,
                         order_type=ot,
                         price=order_price,
-                        trigger_price=trig_price
+                        trigger_price=trig_price,
+                        **autoslice_extras
                     )
                     oid_str = ",".join(str(x) for x in order_id) if isinstance(order_id, (list, tuple)) else str(order_id)
                     return OrderResponse(order_id=oid_str, status=placed_status, message="Auto-sliced order submitted")
-
-                extra_kite_params: Dict[str, Any] = {}
-                if kwargs.get("auction_number"):
-                    extra_kite_params["auction_number"] = kwargs["auction_number"]
 
                 order_id = await self._execute_kite(
                     "place_order",

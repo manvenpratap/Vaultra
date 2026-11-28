@@ -43,6 +43,14 @@ class OrderRequest(BaseModel):
     strategy_preference: Optional[str] = "BEST_EXECUTION"
     variety: Optional[str] = "regular"
     is_amo: Optional[bool] = False
+    validity: Optional[str] = "DAY"
+    validity_ttl: Optional[int] = Field(default=None, ge=1)
+    disclosed_quantity: Optional[int] = Field(default=None, ge=0)
+    iceberg_legs: Optional[int] = Field(default=None, ge=2, le=50)
+    iceberg_quantity: Optional[int] = Field(default=None, ge=1)
+    market_protection: Optional[int] = Field(default=None, ge=-1, le=100)
+    auction_number: Optional[str] = None
+    tag: Optional[str] = Field(default=None, max_length=20)
 
 class SmartRouteAnalyzeRequest(BaseModel):
     symbol: str = Field(..., min_length=1)
@@ -162,11 +170,11 @@ async def place_order(order: OrderRequest, request: Request):
     if prod not in ("CNC", "MIS", "NRML"):
         raise HTTPException(status_code=400, detail=f"Invalid product: {prod}")
 
-    # Normalize variety ("regular" | "amo") and is_amo boolean for cross-broker execution
+    # Normalize variety ("regular" | "amo" | "iceberg" | "co" | "auction") and is_amo boolean
     is_amo = bool(order.is_amo or (order.variety and order.variety.strip().lower() == "amo"))
     variety = "amo" if is_amo else (order.variety or "regular").strip().lower()
-    if variety not in ("regular", "amo"):
-        raise HTTPException(status_code=400, detail=f"Invalid variety: '{order.variety}'. Expected 'regular' or 'amo'.")
+    if variety not in ("regular", "amo", "iceberg", "co", "auction"):
+        raise HTTPException(status_code=400, detail=f"Invalid variety: '{order.variety}'.")
 
     risk_manager = getattr(request.app.state, "risk_manager", None)
     if risk_manager and hasattr(risk_manager, "verify_order"):
@@ -200,6 +208,18 @@ async def place_order(order: OrderRequest, request: Request):
             logger.warning(f"SOR execution fallback to pro-rata orchestrator: {se}")
 
     try:
+        kite_extras = {
+            k: v for k, v in {
+                "validity": order.validity.strip().upper() if order.validity else None,
+                "validity_ttl": order.validity_ttl,
+                "disclosed_quantity": order.disclosed_quantity if (order.disclosed_quantity or 0) > 0 else None,
+                "iceberg_legs": order.iceberg_legs,
+                "iceberg_quantity": order.iceberg_quantity,
+                "market_protection": order.market_protection,
+                "auction_number": order.auction_number,
+                "tag": order.tag.strip() if order.tag else None,
+            }.items() if v is not None
+        }
         responses = await orchestrator.execute_order_basket(
             symbol=symbol,
             total_qty=order.quantity,
@@ -211,7 +231,8 @@ async def place_order(order: OrderRequest, request: Request):
             trigger_price=order.trigger_price or 0.0,
             autoslice=bool(order.autoslice),
             variety=variety,
-            is_amo=is_amo
+            is_amo=is_amo,
+            **kite_extras
         )
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))

@@ -40,7 +40,7 @@ export interface VaultRoutingPickerProps {
   symbol: string;
   qty: number;
   txType: 'BUY' | 'SELL';
-  product: 'CNC' | 'MIS' | 'NRML';
+  product: 'CNC' | 'MIS' | 'NRML' | 'MTF';
   orderType: 'MARKET' | 'LIMIT' | 'SL' | 'SL-M';
   price: number;
   onOpenAuditLogs: () => void;
