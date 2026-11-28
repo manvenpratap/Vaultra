@@ -26,7 +26,7 @@ import {
   SimulateDipYieldResult,
   SWPOptimizationResult
 } from '../utils/api';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, resolveSipFundDisplay } from '../utils/formatters';
 import { SectionHelpModal } from './common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { DirectConflictResolverModal } from './DirectConflictResolverModal';
@@ -182,6 +182,8 @@ export function MFOverlapAnalyzer({
     }
   };
 
+  const isSmartSipOnly = Boolean(visibleTabs && visibleTabs.length === 1 && visibleTabs[0] === 'smart_sip');
+
   useEffect(() => {
     if (activeTab === 'smart_sip') {
       loadSmartSIPData();
@@ -190,15 +192,36 @@ export function MFOverlapAnalyzer({
 
   useEffect(() => {
     if (activeTab === 'smart_sip' && simMonthlyAmount > 0) {
-      simulateSmartSIPDipYield({
-        baseline_monthly_amount: simMonthlyAmount,
-        tenure_years: simHorizonYears,
-        expected_annual_return_pct: simExpectedCagr
-      }).then(res => {
-        if (res?.simulation) setSimDipYield(res.simulation);
-      }).catch(err => console.warn('Simulation update error:', err));
+      const t = setTimeout(() => {
+        simulateSmartSIPDipYield({
+          baseline_monthly_amount: simMonthlyAmount,
+          tenure_years: simHorizonYears,
+          expected_annual_return_pct: simExpectedCagr
+        }).then(res => {
+          if (res?.simulation) setSimDipYield(res.simulation);
+        }).catch(err => console.warn('Simulation update error:', err));
+      }, 250);
+      return () => clearTimeout(t);
     }
-  }, [simMonthlyAmount, simHorizonYears, simExpectedCagr]);
+  }, [activeTab, simMonthlyAmount, simHorizonYears, simExpectedCagr]);
+
+  // Seed baseline SIP simulator and default rule form from user's actual active SIPs
+  useEffect(() => {
+    const active = (sips || []).filter(
+      (s) => (s.status || '').toUpperCase() !== 'PAUSED' && (s.status || '').toUpperCase() !== 'CANCELLED'
+    );
+    if (active.length > 0) {
+      const totalMonthly = active.reduce((sum, s) => sum + (s.installment_amount ?? (s as any).installmentAmount ?? 0), 0);
+      if (totalMonthly > 0) {
+        setSimMonthlyAmount(Math.round(totalMonthly / 1000) * 1000 || 10000);
+      }
+      const first = active[0];
+      const sym = (first.tradingsymbol || (first as any).symbol || '').toUpperCase();
+      const fname = resolveSipFundDisplay(first).displayName || sym;
+      if (sym) setNewRuleSymbol(sym);
+      if (fname) setNewRuleFundName(fname);
+    }
+  }, [sips]);
 
   const handleExecuteDipBoost = async (rule: any) => {
     setExecutingRuleId(rule.rule_id);
@@ -337,10 +360,14 @@ export function MFOverlapAnalyzer({
   };
 
   useEffect(() => {
+    if (isSmartSipOnly) {
+      setLoading(false);
+      return;
+    }
     loadData();
-  }, [accountId]);
+  }, [accountId, isSmartSipOnly]);
 
-  if (loading) {
+  if (!isSmartSipOnly && loading) {
     return (
       <div className="mf-overlap-card" style={{ padding: '32px', textAlign: 'center' }}>
         <RefreshCw className="spin" size={24} style={{ color: 'var(--color-accent)', margin: '0 auto 12px' }} />
@@ -351,7 +378,7 @@ export function MFOverlapAnalyzer({
     );
   }
 
-  if (!data || !data.funds || data.funds.length === 0) {
+  if (!isSmartSipOnly && (!data || !data.funds || data.funds.length === 0)) {
     return (
       <div className="mf-overlap-card" style={{ padding: '32px', textAlign: 'center' }}>
         <Layers size={32} style={{ color: 'var(--text-muted)', margin: '0 auto 12px', opacity: 0.5 }} />
@@ -364,13 +391,13 @@ export function MFOverlapAnalyzer({
   }
 
   const {
-    funds, pairwise_matrix, overlap_index, overlap_rating,
-    underlying_stocks, underlying_sectors, unified_sectors,
-    sector_rebalancing_blueprint, market_cap_distribution,
-    factor_attribution,
-    observations, optimization_suggestions, total_mf_value,
-    unique_stocks_count
-  } = data;
+    funds = [], pairwise_matrix = [], overlap_index = 0, overlap_rating = 'OPTIMAL',
+    underlying_stocks = [], underlying_sectors = [], unified_sectors = [],
+    sector_rebalancing_blueprint = null, market_cap_distribution = null,
+    factor_attribution = null,
+    observations = [], optimization_suggestions = [], total_mf_value = 0,
+    unique_stocks_count = 0
+  } = data || {};
 
   const getRatingBadge = (rating: string) => {
     switch (rating) {
@@ -2172,6 +2199,34 @@ export function MFOverlapAnalyzer({
                 <form onSubmit={handleAddRule} className="new-rule-inline-form">
                   <h5 className="form-sub-title">Arm New Opportunistic Dip-Catcher Scheme</h5>
                   <div className="form-grid-inputs">
+                    {sips.length > 0 && (
+                      <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+                        <label>Pick from Your Active SIPs:</label>
+                        <select
+                          className="form-input"
+                          value=""
+                          onChange={(e) => {
+                            const picked = sips.find((s, idx) => String(s.sip_id || idx) === e.target.value);
+                            if (picked) {
+                              const sym = (picked.tradingsymbol || (picked as any).symbol || '').toUpperCase();
+                              const fname = resolveSipFundDisplay(picked).displayName || sym;
+                              const amt = picked.installment_amount ?? (picked as any).installmentAmount ?? 5000;
+                              if (sym) setNewRuleSymbol(sym);
+                              if (fname) setNewRuleFundName(fname);
+                              setNewRuleLumpsum(Math.max(500, Math.round((amt * 0.25) / 500) * 500));
+                              setNewRuleCap(Math.max(5000, Math.round((amt * 1.5) / 1000) * 1000));
+                            }
+                          }}
+                        >
+                          <option value="">-- Select an active SIP to auto-fill --</option>
+                          {sips.map((s, idx) => (
+                            <option key={s.sip_id || idx} value={String(s.sip_id || idx)}>
+                              {resolveSipFundDisplay(s).displayName || s.tradingsymbol} (₹{(s.installment_amount ?? 0).toLocaleString('en-IN')}/mo)
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     <div className="form-field">
                       <label>Trading Symbol / ETF:</label>
                       <input 
@@ -2236,6 +2291,65 @@ export function MFOverlapAnalyzer({
                     </button>
                   </div>
                 </form>
+              )}
+
+              {/* Personalized Recommendations from User's Real Active SIPs */}
+              {sips.length > 0 && (
+                <div style={{ marginBottom: '14px', padding: '12px 14px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'color-mix(in srgb, var(--accent-cyan) 4%, transparent)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px', flexWrap: 'wrap' }}>
+                    <strong style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                      Recommended Dip Rules from Your Active SIPs ({sips.length})
+                    </strong>
+                    <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      Multiplier: {marketCondition?.active_multiplier ?? 1.0}x
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {sips
+                      .filter((s) => (s.status || '').toUpperCase() !== 'PAUSED' && (s.status || '').toUpperCase() !== 'CANCELLED')
+                      .slice(0, 4)
+                      .map((s, idx) => {
+                        const sym = (s.tradingsymbol || (s as any).symbol || '').toUpperCase();
+                        const fname = resolveSipFundDisplay(s).displayName || sym;
+                        const amt = s.installment_amount ?? (s as any).installmentAmount ?? 0;
+                        const suggestedDip = Math.max(500, Math.round((amt * 0.25) / 500) * 500);
+                        const alreadyArmed = smartSIPRules.some(
+                          (r) => (r.tradingsymbol || '').toUpperCase() === sym || (r.fund_name || '').toLowerCase() === fname.toLowerCase()
+                        );
+                        return (
+                          <div key={s.sip_id || idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', fontSize: '12px' }}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{fname}</span>
+                              <span className="mono" style={{ marginLeft: '8px', color: 'var(--text-muted)', fontSize: '11px' }}>
+                                SIP ₹{amt.toLocaleString('en-IN')}/mo → +₹{suggestedDip.toLocaleString('en-IN')} on dip
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              disabled={alreadyArmed}
+                              style={{ padding: '4px 10px', fontSize: '11px' }}
+                              onClick={async () => {
+                                await registerSmartSIPRule({
+                                  tradingsymbol: sym || fname,
+                                  fund_name: fname,
+                                  dip_threshold_pct: 1.5,
+                                  dip_lumpsum_amount: suggestedDip,
+                                  monthly_cap_amount: Math.max(suggestedDip * 3, amt * 1.5),
+                                  account_id: s.account_id || accountId,
+                                });
+                                const rulesRes = await fetchSmartSIPRules();
+                                setSmartSIPRules(rulesRes?.rules || []);
+                                setDipExecFeedback(`✓ Armed dip rule for ${fname} (+₹${suggestedDip.toLocaleString('en-IN')} on >1.5% dip).`);
+                              }}
+                            >
+                              {alreadyArmed ? 'Armed ✓' : 'Arm Dip Rule'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
               )}
 
               {/* Roster Cards List */}
@@ -2481,6 +2595,34 @@ export function MFOverlapAnalyzer({
                 <form onSubmit={handleRegisterSWP} className="swp-inline-register-form">
                   <h4 className="form-sub-title">Configure Automated Standing SWP Schedule</h4>
                   <div className="form-grid-inputs">
+                    {sips.length > 0 && (
+                      <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+                        <label>Pick from Your Active SIPs:</label>
+                        <select
+                          className="form-input"
+                          value=""
+                          onChange={(e) => {
+                            const picked = sips.find((s, idx) => String(s.sip_id || idx) === e.target.value);
+                            if (picked) {
+                              const sym = (picked.tradingsymbol || (picked as any).symbol || '').toUpperCase();
+                              const fname = resolveSipFundDisplay(picked).displayName || sym;
+                              const amt = picked.installment_amount ?? (picked as any).installmentAmount ?? 5000;
+                              if (sym) setNewRuleSymbol(sym);
+                              if (fname) setNewRuleFundName(fname);
+                              setNewRuleLumpsum(Math.max(500, Math.round((amt * 0.25) / 500) * 500));
+                              setNewRuleCap(Math.max(5000, Math.round((amt * 1.5) / 1000) * 1000));
+                            }
+                          }}
+                        >
+                          <option value="">-- Select an active SIP to auto-fill --</option>
+                          {sips.map((s, idx) => (
+                            <option key={s.sip_id || idx} value={String(s.sip_id || idx)}>
+                              {resolveSipFundDisplay(s).displayName || s.tradingsymbol} (₹{(s.installment_amount ?? 0).toLocaleString('en-IN')}/mo)
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     <div className="form-field">
                       <label>Plan Name:</label>
                       <input 

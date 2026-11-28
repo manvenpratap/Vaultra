@@ -339,20 +339,7 @@ class SmartSIPRule(BaseModel):
     is_active: bool = True
 
 
-_SMART_SIP_RULES: Dict[str, Dict[str, Any]] = {
-    "SMART-SIP-001": {
-        "rule_id": "SMART-SIP-001",
-        "tradingsymbol": "INF209K01157",
-        "fund_name": "Parag Parikh Flexi Cap Fund",
-        "dip_threshold_pct": 1.5,
-        "dip_lumpsum_amount": 5000.0,
-        "monthly_cap_amount": 25000.0,
-        "current_month_invested": 5000.0,
-        "account_id": "ALL",
-        "is_active": True,
-        "last_triggered": "2024-10-24"
-    }
-}
+_SMART_SIP_RULES: Dict[str, Dict[str, Any]] = {}
 
 
 @router.get("/smart-sip/rules")
@@ -495,10 +482,10 @@ async def get_smart_sip_market_condition(
     - India VIX volatility index
     Returns the active dynamic dip multiplier (1.0x to 1.50x) and arming status.
     """
-    nifty_chg = 0.0
-    nifty_ltp = 24180.0
-    india_vix = 14.8
-    rsi_14 = 42.0
+    nifty_chg: float = 0.0
+    nifty_ltp: Optional[float] = None
+    india_vix: Optional[float] = None
+    rsi_14: Optional[float] = None
 
     if test_nifty_change is not None:
         nifty_chg = float(test_nifty_change)
@@ -509,44 +496,60 @@ async def get_smart_sip_market_condition(
             quotes = macro.get("quotes", {})
             nifty_q = quotes.get("^NSEI", {})
             if nifty_q:
-                nifty_ltp = float(nifty_q.get("ltp") or 24180.0)
+                nifty_ltp = float(nifty_q["ltp"]) if nifty_q.get("ltp") is not None else None
                 nifty_chg = float(nifty_q.get("change_pct") or 0.0)
             vix_q = quotes.get("^INDIAVIX", {})
-            if vix_q:
-                india_vix = float(vix_q.get("ltp") or 14.8)
+            if vix_q and vix_q.get("ltp") is not None:
+                india_vix = float(vix_q["ltp"])
         except Exception as e:
             logger.debug(f"Live market macro lookup in smart-sip fallback: {e}")
 
     if test_rsi is not None:
         rsi_14 = float(test_rsi)
     else:
-        rsi_14 = round(max(15.0, min(85.0, 50.0 + (nifty_chg * 6.5))), 1)
+        try:
+            from market_data.historical import fetch_ohlcv
+            df = await asyncio.to_thread(fetch_ohlcv, "^NSEI", "1d", 60)
+            if df is not None and len(df) >= 15 and "Close" in df.columns:
+                delta = df["Close"].diff()
+                gain = delta.clip(lower=0.0).ewm(alpha=1 / 14, adjust=False).mean()
+                loss = (-delta.clip(upper=0.0)).ewm(alpha=1 / 14, adjust=False).mean()
+                rs = gain / loss.replace(0, float("nan"))
+                rsi_series = 100.0 - (100.0 / (1.0 + rs))
+                last_rsi = rsi_series.iloc[-1]
+                if last_rsi == last_rsi:  # not NaN
+                    rsi_14 = round(float(last_rsi), 1)
+        except Exception as e:
+            logger.debug(f"Live Nifty 14-day RSI lookup unavailable: {e}")
 
     # Determine Dynamic Dip Multiplier
-    if nifty_chg <= -3.0 or rsi_14 < 30.0 or india_vix >= 22.0:
+    vix_val = india_vix if india_vix is not None else 0.0
+    rsi_val = rsi_14 if rsi_14 is not None else 50.0
+    rsi_label = f"{rsi_14}" if rsi_14 is not None else "N/A"
+    if nifty_chg <= -3.0 or (rsi_14 is not None and rsi_val < 30.0) or (india_vix is not None and vix_val >= 22.0):
         dip_level = "SEVERE"
         multiplier = 1.50
         boost_pct = 50.0
         urgency = "HIGH"
-        headline = f"Severe Market Shock ({nifty_chg:+.2f}%, RSI: {rsi_14}): Maximum 1.50x installment boost armed (+50% capital deployment)."
-    elif nifty_chg <= -2.0 or rsi_14 < 35.0 or india_vix >= 18.0:
+        headline = f"Severe Market Shock ({nifty_chg:+.2f}%, RSI: {rsi_label}): Maximum 1.50x installment boost armed (+50% capital deployment)."
+    elif nifty_chg <= -2.0 or (rsi_14 is not None and rsi_val < 35.0) or (india_vix is not None and vix_val >= 18.0):
         dip_level = "MODERATE"
         multiplier = 1.35
         boost_pct = 35.0
         urgency = "ELEVATED"
-        headline = f"Technical Oversold Dip ({nifty_chg:+.2f}%, RSI: {rsi_14}): 1.35x dynamic installment boost armed (+35% deployment)."
-    elif nifty_chg <= -1.0 or rsi_14 < 42.0:
+        headline = f"Technical Oversold Dip ({nifty_chg:+.2f}%, RSI: {rsi_label}): 1.35x dynamic installment boost armed (+35% deployment)."
+    elif nifty_chg <= -1.0 or (rsi_14 is not None and rsi_val < 42.0):
         dip_level = "MILD"
         multiplier = 1.20
         boost_pct = 20.0
         urgency = "MODERATE"
-        headline = f"Mild Pullback ({nifty_chg:+.2f}%, RSI: {rsi_14}): 1.20x installment boost armed (+20% deployment)."
+        headline = f"Mild Pullback ({nifty_chg:+.2f}%, RSI: {rsi_label}): 1.20x installment boost armed (+20% deployment)."
     else:
         dip_level = "NORMAL"
         multiplier = 1.0
         boost_pct = 0.0
         urgency = "LOW"
-        headline = f"Market Steady ({nifty_chg:+.2f}%, RSI: {rsi_14}): Standard baseline 1.0x SIP execution (no dip surcharge)."
+        headline = f"Market Steady ({nifty_chg:+.2f}%, RSI: {rsi_label}): Standard baseline 1.0x SIP execution (no dip surcharge)."
 
     return {
         "status": "success",
