@@ -146,6 +146,34 @@ export function MarketNewsFeed() {
     return () => clearInterval(interval);
   }, [loading]);
 
+  const allNews: NewsItem[] = newsData?.all_news || [];
+  const holdingNews: NewsItem[] = newsData?.holding_specific_news || [];
+  const rawSuggestions = newsData?.rebalance_suggestions || [];
+
+  // Deduplicate rebalancing signals by symbol (prefer actionable over hold, then highest confidence)
+  const actionPriority = (act: string) =>
+    act === 'LONG_TERM_ADD' || act === 'ACCUMULATE' || act === 'PROTECT_OR_BOOK_PROFIT' || act === 'HEDGE_OR_TRIM' ? 2 : 1;
+  const suggestionMap = new Map<string, any>();
+  const catalystCounts = new Map<string, number>();
+  for (const sug of rawSuggestions) {
+    const sym = (sug?.symbol || '').toUpperCase();
+    if (!sym) continue;
+    catalystCounts.set(sym, (catalystCounts.get(sym) || 0) + (sug.catalyst_count || 1));
+    const prev = suggestionMap.get(sym);
+    if (
+      !prev ||
+      actionPriority(sug.action) > actionPriority(prev.action) ||
+      (actionPriority(sug.action) === actionPriority(prev.action) && (sug.confidence || 0) > (prev.confidence || 0))
+    ) {
+      suggestionMap.set(sym, sug);
+    }
+  }
+  const suggestions = Array.from(suggestionMap.entries()).map(([sym, sug]) => ({
+    ...sug,
+    catalyst_count: catalystCounts.get(sym) || 1,
+  }));
+  const suggestionsPagination = useTablePagination(suggestions, 10);
+
   if (loading) {
     return (
       <div className="glass-card" style={{ padding: '48px 32px', textAlign: 'center', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
@@ -172,34 +200,6 @@ export function MarketNewsFeed() {
       </div>
     );
   }
-
-  const allNews: NewsItem[] = newsData.all_news || [];
-  const holdingNews: NewsItem[] = newsData.holding_specific_news || [];
-  const rawSuggestions = newsData.rebalance_suggestions || [];
-
-  // Deduplicate rebalancing signals by symbol (prefer actionable over hold, then highest confidence)
-  const actionPriority = (act: string) =>
-    act === 'LONG_TERM_ADD' || act === 'ACCUMULATE' || act === 'PROTECT_OR_BOOK_PROFIT' || act === 'HEDGE_OR_TRIM' ? 2 : 1;
-  const suggestionMap = new Map<string, any>();
-  const catalystCounts = new Map<string, number>();
-  for (const sug of rawSuggestions) {
-    const sym = (sug?.symbol || '').toUpperCase();
-    if (!sym) continue;
-    catalystCounts.set(sym, (catalystCounts.get(sym) || 0) + (sug.catalyst_count || 1));
-    const prev = suggestionMap.get(sym);
-    if (
-      !prev ||
-      actionPriority(sug.action) > actionPriority(prev.action) ||
-      (actionPriority(sug.action) === actionPriority(prev.action) && (sug.confidence || 0) > (prev.confidence || 0))
-    ) {
-      suggestionMap.set(sym, sug);
-    }
-  }
-  const suggestions = Array.from(suggestionMap.entries()).map(([sym, sug]) => ({
-    ...sug,
-    catalyst_count: catalystCounts.get(sym) || 1,
-  }));
-  const suggestionsPagination = useTablePagination(suggestions, 10);
 
   const getSignalBadgeClass = (action: string) => {
     if (action === 'ACCUMULATE' || action === 'LONG_TERM_ADD' || action === 'BUY') return 'badge-success';

@@ -23,6 +23,10 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
       .finally(() => setLoading(false));
   }, [accountId]);
 
+  const score = riskData?.score ?? (propScore !== undefined ? propScore : 12);
+  const normalizedScore = Math.max(0, Math.min(100, score));
+  const animScore = useAnimatedCounter(normalizedScore, 750);
+
   if (loading && !riskData && propScore === undefined) {
     return (
       <div className="risk-gauge-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '150px', gap: '8px', color: 'var(--text-muted)', fontSize: '12px' }}>
@@ -30,9 +34,6 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
       </div>
     );
   }
-
-  const score = riskData?.score ?? (propScore !== undefined ? propScore : 12);
-  const normalizedScore = Math.max(0, Math.min(100, score));
   
   let riskLevel = riskData?.risk_level || 'Conservative';
   let color = 'var(--profit-green)';
@@ -47,7 +48,6 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
     leverage_margin: 2.5
   };
 
-  const animScore = useAnimatedCounter(normalizedScore, 750);
   const displayScore = Math.round(animScore);
 
   // Cursor bead position riding on the semicircle arc (r = 85, center = (115, 115))
