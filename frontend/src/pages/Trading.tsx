@@ -821,9 +821,28 @@ export function Trading({ section }: TradingProps = {}) {
       .catch(err => console.warn('[Trading] Analytics notice:', err?.message || err));
   }, [tradeSymbol]);
 
+  const [isOrderFlyoutOpen, setIsOrderFlyoutOpen] = useState(false);
+  const [orderFlyoutSide, setOrderFlyoutSide] = useState<'BUY' | 'SELL'>('BUY');
+  const [orderFlyoutPrice, setOrderFlyoutPrice] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (!isOrderFlyoutOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOrderFlyoutOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOrderFlyoutOpen]);
+
   const handleQuickTrade = (sym: string, side: 'BUY' | 'SELL' = 'BUY', price?: number, qty?: number, targetAccount?: string) => {
-    setTradeSymbol(sym);
+    handleSelectTradeSymbol(sym);
     const resolvedPrice = price || quotes[sym.toUpperCase()]?.ltp || currentLtp;
+    if (section === 'terminal') {
+      setOrderFlyoutSide(side);
+      setOrderFlyoutPrice(resolvedPrice);
+      setIsOrderFlyoutOpen(true);
+      return;
+    }
     openQuickTrade({
       symbol: sym,
       initialTxType: side,
@@ -2145,11 +2164,66 @@ export function Trading({ section }: TradingProps = {}) {
       {section ? (
         <section className="trading-focused-section" style={{ marginTop: '12px' }}>
           {section === 'terminal' && (
-            <KiteTerminalWorkspace
-              tradeSymbol={tradeSymbol}
-              renderPanel={renderTerminalPanel}
-              onPopoutPanel={handlePopoutPanel}
-            />
+            <>
+              <KiteTerminalWorkspace
+                tradeSymbol={tradeSymbol}
+                renderPanel={renderTerminalPanel}
+                onPopoutPanel={handlePopoutPanel}
+                onOpenOrderFlyout={(side) => {
+                  setOrderFlyoutSide(side);
+                  setOrderFlyoutPrice(currentLtp);
+                  setIsOrderFlyoutOpen(true);
+                }}
+              />
+              {isOrderFlyoutOpen && typeof document !== 'undefined' && createPortal(
+                <div
+                  className="kite-order-flyout-backdrop"
+                  onClick={() => setIsOrderFlyoutOpen(false)}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Order Router Flyout"
+                >
+                  <aside
+                    className="kite-order-flyout-drawer"
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <div className="kite-order-flyout-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Zap size={16} color="var(--accent-cyan)" />
+                        <span style={{ fontWeight: 800, fontSize: '14px' }}>Order Router</span>
+                        <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="kite-pane-action-btn"
+                        onClick={() => setIsOrderFlyoutOpen(false)}
+                        aria-label="Close Order Router"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                    <div className="kite-order-flyout-body">
+                      <OrderForm
+                        initialSymbol={tradeSymbol}
+                        initialPrice={orderFlyoutPrice ?? currentLtp}
+                        availableSymbols={availableSymbols}
+                        initialSide={orderFlyoutSide}
+                        initialTriggerPrice={urlTriggerPrice}
+                        initialStopLoss={urlStopLoss}
+                        initialTarget={urlTarget1}
+                        setupPattern={urlPattern}
+                        setupMeta={urlSetupMeta}
+                        onOrderExecuted={(rec) => {
+                          handleNewOrderExecuted(rec);
+                          setIsOrderFlyoutOpen(false);
+                        }}
+                      />
+                    </div>
+                  </aside>
+                </div>,
+                document.body
+              )}
+            </>
           )}
 
           {section === 'order_form' && (

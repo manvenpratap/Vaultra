@@ -45,7 +45,7 @@ const ALL_PANELS: TerminalPanelId[] = [
   'trailing_stop',
 ];
 
-const LAYOUT_STORAGE_KEY = 'multitrader_kite_layout_v1';
+const LAYOUT_STORAGE_KEY = 'multitrader_kite_layout_v2';
 
 export const PRESET_LAYOUTS: Record<string, { name: string; state: TerminalLayoutState }> = {
   classic: {
@@ -59,34 +59,34 @@ export const PRESET_LAYOUTS: Record<string, { name: string; state: TerminalLayou
         left: ['watchlist'],
         center: ['charts'],
         bottom: ['audit_log', 'gtt', 'trailing_stop'],
-        right: ['order_form', 'market_depth'],
+        right: ['market_depth'],
       },
       activeTab: {
         left: 'watchlist',
         center: 'charts',
         bottom: 'audit_log',
-        right: 'order_form',
+        right: 'market_depth',
       },
     },
   },
-  chart_order: {
-    name: 'Chart + Order',
+  chart_depth: {
+    name: 'Chart + Depth',
     state: {
-      presetId: 'chart_order',
+      presetId: 'chart_depth',
       leftWidthPct: 0,
-      rightWidthPct: 30,
+      rightWidthPct: 28,
       topHeightPct: 65,
       panes: {
         left: [],
         center: ['charts'],
         bottom: ['audit_log'],
-        right: ['order_form', 'market_depth'],
+        right: ['market_depth'],
       },
       activeTab: {
         left: 'watchlist',
         center: 'charts',
         bottom: 'audit_log',
-        right: 'order_form',
+        right: 'market_depth',
       },
     },
   },
@@ -94,20 +94,20 @@ export const PRESET_LAYOUTS: Record<string, { name: string; state: TerminalLayou
     name: 'Scalper Pro',
     state: {
       presetId: 'scalper',
-      leftWidthPct: 20,
-      rightWidthPct: 26,
+      leftWidthPct: 21,
+      rightWidthPct: 0,
       topHeightPct: 58,
       panes: {
         left: ['watchlist'],
         center: ['charts', 'market_depth'],
         bottom: ['audit_log', 'gtt', 'trailing_stop'],
-        right: ['order_form'],
+        right: [],
       },
       activeTab: {
         left: 'watchlist',
         center: 'charts',
         bottom: 'audit_log',
-        right: 'order_form',
+        right: 'market_depth',
       },
     },
   },
@@ -128,7 +128,7 @@ export const PRESET_LAYOUTS: Record<string, { name: string; state: TerminalLayou
         left: 'watchlist',
         center: 'charts',
         bottom: 'audit_log',
-        right: 'order_form',
+        right: 'market_depth',
       },
     },
   },
@@ -153,12 +153,14 @@ interface KiteTerminalWorkspaceProps {
   tradeSymbol: string;
   renderPanel: (panelId: TerminalPanelId) => React.ReactNode;
   onPopoutPanel: (panelId: TerminalPanelId) => void;
+  onOpenOrderFlyout: (side: 'BUY' | 'SELL') => void;
 }
 
 export function KiteTerminalWorkspace({
   tradeSymbol,
   renderPanel,
   onPopoutPanel,
+  onOpenOrderFlyout,
 }: KiteTerminalWorkspaceProps) {
   const [layout, setLayout] = useState<TerminalLayoutState>(loadSavedLayout);
   const [maximizedSlot, setMaximizedSlot] = useState<PaneSlot | null>(null);
@@ -467,11 +469,28 @@ export function KiteTerminalWorkspace({
             <button
               type="button"
               className="kite-restore-btn"
-              onClick={() => handleAddTab('right', 'order_form')}
+              onClick={() => handleAddTab('right', 'market_depth')}
             >
-              + Order Router
+              + Market Depth
             </button>
           )}
+
+          <button
+            type="button"
+            className="kite-order-trigger-btn buy"
+            onClick={() => onOpenOrderFlyout('BUY')}
+            data-tooltip="Open Order Router flyout (BUY)"
+          >
+            <Zap size={12} /> Buy {tradeSymbol}
+          </button>
+          <button
+            type="button"
+            className="kite-order-trigger-btn sell"
+            onClick={() => onOpenOrderFlyout('SELL')}
+            data-tooltip="Open Order Router flyout (SELL)"
+          >
+            Sell
+          </button>
 
           <button
             type="button"

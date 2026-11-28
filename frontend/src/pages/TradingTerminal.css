@@ -2793,6 +2793,91 @@
   border: 1px solid var(--border-color);
 }
 
+/* Order Router Toolbar Triggers & Right-Side Flyout Drawer */
+.kite-order-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.kite-order-trigger-btn.buy {
+  background: #059669;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.kite-order-trigger-btn.buy:hover {
+  background: #10b981;
+}
+
+.kite-order-trigger-btn.sell {
+  background: #dc2626;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.kite-order-trigger-btn.sell:hover {
+  background: #ef4444;
+}
+
+.kite-order-flyout-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 18, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 10000;
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeIn 0.16s ease-out;
+}
+
+.kite-order-flyout-drawer {
+  width: min(520px, 95vw);
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg-primary, #0b0f19);
+  border-left: 1px solid var(--glass-border-bright, rgba(0, 245, 212, 0.25));
+  box-shadow: -16px 0 48px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  animation: kiteSlideInRight 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes kiteSlideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.kite-order-flyout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.02);
+  flex-shrink: 0;
+}
+
+.kite-order-flyout-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 18px 24px;
+}
+
+.kite-order-flyout-body .order-form-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
 @media (max-width: 960px) {
   .kite-grid {
     flex-direction: column;
