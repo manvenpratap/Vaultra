@@ -1904,7 +1904,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                   )}
                 </div>
               </div>
-              <MFOverlapAnalyzer accountId={selectedAccountId} />
+              <MFOverlapAnalyzer accountId={selectedAccountId} accounts={accounts} sips={sips} />
             </div>
           )}
 

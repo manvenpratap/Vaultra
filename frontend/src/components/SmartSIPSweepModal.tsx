@@ -65,6 +65,12 @@ export interface SmartSIPSweepModalProps {
   onClose: () => void;
   sip: SIPItem | null;
   accounts: Account[];
+  initialTargetEtf?: {
+    symbol: string;
+    name: string;
+    category?: string;
+    ter?: number;
+  } | null;
   onSuccess?: (res: any) => void;
 }
 
@@ -73,6 +79,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   onClose,
   sip,
   accounts,
+  initialTargetEtf = null,
   onSuccess
 }) => {
   const [selectedSweepMode, setSelectedSweepMode] = useState<'ETF' | 'VAULT'>('ETF');
@@ -102,6 +109,10 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
       setExecutionResult(null);
       setExecutionError(null);
       setIsExecuting(false);
+      if (initialTargetEtf?.symbol) {
+        setSelectedSweepMode('ETF');
+        setSelectedEtfSymbol(initialTargetEtf.symbol);
+      }
       const fd = resolveSipFundDisplay(sip);
       setSourceExpenseRatio(0);
       const amt = sip.installment_amount ?? (sip as any).installmentAmount ?? 5000;
@@ -113,13 +124,13 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
           if (typeof res?.source_ter === 'number' && res.source_ter >= 0) {
             setSourceExpenseRatio(res.source_ter);
           }
-          if (res?.matched_etf_symbol) {
+          if (!initialTargetEtf?.symbol && res?.matched_etf_symbol) {
             setSelectedEtfSymbol(res.matched_etf_symbol);
           }
         })
         .finally(() => setAdvisorLoading(false));
     }
-  }, [isOpen, sip]);
+  }, [isOpen, sip, initialTargetEtf?.symbol]);
 
   // Lock body scroll
   useEffect(() => {
@@ -144,20 +155,45 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   }, [isOpen, isExecuting, onClose]);
 
   const etfCatalog: SmartEtfEvaluation[] = useMemo(() => {
-    if (advisorData?.etfs && advisorData.etfs.length > 0) {
-      return advisorData.etfs;
+    const base: SmartEtfEvaluation[] =
+      advisorData?.etfs && advisorData.etfs.length > 0
+        ? advisorData.etfs
+        : POPULAR_INDEX_ETFS.map(e => ({
+            ...e,
+            ltp: 0,
+            fair_value_est: 0,
+            mispricing_pct: 0,
+            valuation_status: 'FAIR_VALUE' as const,
+            est_slippage_pct: 0.05,
+            net_year1_edge_pct: Math.max(0, sourceExpenseRatio - e.ter - 0.05),
+            avg_daily_turnover_cr: 0,
+          }));
+    if (
+      initialTargetEtf?.symbol &&
+      !base.some(e => e.symbol === initialTargetEtf.symbol)
+    ) {
+      const targetTer = initialTargetEtf.ter ?? 0.3;
+      return [
+        {
+          symbol: initialTargetEtf.symbol,
+          name: initialTargetEtf.name,
+          category: initialTargetEtf.category || 'Smart Beta Factor ETF',
+          ter: targetTer,
+          trackingError: '0.05%',
+          aum: 'Smart Beta ETF',
+          ltp: 0,
+          fair_value_est: 0,
+          mispricing_pct: 0,
+          valuation_status: 'FAIR_VALUE',
+          est_slippage_pct: 0.05,
+          net_year1_edge_pct: Math.max(0, sourceExpenseRatio - targetTer - 0.05),
+          avg_daily_turnover_cr: 0,
+        },
+        ...base,
+      ];
     }
-    return POPULAR_INDEX_ETFS.map(e => ({
-      ...e,
-      ltp: 0,
-      fair_value_est: 0,
-      mispricing_pct: 0,
-      valuation_status: 'FAIR_VALUE' as const,
-      est_slippage_pct: 0.05,
-      net_year1_edge_pct: Math.max(0, sourceExpenseRatio - e.ter - 0.05),
-      avg_daily_turnover_cr: 0,
-    }));
-  }, [advisorData, sourceExpenseRatio]);
+    return base;
+  }, [advisorData, sourceExpenseRatio, initialTargetEtf]);
 
   const activeEtf = useMemo(() => {
     return etfCatalog.find(e => e.symbol === selectedEtfSymbol) || etfCatalog[0];

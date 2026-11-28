@@ -31,13 +31,23 @@ import { SectionHelpModal } from './common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { DirectConflictResolverModal } from './DirectConflictResolverModal';
 import { CrisisStressSimulator } from './CrisisStressSimulator';
+import { SmartSIPSweepModal } from './SmartSIPSweepModal';
+import { useQuickTrade } from '../context/QuickTradeContext';
+import { Account, SIPItem } from '../types';
 import './MFOverlapAnalyzer.css';
 
 interface MFOverlapAnalyzerProps {
   accountId?: string;
+  accounts?: Account[];
+  sips?: SIPItem[];
 }
 
-export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps) {
+export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [] }: MFOverlapAnalyzerProps) {
+  const { openQuickTrade } = useQuickTrade();
+  const [sweepTarget, setSweepTarget] = useState<{
+    sip: SIPItem;
+    etf: { symbol: string; name: string; category?: string };
+  } | null>(null);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPair, setSelectedPair] = useState<any>(null);
@@ -1734,11 +1744,71 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                     </div>
 
                     <p className="blueprint-rationale">{rec.rationale}</p>
+
+                    <div className="blueprint-actions">
+                      <button
+                        type="button"
+                        className="blueprint-order-btn"
+                        data-tooltip={`Open Smart Order Router to buy ${rec.hedging_etf}`}
+                        onClick={() =>
+                          openQuickTrade({
+                            symbol: rec.hedging_etf,
+                            initialTxType: 'BUY',
+                            initialQuantity: 1,
+                            targetAccount: accountId !== 'ALL' ? accountId : undefined,
+                          })
+                        }
+                      >
+                        <Zap size={12} />
+                        <span>Route ETF Order</span>
+                      </button>
+                      {(() => {
+                        const activeSips = (sips || [])
+                          .filter((s) => (s.status || '').toUpperCase() !== 'PAUSED' && (s.status || '').toUpperCase() !== 'CANCELLED')
+                          .sort((a, b) => (b.installment_amount ?? 0) - (a.installment_amount ?? 0));
+                        const primarySip = activeSips[0] || (sips || [])[0] || null;
+                        return (
+                          <button
+                            type="button"
+                            className="blueprint-sweep-btn"
+                            disabled={!primarySip}
+                            data-tooltip={
+                              primarySip
+                                ? `Reuse Smart SIP Sweep to redirect an existing SIP into ${rec.hedging_etf}`
+                                : 'No active SIPs available to sweep'
+                            }
+                            onClick={() => {
+                              if (!primarySip) return;
+                              setSweepTarget({
+                                sip: primarySip,
+                                etf: {
+                                  symbol: rec.hedging_etf,
+                                  name: rec.etf_name,
+                                  category: `${rec.label || rec.factor} Factor Hedge`,
+                                },
+                              });
+                            }}
+                          >
+                            <RefreshCw size={12} />
+                            <span>SIP Sweep → {rec.hedging_etf}</span>
+                          </button>
+                        );
+                      })()}
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
+
+          <SmartSIPSweepModal
+            isOpen={!!sweepTarget}
+            onClose={() => setSweepTarget(null)}
+            sip={sweepTarget?.sip ?? null}
+            accounts={accounts}
+            initialTargetEtf={sweepTarget?.etf ?? null}
+            onSuccess={() => loadData()}
+          />
         </div>
       )}
 
