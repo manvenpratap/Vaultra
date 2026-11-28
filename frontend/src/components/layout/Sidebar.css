@@ -491,10 +491,10 @@
 /* ── Active: Parent Hub Item (Has Sub-items Accordion) ───────────────────── */
 .nav-item.active.has-subitems,
 .nav-item-wrap.parent-active .nav-item {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.03);
   color: var(--text-primary, #ffffff);
   font-weight: 600;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid transparent;
 }
 
 .nav-item.active.has-subitems .nav-icon,
@@ -1225,7 +1225,7 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
   width: 100%;
   position: relative;
   font-family: inherit;
@@ -1251,7 +1251,7 @@
   background: color-mix(in srgb, var(--color-accent, #0a84ff) 14%, transparent);
   color: #ffffff;
   font-weight: 600;
-  border-color: color-mix(in srgb, var(--color-accent, #0a84ff) 24%, transparent);
+  border-color: transparent;
 }
 
 .sub-nav-pip {
