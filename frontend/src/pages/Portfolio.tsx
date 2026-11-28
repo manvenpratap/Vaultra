@@ -1366,21 +1366,47 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
 
       {(!isDetailedCollapsed || isDedicatedRoute) && (
         <>
-          {/* Tab 1: Equity Holdings */}
+          {/* Tab 1: Equity Holdings & Open Positions */}
           {activeTab === 'holdings' && (
-            <PortfolioTable
-              data={holdings}
-              type="holdings"
-              accounts={accounts}
-              selectedAccountId={selectedAccountId}
-              onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
-                symbol: sym,
-                initialTxType: side || 'BUY',
-                initialPrice: px || 0,
-                initialQuantity: qty,
-                targetAccount: acc
-              })}
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              <PortfolioTable
+                data={holdings}
+                type="holdings"
+                accounts={accounts}
+                selectedAccountId={selectedAccountId}
+                onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
+                  symbol: sym,
+                  initialTxType: side || 'BUY',
+                  initialPrice: px || 0,
+                  initialQuantity: qty,
+                  targetAccount: acc
+                })}
+              />
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Activity size={16} color="var(--accent-cyan)" />
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Open Positions ({positions.length})
+                    </h3>
+                  </div>
+                </div>
+                <PortfolioTable
+                  data={positions}
+                  type="positions"
+                  accounts={accounts}
+                  selectedAccountId={selectedAccountId}
+                  onRefresh={() => loadData(true)}
+                  onQuickTrade={(sym, side, px, qty, acc) => openQuickTrade({
+                    symbol: sym,
+                    initialTxType: side || 'BUY',
+                    initialPrice: px || 0,
+                    initialQuantity: qty,
+                    targetAccount: acc
+                  })}
+                />
+              </div>
+            </div>
           )}
 
           {/* Tab 2: Mutual Funds */}
