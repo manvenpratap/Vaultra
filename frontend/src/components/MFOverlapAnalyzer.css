@@ -197,15 +197,15 @@
 /* Tab 1: Pairwise Layout */
 .pairwise-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: minmax(360px, 430px) minmax(0, 1fr);
+  gap: 24px;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   align-items: start;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1040px) {
   .pairwise-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -232,11 +232,11 @@
 .pairs-container {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 620px;
+  gap: 12px;
+  max-height: 680px;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 6px;
+  padding-right: 8px;
   min-width: 0;
   width: 100%;
   max-width: 100%;
@@ -268,32 +268,30 @@
 
 .pair-card {
   flex-shrink: 0;
-  min-height: 84px;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--border-subtle);
-  border-radius: 0;
-  padding: 12px 8px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px 16px;
   cursor: pointer;
-  transition: all var(--dur-micro) var(--ease-standard);
+  transition: background var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
   min-width: 0;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   position: relative;
 }
 
 .pair-card:hover {
-  background: color-mix(in srgb, var(--color-paper-2) 60%, transparent);
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .pair-card.selected {
-  background: color-mix(in srgb, var(--color-accent-2) 10%, transparent);
-  border-radius: 0;
-  border-bottom: 2px solid var(--color-accent-2);
+  background: color-mix(in srgb, var(--color-accent-2) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent-2) 55%, transparent);
   box-shadow: none;
 }
 
@@ -301,8 +299,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .pair-pct {
@@ -332,29 +332,31 @@
 .pair-fund-names {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   width: 100%;
   min-width: 0;
 }
 
 .pair-fund-names .p-name {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .p-name .fund-name-txt {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
 }
 
 .p-name .sip-badge {
@@ -379,23 +381,24 @@
 
 .pair-inflow-note {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 7px;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
-  line-height: 1.3;
-  padding-top: 4px;
+  line-height: 1.45;
+  padding-top: 8px;
   border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.pair-inflow-note svg {
+  margin-top: 2px;
 }
 
 .pair-inflow-note span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: break-word;
 }
 
 /* Inspector Panel */
