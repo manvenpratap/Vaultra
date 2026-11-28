@@ -156,6 +156,28 @@
   --thm-font-editorial: 'Wix Madefor Display', Georgia, serif;
 }
 
+[data-theme="light"] .theme-switcher-container {
+  --thm-nav-pill-bg: #ffffff;
+  --thm-nav-pill-border: #e2e8f0;
+  --thm-chip-bg: rgba(15, 23, 42, 0.05);
+  --thm-chip-border: rgba(15, 23, 42, 0.10);
+  --thm-chip-text: #334155;
+  --thm-muted-text: #475569;
+  --thm-marquee-bg: #f1f5f9;
+  --thm-marquee-border: #e2e8f0;
+  --thm-marquee-active-bg: rgba(37, 99, 235, 0.10);
+  --thm-marquee-active-border: rgba(37, 99, 235, 0.25);
+  --thm-marquee-text-tag: #2563eb;
+  --thm-marquee-text-role: #0f172a;
+  --thm-marquee-text-focus: #475569;
+  --thm-marquee-mask: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  --thm-zen-card: #141416;
+  --thm-zen-text: #f5f5f7;
+  --thm-zen-surface: rgba(255, 255, 255, 0.08);
+  --thm-zen-dna-border: rgba(255, 255, 255, 0.16);
+  --thm-zen-accent-solid: #0a84ff;
+}
+
 .theme-switcher-container {
   display: flex;
   flex-direction: column;

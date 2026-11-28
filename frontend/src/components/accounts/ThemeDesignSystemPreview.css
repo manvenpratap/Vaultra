@@ -198,7 +198,7 @@
 .dusk-metric-val {
   font-size: 17px;
   font-weight: 800;
-  color: var(--prev-swiss-text);
+  color: var(--prev-dusk-text, #f1f5f9);
   letter-spacing: -0.02em;
   font-family: var(--prev-font-mono);
 }

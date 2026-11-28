@@ -4012,8 +4012,8 @@
 }
 
 .stress-hero-panel {
-  background: linear-gradient(135deg, rgba(244, 63, 94, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%);
-  border: 1px solid rgba(244, 63, 94, 0.25);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--loss-red, #f43f5e) 7%, var(--bg-card)) 0%, var(--bg-card) 100%);
+  border: 1px solid color-mix(in srgb, var(--loss-red, #f43f5e) 26%, var(--border-color));
   border-radius: var(--radius-card, 12px);
   padding: 22px 24px;
   display: flex;
