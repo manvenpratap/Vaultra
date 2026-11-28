@@ -50,6 +50,40 @@ export function FamilyWealthAnalyzer({
       .catch(() => {});
   }, []);
 
+  // Accounts list & vault distribution decomposition (kept above early return for Rules of Hooks)
+  const alloc = analyzerData?.asset_allocation || { stocks: 0, mutual_funds: 0, cash: 0 };
+  const stocksVal = alloc.stocks || 0;
+  const mfVal = alloc.mutual_funds || 0;
+  const cashVal = alloc.cash || 0;
+  const accounts = analyzerData?.accounts_breakdown || [];
+
+  const vaultDistribution = useMemo(() => {
+    const palette = ['var(--accent-cyan, #38bdf8)', 'var(--accent-violet, #a78bfa)', 'var(--accent-amber, #f59e0b)', 'var(--accent-rose, #f43f5e)', '#10b981'];
+    return {
+      stocks: accounts.map((a: any, i: number) => ({
+        id: a.account_id,
+        label: a.label || a.user_id,
+        val: a.stock_value || 0,
+        sharePct: stocksVal > 0 ? ((a.stock_value || 0) / stocksVal) * 100 : 0,
+        color: palette[i % palette.length]
+      })).filter((v: any) => v.val > 0),
+      mf: accounts.map((a: any, i: number) => ({
+        id: a.account_id,
+        label: a.label || a.user_id,
+        val: a.mf_value || 0,
+        sharePct: mfVal > 0 ? ((a.mf_value || 0) / mfVal) * 100 : 0,
+        color: palette[i % palette.length]
+      })).filter((v: any) => v.val > 0),
+      cash: accounts.map((a: any, i: number) => ({
+        id: a.account_id,
+        label: a.label || a.user_id,
+        val: a.cash_balance || 0,
+        sharePct: cashVal > 0 ? ((a.cash_balance || 0) / cashVal) * 100 : 0,
+        color: palette[i % palette.length]
+      })).filter((v: any) => v.val > 0)
+    };
+  }, [accounts, stocksVal, mfVal, cashVal]);
+
   if (!analyzerData) {
     return (
       <div className="glass-card" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
@@ -63,11 +97,6 @@ export function FamilyWealthAnalyzer({
   const totalPnl = analyzerData.family_total_pnl || (totalValue - totalInvested);
   const totalPnlPct = analyzerData.family_total_pnl_pct || (totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0);
   const isProfit = totalPnl >= 0;
-
-  const alloc = analyzerData.asset_allocation || { stocks: 0, mutual_funds: 0, cash: 0 };
-  const stocksVal = alloc.stocks || 0;
-  const mfVal = alloc.mutual_funds || 0;
-  const cashVal = alloc.cash || 0;
 
   const stocksPct = totalValue > 0 ? (stocksVal / totalValue) * 100 : 0;
   const mfPct = totalValue > 0 ? (mfVal / totalValue) * 100 : 0;
@@ -98,36 +127,6 @@ export function FamilyWealthAnalyzer({
   const stocksOffset = 0;
   const mfOffset = -((stocksPct / 100) * circumference);
   const cashOffset = -(((stocksPct + mfPct) / 100) * circumference);
-
-  // Accounts list & vault distribution decomposition
-  const accounts = analyzerData.accounts_breakdown || [];
-
-  const vaultDistribution = useMemo(() => {
-    const palette = ['var(--accent-cyan, #38bdf8)', 'var(--accent-violet, #a78bfa)', 'var(--accent-amber, #f59e0b)', 'var(--accent-rose, #f43f5e)', '#10b981'];
-    return {
-      stocks: accounts.map((a: any, i: number) => ({
-        id: a.account_id,
-        label: a.label || a.user_id,
-        val: a.stock_value || 0,
-        sharePct: stocksVal > 0 ? ((a.stock_value || 0) / stocksVal) * 100 : 0,
-        color: palette[i % palette.length]
-      })).filter((v: any) => v.val > 0),
-      mf: accounts.map((a: any, i: number) => ({
-        id: a.account_id,
-        label: a.label || a.user_id,
-        val: a.mf_value || 0,
-        sharePct: mfVal > 0 ? ((a.mf_value || 0) / mfVal) * 100 : 0,
-        color: palette[i % palette.length]
-      })).filter((v: any) => v.val > 0),
-      cash: accounts.map((a: any, i: number) => ({
-        id: a.account_id,
-        label: a.label || a.user_id,
-        val: a.cash_balance || 0,
-        sharePct: cashVal > 0 ? ((a.cash_balance || 0) / cashVal) * 100 : 0,
-        color: palette[i % palette.length]
-      })).filter((v: any) => v.val > 0)
-    };
-  }, [accounts, stocksVal, mfVal, cashVal]);
 
   // Health Score
   const healthScore = wealthDashboardData?.wealth_score || (totalPnlPct > 10 ? 86 : totalPnlPct > 0 ? 74 : 52);
