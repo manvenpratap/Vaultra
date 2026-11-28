@@ -65,10 +65,23 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     subItems: [
       { id: 'rebalance', tabKey: 'rebalance', path: '/portfolio/rebalance', label: 'Family Rebalancing', icon: Scale, badge: 'Rebalance' },
       { id: 'holdings', tabKey: 'holdings', path: '/portfolio/holdings', label: 'Equity Holdings', icon: Layers },
-      { id: 'mf', tabKey: 'mf', path: '/portfolio/mf', label: 'Mutual Funds', icon: PieChart },
-      { id: 'sips', tabKey: 'sips', path: '/portfolio/sips', label: 'Active SIPs', icon: Calendar },
       { id: 'analyzer', tabKey: 'analyzer', path: '/portfolio/analyzer', label: 'Allocation & Trajectory', icon: BarChart3 },
       { id: 'auctions', tabKey: 'auctions', path: '/portfolio/auctions', label: 'Auction Yields', icon: Gavel },
+    ],
+  },
+  {
+    path: '/mf',
+    icon: PieChart,
+    label: 'Mutual Funds',
+    shortLabel: 'Mutual Funds',
+    defaultTab: 'schemes',
+    subItems: [
+      { id: 'schemes', tabKey: 'schemes', path: '/mf/schemes', label: 'Scheme Holdings & Profiles', icon: Briefcase },
+      { id: 'overlap', tabKey: 'overlap', path: '/mf/overlap', label: 'Overlap & Duplication', icon: Layers },
+      { id: 'allocation', tabKey: 'allocation', path: '/mf/allocation', label: 'Sector & Cap Drift', icon: PieChart },
+      { id: 'factors', tabKey: 'factors', path: '/mf/factors', label: 'Factor Radar & Hedging', icon: Sliders },
+      { id: 'sips', tabKey: 'sips', path: '/mf/sips', label: 'Active SIPs & Dip-Catcher', icon: Calendar },
+      { id: 'swp', tabKey: 'swp', path: '/mf/swp', label: 'SWP & Cashflow', icon: ShieldAlert },
     ],
   },
   {

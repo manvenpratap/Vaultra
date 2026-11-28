@@ -208,11 +208,14 @@ function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; f
 
 type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
 
+type MFSection = 'schemes' | 'overlap' | 'allocation' | 'factors' | 'sips' | 'swp';
+
 interface PortfolioProps {
   defaultTab?: PortfolioTab;
+  mfSection?: MFSection;
 }
 
-export function Portfolio({ defaultTab }: PortfolioProps = {}) {
+export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
   const {
     scope,
     selectedAccountId,
@@ -232,7 +235,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const urlTab = searchParams.get('tab');
-  const isDedicatedRoute = Boolean(defaultTab) || (location.pathname !== '/portfolio' && location.pathname.startsWith('/portfolio/'));
+  const isDedicatedRoute = Boolean(defaultTab) || (location.pathname !== '/portfolio' && (location.pathname.startsWith('/portfolio/') || location.pathname.startsWith('/mf')));
 
   const [trajectoryData, setTrajectoryData] = useState<any>(null);
   const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
@@ -1377,6 +1380,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
           {/* Tab 2: Mutual Funds */}
           {activeTab === 'mf' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              {(!mfSection || mfSection === 'schemes') && (
               <div className="glass-card portfolio-table-container">
                 {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
                 <div className="table-toolbar">
@@ -1904,7 +1908,20 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                   )}
                 </div>
               </div>
-              <MFOverlapAnalyzer accountId={selectedAccountId} accounts={accounts} sips={sips} />
+              )}
+              <MFOverlapAnalyzer
+                accountId={selectedAccountId}
+                accounts={accounts}
+                sips={sips}
+                initialTab={
+                  mfSection === 'schemes' ? 'funds'
+                    : mfSection === 'overlap' ? 'matrix'
+                    : mfSection === 'allocation' ? 'sectors'
+                    : mfSection === 'factors' ? 'factors'
+                    : mfSection === 'swp' ? 'smart_swp'
+                    : undefined
+                }
+              />
             </div>
           )}
 
@@ -2419,6 +2436,17 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                 accounts={accounts}
                 onSuccess={() => loadData(true)}
               />
+
+              {mfSection === 'sips' && (
+                <div style={{ marginTop: '20px' }}>
+                  <MFOverlapAnalyzer
+                    accountId={selectedAccountId}
+                    accounts={accounts}
+                    sips={sips}
+                    initialTab="smart_sip"
+                  />
+                </div>
+              )}
             </div>
           )}
 

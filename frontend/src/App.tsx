@@ -118,13 +118,24 @@ function AppInner() {
                   <Route index element={<PortfolioIndex />} />
                   <Route path="rebalance" element={<Portfolio defaultTab="rebalance" />} />
                   <Route path="holdings" element={<Portfolio defaultTab="holdings" />} />
-                  <Route path="mf" element={<Portfolio defaultTab="mf" />} />
-                  <Route path="sips" element={<Portfolio defaultTab="sips" />} />
+                  <Route path="mf" element={<Navigate to="/mf/schemes" replace />} />
+                  <Route path="sips" element={<Navigate to="/mf/sips" replace />} />
                   <Route path="analyzer" element={<Portfolio defaultTab="analyzer" />} />
                   <Route path="risk" element={<Navigate to="/vaults/risk" replace />} />
                   <Route path="arbitrage" element={<Navigate to="/lab/arbitrage" replace />} />
                   <Route path="auctions" element={<Portfolio defaultTab="auctions" />} />
                   <Route path="tax" element={<Navigate to="/vaults/accounting" replace />} />
+                </Route>
+
+                {/* ── Mutual Funds & SIP Engine ── */}
+                <Route path="/mf">
+                  <Route index element={<Navigate to="/mf/schemes" replace />} />
+                  <Route path="schemes" element={<Portfolio defaultTab="mf" mfSection="schemes" />} />
+                  <Route path="overlap" element={<Portfolio defaultTab="mf" mfSection="overlap" />} />
+                  <Route path="allocation" element={<Portfolio defaultTab="mf" mfSection="allocation" />} />
+                  <Route path="factors" element={<Portfolio defaultTab="mf" mfSection="factors" />} />
+                  <Route path="sips" element={<Portfolio defaultTab="sips" mfSection="sips" />} />
+                  <Route path="swp" element={<Portfolio defaultTab="mf" mfSection="swp" />} />
                 </Route>
 
                 {/* ── Multi-Vault Order Flow (monolithic Trading) ── */}

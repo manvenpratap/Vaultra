@@ -36,13 +36,16 @@ import { useQuickTrade } from '../context/QuickTradeContext';
 import { Account, SIPItem } from '../types';
 import './MFOverlapAnalyzer.css';
 
+type MFTabKey = 'matrix' | 'funds' | 'stocks' | 'sectors' | 'mcap' | 'factors' | 'stress' | 'smart_sip' | 'smart_swp' | 'observations';
+
 interface MFOverlapAnalyzerProps {
   accountId?: string;
   accounts?: Account[];
   sips?: SIPItem[];
+  initialTab?: MFTabKey;
 }
 
-export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [] }: MFOverlapAnalyzerProps) {
+export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [], initialTab }: MFOverlapAnalyzerProps) {
   const { openQuickTrade } = useQuickTrade();
   const [sweepTarget, setSweepTarget] = useState<{
     sip: SIPItem;
@@ -51,7 +54,13 @@ export function MFOverlapAnalyzer({ accountId = 'ALL', accounts = [], sips = [] 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPair, setSelectedPair] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'mcap' | 'factors' | 'stress' | 'smart_sip' | 'smart_swp' | 'observations'>('matrix');
+  const [activeTab, setActiveTab] = useState<MFTabKey>(initialTab || 'matrix');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [stockSearch, setStockSearch] = useState('');
   const [expandedSchemeIds, setExpandedSchemeIds] = useState<Record<string, boolean>>({});
   const [showDirectOnly, setShowDirectOnly] = useState(false);
