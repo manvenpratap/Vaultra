@@ -131,12 +131,12 @@ export function Header() {
     loadIntel(true);
   };
 
-  const { hubLabel, shortLabel, subLabel } = getRouteWayfinding(
+  const { hubLabel, shortLabel, subLabel, leafLabel } = getRouteWayfinding(
     location.pathname,
     searchParams.get('tab'),
     searchParams.get('tax_section')
   );
-  const scopeLabel = scope === 'consolidated' ? 'Family' : (activeAccount?.label || selectedAccountId || 'Vault');
+  const scopeLabel = scope === 'consolidated' ? 'Family' : (activeAccount?.label || selectedAccountId || 'Account');
 
   const getRegimeShortText = () => {
     if (!regime) return 'Markets';
@@ -183,6 +183,13 @@ export function Header() {
               <div className="header-breadcrumb-item">
                 <ChevronRight size={13} className="header-breadcrumb-sep" aria-hidden="true" />
                 <span className="header-subview-label" title={subLabel}>{subLabel}</span>
+              </div>
+            )}
+
+            {leafLabel && (
+              <div className="header-breadcrumb-item">
+                <ChevronRight size={13} className="header-breadcrumb-sep" aria-hidden="true" />
+                <span className="header-subview-label" title={leafLabel}>{leafLabel}</span>
               </div>
             )}
 

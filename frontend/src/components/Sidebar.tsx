@@ -8,7 +8,7 @@ import {
   ChevronDown,
   Sparkles,
 } from 'lucide-react';
-import { NAV_SECTIONS, SubNavItem } from '../navigation/navRoutes';
+import { NAV_SECTIONS, SubNavItem, findNavMatch } from '../navigation/navRoutes';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import { useCommandPalette } from '../context/CommandPaletteContext';
@@ -138,8 +138,8 @@ export function Sidebar() {
   useEffect(() => {
     const currentPath = location.pathname;
     if (currentPath !== '/') {
-      const matchedParent = primaryNav.find(p => p.path !== '/' && (currentPath === p.path || currentPath.startsWith(p.path + '/')));
-      if (matchedParent) {
+      const matchedParent = findNavMatch(currentPath)?.section;
+      if (matchedParent && matchedParent.path !== '/') {
         setExpandedSections(prev => ({
           ...prev,
           [matchedParent.path]: true
@@ -239,16 +239,17 @@ export function Sidebar() {
           <div className="sidebar-section">
             <div className="sidebar-section-header">
               <span className="sidebar-section-title">
-                <Globe size={11} /> Master Navigation
+                <Globe size={11} /> Navigation
               </span>
               <span className={`nav-scope-indicator ${scope === 'consolidated' ? 'family' : 'vault'}`}>
-                {scope === 'consolidated' ? 'FAMILY' : 'VAULT'}
+                {scope === 'consolidated' ? 'FAMILY' : 'ACCOUNT'}
               </span>
             </div>
 
             {primaryNav.map((item) => {
               const { path, icon: Icon, label, subItems, defaultTab } = item;
-              const isParentActive = location.pathname === path || (path !== '/' && location.pathname.startsWith(path + '/'));
+              const activeMatch = findNavMatch(location.pathname);
+              const isParentActive = activeMatch?.section.path === path;
               const isExpanded = !!expandedSections[path];
               const hasSubItems = subItems && subItems.length > 0;
               const currentTab = searchParams.get('tab') || defaultTab;
@@ -297,12 +298,14 @@ export function Sidebar() {
                     <div className="sidebar-sub-nav-list anim-slide-down">
                       {subItems.map((sub) => {
                         const SubIcon = sub.icon;
-                        const isSubActive = sub.path 
-                          ? location.pathname === sub.path 
-                          : isParentActive && (
-                              (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
-                              (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
-                            );
+                        const isSubActive = sub.children
+                          ? sub.children.some(c => c.path === location.pathname)
+                          : sub.path
+                            ? location.pathname === sub.path
+                            : isParentActive && (
+                                (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
+                                (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
+                              );
 
                         return (
                           <button
@@ -334,12 +337,14 @@ export function Sidebar() {
                       <div className="flyout-list">
                         {subItems.map((sub) => {
                           const SubIcon = sub.icon;
-                          const isSubActive = sub.path 
-                            ? location.pathname === sub.path 
-                            : isParentActive && (
-                                (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
-                                (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
-                              );
+                          const isSubActive = sub.children
+                            ? sub.children.some(c => c.path === location.pathname)
+                            : sub.path
+                              ? location.pathname === sub.path
+                              : isParentActive && (
+                                  (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
+                                  (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
+                                );
                           return (
                             <button
                               key={sub.id}

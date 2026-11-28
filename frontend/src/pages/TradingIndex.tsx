@@ -26,32 +26,32 @@ export function TradingIndex() {
         <div className="trading-hero-container v-hero-container">
           <div className="v-hero-eyebrow">
             <span className="cockpit-live-beacon" />
-            <span>MULTI-BROKER ORDER ROUTING &amp; RISK PROTOCOL</span>
+            <span>MULTI-BROKER ORDER EXECUTION</span>
           </div>
 
           <h1 className="trading-hero-title v-hero-title">
-            Multi-Vault Execution Terminal &amp; Risk Guard
+            Trade &amp; Orders
           </h1>
 
           <p className="v-hero-description">
-            Direct multi-broker execution gateway connecting your family vaults across Zerodha, Upstox, Angel One, and Groww. Enforces Hamilton algorithmic pre-flight safety checks, volatility-adjusted trailing stops, Good-Till-Triggered (GTT) triggers, Level 2 depth analysis, and beta-neutral hedging without switching broker terminals.
+            Place orders across your connected Zerodha, Upstox, Angel One, and Groww accounts with pre-trade safety checks, GTT triggers, trailing stop-losses, and live market depth.
           </p>
 
           <div className="trading-hero-actions v-hero-actions">
             <Link to="/trading/order_form" className="trading-btn-hero-primary">
-              <Send size={14} /> Order Router
-            </Link>
-            <Link to="/trading/trailing_stop" className="trading-btn-hero-secondary">
-              <Target size={14} /> Smart Trailing Stop
-            </Link>
-            <Link to="/trading/gtt" className="trading-btn-hero-secondary">
-              <Repeat size={14} /> GTT Manager
-            </Link>
-            <Link to="/trading/market_depth" className="trading-btn-hero-secondary">
-              <BarChart3 size={14} /> L2 Market Depth
+              <Send size={14} /> Place Order
             </Link>
             <Link to="/trading/audit_log" className="trading-btn-hero-secondary">
-              <BookOpen size={14} /> Order Blotter
+              <BookOpen size={14} /> Order History
+            </Link>
+            <Link to="/trading/market_depth" className="trading-btn-hero-secondary">
+              <BarChart3 size={14} /> Market Depth
+            </Link>
+            <Link to="/trading/gtt" className="trading-btn-hero-secondary">
+              <Repeat size={14} /> GTT Orders
+            </Link>
+            <Link to="/trading/trailing_stop" className="trading-btn-hero-secondary">
+              <Target size={14} /> Trailing Stop-Loss
             </Link>
           </div>
 
@@ -87,7 +87,7 @@ export function TradingIndex() {
                 <span className="tool-card-label">{item.label}</span>
                 {item.badge && <span className="tool-card-badge mono">{item.badge}</span>}
               </div>
-              <p className="tool-card-desc">{TOOL_DESCRIPTIONS[item.id] || ''}</p>
+              <p className="tool-card-desc">{item.description || TOOL_DESCRIPTIONS[item.id] || ''}</p>
             </Link>
           );
         })}

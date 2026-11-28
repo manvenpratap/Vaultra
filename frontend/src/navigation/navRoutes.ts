@@ -38,6 +38,9 @@ export interface SubNavItem {
   label: string;
   icon: LucideIcon;
   badge?: string;
+  description?: string;
+  keywords?: string[];
+  children?: SubNavItem[];
 }
 
 export interface NavSectionItem {
@@ -46,6 +49,8 @@ export interface NavSectionItem {
   label: string;
   shortLabel: string;
   defaultTab?: string;
+  description?: string;
+  keywords?: string[];
   subItems?: SubNavItem[];
 }
 
@@ -53,143 +58,353 @@ export const NAV_SECTIONS: NavSectionItem[] = [
   {
     path: '/',
     icon: LayoutDashboard,
-    label: 'Executive Cockpit',
-    shortLabel: 'Cockpit',
+    label: 'Home',
+    shortLabel: 'Home',
+    description: 'Net worth, today’s P&L, available cash, and quick actions.',
+    keywords: ['cockpit', 'dashboard', 'overview', 'home'],
   },
   {
     path: '/portfolio',
     icon: Briefcase,
-    label: 'Portfolio & Rebalancing',
+    label: 'Portfolio',
     shortLabel: 'Portfolio',
-    defaultTab: 'rebalance',
+    defaultTab: 'holdings',
+    description: 'Stocks, open positions, mutual funds, SIPs, and rebalancing.',
+    keywords: ['holdings', 'positions', 'mutual funds', 'sip', 'rebalance'],
     subItems: [
-      { id: 'rebalance', tabKey: 'rebalance', path: '/portfolio/rebalance', label: 'Family Rebalancing', icon: Scale, badge: 'Rebalance' },
-      { id: 'holdings', tabKey: 'holdings', path: '/portfolio/holdings', label: 'Equity Holdings', icon: Layers },
-      { id: 'positions', tabKey: 'positions', path: '/portfolio/positions', label: 'Open Positions', icon: Activity },
-      { id: 'analyzer', tabKey: 'analyzer', path: '/portfolio/analyzer', label: 'Allocation & Trajectory', icon: BarChart3 },
-      { id: 'auctions', tabKey: 'auctions', path: '/portfolio/auctions', label: 'Auction Yields', icon: Gavel },
-    ],
-  },
-  {
-    path: '/mf',
-    icon: PieChart,
-    label: 'Mutual Funds',
-    shortLabel: 'Mutual Funds',
-    defaultTab: 'schemes',
-    subItems: [
-      { id: 'schemes', tabKey: 'schemes', path: '/mf/schemes', label: 'Scheme Holdings & Profiles', icon: Briefcase },
-      { id: 'overlap', tabKey: 'overlap', path: '/mf/overlap', label: 'Overlap & Duplication', icon: Layers },
-      { id: 'allocation', tabKey: 'allocation', path: '/mf/allocation', label: 'Sector & Cap Drift', icon: PieChart },
-      { id: 'factors', tabKey: 'factors', path: '/mf/factors', label: 'Factor Radar & Hedging', icon: Sliders },
-      { id: 'sips', tabKey: 'sips', path: '/mf/sips', label: 'Active SIPs & Dip-Catcher', icon: Calendar },
-      { id: 'sweep', tabKey: 'sweep', path: '/mf/sweep', label: 'Smart SIP Sweep', icon: Repeat },
-      { id: 'swp', tabKey: 'swp', path: '/mf/swp', label: 'SWP & Cashflow', icon: ShieldAlert },
+      {
+        id: 'holdings',
+        tabKey: 'holdings',
+        path: '/portfolio/holdings',
+        label: 'Equity Holdings',
+        icon: Layers,
+        description: 'Long-term stocks across connected accounts.',
+        keywords: ['stocks', 'equity', 'demat', 'holdings'],
+      },
+      {
+        id: 'positions',
+        tabKey: 'positions',
+        path: '/portfolio/positions',
+        label: 'Open Positions',
+        icon: Activity,
+        description: 'Live intraday and F&O positions.',
+        keywords: ['intraday', 'fno', 'positions', 'mis', 'nrml'],
+      },
+      {
+        id: 'mf',
+        tabKey: 'schemes',
+        path: '/mf/schemes',
+        label: 'Mutual Funds & SIPs',
+        icon: PieChart,
+        description: 'Your mutual funds, active SIPs, dip-boost sweeps, and SWP.',
+        keywords: ['mutual funds', 'mf', 'schemes', 'sip', 'sweep', 'swp'],
+        children: [
+          { id: 'schemes', tabKey: 'schemes', path: '/mf/schemes', label: 'My Funds', icon: Briefcase, keywords: ['schemes', 'holdings', 'ter', 'factsheet'] },
+          { id: 'sips', tabKey: 'sips', path: '/mf/sips', label: 'My SIPs', icon: Calendar, keywords: ['sip', 'dip catcher', 'installment'] },
+          { id: 'sweep', tabKey: 'sweep', path: '/mf/sweep', label: 'SIP Sweep', icon: Repeat, keywords: ['smart sip sweep', 'auto dip boost'] },
+          { id: 'swp', tabKey: 'swp', path: '/mf/swp', label: 'Withdrawals (SWP)', icon: ShieldAlert, keywords: ['swp', 'cashflow', 'withdrawal'] },
+        ],
+      },
+      {
+        id: 'mf_xray',
+        tabKey: 'overlap',
+        path: '/mf/overlap',
+        label: 'Fund X-Ray',
+        icon: Sliders,
+        description: 'Check duplicate stocks, sector mix, and style balance.',
+        keywords: ['overlap', 'duplication', 'sector', 'cap drift', 'factor'],
+        children: [
+          { id: 'overlap', tabKey: 'overlap', path: '/mf/overlap', label: 'Fund Overlap', icon: Layers, keywords: ['duplication', 'common stocks'] },
+          { id: 'allocation', tabKey: 'allocation', path: '/mf/allocation', label: 'Sector & Size Mix', icon: PieChart, keywords: ['cap drift', 'large mid small'] },
+          { id: 'factors', tabKey: 'factors', path: '/mf/factors', label: 'Style & Risk Mix', icon: Sliders, keywords: ['factor radar', 'hedging'] },
+        ],
+      },
+      {
+        id: 'rebalance',
+        tabKey: 'rebalance',
+        path: '/portfolio/rebalance',
+        label: 'Rebalance',
+        icon: Scale,
+        description: 'Align asset mix across family accounts.',
+        keywords: ['family rebalancing', 'allocation', 'drift'],
+      },
+      {
+        id: 'analyzer',
+        tabKey: 'analyzer',
+        path: '/portfolio/analyzer',
+        label: 'Wealth Projection',
+        icon: BarChart3,
+        description: 'Portfolio growth trajectory and target mix.',
+        keywords: ['trajectory', 'projection', 'growth'],
+      },
+      {
+        id: 'auctions',
+        tabKey: 'auctions',
+        path: '/portfolio/auctions',
+        label: 'Bonds & T-Bills',
+        icon: Gavel,
+        description: 'Government securities, T-bills, and auction yields.',
+        keywords: ['auction yields', 'tbills', 'gsec', 'bonds'],
+      },
     ],
   },
   {
     path: '/trading',
     icon: Send,
-    label: 'Multi-Vault Order Flow',
-    shortLabel: 'Orders',
+    label: 'Trade',
+    shortLabel: 'Trade',
     defaultTab: 'order_form',
+    description: 'Place orders, track order history, depth, and automated triggers.',
+    keywords: ['orders', 'buy', 'sell', 'execute', 'order flow'],
     subItems: [
-      { id: 'order_form', tabKey: 'order_form', path: '/trading/order_form', label: 'Order Router', icon: Send, badge: 'Hamilton' },
-      { id: 'trailing_stop', tabKey: 'trailing_stop', path: '/trading/trailing_stop', label: 'Smart Trailing Stop', icon: Target },
-      { id: 'gtt', tabKey: 'gtt', path: '/trading/gtt', label: 'GTT Manager', icon: Repeat },
-      { id: 'market_depth', tabKey: 'market_depth', path: '/trading/market_depth', label: 'L2 Market Depth', icon: BarChart3 },
-      { id: 'audit_log', tabKey: 'audit_log', path: '/trading/audit_log', label: 'Order Book & Blotter', icon: BookOpen },
-    ],
-  },
-  {
-    path: '/vaults',
-    icon: ShieldCheck,
-    label: 'Risk Governance & Vaults',
-    shortLabel: 'Governance',
-    defaultTab: 'guardrails',
-    subItems: [
-      { id: 'guardrails', tabKey: 'guardrails', path: '/vaults/guardrails', label: 'Execution Guardrails', icon: ShieldCheck, badge: 'Armed' },
-      { id: 'risk', tabKey: 'risk', path: '/vaults/risk', label: 'Risk & Attribution', icon: ShieldAlert },
-      { id: 'sectors', tabKey: 'sectors', path: '/vaults/sectors', label: 'Sectors, Alerts & SIP', icon: BarChart3 },
-      { id: 'stress', tabKey: 'stress', path: '/vaults/stress', label: 'Crisis Stress & VaR', icon: Activity },
-      { id: 'vaults', tabKey: 'vaults', path: '/vaults/vaults', label: 'Connected Vaults', icon: Users },
-      { id: 'accounting', tabKey: 'accounting', path: '/vaults/accounting', label: 'Statutory Tax & Accounting', icon: Landmark, badge: 'Ledger' },
-      { id: 'system', tabKey: 'system', path: '/vaults/system', label: 'System Configuration', icon: Sliders },
+      {
+        id: 'order_form',
+        tabKey: 'order_form',
+        path: '/trading/order_form',
+        label: 'Place Order',
+        icon: Send,
+        description: 'Route orders across one or more broker accounts.',
+        keywords: ['order router', 'hamilton', 'buy', 'sell'],
+      },
+      {
+        id: 'audit_log',
+        tabKey: 'audit_log',
+        path: '/trading/audit_log',
+        label: 'Order History',
+        icon: BookOpen,
+        description: 'Open orders, executed trades, and order log.',
+        keywords: ['order book', 'blotter', 'audit log', 'trades'],
+      },
+      {
+        id: 'market_depth',
+        tabKey: 'market_depth',
+        path: '/trading/market_depth',
+        label: 'Market Depth',
+        icon: BarChart3,
+        description: 'Live bid/ask order book depth.',
+        keywords: ['l2', 'orderbook', 'bids', 'asks'],
+      },
+      {
+        id: 'gtt',
+        tabKey: 'gtt',
+        path: '/trading/gtt',
+        label: 'Automated Orders',
+        icon: Repeat,
+        description: 'Good-Till-Triggered (GTT) and trailing stop-loss rules.',
+        keywords: ['gtt', 'trailing stop', 'automation'],
+        children: [
+          { id: 'gtt', tabKey: 'gtt', path: '/trading/gtt', label: 'GTT Orders', icon: Repeat, keywords: ['gtt manager', 'trigger'] },
+          { id: 'trailing_stop', tabKey: 'trailing_stop', path: '/trading/trailing_stop', label: 'Trailing Stop-Loss', icon: Target, keywords: ['smart trailing stop', 'sl'] },
+        ],
+      },
     ],
   },
   {
     path: '/lab',
     icon: Activity,
-    label: 'Quant Lab & Alpha Engine',
-    shortLabel: 'Quant Lab',
-    defaultTab: 'algos',
+    label: 'Research',
+    shortLabel: 'Research',
+    defaultTab: 'signals',
+    description: 'Stock scanners, options chain, algo strategies, and calculators.',
+    keywords: ['quant lab', 'alpha', 'scanners', 'algos', 'backtest'],
     subItems: [
-      { id: 'algos', tabKey: 'algos', path: '/lab/algos', label: '12 Algos & Portfolio', icon: Cpu, badge: '12 Algos' },
-      { id: 'blotter', tabKey: 'blotter', path: '/lab/blotter', label: 'Active Paper Blotter', icon: Activity, badge: 'Paper' },
-      { id: 'smc', tabKey: 'smc', path: '/lab/smc', label: 'SMC & Order Blocks', icon: Crosshair },
-      { id: 'options', tabKey: 'options', path: '/lab/options', label: 'Options & Flow Matrix', icon: Clock },
-      { id: 'backtest', tabKey: 'backtest', path: '/lab/backtest', label: 'Strategy Backtester', icon: BarChart3 },
-      { id: 'signals', tabKey: 'signals', path: '/lab/signals', label: 'Live Quant Signals', icon: Activity, badge: 'Live' },
-      { id: 'news', tabKey: 'news', path: '/lab/news', label: 'Market News & Sentiment', icon: Newspaper },
-      { id: 'arbitrage', tabKey: 'arbitrage', path: '/lab/arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight },
-      { id: 'vcp', tabKey: 'vcp', path: '/lab/vcp', label: 'Minervini VCP', icon: Target },
-      { id: 'stockbee', tabKey: 'stockbee', path: '/lab/stockbee', label: 'Stockbee Momentum', icon: Zap },
-      { id: 'pairs', tabKey: 'pairs', path: '/lab/pairs', label: 'Statistical Pairs', icon: Scale },
-      { id: 'exhaustion', tabKey: 'exhaustion', path: '/lab/exhaustion', label: 'Exhaustion Reversals', icon: AlertTriangle },
-      { id: 'rrg', tabKey: 'rrg', path: '/lab/rrg', label: 'Sector Rotation RRG™', icon: Compass },
-      { id: 'charges', tabKey: 'charges', path: '/lab/charges', label: 'Broker Charges (2026)', icon: Calculator },
-      { id: 'calendar', tabKey: 'calendar', path: '/lab/calendar', label: 'Event & Expiry Calendar', icon: Calendar },
-      { id: 'hedge', tabKey: 'hedge', path: '/lab/hedge', label: 'Beta Hedge', icon: Shield, badge: 'Hedge' },
-      { id: 'cockpit', tabKey: 'mode=cockpit', path: '/lab/cockpit', label: 'Dual Cockpit Comparison', icon: Columns2, badge: 'Dual' },
+      {
+        id: 'signals',
+        tabKey: 'signals',
+        path: '/lab/signals',
+        label: 'Market & Scanners',
+        icon: Zap,
+        description: 'Live signals, breakout/momentum scans, sector rotation, and news.',
+        keywords: ['vcp', 'stockbee', 'pairs', 'exhaustion', 'rrg', 'news', 'calendar'],
+        children: [
+          { id: 'signals', tabKey: 'signals', path: '/lab/signals', label: 'Live Signals', icon: Activity, badge: 'Live', keywords: ['quant signals', 'ai'] },
+          { id: 'vcp', tabKey: 'vcp', path: '/lab/vcp', label: 'Breakout (VCP)', icon: Target, keywords: ['minervini', 'vcp'] },
+          { id: 'stockbee', tabKey: 'stockbee', path: '/lab/stockbee', label: 'Momentum', icon: Zap, keywords: ['stockbee'] },
+          { id: 'pairs', tabKey: 'pairs', path: '/lab/pairs', label: 'Pairs', icon: Scale, keywords: ['statistical pairs'] },
+          { id: 'exhaustion', tabKey: 'exhaustion', path: '/lab/exhaustion', label: 'Reversals', icon: AlertTriangle, keywords: ['exhaustion reversals'] },
+          { id: 'rrg', tabKey: 'rrg', path: '/lab/rrg', label: 'Sector Rotation', icon: Compass, keywords: ['rrg'] },
+          { id: 'news', tabKey: 'news', path: '/lab/news', label: 'News', icon: Newspaper, keywords: ['market news', 'sentiment'] },
+          { id: 'calendar', tabKey: 'calendar', path: '/lab/calendar', label: 'Events & Expiry', icon: Calendar, keywords: ['event calendar', 'expiry'] },
+        ],
+      },
+      {
+        id: 'options',
+        tabKey: 'options',
+        path: '/lab/options',
+        label: 'Options & Hedging',
+        icon: Clock,
+        description: 'Options chain, smart money zones, beta hedging, and arbitrage.',
+        keywords: ['options', 'smc', 'order blocks', 'hedge', 'arbitrage'],
+        children: [
+          { id: 'options', tabKey: 'options', path: '/lab/options', label: 'Options Chain & Flow', icon: Clock, keywords: ['options matrix'] },
+          { id: 'smc', tabKey: 'smc', path: '/lab/smc', label: 'Smart Money Zones', icon: Crosshair, keywords: ['smc', 'order blocks'] },
+          { id: 'hedge', tabKey: 'hedge', path: '/lab/hedge', label: 'Beta Hedging', icon: Shield, keywords: ['beta hedge'] },
+          { id: 'arbitrage', tabKey: 'arbitrage', path: '/lab/arbitrage', label: 'Price Arbitrage', icon: ArrowLeftRight, keywords: ['cross-vault arbitrage'] },
+        ],
+      },
+      {
+        id: 'algos',
+        tabKey: 'algos',
+        path: '/lab/algos',
+        label: 'Algos & Backtest',
+        icon: Cpu,
+        description: 'Automated strategies, paper trades, and historical backtests.',
+        keywords: ['12 algos', 'blotter', 'paper', 'backtest'],
+        children: [
+          { id: 'algos', tabKey: 'algos', path: '/lab/algos', label: 'Algo Strategies', icon: Cpu, keywords: ['12 algos'] },
+          { id: 'blotter', tabKey: 'blotter', path: '/lab/blotter', label: 'Paper Trades', icon: Activity, badge: 'Paper', keywords: ['paper blotter'] },
+          { id: 'backtest', tabKey: 'backtest', path: '/lab/backtest', label: 'Strategy Backtester', icon: BarChart3, keywords: ['backtest'] },
+        ],
+      },
+      {
+        id: 'charges',
+        tabKey: 'charges',
+        path: '/lab/charges',
+        label: 'Tools & Compare',
+        icon: Calculator,
+        description: 'Brokerage fee calculator and side-by-side account comparison.',
+        keywords: ['broker charges', 'dual cockpit', 'compare'],
+        children: [
+          { id: 'charges', tabKey: 'charges', path: '/lab/charges', label: 'Brokerage Calculator', icon: Calculator, keywords: ['charges', 'fees'] },
+          { id: 'cockpit', tabKey: 'mode=cockpit', path: '/lab/cockpit', label: 'Compare Accounts', icon: Columns2, keywords: ['dual cockpit'] },
+        ],
+      },
+    ],
+  },
+  {
+    path: '/vaults',
+    icon: ShieldCheck,
+    label: 'Accounts & Tax',
+    shortLabel: 'Accounts',
+    defaultTab: 'vaults',
+    description: 'Broker connections, risk checks, tax reports, and trading limits.',
+    keywords: ['vaults', 'governance', 'risk', 'tax', 'settings'],
+    subItems: [
+      {
+        id: 'vaults',
+        tabKey: 'vaults',
+        path: '/vaults/vaults',
+        label: 'Broker Accounts',
+        icon: Users,
+        description: 'Connect, sync, and manage your broker accounts.',
+        keywords: ['connected vaults', 'zerodha', 'upstox', 'groww', 'angel'],
+      },
+      {
+        id: 'risk',
+        tabKey: 'risk',
+        path: '/vaults/risk',
+        label: 'Risk & Stress Test',
+        icon: ShieldAlert,
+        description: 'Portfolio risk score, sector limits, and crash stress tests.',
+        keywords: ['var', 'stress', 'sectors', 'risk'],
+        children: [
+          { id: 'risk', tabKey: 'risk', path: '/vaults/risk', label: 'Risk Overview', icon: ShieldAlert, keywords: ['attribution'] },
+          { id: 'sectors', tabKey: 'sectors', path: '/vaults/sectors', label: 'Sector Limits', icon: BarChart3, keywords: ['sectors', 'alerts', 'sip'] },
+          { id: 'stress', tabKey: 'stress', path: '/vaults/stress', label: 'Stress Test', icon: Activity, keywords: ['crisis stress', 'var'] },
+        ],
+      },
+      {
+        id: 'accounting',
+        tabKey: 'accounting',
+        path: '/vaults/accounting',
+        label: 'Tax & Reports',
+        icon: Landmark,
+        description: 'Tax harvesting, Schedule 112A, AIS reconciliation, and audit.',
+        keywords: ['statutory tax', 'accounting', 'ledger', '112a', 'ais', '94b'],
+      },
+      {
+        id: 'guardrails',
+        tabKey: 'guardrails',
+        path: '/vaults/guardrails',
+        label: 'Limits & Settings',
+        icon: Sliders,
+        description: 'Daily loss/order limits and app preferences.',
+        keywords: ['execution guardrails', 'armed', 'system configuration'],
+        children: [
+          { id: 'guardrails', tabKey: 'guardrails', path: '/vaults/guardrails', label: 'Trading Limits', icon: ShieldCheck, keywords: ['guardrails'] },
+          { id: 'system', tabKey: 'system', path: '/vaults/system', label: 'App Settings', icon: Sliders, keywords: ['system configuration'] },
+        ],
+      },
     ],
   },
 ];
 
 export const EXTRA_ROUTES: Record<string, { label: string; shortLabel: string }> = {
-  '/reports': { label: 'Statutory Tax & Accounting Suite', shortLabel: 'Tax Ledger' },
-  '/accounts': { label: 'Account Vaults', shortLabel: 'Vaults' },
-  '/risk': { label: 'Risk & Hedging', shortLabel: 'Risk' },
-  '/ai': { label: 'Quant Signals Radar', shortLabel: 'Signals' },
-  '/backtest': { label: 'Strategy Backtest', shortLabel: 'Backtest' },
-  '/settings': { label: 'Execution Guardrails', shortLabel: 'Settings' },
+  '/reports': { label: 'Tax & Reports', shortLabel: 'Tax' },
+  '/accounts': { label: 'Broker Accounts', shortLabel: 'Accounts' },
+  '/risk': { label: 'Risk & Stress Test', shortLabel: 'Risk' },
+  '/ai': { label: 'Live Signals', shortLabel: 'Signals' },
+  '/backtest': { label: 'Strategy Backtester', shortLabel: 'Backtest' },
+  '/settings': { label: 'Trading Limits', shortLabel: 'Limits' },
 };
 
-const EXTRA_PORTFOLIO_TABS: Record<string, string> = {
-  rebalance: 'Family Rebalancing',
-  holdings: 'Equity Holdings',
-  mf: 'Mutual Funds',
-  sips: 'Active SIPs',
-  funds: 'Mutual Funds & Smart SIP',
-  tax: 'Tax-Loss Harvesting',
-  arbitrage: 'Cross-Vault Arbitrage',
-  analyzer: 'Allocation & Trajectory',
-  auctions: 'Auction Yields',
-};
+export interface NavMatch {
+  section: NavSectionItem;
+  sub?: SubNavItem;
+  child?: SubNavItem;
+}
 
-export function getRouteWayfinding(pathname: string, tabParam?: string | null, taxSectionParam?: string | null) {
+/** Matches a pathname against all 3 levels of NAV_SECTIONS. */
+export function findNavMatch(pathname: string): NavMatch | null {
   for (const section of NAV_SECTIONS) {
-    if (section.path !== '/' && pathname.startsWith(section.path) && section.subItems) {
-      const sub = section.subItems.find(item => item.path === pathname);
-      if (sub) {
-        return { hubLabel: section.label, shortLabel: section.shortLabel, subLabel: sub.label };
+    if (section.subItems) {
+      for (const sub of section.subItems) {
+        if (sub.children) {
+          const child = sub.children.find((c) => c.path === pathname);
+          if (child) {
+            return { section, sub, child };
+          }
+        }
+        if (sub.path === pathname) {
+          return { section, sub };
+        }
       }
     }
+    if (section.path === pathname || (section.path !== '/' && pathname.startsWith(section.path + '/'))) {
+      return { section };
+    }
   }
-  const section = NAV_SECTIONS.find((s) => s.path === pathname);
-  if (section) {
+  return null;
+}
+
+export function getRouteWayfinding(pathname: string, tabParam?: string | null, taxSectionParam?: string | null) {
+  const match = findNavMatch(pathname);
+  if (match) {
+    const { section, sub, child } = match;
+    if (child && sub) {
+      return {
+        hubLabel: section.label,
+        shortLabel: section.shortLabel,
+        subLabel: sub.label,
+        leafLabel: child.label !== sub.label ? child.label : null,
+      };
+    }
+    if (sub) {
+      return {
+        hubLabel: section.label,
+        shortLabel: section.shortLabel,
+        subLabel: sub.label,
+        leafLabel: null,
+      };
+    }
     const activeKey = tabParam || section.defaultTab || null;
-    let sub: SubNavItem | undefined;
+    let fallbackSub: SubNavItem | undefined;
     if (taxSectionParam && section.subItems) {
-      sub = section.subItems.find((item) => item.tabKey.includes('tax_section=' + taxSectionParam));
+      fallbackSub = section.subItems.find((item) => item.tabKey.includes('tax_section=' + taxSectionParam));
     }
-    if (!sub && activeKey && section.subItems) {
-      sub = section.subItems.find((item) => item.tabKey === activeKey);
+    if (!fallbackSub && activeKey && section.subItems) {
+      fallbackSub = section.subItems.find((item) => item.tabKey === activeKey);
     }
-    const subLabel = sub?.label ?? (pathname === '/portfolio' && activeKey ? EXTRA_PORTFOLIO_TABS[activeKey] ?? null : null);
-    return { hubLabel: section.label, shortLabel: section.shortLabel, subLabel };
+    return {
+      hubLabel: section.label,
+      shortLabel: section.shortLabel,
+      subLabel: fallbackSub?.label ?? null,
+      leafLabel: null,
+    };
   }
   const extra = EXTRA_ROUTES[pathname];
   if (extra) {
-    return { hubLabel: extra.label, shortLabel: extra.shortLabel, subLabel: null };
+    return { hubLabel: extra.label, shortLabel: extra.shortLabel, subLabel: null, leafLabel: null };
   }
-  return { hubLabel: 'Vaultra Terminal', shortLabel: 'Vaultra', subLabel: null };
+  return { hubLabel: 'Vaultra', shortLabel: 'Vaultra', subLabel: null, leafLabel: null };
 }

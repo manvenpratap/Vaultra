@@ -288,30 +288,56 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         perform: () => navigate(section.path),
       });
 
-      // 2. All Sub-Menu Items under this hub
+      // 2. All Sub-Menu Items (L2) and nested views (L3) under this hub
       if (section.subItems) {
         for (const sub of section.subItems) {
           const metaKey = `${section.path.replace('/', '')}:${sub.id}`;
           const meta = SUB_ITEM_METADATA[metaKey] || SUB_ITEM_METADATA[sub.id] || {};
           const SubIcon = sub.icon;
-          const targetUrl = resolveSubItemUrl(section.path, sub.tabKey);
+          const targetUrl = sub.path || resolveSubItemUrl(section.path, sub.tabKey);
 
           items.push({
             id: `nav-sub-${section.path.replace('/', '')}-${sub.id}`,
             category: 'Navigation',
             title: sub.label,
-            subtitle: `${section.shortLabel} · ${meta.subtitle || sub.label}`,
+            subtitle: `${section.shortLabel} · ${sub.description || meta.subtitle || sub.label}`,
             badge: meta.badge || sub.badge || section.shortLabel.toUpperCase(),
             keywords: [
               section.shortLabel.toLowerCase(),
               section.label.toLowerCase(),
               sub.label.toLowerCase(),
               sub.id.toLowerCase(),
+              ...(sub.keywords || []),
               ...(meta.keywords || []),
             ],
             icon: SubIcon,
             perform: () => navigate(targetUrl),
           });
+
+          if (sub.children) {
+            for (const child of sub.children) {
+              const ChildIcon = child.icon;
+              const childUrl = child.path || resolveSubItemUrl(section.path, child.tabKey);
+              if (childUrl === targetUrl && child.label === sub.label) continue;
+              items.push({
+                id: `nav-leaf-${section.path.replace('/', '')}-${sub.id}-${child.id}`,
+                category: 'Navigation',
+                title: child.label,
+                subtitle: `${section.shortLabel} · ${sub.label}`,
+                badge: child.badge || sub.label.toUpperCase(),
+                keywords: [
+                  section.shortLabel.toLowerCase(),
+                  sub.label.toLowerCase(),
+                  child.label.toLowerCase(),
+                  child.id.toLowerCase(),
+                  ...(sub.keywords || []),
+                  ...(child.keywords || []),
+                ],
+                icon: ChildIcon,
+                perform: () => navigate(childUrl),
+              });
+            }
+          }
         }
       }
     }

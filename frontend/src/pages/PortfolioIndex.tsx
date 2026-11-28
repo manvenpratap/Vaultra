@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
-import { Scale, Layers, PieChart, Calendar, BarChart3, ShieldAlert, Receipt } from 'lucide-react';
+import { Scale, Layers, PieChart, Calendar, BarChart3, Receipt } from 'lucide-react';
 import './Portfolio.css';
 
 const TOOL_DESCRIPTIONS: Record<string, string> = {
@@ -27,38 +27,38 @@ export function PortfolioIndex() {
         <div className="portfolio-hero-container v-hero-container">
           <div className="v-hero-eyebrow">
             <span className="cockpit-live-beacon" />
-            <span>CONSOLIDATED ASSET ALLOCATION &amp; FAMILY WEALTH</span>
+            <span>CONSOLIDATED PORTFOLIO &amp; MUTUAL FUNDS</span>
           </div>
 
           <h1 className="portfolio-hero-title v-hero-title">
-            Family Wealth Allocator &amp; Portfolio Engine
+            Family Portfolio &amp; Mutual Funds
           </h1>
 
           <p className="v-hero-description">
-            Unified multi-broker wealth tracking and capital allocation across all connected family vaults. Monitor consolidated equity portfolios, reconcile mutual fund folios, identify hidden stock overlap across schemes, track active SIP commitments, and systematically execute tax-loss harvesting under Sections 112A and 111A.
+            Track stocks, live F&amp;O positions, mutual funds, and SIPs across all connected family accounts. Spot overlapping funds, keep your asset mix balanced, and plan long-term wealth growth in one place.
           </p>
 
           <div className="portfolio-hero-actions v-hero-actions">
-            <Link to="/portfolio/rebalance" className="portfolio-btn-hero-primary">
-              <Scale size={14} /> Family Rebalancing
-            </Link>
-            <Link to="/portfolio/holdings" className="portfolio-btn-hero-secondary">
+            <Link to="/portfolio/holdings" className="portfolio-btn-hero-primary">
               <Layers size={14} /> Equity Holdings
             </Link>
-            <Link to="/portfolio/mf" className="portfolio-btn-hero-secondary">
-              <PieChart size={14} /> Mutual Funds
+            <Link to="/portfolio/positions" className="portfolio-btn-hero-secondary">
+              <Scale size={14} /> Open Positions
             </Link>
-            <Link to="/portfolio/sips" className="portfolio-btn-hero-secondary">
-              <Calendar size={14} /> Active SIPs
+            <Link to="/mf/schemes" className="portfolio-btn-hero-secondary">
+              <PieChart size={14} /> Mutual Funds &amp; SIPs
+            </Link>
+            <Link to="/mf/overlap" className="portfolio-btn-hero-secondary">
+              <Calendar size={14} /> Fund X-Ray
+            </Link>
+            <Link to="/portfolio/rebalance" className="portfolio-btn-hero-secondary">
+              <Scale size={14} /> Rebalance
             </Link>
             <Link to="/portfolio/analyzer" className="portfolio-btn-hero-secondary">
-              <BarChart3 size={14} /> Allocation &amp; Trajectory
-            </Link>
-            <Link to="/vaults/risk" className="portfolio-btn-hero-secondary">
-              <ShieldAlert size={14} /> Risk &amp; Hedging
+              <BarChart3 size={14} /> Wealth Projection
             </Link>
             <Link to="/vaults/accounting" className="portfolio-btn-hero-secondary">
-              <Receipt size={14} /> Tax &amp; Accounting
+              <Receipt size={14} /> Tax &amp; Reports
             </Link>
           </div>
 
@@ -94,7 +94,7 @@ export function PortfolioIndex() {
                 <span className="tool-card-label">{item.label}</span>
                 {item.badge && <span className="tool-card-badge mono">{item.badge}</span>}
               </div>
-              <p className="tool-card-desc">{TOOL_DESCRIPTIONS[item.id] || ''}</p>
+              <p className="tool-card-desc">{item.description || TOOL_DESCRIPTIONS[item.id] || ''}</p>
             </Link>
           );
         })}

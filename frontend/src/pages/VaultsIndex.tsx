@@ -27,32 +27,32 @@ export function VaultsIndex() {
         <div className="vaults-hero-container v-hero-container">
           <div className="v-hero-eyebrow">
             <span className="cockpit-live-beacon" />
-            <span>SECURITY ARCHITECTURE &amp; STATUTORY GOVERNANCE</span>
+            <span>CONNECTED ACCOUNTS, RISK &amp; TAX</span>
           </div>
 
           <h1 className="vaults-hero-title v-hero-title">
-            Risk Governance &amp; Multi-Broker Vaults
+            Accounts, Risk &amp; Tax
           </h1>
 
           <p className="v-hero-description">
-            Master security architecture and compliance command for family wealth management. Centralizes Fernet AES-128 credential encryption, daily OAuth broker session lifecycles, account-level capital drift weights, exchange-mandated circuit kill-switches, and Section 112A/111A statutory tax audit logging across all family accounts.
+            Manage broker logins, monitor portfolio risk and stress tests, export Schedule 112A &amp; AIS tax reports, and configure daily trading limits across all family accounts.
           </p>
 
           <div className="vaults-hero-actions v-hero-actions">
-            <Link to="/vaults/guardrails" className="vaults-btn-hero-primary">
-              <ShieldCheck size={14} /> Execution Guardrails
+            <Link to="/vaults/vaults" className="vaults-btn-hero-primary">
+              <Users size={14} /> Broker Accounts
             </Link>
             <Link to="/vaults/risk" className="vaults-btn-hero-secondary">
-              <ShieldAlert size={14} /> Risk &amp; Hedging
-            </Link>
-            <Link to="/vaults/vaults" className="vaults-btn-hero-secondary">
-              <Users size={14} /> Connected Vaults
+              <ShieldAlert size={14} /> Risk &amp; Stress Test
             </Link>
             <Link to="/vaults/accounting" className="vaults-btn-hero-secondary">
-              <Landmark size={14} /> Statutory Tax
+              <Landmark size={14} /> Tax &amp; Reports
+            </Link>
+            <Link to="/vaults/guardrails" className="vaults-btn-hero-secondary">
+              <ShieldCheck size={14} /> Trading Limits
             </Link>
             <Link to="/vaults/system" className="vaults-btn-hero-secondary">
-              <Sliders size={14} /> System Config
+              <Sliders size={14} /> App Settings
             </Link>
           </div>
 
@@ -90,7 +90,7 @@ export function VaultsIndex() {
                 <span className="tool-card-label">{item.label}</span>
                 {item.badge && <span className="tool-card-badge mono">{item.badge}</span>}
               </div>
-              <p className="tool-card-desc">{TOOL_DESCRIPTIONS[item.id] || ''}</p>
+              <p className="tool-card-desc">{item.description || TOOL_DESCRIPTIONS[item.id] || ''}</p>
             </Link>
           );
         })}

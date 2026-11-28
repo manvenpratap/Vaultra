@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
-import { Shield, Activity, Crosshair, Clock, BarChart2, Compass, Columns2 } from 'lucide-react';
+import { Shield, Activity, Clock, BarChart2 } from 'lucide-react';
 import './QuantLab.css';
 
 const TOOL_DESCRIPTIONS: Record<string, string> = {
@@ -34,38 +34,29 @@ export function QuantLabIndex() {
         <div className="quant-lab-hero-container v-hero-container">
           <div className="v-hero-eyebrow">
             <span className="cockpit-live-beacon" />
-            <span>QUANTITATIVE RESEARCH &amp; ALGORITHMIC ALPHA</span>
+            <span>MARKET SCANNERS, OPTIONS &amp; ALGOS</span>
           </div>
 
           <h1 className="quant-lab-hero-title v-hero-title">
-            Quant Lab &amp; Strategy Studio
+            Research &amp; Algos
           </h1>
 
           <p className="v-hero-description">
-            The algorithmic engine of Vaultra. Research, backtest, and deploy systematic trading models across Indian equities and index derivatives. Monitor real-time Smart Money liquidity order blocks, analyze radial option open interest buildup, execute synthetic paper simulations without margin risk, and track relative sector rotation.
+            Scan stocks for breakouts and momentum, inspect live options chains, backtest automated strategies, practice with paper trades, and compare brokerage fees.
           </p>
 
           <div className="quant-lab-hero-actions v-hero-actions">
-            <Link to="/lab/algos" className="quant-lab-btn-hero-primary">
-              <Shield size={14} /> 12-Algo Portfolio
-            </Link>
-            <Link to="/lab/blotter" className="quant-lab-btn-hero-secondary">
-              <Activity size={14} /> Paper Blotter
-            </Link>
-            <Link to="/lab/smc" className="quant-lab-btn-hero-secondary">
-              <Crosshair size={14} /> SMC Order Blocks
+            <Link to="/lab/signals" className="quant-lab-btn-hero-primary">
+              <Activity size={14} /> Market &amp; Scanners
             </Link>
             <Link to="/lab/options" className="quant-lab-btn-hero-secondary">
-              <Clock size={14} /> Option Clock
+              <Clock size={14} /> Options &amp; Hedging
             </Link>
-            <Link to="/lab/backtest" className="quant-lab-btn-hero-secondary">
-              <BarChart2 size={14} /> Backtest Engine
+            <Link to="/lab/algos" className="quant-lab-btn-hero-secondary">
+              <Shield size={14} /> Algos &amp; Backtest
             </Link>
-            <Link to="/lab/rrg" className="quant-lab-btn-hero-secondary">
-              <Compass size={14} /> Sector RRG
-            </Link>
-            <Link to="/lab/cockpit" className="quant-lab-btn-hero-secondary">
-              <Columns2 size={14} /> Dual Cockpit
+            <Link to="/lab/charges" className="quant-lab-btn-hero-secondary">
+              <BarChart2 size={14} /> Tools &amp; Compare
             </Link>
           </div>
 
@@ -101,7 +92,7 @@ export function QuantLabIndex() {
                 <span className="tool-card-label">{item.label}</span>
                 {item.badge && <span className="tool-card-badge mono">{item.badge}</span>}
               </div>
-              <p className="tool-card-desc">{TOOL_DESCRIPTIONS[item.id] || ''}</p>
+              <p className="tool-card-desc">{item.description || TOOL_DESCRIPTIONS[item.id] || ''}</p>
             </Link>
           );
         })}

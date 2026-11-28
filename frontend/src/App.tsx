@@ -61,6 +61,7 @@ const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Rep
 import './index.css';
 import { MobileTabBar } from './components/MobileTabBar';
 import { MobileBreadcrumbBack } from './components/MobileBreadcrumbBack';
+import { SubPageTabs } from './components/common/SubPageTabs';
 import { QuickTradeDrawer } from './components/QuickTradeDrawer';
 import { CommandPalette } from './components/CommandPalette';
 
@@ -99,6 +100,7 @@ function AppInner() {
           <SessionMonitorBanner />
           <Header />
           <MobileBreadcrumbBack />
+          <SubPageTabs />
           <ErrorBoundary>
             <Suspense fallback={
               <div style={{ padding: '32px 20px' }}>
