@@ -64,7 +64,11 @@ const DEFAULT_BENCHMARKS = [
   'NIFTY IT', 'NIFTY AUTO', 'NIFTY PHARMA', 'NIFTY FMCG', 'NIFTY METAL'
 ];
 
-export function Trading() {
+export interface TradingProps {
+  section?: DockTab;
+}
+
+export function Trading({ section }: TradingProps = {}) {
   const [tradeSymbol, setTradeSymbol] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);
@@ -156,6 +160,7 @@ export function Trading() {
   });
 
   useEffect(() => {
+    if (section) return;
     const pathTab = location.pathname.replace('/trading/', '') as DockTab;
     const effectiveTab = (['order_form', 'trailing_stop', 'gtt', 'market_depth', 'audit_log'].includes(pathTab) ? pathTab : urlTab);
 
@@ -2033,6 +2038,147 @@ export function Trading() {
       {/* ── Top Market Ticker Strip ── */}
       <MarketTicker quotes={quotes} />
 
+      {section ? (
+        <section className="trading-focused-section" style={{ marginTop: '12px' }}>
+          {section === 'order_form' && (
+            <div className="terminal-layout-split_exec">
+              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+                <div className="dock-card">
+                  <div className="dock-header">
+                    <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <Zap size={15} color="var(--accent-cyan)" /> Place Order
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        type="button"
+                        className="btn-panic-cancel"
+                        onClick={handlePromptCancelAll}
+                        title="Cancel all open/pending orders across connected accounts"
+                      >
+                        <AlertOctagon size={12} /> Cancel All
+                      </button>
+                      <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+                    </div>
+                  </div>
+                  <div className="dock-body">
+                    <OrderForm
+                      initialSymbol={tradeSymbol}
+                      initialPrice={currentLtp}
+                      availableSymbols={availableSymbols}
+                      initialSide={urlSide}
+                      initialTriggerPrice={urlTriggerPrice}
+                      initialStopLoss={urlStopLoss}
+                      initialTarget={urlTarget1}
+                      setupPattern={urlPattern}
+                      setupMeta={urlSetupMeta}
+                      onOrderExecuted={handleNewOrderExecuted}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+                <WatchlistManager
+                  onSelectSymbol={handleSelectTradeSymbol}
+                  onQuickTrade={handleQuickTrade}
+                  holdings={holdingsList}
+                  accounts={accountsList}
+                />
+              </div>
+            </div>
+          )}
+
+          {section === 'audit_log' && (
+            <div className="dock-card" style={{ width: '100%' }}>
+              <div className="dock-header">
+                <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                  <BookOpen size={15} color="var(--accent-cyan)" /> Order History &amp; Execution Log
+                </span>
+                <button
+                  type="button"
+                  className="btn-panic-cancel"
+                  onClick={handlePromptCancelAll}
+                  title="Cancel all open/pending orders across connected accounts"
+                >
+                  <AlertOctagon size={12} /> Cancel All Open
+                </button>
+              </div>
+              <div className="dock-body">
+                {renderUnifiedOrderBook()}
+              </div>
+            </div>
+          )}
+
+          {section === 'market_depth' && (
+            <div className="terminal-layout-split_exec">
+              <div style={{ minWidth: 0, width: '100%' }}>
+                <div className="dock-card">
+                  <div className="dock-header">
+                    <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <BarChart2 size={15} color="var(--accent-cyan)" /> Live Market Depth (L2)
+                    </span>
+                    <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
+                  </div>
+                  <div className="dock-body">
+                    <MarketDepthMatrix
+                      symbol={tradeSymbol}
+                      currentPrice={currentLtp}
+                      onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div style={{ minWidth: 0, width: '100%' }}>
+                <WatchlistManager
+                  onSelectSymbol={handleSelectTradeSymbol}
+                  onQuickTrade={handleQuickTrade}
+                  holdings={holdingsList}
+                  accounts={accountsList}
+                />
+              </div>
+            </div>
+          )}
+
+          {section === 'gtt' && (
+            <div className="dock-card" style={{ width: '100%' }}>
+              <div className="dock-header">
+                <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                  <Activity size={15} color="var(--accent-cyan)" /> GTT Orders (Good Till Triggered)
+                </span>
+              </div>
+              <div className="dock-body">
+                <GTTManager />
+              </div>
+            </div>
+          )}
+
+          {section === 'trailing_stop' && (
+            <div className="terminal-layout-split_exec">
+              <div style={{ minWidth: 0, width: '100%' }}>
+                <div className="dock-card">
+                  <div className="dock-header">
+                    <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <Target size={15} color="var(--accent-cyan)" /> Smart Trailing Stop
+                    </span>
+                    <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
+                  </div>
+                  <div className="dock-body">
+                    <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+                  </div>
+                </div>
+              </div>
+              <div style={{ minWidth: 0, width: '100%' }}>
+                <WatchlistManager
+                  onSelectSymbol={handleSelectTradeSymbol}
+                  onQuickTrade={handleQuickTrade}
+                  holdings={holdingsList}
+                  accounts={accountsList}
+                />
+              </div>
+            </div>
+          )}
+        </section>
+      ) : (
+      <>
       {/* ──────────────────────────────────────────────────────────────────
           EXECUTION TERMINAL HERO
           Clean, dignified workstation header with Section Help
@@ -2753,6 +2899,8 @@ export function Trading() {
             {renderPositionsAndAuditDock()}
           </div>
         </div>
+      )}
+      </>
       )}
 
       {/* Mobile Sticky Quick Execution Action Bar */}

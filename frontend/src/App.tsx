@@ -143,15 +143,15 @@ function AppInner() {
                   <Route path="swp" element={<Portfolio defaultTab="mf" mfSection="swp" />} />
                 </Route>
 
-                {/* ── Multi-Vault Order Flow (monolithic Trading) ── */}
+                {/* ── Multi-Vault Order Flow ── */}
                 <Route path="/trading" element={<TradingLayout />}>
                   <Route index element={<TradingIndex />} />
-                  <Route path="order_form" element={<Trading />} />
-                  <Route path="trailing_stop" element={<Trading />} />
-                  <Route path="gtt" element={<Trading />} />
-                  <Route path="market_depth" element={<Trading />} />
+                  <Route path="order_form" element={<Trading section="order_form" />} />
+                  <Route path="trailing_stop" element={<Trading section="trailing_stop" />} />
+                  <Route path="gtt" element={<Trading section="gtt" />} />
+                  <Route path="market_depth" element={<Trading section="market_depth" />} />
                   <Route path="hedge" element={<Navigate to="/lab/hedge" replace />} />
-                  <Route path="audit_log" element={<Trading />} />
+                  <Route path="audit_log" element={<Trading section="audit_log" />} />
                 </Route>
 
                 {/* ── Risk Governance & Vaults ── */}
