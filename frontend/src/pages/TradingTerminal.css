@@ -2878,6 +2878,53 @@
   padding: 0 !important;
 }
 
+/* Light-Theme Contrast Fixes for Trade Terminal */
+[data-theme="light"] .trade-mode-segmented-toggle {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .trade-mode-toggle-btn {
+  color: #475569;
+}
+
+[data-theme="light"] .trade-mode-toggle-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .kite-order-trigger-btn.buy {
+  background: #047857 !important;
+  color: #ffffff !important;
+  border-color: #065f46 !important;
+}
+
+[data-theme="light"] .kite-order-trigger-btn.sell {
+  background: #b91c1c !important;
+  color: #ffffff !important;
+  border-color: #991b1b !important;
+}
+
+[data-theme="light"] .kite-pane-tab {
+  color: #475569;
+}
+
+[data-theme="light"] .kite-pane-add-btn,
+[data-theme="light"] .kite-pane-action-btn {
+  color: #475569;
+}
+
+.kite-advanced-options-grid {
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px solid var(--border-subtle);
+}
+
+[data-theme="light"] .kite-advanced-options-grid {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
 @media (max-width: 960px) {
   .kite-grid {
     flex-direction: column;

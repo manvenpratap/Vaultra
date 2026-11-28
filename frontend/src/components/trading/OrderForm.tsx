@@ -1210,8 +1210,6 @@ export function OrderForm({
               gap: '10px',
               padding: '10px',
               borderRadius: '8px',
-              background: 'rgba(15, 23, 42, 0.35)',
-              border: '1px solid var(--border-subtle)',
               marginBottom: '10px',
             }}
           >

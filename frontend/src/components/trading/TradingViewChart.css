@@ -548,6 +548,11 @@
   color: #2563eb;
 }
 
+[data-theme="light"] .chart-loading-overlay {
+  background: rgba(248, 250, 252, 0.92);
+  color: #334155;
+}
+
 [data-theme="light"] .dropdown-opt.active {
   background: rgba(37, 99, 235, 0.12);
   color: #2563eb;
