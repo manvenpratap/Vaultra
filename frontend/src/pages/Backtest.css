@@ -331,7 +331,7 @@
 .backtest-mini-chart-container {
   width: 100%;
   height: 120px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
   position: relative;
@@ -1890,7 +1890,7 @@
 .enhanced-growth-card {
   padding: 20px 22px;
   border-radius: 12px;
-  background: var(--bg-surface-elevated, rgba(13, 19, 31, 0.7));
+  background: var(--bg-surface-elevated, var(--bg-card));
   border: 1px solid var(--border-subtle);
   backdrop-filter: blur(12px);
   margin-bottom: 24px;
@@ -2017,7 +2017,7 @@
   position: relative;
   width: 100%;
   height: 310px;
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--bg-surface);
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   cursor: crosshair;
@@ -2069,7 +2069,7 @@
   position: relative;
   width: 100%;
   height: 85px;
-  background: rgba(0, 0, 0, 0.16);
+  background: var(--bg-surface);
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.05);
   overflow: hidden;

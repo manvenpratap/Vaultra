@@ -1151,7 +1151,7 @@
   height: 38px;
   padding: 0 12px;
   border-radius: 8px;
-  background: linear-gradient(135deg, var(--profit-green) 0%, var(--profit-green) 100%);
+  background: #047857;
   color: var(--color-accent-ink);
   font-weight: 800;
   font-size: 12px;
@@ -1198,7 +1198,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;

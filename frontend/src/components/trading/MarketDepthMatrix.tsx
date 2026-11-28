@@ -498,8 +498,9 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
           <button
             type="button"
             className="btn-quick-depth buy"
+            disabled={bestAsk <= 0}
             onClick={() => handlePriceClick(bestAsk, 'BUY')}
-            title="Lifts the best ask directly into Order Router"
+            title={bestAsk > 0 ? 'Lifts the best ask directly into Order Router' : 'Best ask unavailable'}
           >
             <TrendingUp size={12} />
             <span>Buy @ Best Ask ({formatCurrency(bestAsk)})</span>
@@ -508,8 +509,9 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
           <button
             type="button"
             className="btn-quick-depth mid"
+            disabled={midPrice <= 0}
             onClick={() => handlePriceClick(midPrice, 'BUY')}
-            title="Place limit order right at book midpoint"
+            title={midPrice > 0 ? 'Place limit order right at book midpoint' : 'Midpoint price unavailable'}
           >
             <span>Order @ Mid ({formatCurrency(midPrice)})</span>
           </button>
@@ -517,8 +519,9 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
           <button
             type="button"
             className="btn-quick-depth sell"
+            disabled={bestBid <= 0}
             onClick={() => handlePriceClick(bestBid, 'SELL')}
-            title="Hits the best bid directly into Order Router"
+            title={bestBid > 0 ? 'Hits the best bid directly into Order Router' : 'Best bid unavailable'}
           >
             <TrendingDown size={12} />
             <span>Sell @ Best Bid ({formatCurrency(bestBid)})</span>

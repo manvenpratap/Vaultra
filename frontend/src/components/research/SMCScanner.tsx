@@ -951,30 +951,30 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               <line x1="430" y1="40" x2="430" y2="460" stroke="rgba(255, 255, 255, 0.22)" strokeWidth="1.5" />
 
               {/* Quadrant Badges (Watermarks in corners - non-blocking) */}
-              <g className="quadrant-badge top-right" pointerEvents="none" opacity="0.65">
+              <g className="quadrant-badge top-right" pointerEvents="none" opacity="1">
                 <rect x="620" y="48" width="185" height="20" rx="4" fill="rgba(16, 185, 129, 0.12)" stroke="rgba(16, 185, 129, 0.3)" />
-                <text x="712" y="62" textAnchor="middle" fill="#34d399" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                <text x="712" y="62" textAnchor="middle" fill="var(--profit-green)" fontSize="9.5" fontWeight="700" letterSpacing="0.04em">
                   BULLISH EXPANSION · +Mom / +Dist
                 </text>
               </g>
 
-              <g className="quadrant-badge bottom-right" pointerEvents="none" opacity="0.75">
+              <g className="quadrant-badge bottom-right" pointerEvents="none" opacity="1">
                 <rect x="610" y="432" width="195" height="20" rx="4" fill="rgba(16, 185, 129, 0.16)" stroke="rgba(16, 185, 129, 0.4)" />
-                <text x="707" y="446" textAnchor="middle" fill="#10b981" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                <text x="707" y="446" textAnchor="middle" fill="var(--profit-green)" fontSize="9.5" fontWeight="700" letterSpacing="0.04em">
                   ⚡ DEMAND PULLBACK · Prime Long Zone
                 </text>
               </g>
 
-              <g className="quadrant-badge top-left" pointerEvents="none" opacity="0.75">
+              <g className="quadrant-badge top-left" pointerEvents="none" opacity="1">
                 <rect x="58" y="48" width="195" height="20" rx="4" fill="rgba(244, 63, 94, 0.16)" stroke="rgba(244, 63, 94, 0.4)" />
-                <text x="155" y="62" textAnchor="middle" fill="#f43f5e" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                <text x="155" y="62" textAnchor="middle" fill="var(--loss-red)" fontSize="9.5" fontWeight="700" letterSpacing="0.04em">
                   ⚡ SUPPLY RETEST · Prime Short Zone
                 </text>
               </g>
 
-              <g className="quadrant-badge bottom-left" pointerEvents="none" opacity="0.65">
+              <g className="quadrant-badge bottom-left" pointerEvents="none" opacity="1">
                 <rect x="58" y="432" width="190" height="20" rx="4" fill="rgba(244, 63, 94, 0.12)" stroke="rgba(244, 63, 94, 0.3)" />
-                <text x="153" y="446" textAnchor="middle" fill="#fb7185" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                <text x="153" y="446" textAnchor="middle" fill="var(--loss-red)" fontSize="9.5" fontWeight="700" letterSpacing="0.04em">
                   BEARISH BREAKDOWN · Distribution
                 </text>
               </g>

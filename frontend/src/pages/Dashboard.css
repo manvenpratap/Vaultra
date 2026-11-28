@@ -963,7 +963,7 @@
   gap: 8px;
   padding: 12px 22px;
   border-radius: 8px;
-  background: var(--accent-blue, #3b82f6);
+  background: var(--btn-primary-bg);
   color: var(--color-accent-ink);
   font-size: 13px;
   font-weight: 700;

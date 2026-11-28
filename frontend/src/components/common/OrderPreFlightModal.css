@@ -614,7 +614,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--bg-surface);
 }
 
 .preflight-cancel-btn {

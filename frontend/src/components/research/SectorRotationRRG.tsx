@@ -313,28 +313,28 @@ export function SectorRotationRRG() {
             <rect x="350" y="250" width="310" height="210" fill="rgba(245, 158, 11, 0.05)" />
 
             {/* Quadrant Watermark Labels */}
-            <text x="640" y="65" textAnchor="end" fill="#10b981" fontSize="13" fontWeight="700" opacity="0.6">
+            <text x="640" y="65" textAnchor="end" fill="var(--profit-green)" fontSize="13" fontWeight="700" opacity="0.95">
               LEADING ↗
             </text>
-            <text x="60" y="65" textAnchor="start" fill="#3b82f6" fontSize="13" fontWeight="700" opacity="0.6">
+            <text x="60" y="65" textAnchor="start" fill="var(--accent-cyan)" fontSize="13" fontWeight="700" opacity="0.95">
               ↖ IMPROVING
             </text>
-            <text x="60" y="445" textAnchor="start" fill="#ef4444" fontSize="13" fontWeight="700" opacity="0.6">
+            <text x="60" y="445" textAnchor="start" fill="var(--loss-red)" fontSize="13" fontWeight="700" opacity="0.95">
               ↙ LAGGING
             </text>
-            <text x="640" y="445" textAnchor="end" fill="#f59e0b" fontSize="13" fontWeight="700" opacity="0.6">
+            <text x="640" y="445" textAnchor="end" fill="var(--accent-amber)" fontSize="13" fontWeight="700" opacity="0.95">
               WEAKENING ↘
             </text>
 
             {/* Axes & Center Crosshairs */}
-            <line x1="40" y1="250" x2="660" y2="250" className="rrg-axis-line" stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
-            <line x1="350" y1="40" x2="350" y2="460" className="rrg-axis-line" stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+            <line x1="40" y1="250" x2="660" y2="250" className="rrg-axis-line" stroke="var(--border-color)" strokeDasharray="3 3" />
+            <line x1="350" y1="40" x2="350" y2="460" className="rrg-axis-line" stroke="var(--border-color)" strokeDasharray="3 3" />
 
             {/* Axis Tick Labels */}
-            <text x="350" y="480" textAnchor="middle" fill="#64748b" fontSize="11">
+            <text x="350" y="480" textAnchor="middle" fill="var(--text-muted)" fontSize="11">
               RS-Ratio (J-Ratio) → Relative Strength
             </text>
-            <text x="15" y="250" textAnchor="middle" fill="#64748b" fontSize="11" transform="rotate(-90 20 250)">
+            <text x="15" y="250" textAnchor="middle" fill="var(--text-muted)" fontSize="11" transform="rotate(-90 20 250)">
               RS-Momentum (J-Mom) → Rate of Change
             </text>
 

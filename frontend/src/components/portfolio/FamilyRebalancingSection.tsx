@@ -884,7 +884,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                 <span className="legend-name">{acc.label}:</span>
                 <strong className="mono">{currentPct.toFixed(1)}%</strong>
                 <span className="legend-arrow">→</span>
-                <strong className="mono" style={{ color: color }}>{targetPct.toFixed(1)}%</strong>
+                <strong className="mono" style={{ color: 'var(--text-primary)' }}>{targetPct.toFixed(1)}%</strong>
                 {isPinned && <Lock size={10} color="var(--accent-cyan)" />}
               </div>
             );

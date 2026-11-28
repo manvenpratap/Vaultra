@@ -162,7 +162,7 @@
 
 /* Findings Box */
 .credits-115bbe-findings-box {
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
   padding: 16px;
@@ -236,7 +236,7 @@
 
 /* Table */
 .credits-115bbe-table-wrapper {
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
   overflow: hidden;

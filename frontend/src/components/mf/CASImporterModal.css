@@ -252,7 +252,7 @@
 
 .cas-password-input {
   flex: 1;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color, #30363d);
   border-radius: 6px;
   padding: 8px 12px;
@@ -448,7 +448,7 @@
 }
 
 .cas-target-select {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color, #30363d);
   border-radius: 6px;
   padding: 6px 10px;

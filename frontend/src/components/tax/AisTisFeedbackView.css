@@ -430,13 +430,13 @@
 .ais-card-citation {
   font-size: 11px;
   color: var(--text-secondary, #94a3b8);
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   padding: 4px 8px;
   border-radius: 4px;
 }
 
 .ais-card-remarks-box {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 5px;
   padding: 8px 10px;
@@ -550,7 +550,7 @@
 .ais-modal-input,
 .ais-modal-select,
 .ais-modal-textarea {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 5px;
   padding: 7px 10px;

@@ -129,7 +129,7 @@
 }
 
 .broker-input-field {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 8px 12px;
@@ -247,7 +247,7 @@
 }
 
 .broker-breakeven-banner {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 6px 10px;

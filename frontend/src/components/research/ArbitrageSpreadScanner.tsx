@@ -277,8 +277,8 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                         padding: '4px 10px',
                         fontSize: '11px',
                         fontWeight: 700,
-                        background: opp.status === 'ACTIONABLE' ? 'var(--brand-primary, #3b82f6)' : 'rgba(255, 255, 255, 0.05)',
-                        color: '#fff',
+                        background: opp.status === 'ACTIONABLE' ? 'var(--color-accent-deep, #1d4ed8)' : 'var(--bg-surface)',
+                        color: opp.status === 'ACTIONABLE' ? 'var(--color-accent-ink)' : 'var(--text-primary)',
                         border: 'none',
                         borderRadius: '4px',
                         cursor: 'pointer'

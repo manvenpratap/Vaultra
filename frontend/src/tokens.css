@@ -15,6 +15,7 @@
   --card-bg:             var(--bg-card);
   --bg-card-hover:       #182036;
   --bg-surface:          rgba(255, 255, 255, 0.04);
+  --bg-subtle:           rgba(255, 255, 255, 0.04);
   --glass:               rgba(17, 23, 38, 0.88);
   --glass-opaque:        #111726;
   --sidebar-bg:          linear-gradient(180deg, rgba(13, 19, 33, 0.92) 0%, rgba(9, 13, 24, 0.96) 100%);
@@ -34,22 +35,22 @@
   --text-muted:          #94a3b8;
 
   /* Accents & Semantic Financial Signals */
-  --accent:              #6366f1;
-  --color-accent:        #6366f1;
+  --accent:              #818cf8;
+  --color-accent:        #818cf8;
   --color-accent-ink:    #ffffff;
-  --color-accent-hi:     #818cf8;
+  --color-accent-hi:     #a5b4fc;
   --color-accent-soft:   rgba(99, 102, 241, 0.14);
   --color-accent-deep:   #4f46e5;
   --color-accent-2:      #f59e0b;
   --color-accent-2-soft: rgba(245, 158, 11, 0.14);
   --color-focus:         #818cf8;
 
-  --accent-cyan:         #06b6d4;
+  --accent-cyan:         #22d3ee;
   --accent-amber:        #f59e0b;
   --accent-lime:         #10b981;
-  --accent-violet:       #818cf8;
-  --accent-blue:         #6366f1;
-  --accent-rose:         #f43f5e;
+  --accent-violet:       #a5b4fc;
+  --accent-blue:         #818cf8;
+  --accent-rose:         #fb7185;
   --accent-emerald:      #10b981;
 
   --profit-green:        #10b981;
@@ -89,9 +90,9 @@
   --bg-pattern:          radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.08) 0%, transparent 60%);
   --bg-pattern-size:     100% 100%;
 
-  --btn-primary-bg:      linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  --btn-primary-bg:      linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
   --btn-primary-border:  1px solid rgba(255, 255, 255, 0.14);
-  --btn-primary-shadow:  0 2px 10px rgba(99, 102, 241, 0.3);
+  --btn-primary-shadow:  0 2px 10px rgba(79, 70, 229, 0.35);
 
   /* Typography */
   --font-display:        "Wix Madefor Display", -apple-system, BlinkMacSystemFont, "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
@@ -170,6 +171,7 @@
   --bg-card:             rgba(28, 28, 30, 0.72);
   --bg-card-hover:       rgba(44, 44, 46, 0.82);
   --bg-surface:          rgba(255, 255, 255, 0.06);
+  --bg-subtle:           rgba(255, 255, 255, 0.06);
   --glass:               rgba(30, 30, 34, 0.75);
   --glass-opaque:        #1c1c1e;
   --sidebar-bg:          linear-gradient(180deg, rgba(20, 20, 24, 0.96) 0%, rgba(10, 10, 12, 0.98) 100%);
@@ -187,11 +189,11 @@
   --text-muted:          #a1a1a6;
 
   /* Apple System Blue & VisionOS Ambient Accents */
-  --color-accent:        #0a84ff;
+  --color-accent:        #409cff;
   --color-accent-ink:    #ffffff;
-  --color-accent-hi:     #409cff;
+  --color-accent-hi:     #66b0ff;
   --color-accent-soft:   rgba(10, 132, 255, 0.15);
-  --color-accent-deep:   #0062cc;
+  --color-accent-deep:   #0066cc;
   --color-accent-2:      #64d2ff;
   --color-accent-2-soft: rgba(100, 210, 255, 0.15);
   --color-focus:         #409cff;
@@ -200,8 +202,8 @@
   --accent-amber:        #ffd60a;
   --accent-lime:         #30d158;
   --accent-violet:       #bf5af2;
-  --accent-blue:         #0a84ff;
-  --accent-rose:         #ff453a;
+  --accent-blue:         #409cff;
+  --accent-rose:         #ff6961;
   --accent-emerald:      #30d158;
 
   --profit-green:        #30d158;
@@ -223,9 +225,9 @@
   --bg-pattern:          none;
   --bg-pattern-size:     100% 100%;
 
-  --btn-primary-bg:      linear-gradient(180deg, #0a84ff 0%, #0062cc 100%);
+  --btn-primary-bg:      linear-gradient(180deg, #0066cc 0%, #0052a3 100%);
   --btn-primary-border:  1px solid rgba(255, 255, 255, 0.25);
-  --btn-primary-shadow:  0 2px 12px rgba(10, 132, 255, 0.35);
+  --btn-primary-shadow:  0 2px 12px rgba(0, 102, 204, 0.35);
 
   --font-display:        -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Helvetica Neue", sans-serif;
   --font-body:           -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Helvetica Neue", sans-serif;
@@ -308,6 +310,7 @@
   --bg-card:             #ffffff;
   --bg-card-hover:       #f8fafc;
   --bg-surface:          rgba(15, 23, 42, 0.04);
+  --bg-subtle:           #f8fafc;
   --glass:               rgba(255, 255, 255, 0.92);
   --glass-opaque:        #ffffff;
   --sidebar-bg:          #ffffff;
@@ -324,35 +327,35 @@
   --text-secondary:      #334155;
   --text-muted:          #475569;
 
-  --accent:              #2563eb;
-  --color-accent:        #2563eb;
+  --accent:              #1d4ed8;
+  --color-accent:        #1d4ed8;
   --color-accent-ink:    #ffffff;
-  --color-accent-hi:     #1d4ed8;
-  --color-accent-soft:   rgba(37, 99, 235, 0.10);
-  --color-accent-deep:   #1e40af;
-  --color-accent-2:      #b45309;
-  --color-accent-2-soft: rgba(180, 83, 9, 0.10);
-  --color-focus:         #2563eb;
+  --color-accent-hi:     #1e40af;
+  --color-accent-soft:   rgba(29, 78, 216, 0.10);
+  --color-accent-deep:   #1e3a8a;
+  --color-accent-2:      #92400e;
+  --color-accent-2-soft: rgba(146, 64, 14, 0.10);
+  --color-focus:         #1d4ed8;
 
-  --accent-cyan:         #2563eb;
-  --accent-amber:        #b45309;
+  --accent-cyan:         #1d4ed8;
+  --accent-amber:        #92400e;
   --accent-lime:         #047857;
-  --accent-violet:       #7c3aed;
-  --accent-blue:         #2563eb;
-  --accent-rose:         #b91c1c;
+  --accent-violet:       #6d28d9;
+  --accent-blue:         #1d4ed8;
+  --accent-rose:         #991b1b;
   --accent-emerald:      #047857;
 
-  --profit-green:        #059669;
-  --profit-glow:         rgba(5, 150, 105, 0.14);
-  --loss-red:            #dc2626;
-  --loss-glow:           rgba(220, 38, 38, 0.14);
+  --profit-green:        #047857;
+  --profit-glow:         rgba(4, 120, 87, 0.14);
+  --loss-red:            #b91c1c;
+  --loss-glow:           rgba(185, 28, 28, 0.14);
 
   --fin-white:           #ffffff;
   --fin-ink:             #0f172a;
-  --fin-green:           #059669;
-  --fin-red:             #dc2626;
-  --fin-blue:            #2563eb;
-  --fin-amber:           #b45309;
+  --fin-green:           #047857;
+  --fin-red:             #b91c1c;
+  --fin-blue:            #1d4ed8;
+  --fin-amber:           #92400e;
   --fin-rule:            #e2e8f0;
   --fin-tint:            #f8fafc;
   --fin-subtotal:        #f1f5f9;
@@ -377,9 +380,9 @@
   --bg-pattern:          none;
   --bg-pattern-size:     auto;
 
-  --btn-primary-bg:      linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  --btn-primary-border:  1px solid #1d4ed8;
-  --btn-primary-shadow:  0 2px 8px rgba(37, 99, 235, 0.25);
+  --btn-primary-bg:      linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  --btn-primary-border:  1px solid #1e40af;
+  --btn-primary-shadow:  0 2px 8px rgba(29, 78, 216, 0.25);
 
   --font-display:        "Wix Madefor Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-body:           "Wix Madefor Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

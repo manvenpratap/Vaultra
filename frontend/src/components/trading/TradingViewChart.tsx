@@ -912,16 +912,16 @@ export function TradingViewChart({
 
         {/* Active Indicators Pills Legend */}
         <div className="active-indicators-pills">
-          {indicatorsConfig.sma20 && <span className="ind-pill" style={{ color: '#ffab00' }}>● SMA 20</span>}
-          {indicatorsConfig.sma50 && <span className="ind-pill" style={{ color: '#60a5fa' }}>● SMA 50</span>}
-          {indicatorsConfig.sma200 && <span className="ind-pill" style={{ color: '#ff2a6d' }}>● SMA 200</span>}
-          {indicatorsConfig.ema9 && <span className="ind-pill" style={{ color: '#00f5d4' }}>● EMA 9</span>}
-          {indicatorsConfig.ema21 && <span className="ind-pill" style={{ color: '#facc15' }}>● EMA 21</span>}
-          {indicatorsConfig.vwap && <span className="ind-pill" style={{ color: '#38bdf8' }}>● VWAP</span>}
-          {indicatorsConfig.bollingerBands && <span className="ind-pill" style={{ color: '#00f5d4' }}>● BB (20,2)</span>}
-          {indicatorsConfig.supertrend && <span className="ind-pill" style={{ color: '#10b981' }}>● Supertrend</span>}
-          {indicatorsConfig.rsi && <span className="ind-pill" style={{ color: '#c084fc' }}>● RSI (14)</span>}
-          {indicatorsConfig.macd && <span className="ind-pill" style={{ color: '#38bdf8' }}>● MACD (12,26,9)</span>}
+          {indicatorsConfig.sma20 && <span className="ind-pill"><span style={{ color: '#ffab00' }}>●</span> SMA 20</span>}
+          {indicatorsConfig.sma50 && <span className="ind-pill"><span style={{ color: '#60a5fa' }}>●</span> SMA 50</span>}
+          {indicatorsConfig.sma200 && <span className="ind-pill"><span style={{ color: '#ff2a6d' }}>●</span> SMA 200</span>}
+          {indicatorsConfig.ema9 && <span className="ind-pill"><span style={{ color: '#00f5d4' }}>●</span> EMA 9</span>}
+          {indicatorsConfig.ema21 && <span className="ind-pill"><span style={{ color: '#facc15' }}>●</span> EMA 21</span>}
+          {indicatorsConfig.vwap && <span className="ind-pill"><span style={{ color: '#38bdf8' }}>●</span> VWAP</span>}
+          {indicatorsConfig.bollingerBands && <span className="ind-pill"><span style={{ color: '#00f5d4' }}>●</span> BB (20,2)</span>}
+          {indicatorsConfig.supertrend && <span className="ind-pill"><span style={{ color: '#10b981' }}>●</span> Supertrend</span>}
+          {indicatorsConfig.rsi && <span className="ind-pill"><span style={{ color: '#c084fc' }}>●</span> RSI (14)</span>}
+          {indicatorsConfig.macd && <span className="ind-pill"><span style={{ color: '#38bdf8' }}>●</span> MACD (12,26,9)</span>}
         </div>
       </div>
 

@@ -162,7 +162,7 @@
   display: inline-flex;
   gap: 4px;
   padding: 3px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
   width: max-content;
@@ -298,7 +298,7 @@
 
 .wl-bulk-textarea {
   width: 100%;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   color: var(--text-primary);
@@ -331,7 +331,7 @@
   gap: 6px;
   flex: 1;
   min-width: 0;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 0 8px;
@@ -378,7 +378,7 @@
 .wl-view-modes {
   display: inline-flex;
   gap: 2px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--bg-surface);
   padding: 2px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
@@ -420,7 +420,7 @@
   height: 28px;
   padding: 0 6px;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   font-size: 10.5px;
@@ -519,7 +519,7 @@
 }
 
 .wl-stat-slash {
-  opacity: 0.35;
+  opacity: 0.85;
   font-size: 9px;
 }
 
@@ -795,7 +795,7 @@
 }
 
 [data-theme="light"] .wl-range-track {
-  background: rgba(0, 0, 0, 0.12);
+  background: var(--bg-surface);
 }
 
 .wl-range-dot {

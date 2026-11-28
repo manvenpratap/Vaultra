@@ -515,16 +515,16 @@
 }
 
 .cagr-pill.active {
-  background: var(--accent-cyan);
-  color: #030712;
-  border-color: var(--accent-cyan);
+  background: var(--btn-primary-bg);
+  color: var(--color-accent-ink);
+  border-color: transparent;
 }
 
 .compounding-summary-strip {
   display: flex;
   gap: 16px;
   padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border-radius: 8px;
   flex-wrap: wrap;
 }
@@ -771,9 +771,9 @@
   background: linear-gradient(135deg, var(--accent-amber) 0%, var(--accent-amber) 100%);
   border: 1px solid rgba(251, 191, 36, 0.4);
   border-radius: 8px;
-  color: var(--color-accent-ink);
+  color: #0a0e17;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;

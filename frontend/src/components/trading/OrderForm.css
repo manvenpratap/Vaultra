@@ -269,7 +269,7 @@
 .tx-toggle-tactile {
   display: inline-flex;
   gap: 3px;
-  background: rgba(0, 0, 0, 0.28);
+  background: var(--bg-surface);
   border-radius: 7px;
   padding: 2px;
   border: 1px solid var(--border-subtle);
@@ -295,7 +295,7 @@
 
 .tx-toggle-btn .key-hint {
   font-size: 9px;
-  opacity: 0.35;
+  opacity: 0.85;
   font-weight: 600;
   letter-spacing: 0.5px;
 }
@@ -476,7 +476,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
 }
@@ -656,7 +656,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   padding: 14px 16px;
   border-radius: 10px;
@@ -1008,7 +1008,7 @@
 }
 
 .execute-order-btn.buy {
-  background: var(--accent-emerald);
+  background: #047857;
   color: var(--color-accent-ink);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
@@ -1020,7 +1020,7 @@
 }
 
 .execute-order-btn.sell {
-  background: var(--accent-rose);
+  background: #b91c1c;
   color: var(--color-accent-ink);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
@@ -2175,7 +2175,7 @@
   margin-top: 14px;
   margin-bottom: 8px;
   padding: 4px 6px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
 }

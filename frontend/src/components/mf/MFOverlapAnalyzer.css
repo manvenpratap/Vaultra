@@ -1606,7 +1606,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border-radius: 6px;
   padding: 8px 10px;
 }
@@ -2088,7 +2088,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border-radius: 6px;
   padding: 8px 10px;
 }
@@ -2293,7 +2293,7 @@
 }
 
 .radar-kpi-card {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   padding: 12px 14px;
@@ -2443,7 +2443,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 8px;
 }
@@ -2535,7 +2535,7 @@
 }
 
 .sim-card.static {
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -2637,7 +2637,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -2720,7 +2720,7 @@
 }
 
 .new-rule-inline-form {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(245, 158, 11, 0.25);
   border-radius: 8px;
   padding: 16px;
@@ -2799,7 +2799,7 @@
 }
 
 .rule-card {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   padding: 14px;
@@ -2854,7 +2854,7 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--bg-surface);
   padding: 8px 10px;
   border-radius: 6px;
 }
@@ -3045,7 +3045,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   padding: 14px 16px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -3115,7 +3115,7 @@
 }
 
 .swp-inline-register-form {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(56, 189, 248, 0.25);
   border-radius: 8px;
   padding: 16px;
@@ -3335,7 +3335,7 @@
 }
 
 .swp-plan-card {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   padding: 14px;
@@ -3372,7 +3372,7 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--bg-surface);
   padding: 8px 10px;
   border-radius: 6px;
 }
@@ -3525,7 +3525,7 @@
 }
 
 .factor-stat-card {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   padding: 12px 14px;
@@ -3717,7 +3717,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   padding: 10px 14px;
   border-radius: 8px;
 }
@@ -3808,7 +3808,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 5px 8px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--bg-surface);
   border-radius: 4px;
   font-size: 11px;
 }
@@ -3881,7 +3881,7 @@
 }
 
 .blueprint-item {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   padding: 14px 16px;
@@ -3928,7 +3928,7 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--bg-surface);
   padding: 8px 10px;
   border-radius: 6px;
 }
@@ -4094,7 +4094,7 @@
 }
 
 .stress-shock-multiplier-box {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   padding: 10px 16px;
@@ -4135,7 +4135,7 @@
 }
 
 .stress-kpi-card {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   padding: 12px 14px;
@@ -4448,7 +4448,7 @@
 
 /* Hedging Blueprint Card */
 .stress-hedging-blueprint-card {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.06) 0%, rgba(15, 23, 42, 0.6) 100%);
+  background: var(--bg-card);
   border: 1px solid rgba(6, 182, 212, 0.25);
   border-radius: var(--radius-card, 12px);
   padding: 20px 22px;
@@ -4464,7 +4464,7 @@
 }
 
 .blueprint-hedge-box {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   padding: 14px;
@@ -4532,7 +4532,7 @@
 }
 
 .blueprint-action-summary {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--bg-surface);
   border: 1px solid var(--accent-cyan);
   padding: 10px 14px;
   border-radius: 0 6px 6px 0;

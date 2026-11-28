@@ -186,7 +186,7 @@
   gap: 12px;
   padding: 6px 12px;
   border-radius: var(--radius-inner, 6px);
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
   max-width: 960px;
   width: 100%;
@@ -301,7 +301,7 @@
 
 .reports-net-cashflow-banner {
   padding: 8px 12px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
   display: flex;
@@ -1022,7 +1022,7 @@
 .harvest-filter-pills {
   display: flex;
   gap: 3px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   padding: 2px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
@@ -1062,7 +1062,7 @@
 .harvest-density-toggle {
   display: flex;
   gap: 2px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
   padding: 2px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
@@ -2230,12 +2230,12 @@
 }
 
 .mode-count-pill.real {
-  background: rgba(16, 185, 129, 0.25);
+  background: color-mix(in srgb, var(--profit-green) 12%, transparent);
   color: var(--profit-green);
 }
 
 .mode-count-pill.paper {
-  background: rgba(245, 158, 11, 0.25);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
   color: var(--accent-amber);
 }
 

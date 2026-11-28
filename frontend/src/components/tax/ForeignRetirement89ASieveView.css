@@ -168,7 +168,7 @@
 
 /* Audit Findings Section */
 .foreign-ret-findings-box {
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
   padding: 16px;
@@ -247,7 +247,7 @@
 
 /* Master Table */
 .foreign-ret-table-wrapper {
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
   overflow: hidden;

@@ -222,7 +222,7 @@
   display: inline-flex;
   gap: 3px;
   padding: 2px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
 }
@@ -368,7 +368,7 @@
   align-items: center;
   padding: 5px 10px;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(0, 0, 0, 0.12);
+  background: var(--bg-surface);
   gap: 6px;
   flex-wrap: nowrap;
 }
@@ -457,7 +457,7 @@
 }
 
 .dock-tab-btn.active .dock-badge-count {
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
 }
 
 /* Light Theme Dock Tabs */
@@ -2030,7 +2030,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.16);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   gap: 12px;
   flex-wrap: wrap;
@@ -2105,7 +2105,7 @@
 }
 
 .order-book-subnav-btn.active .order-book-pill-count {
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
 }
 
 .order-book-toolbar-actions {
@@ -2118,7 +2118,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: 6px;
   padding: 4px 8px;
@@ -2139,7 +2139,7 @@
 }
 
 .order-book-account-select {
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: 6px;
   padding: 4px 8px;
@@ -2159,7 +2159,7 @@
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
   padding: 12px 14px;
-  background: rgba(0, 0, 0, 0.1);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
 }
 
@@ -2246,7 +2246,7 @@
   justify-content: space-between;
   padding: 14px 18px;
   border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface);
 }
 
 .order-modify-modal-body {
@@ -2263,7 +2263,7 @@
   gap: 10px;
   padding: 12px 18px;
   border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: rgba(0, 0, 0, 0.12);
+  background: var(--bg-surface);
 }
 
 /* ── Opportunity #38: GTT Trigger Row Expansion ── */
@@ -2826,21 +2826,23 @@
 }
 
 .kite-order-trigger-btn.buy {
-  background: var(--profit-green);
+  background: #047857;
+  color: var(--color-accent-ink);
   border-color: rgba(16, 185, 129, 0.45);
 }
 
 .kite-order-trigger-btn.buy:hover {
-  background: var(--profit-green);
+  background: #065f46;
 }
 
 .kite-order-trigger-btn.sell {
-  background: var(--loss-red);
+  background: #b91c1c;
+  color: var(--color-accent-ink);
   border-color: rgba(239, 68, 68, 0.45);
 }
 
 .kite-order-trigger-btn.sell:hover {
-  background: var(--loss-red);
+  background: #991b1b;
 }
 
 .kite-order-flyout-backdrop {
