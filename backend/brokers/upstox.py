@@ -27,13 +27,25 @@ from brokers.base import (
     TradeRecord, PnLRecord, GTTOrder, OHLCBar
 )
 from config import AccountConfig, DEV_MODE
+import state_db
 
 logger = logging.getLogger(__name__)
 
 UPSTOX_BASE_URL = "https://api.upstox.com/v2"
 
 # In-memory instrument key cache mapping (e.g. 'NSE:RELIANCE' -> 'NSE_EQ|INE002A01018')
-_UPSTOX_INSTRUMENT_CACHE: Dict[str, str] = {}
+def _upstox_inst_db_key() -> str:
+    return f"upstox_inst_cache_{datetime.date.today().isoformat()}"
+
+_SAVED_UPSTOX_INST = state_db.get_state(_upstox_inst_db_key(), {}) or {}
+_UPSTOX_INSTRUMENT_CACHE: Dict[str, str] = dict(_SAVED_UPSTOX_INST) if isinstance(_SAVED_UPSTOX_INST, dict) else {}
+
+def _cache_upstox_instrument(cache_key: str, inst_key: str) -> None:
+    _UPSTOX_INSTRUMENT_CACHE[cache_key] = inst_key
+    try:
+        state_db.set_state(_upstox_inst_db_key(), _UPSTOX_INSTRUMENT_CACHE)
+    except Exception:
+        pass
 
 
 def _get_ssl_context():
@@ -586,12 +598,12 @@ class UpstoxClient(BrokerClient):
                             if item_sym == clean_sym and (not clean_exch or item_exch == clean_exch):
                                 key = item.get("instrument_key")
                                 if key:
-                                    _UPSTOX_INSTRUMENT_CACHE[cache_key] = key
+                                    _cache_upstox_instrument(cache_key, key)
                                     logger.info(f"Resolved Upstox instrument via API search: {clean_sym} -> {key}")
                                     return key
                         if search_data and search_data[0].get("instrument_key"):
                             key = search_data[0]["instrument_key"]
-                            _UPSTOX_INSTRUMENT_CACHE[cache_key] = key
+                            _cache_upstox_instrument(cache_key, key)
                             return key
             except Exception as e:
                 logger.debug(f"Upstox instrument search API error for {clean_sym}: {e}")

@@ -13,6 +13,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 import requests
+import state_db
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,31 @@ class AMFIMutualFundClient:
         self._nav_list: List[Dict[str, Any]] = []
         self._nav_ts: float = 0.0
         self._kuvera_cache: Dict[str, tuple[float, Optional[Dict[str, Any]]]] = {}
+        self._hydrate_from_db()
+
+    def _hydrate_from_db(self) -> None:
+        """Warm in-memory AMFI & MF factsheet caches from SQLite on cold start."""
+        try:
+            saved_amfi = state_db.get_state("amfi_nav_master_v1")
+            if isinstance(saved_amfi, dict) and isinstance(saved_amfi.get("by_isin"), dict):
+                self._nav_by_isin = saved_amfi["by_isin"]
+                self._nav_list = saved_amfi.get("rows") or list(self._nav_by_isin.values())
+                self._nav_ts = float(saved_amfi.get("ts") or 0.0)
+            saved_facts = state_db.get_state("mf_factsheet_cache_v1")
+            if isinstance(saved_facts, dict):
+                for k, v in saved_facts.items():
+                    if isinstance(v, list) and len(v) == 2:
+                        self._kuvera_cache[k] = (float(v[0]), v[1])
+        except Exception as e:
+            logger.debug(f"AMFI state_db hydration skipped: {e}")
+
+    def _persist_factsheets(self) -> None:
+        try:
+            # Cap persisted factsheets to 300 most recent entries to keep SQLite compact
+            items = sorted(self._kuvera_cache.items(), key=lambda kv: kv[1][0], reverse=True)[:300]
+            state_db.set_state("mf_factsheet_cache_v1", {k: [ts, val] for k, (ts, val) in items})
+        except Exception as e:
+            logger.debug(f"AMFI factsheet persist failed: {e}")
 
     def get_amfi_master(self, force_refresh: bool = False) -> Dict[str, Dict[str, Any]]:
         """Download and parse official AMFI NAVAll.txt keyed by ISIN."""
@@ -96,6 +122,13 @@ class AMFIMutualFundClient:
                     self._nav_by_isin = by_isin
                     self._nav_list = rows
                     self._nav_ts = time.time()
+                    try:
+                        state_db.set_state("amfi_nav_master_v1", {
+                            "ts": self._nav_ts,
+                            "by_isin": by_isin,
+                        })
+                    except Exception:
+                        pass
             except Exception as e:
                 logger.debug(f"AMFI NAVAll.txt fetch failed: {e}")
         return self._nav_by_isin
@@ -144,6 +177,7 @@ class AMFIMutualFundClient:
             logger.debug(f"MFAPI fetch failed for {isin_u} ({scheme_code}): {e}")
 
         self._kuvera_cache[isin_u] = (now, parsed)
+        self._persist_factsheets()
         return parsed
 
     def get_scheme_factsheet_by_query(self, fund_name: str, isin: str = "") -> Optional[Dict[str, Any]]:
@@ -237,6 +271,7 @@ class AMFIMutualFundClient:
                 "holdings": holdings_norm,
             }
             self._kuvera_cache[cache_key] = (now, parsed)
+            self._persist_factsheets()
             return parsed
         except Exception as e:
             logger.debug(f"Groww factsheet lookup failed for {query}: {e}")

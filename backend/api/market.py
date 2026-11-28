@@ -17,6 +17,7 @@ import threading
 import pandas as pd
 import numpy as np
 import yfinance as yf
+import state_db
 from market_data.historical import HistoricalDataService
 from market_data.feature_engine import FeatureEngine
 from market_data.market_hours import is_market_open, get_master_polling_mode, set_master_polling_mode
@@ -1785,9 +1786,10 @@ async def execute_auction_combination(request: Request, payload: AuctionCombinat
     }
 
 
-# In-memory macro telemetry cache
-_MACRO_CACHE: Dict[str, Any] = {}
-_MACRO_CACHE_TIMESTAMP: float = 0.0
+# In-memory macro telemetry cache (hydrated from SQLite for instant cold-start reads)
+_SAVED_MACRO = state_db.get_state("snapshot_macro_cache", {}) or {}
+_MACRO_CACHE: Dict[str, Any] = _SAVED_MACRO if isinstance(_SAVED_MACRO, dict) else {}
+_MACRO_CACHE_TIMESTAMP: float = float(_MACRO_CACHE.get("timestamp") or 0.0) if _MACRO_CACHE else 0.0
 _MACRO_CACHE_TTL: float = 60.0  # 60-second TTL for live sector & macro telemetry
 _MACRO_CACHE_LOCK = threading.Lock()
 
@@ -1916,6 +1918,10 @@ def _fetch_live_market_macro() -> Dict[str, Any]:
         if raw_quotes:
             _MACRO_CACHE = macro_result
             _MACRO_CACHE_TIMESTAMP = now
+            try:
+                state_db.set_state("snapshot_macro_cache", macro_result)
+            except Exception:
+                pass
 
         return _MACRO_CACHE or macro_result
 
@@ -2190,8 +2196,9 @@ async def get_delivery_accumulation() -> Dict[str, Any]:
 
 
 # ─── FII / DII Institutional Net Flow Tracker ─────────────────────────────────
-_FII_DII_CACHE: Dict[str, Any] = {}
-_FII_DII_CACHE_TIME: float = 0.0
+_SAVED_FII_DII = state_db.get_state("snapshot_fii_dii_cache", {}) or {}
+_FII_DII_CACHE: Dict[str, Any] = _SAVED_FII_DII.get("payload", {}) if isinstance(_SAVED_FII_DII, dict) else {}
+_FII_DII_CACHE_TIME: float = float(_SAVED_FII_DII.get("ts") or 0.0) if _FII_DII_CACHE else 0.0
 _FII_DII_LOCK = threading.Lock()
 
 def _fetch_nse_fii_dii() -> Dict[str, Any]:
@@ -2338,6 +2345,10 @@ def _fetch_nse_fii_dii_locked(now: float) -> Dict[str, Any]:
         "history_5d": filtered_history,
     }
     _FII_DII_CACHE_TIME = now
+    try:
+        state_db.set_state("snapshot_fii_dii_cache", {"ts": now, "payload": _FII_DII_CACHE})
+    except Exception:
+        pass
     return _FII_DII_CACHE
 
 
