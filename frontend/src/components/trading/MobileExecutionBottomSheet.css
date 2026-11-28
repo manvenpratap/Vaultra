@@ -57,11 +57,6 @@
   box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.15);
 }
 
-[data-theme="bloomberg"] .mobile-exec-sheet {
-  background: #000000;
-  border-top: 1px solid #ff9900;
-}
-
 [data-theme="zen"] .mobile-exec-sheet {
   background: rgba(28, 28, 30, 0.88) !important;
   backdrop-filter: blur(32px) saturate(200%) !important;
@@ -370,5 +365,4 @@
   background: rgba(239, 68, 68, 0.12);
   color: #f87171;
 }
-
 

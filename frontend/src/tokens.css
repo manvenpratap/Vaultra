@@ -282,86 +282,6 @@
   --selection-color:     #FFFFFF;
 }
 
-/* ── 3. BLOOMBERG PRO TERMINAL [data-theme="bloomberg"] ──────────────────── */
-[data-theme="bloomberg"] {
-  --bg-primary:          #020408;
-  --bg-section:          #060910;
-  --bg-secondary:        #080c14;
-  --bg-card:             #0b101b;
-  --bg-card-hover:       #121929;
-  --bg-surface:          rgba(255, 183, 3, 0.06);
-  --glass:               #0b101b;
-  --glass-opaque:        #0b101b;
-  --sidebar-bg:          #060910;
-  --track-bg:            rgba(255, 183, 3, 0.14);
-  --skeleton-base:       rgba(255, 183, 3, 0.08);
-
-  --border-subtle:       rgba(255, 183, 3, 0.20);
-  --border-color:        rgba(255, 183, 3, 0.36);
-  --border-strong:       rgba(255, 183, 3, 0.68);
-  --glass-border:        rgba(255, 183, 3, 0.36);
-  --glass-border-bright: rgba(255, 183, 3, 0.68);
-
-  --text-primary:        #ffd147;
-  --text-secondary:      #ffb703;
-  --text-muted:          #d49b00;
-
-  --color-accent:        #ffb703;
-  --color-accent-ink:    #020408;
-  --color-accent-hi:     #ffd147;
-  --color-accent-soft:   rgba(255, 183, 3, 0.14);
-  --color-accent-deep:   #e09f00;
-  --color-accent-2:      #fb8500;
-  --color-accent-2-soft: rgba(251, 133, 0, 0.14);
-  --color-focus:         #ffd147;
-
-  --accent-cyan:         #ffb703;
-  --accent-amber:        #ffb703;
-  --accent-lime:         #fb8500;
-  --accent-violet:       #ff9e00;
-  --accent-blue:         #38bdf8;
-  --accent-rose:         #ff4d4d;
-  --accent-emerald:      #00ff66;
-
-  --profit-green:        #00ff66;
-  --profit-glow:         rgba(0, 255, 102, 0.4);
-  --loss-red:            #ff4d4d;
-  --loss-glow:           rgba(255, 77, 77, 0.45);
-
-  --color-paper-3:       #121929;
-  --color-shade:         #010204;
-  --surface-card:        var(--bg-card);
-  --surface-card-hover:  var(--bg-card-hover);
-  --surface-bg:          var(--bg-primary);
-
-  --glass-blur:          0px;
-  --glass-saturate:      100%;
-  --shadow-card:         inset 0 0 0 1px rgba(255, 183, 3, 0.24);
-  --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   inset 0 0 0 1px rgba(255, 183, 3, 0.55), 0 8px 24px rgba(0, 0, 0, 0.7);
-  --bg-pattern:          repeating-linear-gradient(0deg, rgba(255, 183, 3, 0.03) 0px, rgba(255, 183, 3, 0.03) 1px, transparent 1px, transparent 3px);
-  --bg-pattern-size:     100% 3px;
-
-  --btn-primary-bg:      #ffb703;
-  --btn-primary-border:  1px solid #ffb703;
-  --btn-primary-shadow:  none;
-
-  --font-display:        "IBM Plex Mono", "Courier New", monospace;
-  --font-body:           "IBM Plex Mono", "Courier New", monospace;
-  --font-mono:           "IBM Plex Mono", "Courier New", monospace;
-
-  --radius-card:         0px;
-  --card-radius:         0px;
-  --radius-inner:        0px;
-  --radius-pill:         0px;
-  --control-radius:      0px;
-  --button-radius:       0px;
-
-  --transition-fast:     0s;
-  --transition-normal:   0s;
-  --transition-slow:     0s;
-}
-
 /* ── 4. APPLE CUPERTINO VAULT [data-theme="zen"] ─────────────────────────── */
 [data-theme="zen"] {
   --bg-primary:          #000000;
@@ -722,7 +642,6 @@
   :root,
   [data-theme="dusk"],
   [data-theme="swiss"],
-  [data-theme="bloomberg"],
   [data-theme="financial"],
   [data-theme="zen"],
   [data-theme="light"] {
@@ -760,14 +679,6 @@
     --glass-border: rgba(0, 0, 0, 0.65);
     --glass-border-bright: #000000;
     --text-muted: #1f2937;
-  }
-  [data-theme="bloomberg"] {
-    --border-subtle: rgba(255, 183, 3, 0.45);
-    --border-color: rgba(255, 183, 3, 0.72);
-    --border-strong: #ffd147;
-    --glass-border: rgba(255, 183, 3, 0.72);
-    --glass-border-bright: #ffd147;
-    --text-muted: #ffd147;
   }
   [data-theme="light"] {
     --border-subtle: rgba(15, 23, 42, 0.20);

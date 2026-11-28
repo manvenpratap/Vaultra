@@ -20,23 +20,6 @@
   --thm-dusk-btn-bg: #5e60ee;
   --thm-dusk-btn-text: #f8fafc;
 
-  --thm-bloomberg-bg: #020408;
-  --thm-bloomberg-border: #ffb703;
-  --thm-bloomberg-border-active: #ffb703;
-  --thm-bloomberg-accent: #ffb703;
-  --thm-bloomberg-subtle: #fb8500;
-  --thm-bloomberg-profit: #00ff66;
-  --thm-bloomberg-loss: #ff3333;
-  --thm-bloomberg-text: #ffb703;
-  --thm-bloomberg-surface: #0b111e;
-  --thm-bloomberg-badge-bg: #0b111e;
-  --thm-bloomberg-badge-border: rgba(255, 183, 3, 0.3);
-  --thm-bloomberg-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-  --thm-bloomberg-shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.7);
-  --thm-bloomberg-shadow-active: 0 8px 24px rgba(0, 0, 0, 0.85);
-  --thm-bloomberg-card-bg: #020408;
-  --thm-bloomberg-border-solid: #ffb703;
-
   --thm-zen-bg: #000000;
   --thm-zen-surface: #141416;
   --thm-zen-border: rgba(255, 255, 255, 0.14);
@@ -94,7 +77,6 @@
   --thm-light-btn-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
 
   --thm-card-radius-dusk: 8px;
-  --thm-card-radius-bloomberg: 0px;
   --thm-card-radius-zen: 16px;
   --thm-card-radius-swiss: 2px;
   --thm-card-radius-light: 12px;
@@ -166,7 +148,6 @@
   --thm-marquee-mask: linear-gradient(90deg, transparent 0%, rgba(2, 4, 8, 1) 8%, rgba(2, 4, 8, 1) 92%, transparent 100%);
 
   --thm-shell-radius-dusk: 14px;
-  --thm-shell-radius-bloomberg: 0px;
   --thm-shell-radius-swiss: 6px;
   --thm-shell-radius-zen: 20px;
   --thm-shell-radius-light: 18px;
@@ -175,7 +156,6 @@
   --thm-shell-border: rgba(255, 255, 255, 0.08);
   --thm-shell-border-hover: rgba(255, 255, 255, 0.16);
   --thm-shell-border-active-dusk: rgba(99, 102, 241, 0.45);
-  --thm-shell-border-active-bloomberg: rgba(255, 183, 3, 0.50);
   --thm-shell-border-active-swiss: rgba(220, 38, 38, 0.45);
   --thm-shell-border-active-zen: rgba(10, 132, 255, 0.55);
   --thm-shell-border-active-light: rgba(29, 78, 216, 0.45);
@@ -477,11 +457,6 @@
   border-radius: var(--thm-shell-radius-dusk);
 }
 
-.theme-shell-bloomberg {
-  grid-column: span 5;
-  border-radius: var(--thm-shell-radius-bloomberg);
-}
-
 .theme-shell-swiss {
   grid-column: span 6;
   border-radius: var(--thm-shell-radius-swiss);
@@ -506,10 +481,6 @@
   border-color: var(--thm-shell-border-active-dusk);
 }
 
-.theme-shell-bloomberg.active {
-  border-color: var(--thm-shell-border-active-bloomberg);
-}
-
 .theme-shell-swiss.active {
   border-color: var(--thm-shell-border-active-swiss);
 }
@@ -528,7 +499,6 @@
 
 @media (max-width: 1100px) {
   .theme-shell-dusk { grid-column: span 12; }
-  .theme-shell-bloomberg { grid-column: span 12; }
   .theme-shell-swiss { grid-column: span 6; }
   .theme-shell-financial { grid-column: span 6; }
   .theme-shell-zen { grid-column: span 6; }
@@ -540,7 +510,6 @@
     grid-template-columns: 1fr;
   }
   .theme-shell-dusk,
-  .theme-shell-bloomberg,
   .theme-shell-swiss,
   .theme-shell-financial,
   .theme-shell-zen,
@@ -656,57 +625,6 @@
   border: 1px solid rgba(16, 185, 129, 0.3) !important;
   background: rgba(16, 185, 129, 0.1) !important;
   color: #34d399 !important;
-}
-
-/* 2. Bloomberg Professional */
-.theme-card-bloomberg {
-  background: var(--thm-bloomberg-card-bg) !important;
-  border: 1px solid var(--thm-bloomberg-border-solid) !important;
-  border-radius: var(--thm-card-radius-bloomberg) !important;
-  color: var(--thm-bloomberg-text) !important;
-  box-shadow: var(--thm-bloomberg-shadow) !important;
-  font-family: var(--thm-font-terminal) !important;
-}
-
-.theme-card-bloomberg:hover {
-  border-color: var(--thm-bloomberg-border-solid) !important;
-  box-shadow: var(--thm-bloomberg-shadow-hover) !important;
-}
-
-.theme-card-bloomberg.active {
-  border-color: var(--thm-bloomberg-border-solid) !important;
-  box-shadow: var(--thm-bloomberg-shadow-active) !important;
-}
-
-.theme-card-bloomberg .theme-name {
-  font-family: var(--thm-font-terminal) !important;
-  color: var(--thm-bloomberg-text) !important;
-}
-
-.theme-card-bloomberg .theme-system-label {
-  color: var(--thm-bloomberg-subtle) !important;
-  font-family: var(--thm-font-terminal) !important;
-}
-
-.theme-card-bloomberg .theme-archetype-badge,
-.theme-card-bloomberg .theme-spec-pill,
-.theme-card-bloomberg .theme-principle-chip,
-.theme-card-bloomberg .spectrum-pill-wrap,
-.theme-card-bloomberg .theme-unselected-indicator {
-  border-radius: 0px !important;
-  border: 1px solid var(--thm-bloomberg-badge-border) !important;
-  background: var(--thm-bloomberg-badge-bg) !important;
-  color: var(--thm-bloomberg-text) !important;
-  font-family: var(--thm-font-terminal) !important;
-}
-
-.theme-card-bloomberg .theme-card-footer .theme-action-btn {
-  border-radius: 0px !important;
-  border: 1px solid var(--thm-bloomberg-border-solid) !important;
-  background: var(--thm-bloomberg-border-solid) !important;
-  color: var(--thm-bloomberg-card-bg) !important;
-  font-family: var(--thm-font-terminal) !important;
-  font-weight: 800 !important;
 }
 
 /* 3. Apple Cupertino Vault */
@@ -1050,13 +968,6 @@
   color: var(--thm-pure-card-text);
 }
 
-.theme-card-bloomberg .theme-specimen-viewport {
-  border-radius: 0px;
-  border-color: var(--thm-bloomberg-border);
-  background: var(--thm-bloomberg-bg);
-  color: var(--thm-bloomberg-text);
-}
-
 .theme-card-zen .theme-specimen-viewport {
   border-radius: 8px;
 }
@@ -1149,10 +1060,6 @@
   border: 1px solid var(--thm-hedge-pill-border);
 }
 
-.theme-card-bloomberg .theme-action-pill {
-  border-radius: 0px;
-}
-
 /* Principles Chips */
 .theme-principles-chips {
   display: flex;
@@ -1225,22 +1132,6 @@
 
 .spectrum-dot:hover {
   transform: scaleY(1.4);
-}
-
-.theme-card-bloomberg .theme-dna-strip {
-  border-radius: 0px !important;
-  border: 1px solid var(--thm-bloomberg-badge-border) !important;
-  background: var(--thm-bloomberg-card-bg) !important;
-}
-
-.theme-card-bloomberg .theme-dna-font,
-.theme-card-bloomberg .theme-dna-geo {
-  font-family: var(--thm-font-terminal) !important;
-  color: var(--thm-bloomberg-text) !important;
-}
-
-.theme-card-bloomberg .spectrum-dot {
-  border-radius: 0px !important;
 }
 
 .theme-card-zen .theme-dna-strip {
@@ -1366,17 +1257,6 @@
   background: var(--thm-btn-active-bg);
   border-color: var(--thm-btn-active-border);
   color: var(--profit-green);
-}
-
-.theme-card-bloomberg .theme-action-btn,
-.theme-card-bloomberg .theme-btn-icon-chip {
-  border-radius: 0px !important;
-}
-
-.theme-card-bloomberg .btn-active {
-  background: var(--thm-bloomberg-accent);
-  color: var(--thm-bloomberg-bg);
-  border-color: var(--thm-bloomberg-accent);
 }
 
 .theme-card-swiss .theme-action-btn,

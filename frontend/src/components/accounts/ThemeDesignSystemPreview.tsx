@@ -1,5 +1,4 @@
 import { 
-  Terminal, 
   Shield, 
   LayoutGrid, 
   Command, 
@@ -66,58 +65,6 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
               <span>Quick Trade</span>
               <kbd><Command size={9} />K</kbd>
             </span>
-          </div>
-        </div>
-      );
-
-    case 'bloomberg':
-      return (
-        <div className={`sys-preview-wrap sys-preview-bloomberg ${compact ? 'compact' : ''}`} aria-hidden="true">
-          <div className="bbg-crt-scanline" />
-          
-          {/* Bloomberg Terminal Top Bar */}
-          <div className="bbg-chrome-bar">
-            <span className="bbg-terminal-title">
-              <Terminal size={compact ? 9 : 11} /> BBG TERMINAL // NSE &lt;GO&gt;
-            </span>
-            <span className="bbg-blink-cursor">_</span>
-          </div>
-
-          {/* Ticker Tape */}
-          <div className="bbg-ticker-strip">
-            <span>NIFTY: 24,148.20 ▲ +0.82%</span>
-            {!compact && <span>BNF: 51,840 ▲</span>}
-          </div>
-
-          {/* Metrics Grid */}
-          <div className="bbg-metric-grid">
-            <div className="bbg-cell">
-              <div className="bbg-cell-hdr">NAV.VAL &lt;GO&gt;</div>
-              <div className="bbg-cell-num">₹54,49,200</div>
-            </div>
-            <div className="bbg-cell right">
-              <div className="bbg-cell-hdr">P&amp;L 1D</div>
-              <div className="bbg-cell-gain">+₹8.49L (+18.4%)</div>
-            </div>
-          </div>
-
-          {/* Bloomberg Stepped CRT Data Wave */}
-          <div className="bbg-sparkline-wrap">
-            <svg viewBox="0 0 160 24" className="sys-spark-svg" preserveAspectRatio="none">
-              <path
-                d="M 0 20 H 25 V 16 H 55 V 18 H 80 V 11 H 115 V 14 H 140 V 6 H 160"
-                fill="none"
-                stroke="#00ff66"
-                strokeWidth="1.5"
-              />
-            </svg>
-          </div>
-
-          {/* Bloomberg Terminal Function Key Buttons */}
-          <div className="bbg-keys-row">
-            <span className="bbg-fn-key buy">&lt;F3 BUY&gt;</span>
-            <span className="bbg-fn-key sell">&lt;F4 SELL&gt;</span>
-            <span className="bbg-fn-key">&lt;F1 HELP&gt;</span>
           </div>
         </div>
       );

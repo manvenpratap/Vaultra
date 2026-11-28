@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { syncPreferenceKey } from '../utils/preferencesSync';
 
-export type ThemeMode = 'dusk' | 'swiss' | 'bloomberg' | 'zen' | 'light' | 'financial';
+export type ThemeMode = 'dusk' | 'swiss' | 'zen' | 'light' | 'financial';
 
 export interface ThemeOption {
   id: ThemeMode;
@@ -61,32 +61,6 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
       accent2: '#06b6d4',
       profit: '#10b981',
       loss: '#f43f5e'
-    },
-    sampleText: '₹54.49L +18.4%'
-  },
-  bloomberg: {
-    id: 'bloomberg',
-    name: 'Bloomberg Professional',
-    designSystem: 'Industrial Floor Terminal',
-    principles: ['Strict 0px Geometry', 'IBM Plex Mono Everywhere', 'Phosphor Amber CRT'],
-    tag: 'BLOOMBERG',
-    badge: 'WALL STREET',
-    description: 'Dense institutional financial terminal with strict 0px square geometry, CRT scanlines, and phosphor amber typography.',
-    primaryAccent: '#ffb703',
-    fontDisplay: "'IBM Plex Mono', monospace",
-    fontBody: "'IBM Plex Mono', monospace",
-    fontMono: "'IBM Plex Mono', monospace",
-    fontPairing: 'IBM Plex Mono (Pure Terminal)',
-    geometry: 'Strict 0px Razor Square',
-    borderStyle: 'Solid Phosphor 1px',
-    sparkline: [15, 18, 25, 22, 35, 30, 44, 48, 55],
-    palette: {
-      bg: '#020408',
-      surface: '#0b101b',
-      accent: '#ffb703',
-      accent2: '#fb8500',
-      profit: '#00ff66',
-      loss: '#ff3333'
     },
     sampleText: '₹54.49L +18.4%'
   },
@@ -204,6 +178,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem('vaultra_theme');
     if (saved === 'holographic' || saved === 'cyberpunk') return 'swiss';
+    if (saved === 'bloomberg') return 'dusk';
     if (saved && saved in THEME_DETAILS) return saved as ThemeMode;
     return 'dusk';
   });
@@ -229,7 +204,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     const onHydrated = (e: Event) => {
       const remoteTheme = (e as CustomEvent)?.detail?.vaultra_theme;
-      if (remoteTheme && remoteTheme in THEME_DETAILS) {
+      if (remoteTheme === 'bloomberg') {
+        setThemeState('dusk');
+      } else if (remoteTheme && remoteTheme in THEME_DETAILS) {
         setThemeState(remoteTheme as ThemeMode);
       }
     };

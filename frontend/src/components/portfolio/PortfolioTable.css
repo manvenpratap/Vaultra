@@ -1,11 +1,3 @@
-/* ==========================================================================
-   PORTFOLIO TABLE & HOLDINGS ACCORDION STYLES
-   Adhering to ui-ux-pro-max & frontend-design:
-   - Minimizable sections with instant state toggles
-   - Zero horizontal overflow on mobile
-   - High data-density financial terminal layout
-   - Full 4-theme compliance (Dusk, Light, Bloomberg, Zen)
-   ========================================================================== */
 
 .portfolio-table-container {
   padding: 0;
@@ -1277,8 +1269,6 @@ table[data-density="comfortable"] td {
   }
 }
 
-/* ── 9. THEME SPECIFIC OVERRIDES (LIGHT, BLOOMBERG, ZEN) ──────────────────── */
-
 [data-theme="light"] .portfolio-table-container {
   background: #ffffff;
   border-color: rgba(15, 23, 42, 0.08);
@@ -1335,19 +1325,6 @@ table[data-density="comfortable"] td {
   background: #ffffff;
   border-color: rgba(15, 23, 42, 0.08);
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
-}
-
-[data-theme="bloomberg"] .portfolio-table-container,
-[data-theme="bloomberg"] .mobile-holding-card,
-[data-theme="bloomberg"] .mobile-account-group-header {
-  border-radius: 0 !important;
-}
-
-[data-theme="bloomberg"] .btn-table-action,
-[data-theme="bloomberg"] .collapse-toggle-all-btn,
-[data-theme="bloomberg"] .mode-btn,
-[data-theme="bloomberg"] .density-btn {
-  border-radius: 0 !important;
 }
 
 /* ── Apple Cupertino Vault Portfolio Styling ─────────────────────────────── */

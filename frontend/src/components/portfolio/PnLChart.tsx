@@ -77,7 +77,6 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
   const chartRef = useRef<ChartJS<"line">>(null);
   const { theme } = useTheme();
   const isLight = theme === 'light';
-  const isBloomberg = theme === 'bloomberg';
   const isZen = theme === 'zen';
   const isSwiss = theme === 'swiss';
   const isFinancial = theme === 'financial';
@@ -236,7 +235,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
   }, [activePt, filteredPoints]);
 
   // Theme-aware palette colors
-  const primaryColor = isSwiss ? '#000000' : isFinancial ? '#059669' : isLight ? '#2563eb' : isBloomberg ? '#ffb703' : isZen ? '#0a84ff' : '#9ba1ff';
+  const primaryColor = isSwiss ? '#000000' : isFinancial ? '#059669' : isLight ? '#2563eb' : isZen ? '#0a84ff' : '#9ba1ff';
   const secondaryColor = isSwiss ? '#B38B6D' : isFinancial ? '#2563EB' : isLight ? '#059669' : '#10b981'; // Direct Equities
   const benchmarkColor = isSwiss ? '#808080' : isFinancial ? '#9CA3AF' : isLight ? '#94a3b8' : '#64748b'; // Cost Basis
 
@@ -446,7 +445,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
         },
         ticks: {
           color: (isLight || isSwiss || isFinancial) ? '#4B5563' : '#8f9ba8',
-          font: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : isBloomberg ? 'IBM Plex Mono, monospace' : 'JetBrains Mono, monospace', size: 11 },
+          font: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : 'JetBrains Mono, monospace', size: 11 },
           maxTicksLimit: 7
         }
       },
@@ -476,7 +475,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
       axis: 'x' as const,
       intersect: false
     }
-  }), [isLight, isBloomberg, isSwiss, filteredPoints]);
+  }), [isLight, isSwiss, filteredPoints]);
 
   const chartDataObj = useMemo(() => ({ labels: chartLabels, datasets }), [chartLabels, datasets]);
 

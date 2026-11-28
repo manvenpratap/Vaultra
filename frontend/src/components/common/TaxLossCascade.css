@@ -151,14 +151,3 @@
   background: #f8f9fa;
   border-radius: 0;
 }
-
-[data-theme="bloomberg"] .tax-cascade-card {
-  border-color: #ff9900;
-}
-[data-theme="bloomberg"] .tax-savings-banner {
-  background: rgba(255, 153, 0, 0.1);
-  border-color: #ff9900;
-}
-[data-theme="bloomberg"] .tax-savings-num {
-  color: #ff9900;
-}

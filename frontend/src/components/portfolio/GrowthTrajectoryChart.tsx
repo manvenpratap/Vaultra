@@ -102,7 +102,6 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   const chartRef = useRef<ChartJS<'line'>>(null);
   const { theme } = useTheme();
   const isLight = theme === 'light' || theme === 'swiss' || theme === 'financial';
-  const isBloomberg = theme === 'bloomberg';
   const isZen = theme === 'zen';
 
   // User Interactive States
@@ -539,7 +538,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   }, [viewMode, scenarioMode, historyPoints, sampledData, currentAssets, isLight]);
 
   const chartOptions: any = useMemo(() => {
-    const gridColor = isLight ? 'rgba(15, 23, 42, 0.07)' : isBloomberg ? 'rgba(255, 183, 3, 0.12)' : isZen ? 'rgba(10, 132, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)';
+    const gridColor = isLight ? 'rgba(15, 23, 42, 0.07)' : isZen ? 'rgba(10, 132, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)';
     const tickColor = isLight ? '#475569' : '#94a3b8';
     const tooltipBg = isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(10, 15, 30, 0.95)';
 
@@ -577,7 +576,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         y: { grid: { color: gridColor, drawTicks: false }, ticks: { color: tickColor, callback: (val: any) => formatShortINR(Number(val)) } }
       }
     };
-  }, [historyPoints.length, sampledData.isLongHorizon, currentAssets, isLight, isBloomberg, isZen]);
+  }, [historyPoints.length, sampledData.isLongHorizon, currentAssets, isLight, isZen]);
 
   const monthlySipAmt = summary.monthly_sip_amount ?? summary.monthly_sip_total ?? 0;
   const activeEndVal = futurePoints[futurePoints.length - 1]?.base_case || currentAssets;

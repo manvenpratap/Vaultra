@@ -1296,16 +1296,9 @@
   opacity: 1 !important;
 }
 
-[data-theme="bloomberg"] .header-horizon-aurora {
-  border-radius: 0;
-  background: linear-gradient(90deg, transparent, #ff9900 30%, #ff9900 70%, transparent) !important;
-  box-shadow: 0 0 10px rgba(255, 153, 0, 0.6) !important;
-}
-
 [data-theme="financial"] .header-horizon-aurora,
 [data-theme="light"] .header-horizon-aurora {
   box-shadow: 0 1px 4px rgba(30, 58, 138, 0.15);
   opacity: 0.75;
 }
-
 

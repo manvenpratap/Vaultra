@@ -697,36 +697,6 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════ */
-/* ── Bloomberg Theme Overrides ────────────────────────────────────────────── */
-/* ══════════════════════════════════════════════════════════════════════════ */
-
-[data-theme="bloomberg"] .trajectory-container {
-  background: #000000;
-  border-color: #ffb703;
-  border-radius: 4px;
-}
-
-[data-theme="bloomberg"] .trajectory-control-group,
-[data-theme="bloomberg"] .trajectory-container .control-group {
-  background: #111111;
-  border-color: rgba(255, 183, 3, 0.3);
-  border-radius: 2px;
-}
-
-[data-theme="bloomberg"] .trajectory-control-btn,
-[data-theme="bloomberg"] .trajectory-container .control-btn {
-  color: #ffb703;
-  border-radius: 2px;
-  font-family: var(--font-mono, monospace);
-}
-
-[data-theme="bloomberg"] .trajectory-control-btn.active-all,
-[data-theme="bloomberg"] .trajectory-container .control-btn.active-all {
-  background: #ffb703;
-  color: #000000;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════ */
 /* ── Responsive Adaptations ──────────────────────────────────────────────── */
 /* ══════════════════════════════════════════════════════════════════════════ */
 

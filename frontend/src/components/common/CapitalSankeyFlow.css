@@ -121,16 +121,6 @@
   border-radius: 0;
 }
 
-[data-theme="bloomberg"] .sankey-flow-viewport {
-  background: #000000;
-  border-color: #ff9900;
-}
-
-[data-theme="bloomberg"] .sankey-flow-hud {
-  border-color: #ff9900;
-  background: #000000;
-}
-
 [data-theme="light"] .sankey-flow-viewport,
 [data-theme="financial"] .sankey-flow-viewport {
   background: #f8fafc;

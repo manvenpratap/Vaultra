@@ -188,43 +188,6 @@ tbody.pagination-target {
   user-select: none;
 }
 
-/* ==========================================================================
-   THEME OVERRIDES FOR DESIGN SYSTEMS
-   ========================================================================== */
-
-/* 1. Bloomberg Industrial Terminal (Strict 0px, Phosphor Amber) */
-[data-theme="bloomberg"] .table-pagination-bar {
-  background: #020408 !important;
-  border-top: 1px solid #ffb703 !important;
-  font-family: 'IBM Plex Mono', monospace !important;
-  text-transform: uppercase !important;
-}
-
-[data-theme="bloomberg"] .pagination-size-select,
-[data-theme="bloomberg"] .pagination-nav-btn,
-[data-theme="bloomberg"] .pagination-page-pill {
-  border-radius: 0px !important;
-  border: 1px solid #ffb703 !important;
-  background: #000000 !important;
-  color: #ffb703 !important;
-  font-family: 'IBM Plex Mono', monospace !important;
-}
-
-[data-theme="bloomberg"] .pagination-page-pill.active {
-  background: #ffb703 !important;
-  color: #000000 !important;
-  font-weight: 800 !important;
-}
-
-[data-theme="bloomberg"] .pagination-range-info,
-[data-theme="bloomberg"] .pagination-size-label {
-  color: #fb8500 !important;
-}
-
-[data-theme="bloomberg"] .pagination-range-info strong {
-  color: #ffb703 !important;
-}
-
 /* 2. Apple Cupertino Vault (Liquid Glass & System Blue) */
 [data-theme="zen"] .table-pagination-bar {
   background: rgba(20, 20, 22, 0.85) !important;

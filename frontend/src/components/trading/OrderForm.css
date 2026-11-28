@@ -2279,11 +2279,6 @@
   100% { transform: translateX(350%); }
 }
 
-[data-theme="bloomberg"] .laser-routing-beam-pulse {
-  background: linear-gradient(90deg, transparent, #ff9900, #ffcc00);
-  box-shadow: 0 0 10px #ff9900;
-}
-
 [data-theme="swiss"] .laser-routing-beam-pulse {
   background: #000000;
   box-shadow: none;

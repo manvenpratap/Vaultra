@@ -1831,18 +1831,6 @@
   border-color: rgba(37, 99, 235, 0.3);
 }
 
-[data-theme="bloomberg"] .btn-dock-action {
-  background: rgba(245, 158, 11, 0.08);
-  border-color: rgba(245, 158, 11, 0.25);
-  color: #f59e0b;
-}
-
-[data-theme="bloomberg"] .btn-dock-action:hover {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: rgba(245, 158, 11, 0.5);
-  color: #fbbf24;
-}
-
 [data-theme="zen"] .btn-dock-action {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.12);

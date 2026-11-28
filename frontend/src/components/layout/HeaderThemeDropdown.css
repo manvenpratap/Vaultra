@@ -23,7 +23,6 @@
   --hdr-spec-pill-border: rgba(255, 255, 255, 0.08);
   --hdr-chip-text: #94a3b8;
   --hdr-muted-text: #627288;
-  --hdr-specimen-bloomberg: #ffb703;
   --hdr-specimen-zen: #0a84ff;
   --hdr-specimen-swiss: #e63946;
   --hdr-specimen-light: #2563eb;
@@ -40,13 +39,6 @@
   --hdr-specimen-dusk-border: rgba(99, 102, 241, 0.28);
   --hdr-specimen-dusk-active: #5b5ff0;
   --hdr-specimen-dusk-shadow: 0 0 12px rgba(99, 102, 241, 0.35);
-
-  --hdr-specimen-bloomberg-bg: #020408;
-  --hdr-specimen-bloomberg-border: #ffb703;
-  --hdr-specimen-bloomberg-subtle: #fb8500;
-  --hdr-specimen-bloomberg-shadow: 0 0 14px rgba(255, 183, 3, 0.3);
-  --hdr-specimen-bloomberg-pill-bg: #0a0e17;
-  --hdr-specimen-bloomberg-pill-border: rgba(255, 183, 3, 0.3);
 
   --hdr-specimen-zen-bg: #000000;
   --hdr-specimen-zen-border: rgba(255, 255, 255, 0.14);
@@ -266,39 +258,6 @@
 .theme-specimen-dusk.selected {
   border-color: var(--hdr-specimen-dusk-active) !important;
   box-shadow: var(--hdr-specimen-dusk-shadow) !important;
-}
-
-.theme-specimen-bloomberg {
-  border-radius: 0px !important;
-  background: var(--hdr-specimen-bloomberg-bg) !important;
-  border: 1px solid var(--hdr-specimen-bloomberg-border) !important;
-  font-family: var(--hdr-font-terminal) !important;
-}
-
-.theme-specimen-bloomberg.selected {
-  border-color: var(--hdr-specimen-bloomberg-border) !important;
-  box-shadow: var(--hdr-specimen-bloomberg-shadow) !important;
-}
-
-.theme-specimen-bloomberg .card-theme-name {
-  color: var(--hdr-specimen-bloomberg-border) !important;
-  font-family: var(--hdr-font-terminal) !important;
-}
-
-.theme-specimen-bloomberg .card-design-system-tag {
-  color: var(--hdr-specimen-bloomberg-subtle) !important;
-  font-family: var(--hdr-font-terminal) !important;
-}
-
-.theme-specimen-bloomberg .card-spec-pill,
-.theme-specimen-bloomberg .principle-chip,
-.theme-specimen-bloomberg .card-theme-badge,
-.theme-specimen-bloomberg .font-pairing-badge {
-  border-radius: 0px !important;
-  border: 1px solid var(--hdr-specimen-bloomberg-pill-border) !important;
-  background: var(--hdr-specimen-bloomberg-pill-bg) !important;
-  color: var(--hdr-specimen-bloomberg-border) !important;
-  font-family: var(--hdr-font-terminal) !important;
 }
 
 .theme-specimen-zen {

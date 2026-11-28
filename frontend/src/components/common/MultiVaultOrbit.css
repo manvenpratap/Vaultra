@@ -117,16 +117,6 @@
   border-radius: 0;
 }
 
-[data-theme="bloomberg"] .vault-orbit-canvas-wrap {
-  background: #000000;
-  border-color: #ff9900;
-}
-
-[data-theme="bloomberg"] .vault-orbit-hud {
-  border-color: #ff9900;
-  background: #000000;
-}
-
 [data-theme="light"] .vault-orbit-canvas-wrap,
 [data-theme="financial"] .vault-orbit-canvas-wrap {
   background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%);

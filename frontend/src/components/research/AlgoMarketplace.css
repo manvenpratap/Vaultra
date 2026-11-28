@@ -2637,13 +2637,11 @@
 
 /* ── Dark Themes High-Contrast Title Guarantees ───────────────────────────── */
 [data-theme="dusk"] .paper-monitor-title,
-[data-theme="bloomberg"] .paper-monitor-title,
 [data-theme="zen"] .paper-monitor-title {
   color: #f8fafc !important;
 }
 
 [data-theme="dusk"] .paper-empty-title,
-[data-theme="bloomberg"] .paper-empty-title,
 [data-theme="zen"] .paper-empty-title {
   color: #f1f5f9 !important;
 }
@@ -3069,7 +3067,4 @@
 [data-theme="swiss"] .pnl-cell.pos {
   color: #15803d !important;
 }
-
-
-
 

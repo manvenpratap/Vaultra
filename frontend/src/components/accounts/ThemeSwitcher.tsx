@@ -4,7 +4,6 @@ import {
   Palette, 
   Check, 
   LayoutGrid, 
-  Terminal, 
   Sun, 
   Layers, 
   ArrowUpRight, 
@@ -22,7 +21,6 @@ gsap.registerPlugin(useGSAP);
 
 const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
   dusk: <Layers size={18} strokeWidth={1.75} />,
-  bloomberg: <Terminal size={18} strokeWidth={1.75} />,
   swiss: <LayoutGrid size={18} strokeWidth={1.75} />,
   financial: <FileSpreadsheet size={18} strokeWidth={1.75} />,
   zen: <Apple size={18} strokeWidth={1.75} />,
@@ -31,14 +29,13 @@ const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
 
 const PHILOSOPHY_STREAM = [
   { id: 'dusk', tag: 'LINEAR QUANT', role: 'Systematic Algo Desk', focus: 'Hairline 8px Micro-Radii & Pro-Rata Apportionment' },
-  { id: 'bloomberg', tag: 'BLOOMBERG', role: 'Floor Execution Terminal', focus: 'Strict 0px CRT Scanlines & Phosphor Amber Monospace' },
   { id: 'swiss', tag: 'SWISS STYLE', role: 'International Typographic Style', focus: 'Mathematical 12-Col Grid, Helvetica Sans & Generous White Space' },
   { id: 'financial', tag: 'FINANCIAL DASHBOARD', role: 'CFO & Investor Reporting', focus: 'Accounting Parentheses, Budget Variance & Cash Flow Waterfall' },
   { id: 'zen', tag: 'APPLE HIG', role: 'Cupertino Design System', focus: 'Liquid Specular Glass, SF Pro Optical Typography & Continuous Squircles' },
   { id: 'light', tag: 'EDITORIAL', role: 'Statutory Audit Committee', focus: 'Crisp Bond Paper, Deep Navy Ink & Fiscal Daylight Review' }
 ];
 
-const THEME_ORDER: ThemeMode[] = ['dusk', 'bloomberg', 'swiss', 'financial', 'zen', 'light'];
+const THEME_ORDER: ThemeMode[] = ['dusk', 'swiss', 'financial', 'zen', 'light'];
 
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();

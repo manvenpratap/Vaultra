@@ -2014,7 +2014,6 @@ button.btn-secondary {
   }
 }
 
-
 /* ── Section Labels ──────────────────────────────────────────────────────── */
 .section-tag {
   font-family: var(--font-mono);
@@ -2036,11 +2035,6 @@ button.btn-secondary {
   letter-spacing: -0.5px;
   margin: 0 0 4px;
   line-height: 1.2;
-}
-
-[data-theme="bloomberg"] .section-title {
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
 }
 
 /* ==========================================================================
@@ -2086,10 +2080,6 @@ button.btn-secondary {
   100% { background-position: 200% 0;  }
 }
 
-[data-theme="bloomberg"] .glass-card::before {
-  display: none;
-}
-
 [data-theme="light"] .glass-card::before {
   background: linear-gradient(90deg, transparent 0%, var(--color-accent-soft) 50%, transparent 100%);
   animation: none;
@@ -2116,7 +2106,6 @@ button.btn-secondary {
 .stat-card-amber  { border-color: color-mix(in srgb, var(--accent-amber) 35%, var(--border-color)); }
 .stat-card-blue   { border-color: color-mix(in srgb, var(--accent-blue) 35%, var(--border-color)); }
 .stat-card-rose   { border-color: color-mix(in srgb, var(--loss-red) 35%, var(--border-color)); }
-
 
 /* ==========================================================================
    BADGES
@@ -2864,7 +2853,6 @@ table[data-density="comfortable"] td {
   to   { transform: translateY(0);    opacity: 1; }
 }
 
-
 @keyframes pulse-ring-green {
   0%  { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 245, 212, 0.7); }
   70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(0, 245, 212, 0); }
@@ -2978,23 +2966,6 @@ table[data-density="comfortable"] td {
 [data-theme="light"] .density-btn { background: var(--bg-secondary); border-color: var(--border-color); color: var(--text-muted); }
 [data-theme="light"] .density-btn.active { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
 [data-theme="light"] .click-hint-badge { background: var(--color-accent-soft); color: var(--color-accent); border: 1px solid var(--border-color); }
-
-/* Theme behavioral traits (without token duplication) */
-[data-theme="bloomberg"] h1,
-[data-theme="bloomberg"] h2,
-[data-theme="bloomberg"] .btn-primary,
-[data-theme="bloomberg"] [class*="-btn-hero-primary"] {
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-[data-theme="bloomberg"] .app-ambient-grid {
-  background-image: repeating-linear-gradient(0deg, rgba(255, 183, 3, 0.04) 0px, rgba(255, 183, 3, 0.04) 1px, transparent 1px, transparent 3px);
-  background-size: 100% 3px;
-  mask-image: none;
-  -webkit-mask-image: none;
-  opacity: 0.6;
-}
 
 [data-theme="swiss"] .app-ambient-grid {
   display: none !important;
@@ -3125,7 +3096,6 @@ table[data-density="comfortable"] td {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12) !important;
   color: var(--swiss-black, #000000) !important;
 }
-
 
 [data-theme="financial"] .app-ambient-grid {
   display: none !important;
@@ -3396,12 +3366,6 @@ input[type="radio"] {
   box-shadow: var(--card-shadow);
 }
 
-[data-theme="bloomberg"] [class*="-hero-title"],
-[data-theme="bloomberg"] [class*="-hero-badge"],
-[data-theme="bloomberg"] [class*="-btn-hero-secondary"] {
-  text-transform: uppercase;
-}
-
 /* ==========================================================================
    AGENCY-TIER INSTITUTIONAL ANIMATION SUITE (TradeFinder & OrderBlock tier)
    ========================================================================== */
@@ -3653,10 +3617,6 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
   background: var(--color-paper-3, rgba(255, 255, 255, 0.04));
 }
 
-
-
-
-
 /* ==========================================================================
    TOOL CARDS GRID — Shared by all Index/Landing pages
    ========================================================================== */
@@ -3856,20 +3816,6 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
   border-radius: 0;
   box-shadow: none !important;
   animation: none !important;
-}
-
-[data-theme="bloomberg"] .tick-shimmer-up {
-  background-color: rgba(0, 255, 102, 0.28) !important;
-  color: #00ff66 !important;
-  text-shadow: 0 0 6px #00ff66;
-  border-radius: 0;
-}
-
-[data-theme="bloomberg"] .tick-shimmer-down {
-  background-color: rgba(255, 51, 51, 0.28) !important;
-  color: #ff3333 !important;
-  text-shadow: 0 0 6px #ff3333;
-  border-radius: 0;
 }
 
 [data-theme="light"] .tick-shimmer-up,

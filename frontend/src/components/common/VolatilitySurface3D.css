@@ -158,16 +158,6 @@
   border-radius: 0;
 }
 
-[data-theme="bloomberg"] .volsurf-canvas-wrap {
-  background: #000000;
-  border-color: #ff9900;
-}
-
-[data-theme="bloomberg"] .volsurf-hud-overlay {
-  border-color: #ff9900;
-  background: #000000;
-}
-
 [data-theme="light"] .volsurf-canvas-wrap,
 [data-theme="financial"] .volsurf-canvas-wrap {
   background: #f1f5f9;

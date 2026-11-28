@@ -126,7 +126,6 @@
 }
 
 .dusk-sparkline-wrap,
-.bbg-sparkline-wrap,
 .zen-sparkline-wrap,
 .cyber-sparkline-wrap,
 .light-sparkline-wrap {
@@ -299,118 +298,8 @@
   color: var(--prev-dusk-muted);
 }
 
-/* ==========================================================================
-   2. BLOOMBERG PROFESSIONAL - Industrial Floor Terminal
-   ========================================================================== */
-.sys-preview-bloomberg {
-  background: var(--prev-bbg-bg) !important;
-  border: 1px solid var(--prev-bbg-border) !important;
-  border-radius: 0px !important;
-  color: var(--prev-bbg-accent) !important;
-  font-family: var(--prev-font-terminal) !important;
-}
-
-.bbg-crt-scanline {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(var(--prev-bbg-scan-amber) 50%, var(--prev-bbg-scan-dark) 50%);
-  background-size: 100% 3px;
-  pointer-events: none;
-  opacity: 0.6;
-}
-
-.bbg-chrome-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--prev-bbg-border);
-  padding-bottom: 4px;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.bbg-terminal-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.bbg-blink-cursor {
-  font-weight: 900;
-  color: var(--prev-bbg-accent);
-  animation: bbgBlink 1s steps(2, start) infinite;
-}
-
 @keyframes bbgBlink {
   to { visibility: hidden; }
-}
-
-.bbg-ticker-strip {
-  font-size: 9.5px;
-  color: var(--prev-bbg-gain);
-  background: var(--prev-bbg-surface);
-  padding: 4px 8px;
-  border: 1px solid var(--prev-bbg-cell-border);
-  display: flex;
-  justify-content: space-between;
-}
-
-.bbg-metric-grid {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.bbg-cell-hdr {
-  font-size: 8.5px;
-  color: var(--prev-bbg-subtle);
-}
-
-.bbg-cell-num {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--prev-bbg-accent);
-  letter-spacing: -0.01em;
-}
-
-.bbg-cell-gain {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--prev-bbg-gain);
-}
-
-.bbg-data-strip {
-  display: flex;
-  justify-content: space-between;
-  font-size: 9px;
-  color: var(--prev-bbg-accent);
-  border-top: 1px solid var(--prev-bbg-cell-border);
-  padding-top: 4px;
-}
-
-.bbg-keys-row {
-  display: flex;
-  gap: 4px;
-}
-
-.bbg-fn-key {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border: 1px solid var(--prev-bbg-accent);
-  background: var(--prev-bbg-bg);
-  color: var(--prev-bbg-accent);
-  border-radius: 0px !important;
-}
-
-.bbg-fn-key.buy {
-  border-color: var(--prev-bbg-gain);
-  color: var(--prev-bbg-gain);
-}
-
-.bbg-fn-key.sell {
-  border-color: var(--prev-bbg-loss);
-  color: var(--prev-bbg-loss);
 }
 
 /* ==========================================================================

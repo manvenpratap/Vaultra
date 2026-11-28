@@ -57,11 +57,6 @@
   box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.15);
 }
 
-[data-theme="bloomberg"] .vaults-touch-sheet {
-  background: #000000;
-  border-top: 1px solid #ff9900;
-}
-
 [data-theme="zen"] .vaults-touch-sheet {
   background: rgba(28, 28, 30, 0.88) !important;
   backdrop-filter: blur(32px) saturate(200%) !important;
