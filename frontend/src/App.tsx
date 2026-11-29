@@ -51,6 +51,7 @@ const SectorRotationRRG = lazy(() => import('./components/research/SectorRotatio
 const BrokerChargesComparison = lazy(() => import('./components/research/BrokerChargesComparison').then(m => ({ default: m.BrokerChargesComparison })));
 const EventCalendarWidget = lazy(() => import('./components/research/EventCalendarWidget').then(m => ({ default: m.EventCalendarWidget })));
 const DerivativesHedgingConsole = lazy(() => import('./components/research/DerivativesHedgingConsole').then(m => ({ default: m.DerivativesHedgingConsole })));
+const DerivativesStrategyBuilder = lazy(() => import('./components/research/DerivativesStrategyBuilder').then(m => ({ default: m.DerivativesStrategyBuilder })));
 
 // Vaults tool routes
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
@@ -193,6 +194,7 @@ function AppInner() {
                   <Route path="blotter" element={<AlgoMarketplace embedded initialSection="blotter" />} />
                   <Route path="smc" element={<SMCScanner />} />
                   <Route path="options" element={<OptionsMatrix />} />
+                  <Route path="strategy-builder" element={<DerivativesStrategyBuilder />} />
                   <Route path="backtest" element={<Backtest embedded />} />
                   <Route path="signals" element={<AICommand />} />
                   <Route path="multibagger" element={<MultibaggerResearchView />} />

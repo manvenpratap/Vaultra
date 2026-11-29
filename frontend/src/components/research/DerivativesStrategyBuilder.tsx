@@ -1,0 +1,1049 @@
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  Layers,
+  Plus,
+  Trash2,
+  Copy,
+  RefreshCw,
+  TrendingUp,
+  AlertTriangle,
+  Play,
+  RotateCcw,
+  Bookmark,
+  Download,
+  CheckCircle2,
+} from 'lucide-react';
+import {
+  fetchStrategyBuilderChain,
+  analyzeStrategyPayoff,
+  fetchBasketMargins,
+  fetchPositions,
+  placeOrder,
+} from '../../utils/api';
+import { formatCurrency, formatNumber } from '../../utils/formatters';
+import { usePortfolioScope } from '../../context/PortfolioScopeContext';
+import './DerivativesStrategyBuilder.css';
+
+type BiasType = 'all' | 'bullish' | 'bearish' | 'neutral' | 'volatile';
+type AnalyticsTab = 'payoff' | 'table' | 'greeks' | 'chain';
+
+export interface StrategyLeg {
+  id: string;
+  active: boolean;
+  side: 'BUY' | 'SELL';
+  option_type: 'CE' | 'PE' | 'FUT';
+  strike: number;
+  lots: number;
+  entry_price: number;
+  iv: number;
+  symbol?: string;
+}
+
+interface StrategyTemplate {
+  id: string;
+  name: string;
+  bias: Exclude<BiasType, 'all'>;
+  legs: Array<{
+    side: 'BUY' | 'SELL';
+    option_type: 'CE' | 'PE' | 'FUT';
+    offset_steps: number;
+    lots: number;
+  }>;
+}
+
+const STRATEGY_TEMPLATES: StrategyTemplate[] = [
+  { id: 'long_call', name: 'Long Call', bias: 'bullish', legs: [{ side: 'BUY', option_type: 'CE', offset_steps: 0, lots: 1 }] },
+  { id: 'bull_call_spread', name: 'Bull Call Spread', bias: 'bullish', legs: [{ side: 'BUY', option_type: 'CE', offset_steps: 0, lots: 1 }, { side: 'SELL', option_type: 'CE', offset_steps: 2, lots: 1 }] },
+  { id: 'bull_put_spread', name: 'Bull Put Spread', bias: 'bullish', legs: [{ side: 'SELL', option_type: 'PE', offset_steps: 0, lots: 1 }, { side: 'BUY', option_type: 'PE', offset_steps: -2, lots: 1 }] },
+  { id: 'call_ratio_back', name: 'Call Ratio Backspread', bias: 'bullish', legs: [{ side: 'SELL', option_type: 'CE', offset_steps: 0, lots: 1 }, { side: 'BUY', option_type: 'CE', offset_steps: 2, lots: 2 }] },
+  { id: 'synthetic_long', name: 'Synthetic Long', bias: 'bullish', legs: [{ side: 'BUY', option_type: 'CE', offset_steps: 0, lots: 1 }, { side: 'SELL', option_type: 'PE', offset_steps: 0, lots: 1 }] },
+
+  { id: 'long_put', name: 'Long Put', bias: 'bearish', legs: [{ side: 'BUY', option_type: 'PE', offset_steps: 0, lots: 1 }] },
+  { id: 'bear_put_spread', name: 'Bear Put Spread', bias: 'bearish', legs: [{ side: 'BUY', option_type: 'PE', offset_steps: 0, lots: 1 }, { side: 'SELL', option_type: 'PE', offset_steps: -2, lots: 1 }] },
+  { id: 'bear_call_spread', name: 'Bear Call Spread', bias: 'bearish', legs: [{ side: 'SELL', option_type: 'CE', offset_steps: 0, lots: 1 }, { side: 'BUY', option_type: 'CE', offset_steps: 2, lots: 1 }] },
+  { id: 'put_ratio_back', name: 'Put Ratio Backspread', bias: 'bearish', legs: [{ side: 'SELL', option_type: 'PE', offset_steps: 0, lots: 1 }, { side: 'BUY', option_type: 'PE', offset_steps: -2, lots: 2 }] },
+  { id: 'synthetic_short', name: 'Synthetic Short', bias: 'bearish', legs: [{ side: 'SELL', option_type: 'CE', offset_steps: 0, lots: 1 }, { side: 'BUY', option_type: 'PE', offset_steps: 0, lots: 1 }] },
+
+  { id: 'short_straddle', name: 'Short Straddle', bias: 'neutral', legs: [{ side: 'SELL', option_type: 'CE', offset_steps: 0, lots: 1 }, { side: 'SELL', option_type: 'PE', offset_steps: 0, lots: 1 }] },
+  { id: 'short_strangle', name: 'Short Strangle', bias: 'neutral', legs: [{ side: 'SELL', option_type: 'CE', offset_steps: 2, lots: 1 }, { side: 'SELL', option_type: 'PE', offset_steps: -2, lots: 1 }] },
+  { id: 'iron_condor', name: 'Iron Condor', bias: 'neutral', legs: [{ side: 'SELL', option_type: 'PE', offset_steps: -2, lots: 1 }, { side: 'BUY', option_type: 'PE', offset_steps: -4, lots: 1 }, { side: 'SELL', option_type: 'CE', offset_steps: 2, lots: 1 }, { side: 'BUY', option_type: 'CE', offset_steps: 4, lots: 1 }] },
+  { id: 'iron_butterfly', name: 'Iron Butterfly', bias: 'neutral', legs: [{ side: 'SELL', option_type: 'CE', offset_steps: 0, lots: 1 }, { side: 'SELL', option_type: 'PE', offset_steps: 0, lots: 1 }, { side: 'BUY', option_type: 'CE', offset_steps: 3, lots: 1 }, { side: 'BUY', option_type: 'PE', offset_steps: -3, lots: 1 }] },
+
+  { id: 'long_straddle', name: 'Long Straddle', bias: 'volatile', legs: [{ side: 'BUY', option_type: 'CE', offset_steps: 0, lots: 1 }, { side: 'BUY', option_type: 'PE', offset_steps: 0, lots: 1 }] },
+  { id: 'long_strangle', name: 'Long Strangle', bias: 'volatile', legs: [{ side: 'BUY', option_type: 'CE', offset_steps: 2, lots: 1 }, { side: 'BUY', option_type: 'PE', offset_steps: -2, lots: 1 }] },
+];
+
+const SAVED_STRATEGIES_KEY = 'vaultra_saved_derivatives_strategies';
+
+export function DerivativesStrategyBuilder() {
+  const { accounts, activeAccount } = usePortfolioScope();
+  const [underlying, setUnderlying] = useState<string>('NIFTY');
+  const [customUnderlying, setCustomUnderlying] = useState<string>('');
+  const [selectedExpiry, setSelectedExpiry] = useState<string>('');
+  const [chainResp, setChainResp] = useState<any>(null);
+  const [loadingChain, setLoadingChain] = useState<boolean>(true);
+
+  const [biasFilter, setBiasFilter] = useState<BiasType>('all');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('iron_condor');
+  const [analyticsTab, setAnalyticsTab] = useState<AnalyticsTab>('payoff');
+  const [legs, setLegs] = useState<StrategyLeg[]>([]);
+
+  const [targetSpot, setTargetSpot] = useState<number>(0);
+  const [targetDte, setTargetDte] = useState<number>(7);
+  const [ivShift, setIvShift] = useState<number>(0);
+  const [analysis, setAnalysis] = useState<any>(null);
+  const [marginData, setMarginData] = useState<any>(null);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const [savedStrategies, setSavedStrategies] = useState<Array<{ name: string; underlying: string; legs: StrategyLeg[] }>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(SAVED_STRATEGIES_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [executing, setExecuting] = useState<boolean>(false);
+  const [execFeedback, setExecFeedback] = useState<string | null>(null);
+
+  const buildLegsFromTemplate = useCallback((tmpl: StrategyTemplate, chainData: any): StrategyLeg[] => {
+    const rows = chainData?.chain || [];
+    const atm = Number(chainData?.atm_strike || chainData?.spot_price || 0);
+    const step = Number(chainData?.strike_step || 50);
+    return tmpl.legs.map((l, idx) => {
+      const targetStrike = atm + l.offset_steps * step;
+      const row = rows.reduce((best: any, cur: any) => {
+        if (!best) return cur;
+        return Math.abs(cur.strike - targetStrike) < Math.abs(best.strike - targetStrike) ? cur : best;
+      }, null);
+      const strike = row ? Number(row.strike) : targetStrike;
+      const sideData = l.option_type === 'PE' ? row?.pe : row?.ce;
+      return {
+        id: `${tmpl.id}-${idx}-${Date.now()}`,
+        active: true,
+        side: l.side,
+        option_type: l.option_type,
+        strike,
+        lots: l.lots,
+        entry_price: Number(sideData?.ltp || 0),
+        iv: Number(sideData?.iv || chainData?.atm_iv || 15),
+        symbol: sideData?.symbol,
+      };
+    });
+  }, []);
+
+  const loadChain = useCallback(async (sym: string, exp?: string, applyTemplateId?: string) => {
+    setLoadingChain(true);
+    setExecFeedback(null);
+    try {
+      const res = await fetchStrategyBuilderChain(sym, exp);
+      setChainResp(res);
+      if (res?.selected_expiry) setSelectedExpiry(res.selected_expiry);
+      if (res?.spot_price > 0) setTargetSpot(res.spot_price);
+      if (res?.dte_days > 0) setTargetDte(res.dte_days);
+      if (applyTemplateId && res?.chain?.length) {
+        const tmpl = STRATEGY_TEMPLATES.find(t => t.id === applyTemplateId) || STRATEGY_TEMPLATES[0];
+        setLegs(buildLegsFromTemplate(tmpl, res));
+      }
+    } finally {
+      setLoadingChain(false);
+    }
+  }, [buildLegsFromTemplate]);
+
+  useEffect(() => {
+    loadChain(underlying, undefined, selectedTemplateId);
+  }, [underlying]);
+
+  const spotPrice = Number(chainResp?.spot_price || 0);
+  const lotSize = Number(chainResp?.lot_size || 1);
+  const dteDays = Number(chainResp?.dte_days || 7);
+
+  // Recompute Payoff & Greeks on legs or slider updates
+  useEffect(() => {
+    if (!spotPrice || legs.length === 0) {
+      setAnalysis(null);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      const res = await analyzeStrategyPayoff({
+        underlying,
+        spot_price: spotPrice,
+        lot_size: lotSize,
+        dte_days: dteDays,
+        target_dte_days: targetDte,
+        iv_shift_pct: ivShift,
+        target_spot: targetSpot || spotPrice,
+        legs,
+      });
+      setAnalysis(res);
+    }, 90);
+    return () => clearTimeout(timer);
+  }, [legs, spotPrice, lotSize, dteDays, targetDte, ivShift, targetSpot, underlying]);
+
+  // Recompute Basket Margin on leg changes
+  useEffect(() => {
+    const active = legs.filter(l => l.active && l.lots > 0);
+    if (!active.length) {
+      setMarginData(null);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      const orders = active.map(l => ({
+        exchange: 'NFO',
+        tradingsymbol: l.symbol || `${underlying}${selectedExpiry}${l.strike}${l.option_type}`,
+        transaction_type: l.side,
+        variety: 'regular',
+        product: 'NRML',
+        order_type: 'MARKET',
+        quantity: l.lots * lotSize,
+        price: l.entry_price,
+      }));
+      const mRes = await fetchBasketMargins(orders);
+      setMarginData(mRes?.data || null);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [legs, underlying, selectedExpiry, lotSize]);
+
+  const handleApplyTemplate = (tmpl: StrategyTemplate) => {
+    setSelectedTemplateId(tmpl.id);
+    if (chainResp?.chain?.length) {
+      setLegs(buildLegsFromTemplate(tmpl, chainResp));
+    }
+  };
+
+  const handleAddLegFromChain = (strike: number, optType: 'CE' | 'PE', side: 'BUY' | 'SELL', ltp: number, iv: number, sym?: string) => {
+    setLegs(prev => [
+      ...prev,
+      {
+        id: `leg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        active: true,
+        side,
+        option_type: optType,
+        strike,
+        lots: 1,
+        entry_price: Number(ltp || 0),
+        iv: Number(iv || chainResp?.atm_iv || 15),
+        symbol: sym,
+      },
+    ]);
+  };
+
+  const handleAddBlankLeg = () => {
+    const atm = Number(chainResp?.atm_strike || spotPrice || 0);
+    const row = (chainResp?.chain || []).find((r: any) => Number(r.strike) === atm) || (chainResp?.chain || [])[0];
+    handleAddLegFromChain(
+      row ? Number(row.strike) : atm,
+      'CE',
+      'BUY',
+      Number(row?.ce?.ltp || 0),
+      Number(row?.ce?.iv || chainResp?.atm_iv || 15),
+      row?.ce?.symbol
+    );
+  };
+
+  const updateLeg = (id: string, patch: Partial<StrategyLeg>) => {
+    setLegs(prev => prev.map(l => {
+      if (l.id !== id) return l;
+      const next = { ...l, ...patch };
+      if ((patch.strike !== undefined || patch.option_type !== undefined) && chainResp?.chain?.length && next.option_type !== 'FUT') {
+        const row = chainResp.chain.find((r: any) => Number(r.strike) === Number(next.strike));
+        if (row) {
+          const sd = next.option_type === 'PE' ? row.pe : row.ce;
+          if (sd) {
+            next.entry_price = Number(sd.ltp || 0);
+            next.iv = Number(sd.iv || next.iv);
+            next.symbol = sd.symbol;
+          }
+        }
+      }
+      return next;
+    }));
+  };
+
+  const handleImportLivePositions = async () => {
+    const res = await fetchPositions();
+    const list = Array.isArray(res) ? res : [];
+    const fno = list.filter((p: any) =>
+      String(p.exchange || '').toUpperCase() === 'NFO' && Number(p.quantity || 0) !== 0
+    );
+    if (!fno.length) {
+      setExecFeedback('No open NFO positions found in connected vaults.');
+      return;
+    }
+    const imported: StrategyLeg[] = fno.map((p: any, idx: number) => {
+      const ts = String(p.tradingsymbol || '');
+      const isPe = ts.endsWith('PE');
+      const isCe = ts.endsWith('CE');
+      const m = ts.match(/(\d+)(CE|PE)$/);
+      return {
+        id: `pos-${idx}-${Date.now()}`,
+        active: true,
+        side: Number(p.quantity) > 0 ? 'BUY' : 'SELL',
+        option_type: isPe ? 'PE' : isCe ? 'CE' : 'FUT',
+        strike: m ? Number(m[1]) : Number(chainResp?.atm_strike || spotPrice),
+        lots: Math.max(1, Math.round(Math.abs(Number(p.quantity)) / Math.max(1, lotSize))),
+        entry_price: Number(p.average_price || p.last_price || 0),
+        iv: Number(chainResp?.atm_iv || 15),
+        symbol: ts,
+      };
+    });
+    setLegs(imported);
+    setExecFeedback(`Imported ${imported.length} live F&O position(s).`);
+  };
+
+  const handleSaveStrategy = () => {
+    if (!legs.length) return;
+    const name = `${underlying} · ${STRATEGY_TEMPLATES.find(t => t.id === selectedTemplateId)?.name || 'Custom'} (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
+    const next = [{ name, underlying, legs }, ...savedStrategies].slice(0, 12);
+    setSavedStrategies(next);
+    localStorage.setItem(SAVED_STRATEGIES_KEY, JSON.stringify(next));
+    setExecFeedback(`Saved "${name}" locally.`);
+  };
+
+  const handleExecuteStrategy = async () => {
+    const active = legs.filter(l => l.active && l.lots > 0);
+    if (!active.length) return;
+    const targetAcc = activeAccount || accounts.find(a => a.status === 'connected') || accounts[0];
+    if (!targetAcc) {
+      setExecFeedback('Connect a broker vault first to route strategy legs.');
+      return;
+    }
+    setExecuting(true);
+    setExecFeedback(null);
+    let okCount = 0;
+    try {
+      for (const leg of active) {
+        const res = await placeOrder({
+          accounts: [targetAcc.id],
+          symbol: leg.symbol || `${underlying}${leg.strike}${leg.option_type}`,
+          transactionType: leg.side,
+          orderType: 'MARKET',
+          product: 'NRML',
+          quantity: leg.lots * lotSize,
+          price: leg.entry_price,
+        });
+        if (res?.status === 'success') okCount += 1;
+      }
+      setExecFeedback(`Routed ${okCount}/${active.length} strategy legs to ${targetAcc.label}.`);
+    } catch (err: any) {
+      setExecFeedback(err?.message || 'Strategy basket dispatch failed.');
+    } finally {
+      setExecuting(false);
+    }
+  };
+
+  const visibleTemplates = useMemo(
+    () => (biasFilter === 'all' ? STRATEGY_TEMPLATES : STRATEGY_TEMPLATES.filter(t => t.bias === biasFilter)),
+    [biasFilter]
+  );
+
+  // SVG Chart Geometry
+  const chartGeom = useMemo(() => {
+    const curve: any[] = analysis?.payoff_curve || [];
+    if (curve.length < 2) return null;
+    const W = 680;
+    const H = 260;
+    const PAD = { l: 58, r: 18, t: 18, b: 30 };
+    const iw = W - PAD.l - PAD.r;
+    const ih = H - PAD.t - PAD.b;
+
+    const minX = curve[0].spot;
+    const maxX = curve[curve.length - 1].spot;
+    const allY = curve.flatMap(p => [p.expiry_pnl, p.target_pnl, 0]);
+    let minY = Math.min(...allY);
+    let maxY = Math.max(...allY);
+    if (maxY - minY < 100) {
+      maxY += 500;
+      minY -= 500;
+    }
+    const padY = (maxY - minY) * 0.1;
+    minY -= padY;
+    maxY += padY;
+
+    const xOf = (s: number) => PAD.l + ((s - minX) / Math.max(1e-6, maxX - minX)) * iw;
+    const yOf = (v: number) => PAD.t + ((maxY - v) / Math.max(1e-6, maxY - minY)) * ih;
+    const zeroY = yOf(0);
+
+    const expPath = curve.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.spot).toFixed(1)} ${yOf(p.expiry_pnl).toFixed(1)}`).join(' ');
+    const tgtPath = curve.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.spot).toFixed(1)} ${yOf(p.target_pnl).toFixed(1)}`).join(' ');
+    const areaPath = `${expPath} L ${xOf(maxX).toFixed(1)} ${zeroY.toFixed(1)} L ${xOf(minX).toFixed(1)} ${zeroY.toFixed(1)} Z`;
+
+    return { W, H, PAD, iw, ih, minX, maxX, minY, maxY, zeroY, xOf, yOf, expPath, tgtPath, areaPath, curve };
+  }, [analysis]);
+
+  const hoveredPoint = hoverIdx !== null && chartGeom?.curve[hoverIdx] ? chartGeom.curve[hoverIdx] : null;
+  const summary = analysis?.summary;
+  const greeks = analysis?.greeks;
+  const universe = chainResp?.fno_universe || [
+    { symbol: 'NIFTY', lot_size: 75 },
+    { symbol: 'BANKNIFTY', lot_size: 30 },
+    { symbol: 'FINNIFTY', lot_size: 65 },
+    { symbol: 'MIDCPNIFTY', lot_size: 120 },
+  ];
+
+  return (
+    <div className="dsb-page">
+      {/* ── Top Command Bar ── */}
+      <div className="dsb-header-bar">
+        <div className="dsb-title-block">
+          <div className="dsb-title-icon">
+            <Layers size={18} />
+          </div>
+          <div>
+            <h1 className="dsb-title">Derivatives Strategy Builder</h1>
+            <p className="dsb-subtitle">
+              Multi-leg payoff simulator, T+N Black-Scholes Greeks, POP, 1SD/2SD bands &amp; live basket margin
+            </p>
+          </div>
+        </div>
+
+        <div className="dsb-controls-row">
+          <select
+            aria-label="Select Underlying"
+            className="dsb-select"
+            value={underlying}
+            onChange={e => setUnderlying(e.target.value)}
+          >
+            {universe.map((u: any) => (
+              <option key={u.symbol} value={u.symbol}>{u.symbol} (Lot {u.lot_size})</option>
+            ))}
+          </select>
+
+          <form
+            onSubmit={e => {
+              e.preventDefault();
+              if (customUnderlying.trim()) setUnderlying(customUnderlying.trim().toUpperCase());
+            }}
+            style={{ display: 'inline-flex', gap: '4px' }}
+          >
+            <input
+              aria-label="Custom F&O Symbol"
+              className="dsb-input"
+              style={{ width: '110px' }}
+              placeholder="Custom sym..."
+              value={customUnderlying}
+              onChange={e => setCustomUnderlying(e.target.value)}
+            />
+          </form>
+
+          <select
+            aria-label="Select Expiry"
+            className="dsb-select"
+            value={selectedExpiry}
+            onChange={e => {
+              setSelectedExpiry(e.target.value);
+              loadChain(underlying, e.target.value, selectedTemplateId);
+            }}
+          >
+            {(chainResp?.expiries || []).map((exp: string) => (
+              <option key={exp} value={exp}>{exp}</option>
+            ))}
+          </select>
+
+          <button type="button" className="dsb-pill-btn" onClick={() => loadChain(underlying, selectedExpiry)}>
+            <RefreshCw size={13} className={loadingChain ? 'spin' : ''} />
+            <span>Refresh</span>
+          </button>
+
+          <button type="button" className="dsb-pill-btn" onClick={handleImportLivePositions}>
+            <Download size={13} />
+            <span>Import Positions</span>
+          </button>
+
+          <button type="button" className="dsb-pill-btn" onClick={handleSaveStrategy}>
+            <Bookmark size={13} />
+            <span>Save</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ── Live Spot / ATM / IV Telemetry Strip ── */}
+      <div className="dsb-spot-strip">
+        <div className="dsb-spot-pill">
+          <span>Spot:</span>
+          <strong className="mono">{spotPrice > 0 ? formatCurrency(spotPrice) : 'Unavailable'}</strong>
+        </div>
+        <div className="dsb-spot-pill">
+          <span>ATM Strike:</span>
+          <strong className="mono">{chainResp?.atm_strike || '—'}</strong>
+        </div>
+        <div className="dsb-spot-pill">
+          <span>ATM IV:</span>
+          <strong className="mono">{chainResp?.atm_iv ? `${chainResp.atm_iv}%` : '—'}</strong>
+        </div>
+        <div className="dsb-spot-pill">
+          <span>Lot Size:</span>
+          <strong className="mono">{lotSize}</strong>
+        </div>
+        <div className="dsb-spot-pill">
+          <span>DTE:</span>
+          <strong className="mono">{dteDays}d</strong>
+        </div>
+        {savedStrategies.length > 0 && (
+          <select
+            aria-label="Load Saved Strategy"
+            className="dsb-select"
+            style={{ marginLeft: 'auto', minHeight: '28px', padding: '3px 8px', fontSize: '11.5px' }}
+            defaultValue=""
+            onChange={e => {
+              const found = savedStrategies[Number(e.target.value)];
+              if (found) {
+                setUnderlying(found.underlying);
+                setLegs(found.legs);
+              }
+            }}
+          >
+            <option value="" disabled>Load Saved ({savedStrategies.length})</option>
+            {savedStrategies.map((s, i) => (
+              <option key={`${s.name}-${i}`} value={i}>{s.name}</option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {chainResp?.status === 'unavailable' && (
+        <div className="dsb-unavailable-banner" role="status">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <AlertTriangle size={15} />
+            <span>{chainResp.message || `Live NSE option chain is currently unavailable for ${underlying}.`}</span>
+          </div>
+          <button type="button" className="dsb-pill-btn" onClick={() => loadChain(underlying, selectedExpiry)}>
+            Retry Live Feed
+          </button>
+        </div>
+      )}
+
+      {execFeedback && (
+        <div className="dsb-unavailable-banner" style={{ color: 'var(--accent-cyan)', borderColor: 'color-mix(in srgb, var(--accent-cyan) 35%, transparent)', background: 'color-mix(in srgb, var(--accent-cyan) 10%, transparent)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={15} />
+            <span>{execFeedback}</span>
+          </div>
+        </div>
+      )}
+
+      {/* ── Ready-Made Strategy Templates Strip ── */}
+      <div className="dsb-templates-card">
+        <div className="dsb-templates-top">
+          <h2 className="dsb-panel-title">
+            <TrendingUp size={14} />
+            <span>Ready-Made Strategies</span>
+          </h2>
+          <div className="dsb-outlook-pills">
+            {(['all', 'bullish', 'bearish', 'neutral', 'volatile'] as BiasType[]).map(b => (
+              <button
+                key={b}
+                type="button"
+                className={`dsb-pill-btn ${biasFilter === b ? 'active' : ''}`}
+                onClick={() => setBiasFilter(b)}
+              >
+                {b === 'all' ? 'All Views' : b.charAt(0).toUpperCase() + b.slice(1)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="dsb-template-grid">
+          {visibleTemplates.map(tmpl => (
+            <button
+              key={tmpl.id}
+              type="button"
+              className={`dsb-template-chip ${selectedTemplateId === tmpl.id ? 'selected' : ''}`}
+              onClick={() => handleApplyTemplate(tmpl)}
+            >
+              <span className={`dsb-bias-dot ${tmpl.bias}`} />
+              <span>{tmpl.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Main 2-Column Workspace ── */}
+      <div className="dsb-workspace">
+        {/* Left: Strategy Legs + Margin + Basket Execute */}
+        <div className="dsb-panel">
+          <div className="dsb-panel-header">
+            <h2 className="dsb-panel-title">Strategy Legs ({legs.length})</h2>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <button type="button" className="dsb-pill-btn" onClick={handleAddBlankLeg}>
+                <Plus size={13} />
+                <span>Add Leg</span>
+              </button>
+              <button type="button" className="dsb-pill-btn" onClick={() => setLegs([])}>
+                <Trash2 size={13} />
+                <span>Clear</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="dsb-legs-list">
+            {legs.length === 0 ? (
+              <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                Select a ready-made strategy above or click &ldquo;Add Leg&rdquo; / pick strikes from the Option Chain.
+              </div>
+            ) : (
+              legs.map(leg => (
+                <div key={leg.id} className={`dsb-leg-row ${leg.active ? '' : 'muted'}`}>
+                  <input
+                    type="checkbox"
+                    aria-label="Toggle leg active"
+                    checked={leg.active}
+                    onChange={e => updateLeg(leg.id, { active: e.target.checked })}
+                  />
+                  <button
+                    type="button"
+                    className={`dsb-side-btn ${leg.side.toLowerCase()}`}
+                    onClick={() => updateLeg(leg.id, { side: leg.side === 'BUY' ? 'SELL' : 'BUY' })}
+                  >
+                    {leg.side}
+                  </button>
+                  <select
+                    aria-label="Leg Option Type"
+                    className="dsb-mini-select"
+                    value={leg.option_type}
+                    onChange={e => updateLeg(leg.id, { option_type: e.target.value as 'CE' | 'PE' | 'FUT' })}
+                  >
+                    <option value="CE">CE</option>
+                    <option value="PE">PE</option>
+                    <option value="FUT">FUT</option>
+                  </select>
+                  <select
+                    aria-label="Leg Strike"
+                    className="dsb-mini-select mono"
+                    disabled={leg.option_type === 'FUT'}
+                    value={leg.strike}
+                    onChange={e => updateLeg(leg.id, { strike: Number(e.target.value) })}
+                  >
+                    {(chainResp?.chain || []).length > 0 ? (
+                      chainResp.chain.map((r: any) => (
+                        <option key={r.strike} value={r.strike}>{r.strike}</option>
+                      ))
+                    ) : (
+                      <option value={leg.strike}>{leg.strike}</option>
+                    )}
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    aria-label="Lots"
+                    className="dsb-mini-input mono"
+                    title={`${leg.lots * lotSize} units`}
+                    value={leg.lots}
+                    onChange={e => updateLeg(leg.id, { lots: Math.max(1, Number(e.target.value)) })}
+                  />
+                  <input
+                    type="number"
+                    step="0.05"
+                    aria-label="Entry Price"
+                    className="dsb-mini-input mono"
+                    value={leg.entry_price}
+                    onChange={e => updateLeg(leg.id, { entry_price: Math.max(0, Number(e.target.value)) })}
+                  />
+                  <div className="dsb-icon-actions">
+                    <button
+                      type="button"
+                      className="dsb-icon-btn"
+                      title="Clone leg"
+                      aria-label="Clone leg"
+                      onClick={() => setLegs(prev => [...prev, { ...leg, id: `clone-${Date.now()}-${Math.random()}` }])}
+                    >
+                      <Copy size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      className="dsb-icon-btn"
+                      title="Remove leg"
+                      aria-label="Remove leg"
+                      onClick={() => setLegs(prev => prev.filter(x => x.id !== leg.id))}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Basket Margin & Execution */}
+          <div className="dsb-margin-box">
+            <div className="dsb-margin-stats">
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>Est. Margin: </span>
+                <strong className="mono">
+                  {marginData?.final?.total ? formatCurrency(marginData.final.total) : '—'}
+                </strong>
+              </div>
+              <div>
+                <span style={{ color: 'var(--text-muted)' }}>Net Premium: </span>
+                <strong className={`mono ${(summary?.net_credit_debit || 0) >= 0 ? 'profit' : 'loss'}`}>
+                  {summary ? `${summary.net_credit_debit >= 0 ? '+' : ''}${formatCurrency(summary.net_credit_debit)}` : '—'}
+                </strong>
+              </div>
+              {marginData?.initial?.total > marginData?.final?.total && (
+                <div>
+                  <span style={{ color: 'var(--text-muted)' }}>Hedge Benefit: </span>
+                  <strong className="mono" style={{ color: 'var(--profit-green)' }}>
+                    {formatCurrency(marginData.initial.total - marginData.final.total)}
+                  </strong>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="dsb-execute-btn"
+              disabled={executing || legs.filter(l => l.active).length === 0}
+              onClick={handleExecuteStrategy}
+            >
+              <Play size={14} />
+              <span>
+                {executing ? 'Routing Strategy Basket…' : `Trade ${legs.filter(l => l.active).length} Active Legs (NRML)`}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Payoff Summary, Interactive Chart, Sliders, P&L Matrix & Option Chain */}
+        <div className="dsb-panel">
+          <div className="dsb-metrics-grid">
+            <div className="dsb-metric-box">
+              <span className="dsb-metric-label">Max Profit</span>
+              <span className="dsb-metric-value profit mono">
+                {summary?.max_profit === 'Unlimited' ? 'Unlimited' : summary ? formatCurrency(summary.max_profit) : '—'}
+              </span>
+            </div>
+            <div className="dsb-metric-box">
+              <span className="dsb-metric-label">Max Loss</span>
+              <span className="dsb-metric-value loss mono">
+                {summary?.max_loss === 'Unlimited' ? 'Unlimited' : summary ? formatCurrency(summary.max_loss) : '—'}
+              </span>
+            </div>
+            <div className="dsb-metric-box">
+              <span className="dsb-metric-label">Prob. of Profit (POP)</span>
+              <span className="dsb-metric-value cyan mono">
+                {summary ? `${summary.pop_pct}%` : '—'}
+              </span>
+            </div>
+            <div className="dsb-metric-box">
+              <span className="dsb-metric-label">Risk : Reward</span>
+              <span className="dsb-metric-value mono">{summary?.risk_reward || '—'}</span>
+            </div>
+            <div className="dsb-metric-box">
+              <span className="dsb-metric-label">Breakeven(s)</span>
+              <span className="dsb-metric-value mono" style={{ fontSize: '12px' }}>
+                {summary?.breakevens?.length
+                  ? summary.breakevens.map((b: any) => `${formatNumber(Math.round(b.spot))} (${b.pct_from_spot > 0 ? '+' : ''}${b.pct_from_spot}%)`).join(' · ')
+                  : '—'}
+              </span>
+            </div>
+            <div className="dsb-metric-box">
+              <span className="dsb-metric-label">Projected P&amp;L @ Target</span>
+              <span className={`dsb-metric-value mono ${(analysis?.target_summary?.target_pnl || 0) >= 0 ? 'profit' : 'loss'}`}>
+                {analysis?.target_summary ? formatCurrency(analysis.target_summary.target_pnl) : '—'}
+              </span>
+            </div>
+          </div>
+
+          {/* Analytics View Switcher */}
+          <div className="dsb-panel-header">
+            <div className="dsb-outlook-pills">
+              {([
+                { id: 'payoff', label: 'Payoff Graph' },
+                { id: 'table', label: 'P&L Table' },
+                { id: 'greeks', label: 'Greeks' },
+                { id: 'chain', label: 'Option Chain' },
+              ] as Array<{ id: AnalyticsTab; label: string }>).map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`dsb-pill-btn ${analyticsTab === tab.id ? 'active' : ''}`}
+                  onClick={() => setAnalyticsTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="dsb-pill-btn"
+              onClick={() => {
+                setTargetSpot(spotPrice);
+                setTargetDte(dteDays);
+                setIvShift(0);
+              }}
+            >
+              <RotateCcw size={12} />
+              <span>Reset Sliders</span>
+            </button>
+          </div>
+
+          {analyticsTab === 'payoff' && (
+            <>
+              <div className="dsb-chart-wrap">
+                {chartGeom ? (
+                  <>
+                    <svg
+                      viewBox={`0 0 ${chartGeom.W} ${chartGeom.H}`}
+                      className="dsb-chart-svg"
+                      onMouseLeave={() => setHoverIdx(null)}
+                      onMouseMove={e => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const relX = ((e.clientX - rect.left) / rect.width) * chartGeom.W;
+                        const spotGuess = chartGeom.minX + ((relX - chartGeom.PAD.l) / chartGeom.iw) * (chartGeom.maxX - chartGeom.minX);
+                        let best = 0;
+                        let bestDist = Infinity;
+                        chartGeom.curve.forEach((pt, idx) => {
+                          const d = Math.abs(pt.spot - spotGuess);
+                          if (d < bestDist) { bestDist = d; best = idx; }
+                        });
+                        setHoverIdx(best);
+                      }}
+                    >
+                      <defs>
+                        <clipPath id="dsb-above-zero">
+                          <rect x={chartGeom.PAD.l} y={chartGeom.PAD.t} width={chartGeom.iw} height={Math.max(0, chartGeom.zeroY - chartGeom.PAD.t)} />
+                        </clipPath>
+                        <clipPath id="dsb-below-zero">
+                          <rect x={chartGeom.PAD.l} y={chartGeom.zeroY} width={chartGeom.iw} height={Math.max(0, chartGeom.H - chartGeom.PAD.b - chartGeom.zeroY)} />
+                        </clipPath>
+                      </defs>
+
+                      {/* 1SD & 2SD Expected Move Bands */}
+                      {summary?.sd1_range?.[0] > 0 && (
+                        <rect
+                          x={Math.max(chartGeom.PAD.l, chartGeom.xOf(summary.sd1_range[0]))}
+                          y={chartGeom.PAD.t}
+                          width={Math.max(0, Math.min(chartGeom.PAD.l + chartGeom.iw, chartGeom.xOf(summary.sd1_range[1])) - Math.max(chartGeom.PAD.l, chartGeom.xOf(summary.sd1_range[0])))}
+                          height={chartGeom.ih}
+                          fill="var(--color-accent)"
+                          opacity={0.07}
+                        />
+                      )}
+
+                      {/* Zero P&L Baseline */}
+                      <line x1={chartGeom.PAD.l} y1={chartGeom.zeroY} x2={chartGeom.W - chartGeom.PAD.r} y2={chartGeom.zeroY} stroke="var(--border-strong)" strokeWidth="1" />
+
+                      {/* Current Spot Line */}
+                      <line x1={chartGeom.xOf(spotPrice)} y1={chartGeom.PAD.t} x2={chartGeom.xOf(spotPrice)} y2={chartGeom.H - chartGeom.PAD.b} stroke="var(--accent-cyan)" strokeDasharray="4 4" strokeWidth="1.2" />
+                      <text x={chartGeom.xOf(spotPrice)} y={chartGeom.PAD.t - 4} textAnchor="middle" fill="var(--accent-cyan)" fontSize="10" fontWeight="700">
+                        Spot {formatNumber(Math.round(spotPrice))}
+                      </text>
+
+                      {/* Expiry Profit / Loss Fills */}
+                      <path d={chartGeom.areaPath} fill="var(--profit-green)" opacity={0.18} clipPath="url(#dsb-above-zero)" />
+                      <path d={chartGeom.areaPath} fill="var(--loss-red)" opacity={0.18} clipPath="url(#dsb-below-zero)" />
+
+                      {/* Curves */}
+                      <path d={chartGeom.expPath} fill="none" stroke="var(--profit-green)" strokeWidth="2.2" />
+                      <path d={chartGeom.tgtPath} fill="none" stroke="var(--accent-cyan)" strokeWidth="1.8" strokeDasharray="5 4" />
+
+                      {/* Breakeven Dots */}
+                      {(summary?.breakevens || []).map((b: any, i: number) => (
+                        <circle key={i} cx={chartGeom.xOf(b.spot)} cy={chartGeom.zeroY} r="4" fill="var(--accent-amber)" />
+                      ))}
+
+                      {/* Hover Crosshair */}
+                      {hoveredPoint && (
+                        <g>
+                          <line x1={chartGeom.xOf(hoveredPoint.spot)} y1={chartGeom.PAD.t} x2={chartGeom.xOf(hoveredPoint.spot)} y2={chartGeom.H - chartGeom.PAD.b} stroke="var(--text-muted)" strokeDasharray="2 2" />
+                          <circle cx={chartGeom.xOf(hoveredPoint.spot)} cy={chartGeom.yOf(hoveredPoint.expiry_pnl)} r="4" fill="var(--profit-green)" />
+                          <circle cx={chartGeom.xOf(hoveredPoint.spot)} cy={chartGeom.yOf(hoveredPoint.target_pnl)} r="4" fill="var(--accent-cyan)" />
+                        </g>
+                      )}
+
+                      {/* Axis Labels */}
+                      <text x={chartGeom.PAD.l} y={chartGeom.H - 8} fill="var(--text-muted)" fontSize="10">{formatNumber(Math.round(chartGeom.minX))}</text>
+                      <text x={chartGeom.W - chartGeom.PAD.r} y={chartGeom.H - 8} textAnchor="end" fill="var(--text-muted)" fontSize="10">{formatNumber(Math.round(chartGeom.maxX))}</text>
+                    </svg>
+
+                    {hoveredPoint && (
+                      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '11.5px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
+                        <span>Spot: <strong className="mono">{formatNumber(Number(hoveredPoint.spot.toFixed(1)))} ({hoveredPoint.pct_move > 0 ? '+' : ''}{hoveredPoint.pct_move}%)</strong></span>
+                        <span>Expiry P&amp;L: <strong className={`mono ${hoveredPoint.expiry_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(hoveredPoint.expiry_pnl)}</strong></span>
+                        <span>Target P&amp;L: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(hoveredPoint.target_pnl)}</strong></span>
+                        <span>Delta: <strong className="mono">{hoveredPoint.net_delta}</strong></span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                    Add at least one active leg with live spot to render the payoff curve.
+                  </div>
+                )}
+              </div>
+
+              {/* Target Simulator Sliders */}
+              <div className="dsb-sliders-grid">
+                <div className="dsb-slider-item">
+                  <div className="dsb-slider-head">
+                    <span>Target Spot</span>
+                    <strong className="mono">{formatNumber(Math.round(targetSpot || spotPrice))}</strong>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Target Spot Slider"
+                    className="dsb-range"
+                    min={Math.round(spotPrice * 0.85) || 1}
+                    max={Math.round(spotPrice * 1.15) || 100}
+                    step={Math.max(1, Math.round(chainResp?.strike_step || 50) / 5)}
+                    value={targetSpot || spotPrice}
+                    onChange={e => setTargetSpot(Number(e.target.value))}
+                  />
+                </div>
+                <div className="dsb-slider-item">
+                  <div className="dsb-slider-head">
+                    <span>Days to Expiry (DTE)</span>
+                    <strong className="mono">{targetDte}d / {dteDays}d</strong>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="Target DTE Slider"
+                    className="dsb-range"
+                    min={0}
+                    max={Math.max(1, dteDays)}
+                    step={1}
+                    value={targetDte}
+                    onChange={e => setTargetDte(Number(e.target.value))}
+                  />
+                </div>
+                <div className="dsb-slider-item">
+                  <div className="dsb-slider-head">
+                    <span>IV Adjustment</span>
+                    <strong className="mono">{ivShift > 0 ? '+' : ''}{ivShift}%</strong>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="IV Shift Slider"
+                    className="dsb-range"
+                    min={-15}
+                    max={15}
+                    step={0.5}
+                    value={ivShift}
+                    onChange={e => setIvShift(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {analyticsTab === 'table' && (
+            <div className="dsb-table-wrap">
+              <table className="dsb-table">
+                <thead>
+                  <tr>
+                    <th>Spot Move</th>
+                    <th>Spot Price</th>
+                    <th>Expiry P&amp;L</th>
+                    <th>Target Date P&amp;L</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(analysis?.pnl_matrix || []).map((row: any) => (
+                    <tr key={row.pct} className={row.pct === 0 ? 'atm-row' : ''}>
+                      <td className="mono">{row.pct > 0 ? `+${row.pct}%` : `${row.pct}%`}</td>
+                      <td className="mono">{formatCurrency(row.spot)}</td>
+                      <td className={`mono ${row.expiry_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(row.expiry_pnl)}</td>
+                      <td className={`mono ${row.target_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(row.target_pnl)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {analyticsTab === 'greeks' && (
+            <div className="dsb-greeks-row">
+              <div className="dsb-metric-box">
+                <span className="dsb-metric-label">Net Delta</span>
+                <span className="dsb-metric-value mono">{greeks?.delta ?? '—'}</span>
+              </div>
+              <div className="dsb-metric-box">
+                <span className="dsb-metric-label">Net Gamma</span>
+                <span className="dsb-metric-value mono">{greeks?.gamma ?? '—'}</span>
+              </div>
+              <div className="dsb-metric-box">
+                <span className="dsb-metric-label">Theta (₹ / Day)</span>
+                <span className={`dsb-metric-value mono ${(greeks?.theta || 0) >= 0 ? 'profit' : 'loss'}`}>
+                  {greeks ? formatCurrency(greeks.theta) : '—'}
+                </span>
+              </div>
+              <div className="dsb-metric-box">
+                <span className="dsb-metric-label">Vega (₹ / 1% IV)</span>
+                <span className="dsb-metric-value mono">{greeks ? formatCurrency(greeks.vega) : '—'}</span>
+              </div>
+            </div>
+          )}
+
+          {analyticsTab === 'chain' && (
+            <div className="dsb-table-wrap" style={{ maxHeight: '380px' }}>
+              <table className="dsb-table">
+                <thead>
+                  <tr>
+                    <th>CE Add</th>
+                    <th>CE IV</th>
+                    <th>CE Δ</th>
+                    <th>CE LTP</th>
+                    <th>Strike</th>
+                    <th>PE LTP</th>
+                    <th>PE Δ</th>
+                    <th>PE IV</th>
+                    <th>PE Add</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(chainResp?.chain || []).map((r: any) => (
+                    <tr key={r.strike} className={r.is_atm ? 'atm-row' : ''}>
+                      <td>
+                        <div style={{ display: 'inline-flex', gap: '3px' }}>
+                          <button type="button" className="dsb-chain-btn buy" onClick={() => handleAddLegFromChain(r.strike, 'CE', 'BUY', r.ce.ltp, r.ce.iv, r.ce.symbol)}>B</button>
+                          <button type="button" className="dsb-chain-btn sell" onClick={() => handleAddLegFromChain(r.strike, 'CE', 'SELL', r.ce.ltp, r.ce.iv, r.ce.symbol)}>S</button>
+                        </div>
+                      </td>
+                      <td className="mono">{r.ce.iv}%</td>
+                      <td className="mono">{r.ce.delta}</td>
+                      <td className="mono">{formatCurrency(r.ce.ltp)}</td>
+                      <td className="mono" style={{ fontWeight: 800 }}>{r.strike}</td>
+                      <td className="mono">{formatCurrency(r.pe.ltp)}</td>
+                      <td className="mono">{r.pe.delta}</td>
+                      <td className="mono">{r.pe.iv}%</td>
+                      <td>
+                        <div style={{ display: 'inline-flex', gap: '3px' }}>
+                          <button type="button" className="dsb-chain-btn buy" onClick={() => handleAddLegFromChain(r.strike, 'PE', 'BUY', r.pe.ltp, r.pe.iv, r.pe.symbol)}>B</button>
+                          <button type="button" className="dsb-chain-btn sell" onClick={() => handleAddLegFromChain(r.strike, 'PE', 'SELL', r.pe.ltp, r.pe.iv, r.pe.symbol)}>S</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Always-visible compact Net Greeks footer when on Payoff tab */}
+          {analyticsTab === 'payoff' && (
+            <div className="dsb-greeks-row">
+              <div className="dsb-metric-box">
+                <span className="dsb-metric-label">Delta</span>
+                <span className="dsb-metric-value mono">{greeks?.delta ?? '—'}</span>
+              </div>
+              <div className="dsb-metric-box">
+                <span className="dsb-metric-label">Gamma</span>
+                <span className="dsb-metric-value mono">{greeks?.gamma ?? '—'}</span>
+              </div>
+              <div className="dsb-metric-box">
+                <span className="dsb-metric-label">Theta / Day</span>
+                <span className={`dsb-metric-value mono ${(greeks?.theta || 0) >= 0 ? 'profit' : 'loss'}`}>
+                  {greeks ? formatCurrency(greeks.theta) : '—'}
+                </span>
+              </div>
+              <div className="dsb-metric-box">
+                <span className="dsb-metric-label">Vega / 1% IV</span>
+                <span className="dsb-metric-value mono">{greeks ? formatCurrency(greeks.vega) : '—'}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

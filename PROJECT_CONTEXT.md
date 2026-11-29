@@ -142,3 +142,8 @@ stateDiagram-v2
     Market_Closed --> Workstation_Stop: EOD Ledger Saved & Quit
     Workstation_Stop --> [*]
 ```
+
+---
+
+## Recent Implemented Features
+- **Derivatives Strategy Builder (`/lab/strategy-builder`, 2026-11-29)**: Added `GET /api/derivatives/strategy-chain`, `POST /api/derivatives/strategy-analyze`, Black-Scholes Greeks/POP/1SD-2SD payoff analytics (`backend/orchestrator/quant_analytics.py`), 16 ready-made outlook templates, interactive SVG payoff & T+N simulator, P&L shock matrix, live option chain leg picker, basket margin estimation, and multi-leg NRML order routing (`DerivativesStrategyBuilder.tsx`).

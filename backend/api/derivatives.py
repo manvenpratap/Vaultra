@@ -1417,3 +1417,171 @@ async def evaluate_spread_ev(payload: Dict[str, Any]):
     )
 
 
+@router.get("/strategy-chain")
+async def get_strategy_builder_chain(
+    underlying: str = Query("NIFTY", max_length=24, pattern=r"^[A-Za-z0-9_ -]+$"),
+    expiry: Optional[str] = Query(None, max_length=20, pattern=r"^[0-9A-Za-z_-]+$"),
+):
+    """
+    Live Option Chain + Black-Scholes Greeks + Expiries + Lot Size for the Derivatives Strategy Builder.
+    Originates strictly from live NSE option chain & spot feeds (returns unavailable when offline).
+    """
+    from market_data.nse_client import get_nse_client
+    from market_data.symbols import get_lot_size
+    from orchestrator.quant_analytics import bs_option_metrics
+
+    sym = clean_symbol(underlying) or underlying.upper().strip()
+    oc_raw = await asyncio.to_thread(get_nse_client().get_option_chain, sym)
+    records = (oc_raw or {}).get("records") or {}
+    raw_rows = records.get("data") or []
+    expiry_dates = records.get("expiryDates") or []
+    target_expiry = expiry if (expiry and expiry in expiry_dates) else (expiry_dates[0] if expiry_dates else None)
+
+    spot_price = float(records.get("underlyingValue") or 0.0)
+    if spot_price <= 0:
+        spot_price = await _get_live_spot(sym)
+
+    lot_size = get_lot_size(sym)
+    fno_universe = [
+        {"symbol": s, "lot_size": get_lot_size(s)}
+        for s in ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "SBIN"]
+    ]
+
+    if not raw_rows or spot_price <= 0:
+        return sanitize_json_values({
+            "status": "unavailable",
+            "message": f"Live NSE option chain unavailable for {sym}.",
+            "underlying": sym,
+            "spot_price": spot_price,
+            "lot_size": lot_size,
+            "expiries": expiry_dates,
+            "selected_expiry": target_expiry or "",
+            "dte_days": 0,
+            "atm_strike": 0.0,
+            "strike_step": 0.0,
+            "atm_iv": 0.0,
+            "chain": [],
+            "fno_universe": fno_universe,
+        })
+
+    strike_step = max(1.0, _get_strike_step(sym, spot_price))
+    atm_strike = round(spot_price / strike_step) * strike_step
+
+    dte_days = 7
+    if target_expiry:
+        for fmt in ("%d-%b-%Y", "%Y-%m-%d"):
+            try:
+                exp_dt = datetime.datetime.strptime(target_expiry, fmt).date()
+                dte_days = max(1, (exp_dt - datetime.date.today()).days)
+                break
+            except ValueError:
+                continue
+
+    t_years = dte_days / 365.0
+    filtered_rows = [
+        r for r in raw_rows
+        if (not target_expiry or r.get("expiryDate") == target_expiry)
+        and r.get("strikePrice") is not None
+    ]
+    filtered_rows.sort(key=lambda r: float(r["strikePrice"]))
+
+    if filtered_rows:
+        atm_idx = min(range(len(filtered_rows)), key=lambda idx: abs(float(filtered_rows[idx]["strikePrice"]) - atm_strike))
+        start_idx = max(0, atm_idx - 12)
+        end_idx = min(len(filtered_rows), start_idx + 25)
+        start_idx = max(0, end_idx - 25)
+        window_rows = filtered_rows[start_idx:end_idx]
+    else:
+        window_rows = []
+
+    chain = []
+    atm_ivs = []
+    for r in window_rows:
+        strike = float(r["strikePrice"])
+        ce = r.get("CE") or {}
+        pe = r.get("PE") or {}
+        ce_iv = round(float(ce.get("impliedVolatility") or 0.0), 2)
+        pe_iv = round(float(pe.get("impliedVolatility") or 0.0), 2)
+        is_atm = abs(strike - atm_strike) < (strike_step * 0.5)
+        if is_atm:
+            if ce_iv > 0:
+                atm_ivs.append(ce_iv)
+            if pe_iv > 0:
+                atm_ivs.append(pe_iv)
+
+        ce_oi = int(ce.get("openInterest") or 0)
+        pe_oi = int(pe.get("openInterest") or 0)
+        ce_oi_chg_abs = float(ce.get("changeinOpenInterest") or 0.0)
+        pe_oi_chg_abs = float(pe.get("changeinOpenInterest") or 0.0)
+        ce_oi_chg = round((ce_oi_chg_abs / max(1.0, ce_oi - ce_oi_chg_abs)) * 100.0, 1) if ce_oi > 0 else 0.0
+        pe_oi_chg = round((pe_oi_chg_abs / max(1.0, pe_oi - pe_oi_chg_abs)) * 100.0, 1) if pe_oi > 0 else 0.0
+
+        ce_greeks = bs_option_metrics(spot_price, strike, t_years, ce_iv or 15.0, "CE")
+        pe_greeks = bs_option_metrics(spot_price, strike, t_years, pe_iv or 15.0, "PE")
+
+        chain.append({
+            "strike": strike,
+            "is_atm": is_atm,
+            "ce": {
+                "ltp": round(float(ce.get("lastPrice") or 0.0), 2),
+                "change_pct": round(float(ce.get("pChange") or 0.0), 2),
+                "oi": ce_oi,
+                "oi_change_pct": ce_oi_chg,
+                "iv": ce_iv,
+                "delta": ce_greeks["delta"],
+                "gamma": ce_greeks["gamma"],
+                "theta": ce_greeks["theta"],
+                "vega": ce_greeks["vega"],
+                "symbol": str(ce.get("identifier") or f"{sym}{target_expiry or ''}{int(strike)}CE"),
+            },
+            "pe": {
+                "ltp": round(float(pe.get("lastPrice") or 0.0), 2),
+                "change_pct": round(float(pe.get("pChange") or 0.0), 2),
+                "oi": pe_oi,
+                "oi_change_pct": pe_oi_chg,
+                "iv": pe_iv,
+                "delta": pe_greeks["delta"],
+                "gamma": pe_greeks["gamma"],
+                "theta": pe_greeks["theta"],
+                "vega": pe_greeks["vega"],
+                "symbol": str(pe.get("identifier") or f"{sym}{target_expiry or ''}{int(strike)}PE"),
+            },
+        })
+
+    return sanitize_json_values({
+        "status": "success",
+        "underlying": sym,
+        "spot_price": round(spot_price, 2),
+        "lot_size": lot_size,
+        "expiries": expiry_dates,
+        "selected_expiry": target_expiry or "",
+        "dte_days": dte_days,
+        "atm_strike": atm_strike,
+        "strike_step": strike_step,
+        "atm_iv": round(sum(atm_ivs) / len(atm_ivs), 2) if atm_ivs else 0.0,
+        "chain": chain,
+        "fno_universe": fno_universe,
+    })
+
+
+@router.post("/strategy-analyze")
+async def analyze_strategy_endpoint(payload: Dict[str, Any]):
+    """Compute multi-leg derivatives payoff curve, breakevens, POP, 1SD/2SD bands, and net Greeks."""
+    from orchestrator.quant_analytics import analyze_derivatives_strategy
+    from market_data.symbols import get_lot_size
+
+    underlying = str(payload.get("underlying") or "NIFTY").upper().strip()
+    lot_size = int(payload.get("lot_size") or get_lot_size(underlying) or 1)
+    return sanitize_json_values(
+        analyze_derivatives_strategy(
+            spot_price=float(payload.get("spot_price") or 0.0),
+            lot_size=lot_size,
+            dte_days=float(payload.get("dte_days") or 7.0),
+            legs=payload.get("legs") or [],
+            target_dte_days=payload.get("target_dte_days"),
+            iv_shift_pct=float(payload.get("iv_shift_pct") or 0.0),
+            target_spot=payload.get("target_spot"),
+        )
+    )
+
+

@@ -283,6 +283,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         description: 'Options chain, smart money zones, beta hedging, and arbitrage.',
         keywords: ['options', 'smc', 'order blocks', 'hedge', 'arbitrage'],
         children: [
+          { id: 'strategy_builder', tabKey: 'strategy_builder', path: '/lab/strategy-builder', label: 'Strategy Builder', icon: Layers, badge: 'Pro', keywords: ['sensibull', 'payoff', 'options strategy', 'straddle', 'iron condor', 'greeks'] },
           { id: 'options', tabKey: 'options', path: '/lab/options', label: 'Options Chain & Flow', icon: TableProperties, keywords: ['options matrix'] },
           { id: 'smc', tabKey: 'smc', path: '/lab/smc', label: 'Smart Money Zones', icon: Crosshair, keywords: ['smc', 'order blocks'] },
           { id: 'hedge', tabKey: 'hedge', path: '/lab/hedge', label: 'Beta Hedging', icon: Shield, keywords: ['beta hedge'] },

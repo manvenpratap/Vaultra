@@ -411,3 +411,275 @@ def compute_orderflow_imbalance(
         "microprice": round(microprice, 2),
         "bias": bias,
     }
+
+
+def bs_option_metrics(
+    spot: float,
+    strike: float,
+    t_years: float,
+    iv_pct: float,
+    option_type: str,
+    r: float = 0.065,
+) -> Dict[str, float]:
+    """Compute Black-Scholes fair price and Greeks (Delta, Gamma, daily Theta, 1% Vega)."""
+    opt = option_type.upper()
+    if opt == "FUT":
+        return {"price": spot, "delta": 1.0, "gamma": 0.0, "theta": 0.0, "vega": 0.0}
+
+    if spot <= 0 or strike <= 0:
+        return {"price": 0.0, "delta": 0.0, "gamma": 0.0, "theta": 0.0, "vega": 0.0}
+
+    intrinsic = max(0.0, spot - strike) if opt == "CE" else max(0.0, strike - spot)
+    sigma = max(0.01, (iv_pct if iv_pct > 0 else 15.0) / 100.0)
+    if t_years <= 1e-6:
+        delta = (1.0 if spot > strike else 0.0) if opt == "CE" else (-1.0 if spot < strike else 0.0)
+        return {"price": round(intrinsic, 2), "delta": delta, "gamma": 0.0, "theta": 0.0, "vega": 0.0}
+
+    sqrt_t = math.sqrt(t_years)
+    d1 = (math.log(spot / strike) + (r + 0.5 * sigma * sigma) * t_years) / (sigma * sqrt_t)
+    d2 = d1 - sigma * sqrt_t
+    disc = math.exp(-r * t_years)
+    pdf_d1 = _norm_pdf(d1)
+
+    if opt == "CE":
+        price = spot * _norm_cdf(d1) - strike * disc * _norm_cdf(d2)
+        delta = _norm_cdf(d1)
+        theta_annual = -(spot * pdf_d1 * sigma) / (2.0 * sqrt_t) - r * strike * disc * _norm_cdf(d2)
+    else:
+        price = strike * disc * _norm_cdf(-d2) - spot * _norm_cdf(-d1)
+        delta = _norm_cdf(d1) - 1.0
+        theta_annual = -(spot * pdf_d1 * sigma) / (2.0 * sqrt_t) + r * strike * disc * _norm_cdf(-d2)
+
+    gamma = pdf_d1 / (spot * sigma * sqrt_t)
+    vega_1pct = (spot * pdf_d1 * sqrt_t) / 100.0
+    theta_daily = theta_annual / 365.0
+
+    return {
+        "price": round(max(0.0, price), 2),
+        "delta": round(delta, 4),
+        "gamma": round(gamma, 6),
+        "theta": round(theta_daily, 2),
+        "vega": round(vega_1pct, 2),
+    }
+
+
+def analyze_derivatives_strategy(
+    spot_price: float,
+    lot_size: int,
+    dte_days: float,
+    legs: Sequence[Dict[str, Any]],
+    target_dte_days: float | None = None,
+    iv_shift_pct: float = 0.0,
+    target_spot: float | None = None,
+) -> Dict[str, Any]:
+    """Compute expiry & T+N payoff curves, breakevens, POP, 1SD/2SD bands, and portfolio Greeks."""
+    active_legs = [l for l in legs if l.get("active", True) and int(l.get("lots") or 0) > 0]
+    if spot_price <= 0 or not active_legs:
+        return {
+            "status": "empty",
+            "payoff_curve": [],
+            "pnl_matrix": [],
+            "summary": {
+                "net_credit_debit": 0.0,
+                "max_profit": 0.0,
+                "max_loss": 0.0,
+                "risk_reward": "—",
+                "breakevens": [],
+                "pop_pct": 0.0,
+                "sd1_range": [0.0, 0.0],
+                "sd2_range": [0.0, 0.0],
+            },
+            "greeks": {"delta": 0.0, "gamma": 0.0, "theta": 0.0, "vega": 0.0},
+            "target_summary": {"spot": spot_price, "expiry_pnl": 0.0, "target_pnl": 0.0, "delta": 0.0, "gamma": 0.0, "theta": 0.0, "vega": 0.0},
+        }
+
+    eff_lot = max(1, int(lot_size or 1))
+    dte_now = max(0.05, float(dte_days))
+    dte_tgt = dte_now if target_dte_days is None else max(0.0, min(dte_now, float(target_dte_days)))
+    t_now = dte_now / 365.0
+    t_tgt = dte_tgt / 365.0
+    tgt_spot = float(target_spot) if (target_spot and target_spot > 0) else spot_price
+
+    # Weighted / average IV for SD bands & POP
+    ivs = [float(l.get("iv") or 0.0) for l in active_legs if float(l.get("iv") or 0.0) > 0]
+    base_iv = max(5.0, (sum(ivs) / len(ivs) if ivs else 15.0) + float(iv_shift_pct))
+    sigma_t = (base_iv / 100.0) * math.sqrt(t_now)
+    sd1_move = spot_price * sigma_t
+    sd1_range = [round(spot_price - sd1_move, 2), round(spot_price + sd1_move, 2)]
+    sd2_range = [round(max(0.0, spot_price - 2.0 * sd1_move), 2), round(spot_price + 2.0 * sd1_move, 2)]
+
+    def _eval_at_spot(s: float, eval_t: float) -> Dict[str, float]:
+        exp_pnl = 0.0
+        tgt_pnl = 0.0
+        net_delta = 0.0
+        net_gamma = 0.0
+        net_theta = 0.0
+        net_vega = 0.0
+        for leg in active_legs:
+            side = str(leg.get("side") or "BUY").upper()
+            sign = 1.0 if side == "BUY" else -1.0
+            opt = str(leg.get("option_type") or "CE").upper()
+            strike = float(leg.get("strike") or spot_price)
+            lots = max(1, int(leg.get("lots") or 1))
+            qty = lots * eff_lot
+            entry = float(leg.get("entry_price") or 0.0)
+            leg_iv = max(1.0, (float(leg.get("iv") or 0.0) or base_iv) + float(iv_shift_pct))
+
+            if opt == "FUT":
+                intrinsic = s
+            elif opt == "CE":
+                intrinsic = max(0.0, s - strike)
+            else:
+                intrinsic = max(0.0, strike - s)
+
+            exp_pnl += sign * (intrinsic - entry) * qty
+            m_tgt = bs_option_metrics(s, strike, eval_t, leg_iv, opt)
+            tgt_pnl += sign * (m_tgt["price"] - entry) * qty
+            net_delta += sign * m_tgt["delta"] * qty
+            net_gamma += sign * m_tgt["gamma"] * qty
+            net_theta += sign * m_tgt["theta"] * qty
+            net_vega += sign * m_tgt["vega"] * qty
+
+        return {
+            "expiry_pnl": round(exp_pnl, 2),
+            "target_pnl": round(tgt_pnl, 2),
+            "delta": round(net_delta, 2),
+            "gamma": round(net_gamma, 4),
+            "theta": round(net_theta, 2),
+            "vega": round(net_vega, 2),
+        }
+
+    # Build grid covering -15%..+15% plus all leg strikes
+    min_s = spot_price * 0.85
+    max_s = spot_price * 1.15
+    strikes = [float(l.get("strike") or spot_price) for l in active_legs if str(l.get("option_type") or "").upper() != "FUT"]
+    if strikes:
+        min_s = min(min_s, min(strikes) * 0.94)
+        max_s = max(max_s, max(strikes) * 1.06)
+    min_s = max(1.0, min_s)
+
+    steps = 120
+    grid = {round(min_s + (max_s - min_s) * i / steps, 2) for i in range(steps + 1)}
+    grid.add(round(spot_price, 2))
+    for st in strikes:
+        if st > 0:
+            grid.add(round(st, 2))
+    sorted_spots = sorted(grid)
+
+    payoff_curve = []
+    for s in sorted_spots:
+        ev = _eval_at_spot(s, t_tgt)
+        payoff_curve.append({
+            "spot": s,
+            "pct_move": round(((s - spot_price) / spot_price) * 100.0, 2),
+            "expiry_pnl": ev["expiry_pnl"],
+            "target_pnl": ev["target_pnl"],
+            "net_delta": ev["delta"],
+        })
+
+    # Net credit (+) / debit (-)
+    net_cash = 0.0
+    for leg in active_legs:
+        sign = 1.0 if str(leg.get("side") or "BUY").upper() == "SELL" else -1.0
+        qty = max(1, int(leg.get("lots") or 1)) * eff_lot
+        if str(leg.get("option_type") or "CE").upper() != "FUT":
+            net_cash += sign * float(leg.get("entry_price") or 0.0) * qty
+
+    # Breakevens (zero crossings on expiry_pnl)
+    breakevens: List[Dict[str, float]] = []
+    for i in range(len(payoff_curve) - 1):
+        p1, p2 = payoff_curve[i], payoff_curve[i + 1]
+        y1, y2 = p1["expiry_pnl"], p2["expiry_pnl"]
+        if (y1 < 0 <= y2) or (y1 > 0 >= y2):
+            frac = abs(y1) / max(1e-9, abs(y1 - y2))
+            be = round(p1["spot"] + frac * (p2["spot"] - p1["spot"]), 2)
+            breakevens.append({
+                "spot": be,
+                "pct_from_spot": round(((be - spot_price) / spot_price) * 100.0, 2),
+            })
+
+    # Unlimited tail check at very far bounds (0.01*spot and 3.0*spot)
+    far_low = _eval_at_spot(max(1.0, spot_price * 0.1), 0.0)["expiry_pnl"]
+    far_high = _eval_at_spot(spot_price * 2.5, 0.0)["expiry_pnl"]
+    left_slope = _eval_at_spot(min_s, 0.0)["expiry_pnl"] - far_low  # positive if P&L grows as spot drops
+    right_slope = far_high - _eval_at_spot(max_s, 0.0)["expiry_pnl"]
+
+    exp_vals = [pt["expiry_pnl"] for pt in payoff_curve]
+    max_profit_num = max(exp_vals)
+    min_loss_num = min(exp_vals)
+
+    unlimited_profit = right_slope > 100.0 or left_slope < -100.0
+    unlimited_loss = right_slope < -100.0 or left_slope > 100.0
+
+    max_profit: Any = "Unlimited" if unlimited_profit else round(max_profit_num, 2)
+    max_loss: Any = "Unlimited" if unlimited_loss else round(min_loss_num, 2)
+
+    if isinstance(max_profit, (int, float)) and isinstance(max_loss, (int, float)) and max_loss < 0:
+        rr = f"1 : {round(abs(max_profit / max_loss), 2)}" if max_profit > 0 else "0"
+    else:
+        rr = "Unlimited" if max_profit == "Unlimited" and isinstance(max_loss, (int, float)) else "—"
+
+    # Log-normal Probability of Profit (POP) over profitable intervals
+    pop = 0.0
+    sigma_ann = base_iv / 100.0
+    if sigma_t > 1e-6:
+        r_rate = 0.065
+        for i in range(len(payoff_curve) - 1):
+            s1, s2 = payoff_curve[i]["spot"], payoff_curve[i + 1]["spot"]
+            mid_pnl = 0.5 * (payoff_curve[i]["expiry_pnl"] + payoff_curve[i + 1]["expiry_pnl"])
+            if mid_pnl > 0 and s1 > 0 and s2 > s1:
+                d2_1 = (math.log(s1 / spot_price) - (r_rate - 0.5 * sigma_ann * sigma_ann) * t_now) / sigma_t
+                d2_2 = (math.log(s2 / spot_price) - (r_rate - 0.5 * sigma_ann * sigma_ann) * t_now) / sigma_t
+                pop += max(0.0, _norm_cdf(d2_2) - _norm_cdf(d2_1))
+        # Add tail probability if profitable beyond boundaries
+        if payoff_curve[-1]["expiry_pnl"] > 0:
+            d2_hi = (math.log(payoff_curve[-1]["spot"] / spot_price) - (r_rate - 0.5 * sigma_ann * sigma_ann) * t_now) / sigma_t
+            pop += max(0.0, 1.0 - _norm_cdf(d2_hi))
+        if payoff_curve[0]["expiry_pnl"] > 0 and payoff_curve[0]["spot"] > 0:
+            d2_lo = (math.log(payoff_curve[0]["spot"] / spot_price) - (r_rate - 0.5 * sigma_ann * sigma_ann) * t_now) / sigma_t
+            pop += max(0.0, _norm_cdf(d2_lo))
+
+    now_eval = _eval_at_spot(spot_price, t_now)
+    tgt_eval = _eval_at_spot(tgt_spot, t_tgt)
+
+    pnl_matrix = []
+    for pct in [-10, -5, -3, -1, 0, 1, 3, 5, 10]:
+        s_pt = round(spot_price * (1.0 + pct / 100.0), 2)
+        ev = _eval_at_spot(s_pt, t_tgt)
+        pnl_matrix.append({
+            "pct": pct,
+            "spot": s_pt,
+            "expiry_pnl": ev["expiry_pnl"],
+            "target_pnl": ev["target_pnl"],
+        })
+
+    return {
+        "status": "success",
+        "payoff_curve": payoff_curve,
+        "pnl_matrix": pnl_matrix,
+        "summary": {
+            "net_credit_debit": round(net_cash, 2),
+            "max_profit": max_profit,
+            "max_loss": max_loss,
+            "risk_reward": rr,
+            "breakevens": breakevens,
+            "pop_pct": round(min(99.9, max(0.0, pop * 100.0)), 1),
+            "sd1_range": sd1_range,
+            "sd2_range": sd2_range,
+        },
+        "greeks": {
+            "delta": now_eval["delta"],
+            "gamma": now_eval["gamma"],
+            "theta": now_eval["theta"],
+            "vega": now_eval["vega"],
+        },
+        "target_summary": {
+            "spot": tgt_spot,
+            "expiry_pnl": tgt_eval["expiry_pnl"],
+            "target_pnl": tgt_eval["target_pnl"],
+            "delta": tgt_eval["delta"],
+            "gamma": tgt_eval["gamma"],
+            "theta": tgt_eval["theta"],
+            "vega": tgt_eval["vega"],
+        },
+    }

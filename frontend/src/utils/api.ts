@@ -1930,6 +1930,28 @@ export const fetchOptionApex = (underlying: string = 'NIFTY', strike?: number) =
 export const fetchFuturesCarry = () =>
   apiFetch<any>('/derivatives/futures-carry', {}, { contracts: [], total_contracts: 0 });
 
+export const fetchStrategyBuilderChain = (underlying: string = 'NIFTY', expiry?: string) => {
+  const params = new URLSearchParams({ underlying });
+  if (expiry) params.set('expiry', expiry);
+  return apiFetch<any>(`/derivatives/strategy-chain?${params.toString()}`);
+};
+
+export const analyzeStrategyPayoff = (payload: {
+  underlying: string;
+  spot_price: number;
+  lot_size: number;
+  dte_days: number;
+  target_dte_days?: number;
+  iv_shift_pct?: number;
+  target_spot?: number;
+  legs: any[];
+}) =>
+  apiFetch<any>('/derivatives/strategy-analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
 // Sector Scope, Market Mood & Delivery Accumulation APIs
 export const fetchSectorScope = () =>
   apiFetch<any>('/market/sector-scope', {}, null);
