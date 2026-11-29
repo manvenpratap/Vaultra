@@ -317,17 +317,17 @@ export function DashboardAdvancedWidgets({
 
     const arcGen = d3
       .arc<d3.PieArcDatum<typeof items[number]>>()
-      .innerRadius(43)
-      .outerRadius(60)
+      .innerRadius(44)
+      .outerRadius(61)
       .cornerRadius(6);
 
     const innerArcGen = d3
       .arc<d3.PieArcDatum<typeof items[number]>>()
-      .innerRadius(32)
-      .outerRadius(38)
+      .innerRadius(34)
+      .outerRadius(39)
       .cornerRadius(3);
 
-    const satRadius = 66;
+    const satRadius = 67;
     const arcs = pie(items).map((d, idx) => {
       const mid = (d.startAngle + d.endAngle) / 2 - Math.PI / 2;
       const grad = VAULT_GRADIENTS[idx % VAULT_GRADIENTS.length];
@@ -345,7 +345,9 @@ export function DashboardAdvancedWidgets({
     });
 
     const totalFree = items.reduce((s, i) => s + i.freeMargin, 0);
-    return { arcs, total, totalFree };
+    const totalHold = items.reduce((s, i) => s + i.holdingsValue, 0);
+    const totalUsed = items.reduce((s, i) => s + i.usedMargin, 0);
+    return { arcs, total, totalFree, totalHold, totalUsed };
   }, [accounts, margins]);
 
   useEffect(() => {
@@ -682,7 +684,7 @@ export function DashboardAdvancedWidgets({
                   <circle
                     cx="0"
                     cy="0"
-                    r="66"
+                    r="67"
                     fill="none"
                     stroke="var(--border-subtle, rgba(148,163,184,0.28))"
                     strokeWidth="1"
@@ -737,7 +739,7 @@ export function DashboardAdvancedWidgets({
                     y="6"
                     textAnchor="middle"
                     fill="var(--text-muted)"
-                    fontSize="8.5"
+                    fontSize="8"
                     fontWeight="700"
                     fontFamily="var(--font-mono, monospace)"
                   >
@@ -769,19 +771,44 @@ export function DashboardAdvancedWidgets({
                       onMouseLeave={() => setHoveredVault(null)}
                       onClick={() => navigate('/vaults/accounts')}
                     >
-                      <span className="dash-legend-dot" style={{ background: arc.color }} />
-                      <span className="dash-orbit-name">{arc.label}</span>
-                      <span className="mono dash-orbit-val">{formatCurrency(arc.capital)}</span>
-                      <span className="mono dash-orbit-pct">{arc.pct.toFixed(0)}%</span>
+                      <div className="dash-orbit-legend-top">
+                        <span className="dash-legend-dot" style={{ background: arc.color }} />
+                        <span className="dash-orbit-name">{arc.label}</span>
+                        <span className="mono dash-orbit-val">{formatCurrency(arc.capital)}</span>
+                        <span className="mono dash-orbit-pct">{arc.pct.toFixed(0)}%</span>
+                      </div>
+                      <div className="dash-orbit-bar-bg">
+                        <div
+                          className="dash-orbit-bar-fill"
+                          style={{
+                            width: `${Math.max(4, arc.pct)}%`,
+                            background: `linear-gradient(90deg, ${arc.gradStart}, ${arc.gradEnd})`,
+                          }}
+                        />
+                      </div>
                     </div>
                   ))}
+                </div>
+              </div>
+              <div className="dash-orbit-kpis">
+                <div className="dash-orbit-kpi">
+                  <span>Holdings</span>
+                  <strong className="mono">{formatCurrency(hoveredVault ? hoveredVault.capital - hoveredVault.freeMargin : (vaultSlices.totalHold ?? 0))}</strong>
+                </div>
+                <div className="dash-orbit-kpi">
+                  <span>Free Cash</span>
+                  <strong className="mono" style={{ color: '#10b981' }}>{formatCurrency(hoveredVault ? hoveredVault.freeMargin : (vaultSlices.totalFree ?? 0))}</strong>
+                </div>
+                <div className="dash-orbit-kpi">
+                  <span>Margin Used</span>
+                  <strong className="mono" style={{ color: '#f59e0b' }}>{formatCurrency(vaultSlices.totalUsed ?? 0)}</strong>
                 </div>
               </div>
               <div className="dash-adv-foot">
                 <span className="dash-adv-foot-note">
                   {hoveredVault
-                    ? `${hoveredVault.label} · Free Cash: ${formatCurrency(hoveredVault.freeMargin)}`
-                    : `Free Cash Pool: ${formatCurrency(vaultSlices.totalFree ?? 0)}`}
+                    ? `${hoveredVault.label} · ${hoveredVault.broker.toUpperCase()}`
+                    : `${vaultSlices.arcs.filter((a) => a.connected).length} of ${accounts.length} vaults synchronized`}
                 </span>
                 <span className="dash-adv-foot-action">
                   Vaults <ArrowUpRight size={11} />
