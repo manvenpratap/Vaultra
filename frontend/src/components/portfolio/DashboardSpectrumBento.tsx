@@ -311,7 +311,7 @@ export function DashboardSpectrumBento({
             Connect a vault with live equity holdings to track top gainers and laggards.
           </div>
         ) : (
-          <div className="dash-movers-cols" ref={moversRef}>
+          <div className="spec-movers-stack" ref={moversRef}>
             <div className="dash-movers-col">
               <div className="dash-movers-subhead profit">Top Gainers</div>
               {gainers.map((m) => (
@@ -322,7 +322,10 @@ export function DashboardSpectrumBento({
                   title={`${m.sym}: ${formatCurrency(m.val)}`}
                   onClick={() => navigate('/trading/terminal', { state: { symbol: m.sym } })}
                 >
-                  <span className="dash-mover-sym">{m.sym}</span>
+                  <span className="spec-mover-left">
+                    <span className="spec-mover-sym">{m.sym}</span>
+                    <span className="spec-mover-val mono">{formatCurrency(m.val)}</span>
+                  </span>
                   <span className="spec-mover-bar-wrap">
                     <span
                       className="spec-mover-bar-fill profit"
@@ -331,7 +334,7 @@ export function DashboardSpectrumBento({
                       }}
                     />
                   </span>
-                  <span className="mono dash-mover-pct profit">
+                  <span className="mono spec-mover-pct profit">
                     {m.pct >= 0 ? '+' : ''}
                     {m.pct.toFixed(1)}%
                   </span>
@@ -348,7 +351,10 @@ export function DashboardSpectrumBento({
                   title={`${m.sym}: ${formatCurrency(m.val)}`}
                   onClick={() => navigate('/trading/terminal', { state: { symbol: m.sym } })}
                 >
-                  <span className="dash-mover-sym">{m.sym}</span>
+                  <span className="spec-mover-left">
+                    <span className="spec-mover-sym">{m.sym}</span>
+                    <span className="spec-mover-val mono">{formatCurrency(m.val)}</span>
+                  </span>
                   <span className="spec-mover-bar-wrap">
                     <span
                       className="spec-mover-bar-fill loss"
@@ -357,7 +363,7 @@ export function DashboardSpectrumBento({
                       }}
                     />
                   </span>
-                  <span className="mono dash-mover-pct loss">
+                  <span className="mono spec-mover-pct loss">
                     {m.pct >= 0 ? '+' : ''}
                     {m.pct.toFixed(1)}%
                   </span>

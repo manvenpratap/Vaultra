@@ -72,16 +72,22 @@
   color: #ffffff;
 }
 
+.spec-movers-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .spec-mover-row {
   display: grid;
-  grid-template-columns: 64px 1fr auto;
+  grid-template-columns: minmax(118px, auto) 1fr auto;
   align-items: center;
-  gap: 7px;
+  gap: 10px;
   width: 100%;
   background: transparent;
   border: none;
-  padding: 4px 4px;
-  border-radius: 6px;
+  padding: 4px 6px;
+  border-radius: 7px;
   cursor: pointer;
   text-align: left;
   transition: background 0.15s ease;
@@ -89,6 +95,45 @@
 
 .spec-mover-row:hover {
   background: var(--bg-surface);
+}
+
+.spec-mover-left {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.spec-mover-sym {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.spec-mover-val {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.spec-mover-pct {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  min-width: 48px;
+  text-align: right;
+}
+
+.spec-mover-pct.profit {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.spec-mover-pct.loss {
+  color: #f43f5e;
+  background: rgba(244, 63, 94, 0.12);
 }
 
 .spec-mover-bar-wrap {
