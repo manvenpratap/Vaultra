@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import * as d3 from 'd3';
 import { 
   X, 
   TrendingUp, 
@@ -97,6 +98,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   const [advisorData, setAdvisorData] = useState<SipSweepAdvisorResponse | null>(null);
   const [advisorLoading, setAdvisorLoading] = useState(false);
   const [showAuditMath, setShowAuditMath] = useState(false);
+  const [hoveredTriggerIdx, setHoveredTriggerIdx] = useState<number | null>(null);
 
   // Initialize vault selection
   useEffect(() => {
@@ -249,6 +251,124 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
       };
     });
   }, [monthlyAmount, expectedCagr, sourceExpenseRatio, targetExpenseRatio]);
+
+  // Smart SIP Dip-Boost Trigger Timeline (D3.js) derived strictly from real SIP & advisor data
+  const dipBoostTimeline = useMemo(() => {
+    if (!sip) return null;
+    const rawNextDate = sip.next_trigger_date || (sip as any).nextTriggerDate;
+    const rawInstallment = Number(sip.installment_amount ?? (sip as any).installmentAmount ?? 0);
+    if (!rawNextDate || !(rawInstallment > 0)) return null;
+
+    const startDate = new Date(rawNextDate);
+    if (Number.isNaN(startDate.getTime())) return null;
+
+    const freq = String(sip.frequency || 'MONTHLY').toUpperCase();
+    const hasLiveEtfQuote = selectedSweepMode === 'ETF' && activeEtf.ltp > 0;
+    const liveMispricing = hasLiveEtfQuote ? Number(activeEtf.mispricing_pct || 0) : 0;
+
+    interface TimelinePoint {
+      idx: number;
+      date: Date;
+      baseAmount: number;
+      boostedAmount: number;
+      triggerPct: number;
+      isDipBoost: boolean;
+      isOverpriced: boolean;
+      triggerLabel: string;
+    }
+
+    const points: TimelinePoint[] = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(startDate.getTime());
+      if (freq === 'WEEKLY') {
+        d.setDate(d.getDate() + i * 7);
+      } else if (freq === 'QUARTERLY') {
+        d.setMonth(d.getMonth() + i * 3);
+      } else {
+        d.setMonth(d.getMonth() + i);
+      }
+
+      const isFirst = i === 0;
+      const triggerPct = isFirst && hasLiveEtfQuote ? liveMispricing : 0;
+      const isDipBoost =
+        isFirst &&
+        hasLiveEtfQuote &&
+        (activeEtf.valuation_status === 'DISCOUNT_GLITCH' || triggerPct <= -0.5);
+      const isOverpriced =
+        isFirst &&
+        hasLiveEtfQuote &&
+        (activeEtf.valuation_status === 'OVERVALUED_PREMIUM' || triggerPct >= 0.5);
+
+      const boostPct = (isDipBoost ? Math.abs(triggerPct) : 0) + terDelta;
+      const boostedAmount = Math.round(rawInstallment * (1 + boostPct / 100));
+
+      let triggerLabel = `Scheduled Sweep · +${terDelta.toFixed(2)}% TER Edge`;
+      if (isFirst && hasLiveEtfQuote) {
+        if (triggerPct < 0) {
+          triggerLabel = `Discount ${triggerPct.toFixed(2)}% vs FV · +${terDelta.toFixed(2)}% TER`;
+        } else if (triggerPct > 0) {
+          triggerLabel = `Premium +${triggerPct.toFixed(2)}% vs FV · +${terDelta.toFixed(2)}% TER`;
+        } else {
+          triggerLabel = `Fair Value (0.00%) · +${terDelta.toFixed(2)}% TER`;
+        }
+      }
+
+      return {
+        idx: i,
+        date: d,
+        baseAmount: rawInstallment,
+        boostedAmount,
+        triggerPct,
+        isDipBoost,
+        isOverpriced,
+        triggerLabel,
+      };
+    });
+
+    const width = 640;
+    const height = 210;
+    const margin = { top: 20, right: 24, bottom: 32, left: 66 };
+
+    const xExtent = d3.extent(points, p => p.date) as [Date, Date];
+    const xScale = d3.scaleTime().domain(xExtent).range([margin.left, width - margin.right]);
+
+    const minVal = Math.min(rawInstallment, d3.min(points, p => p.boostedAmount) ?? rawInstallment);
+    const maxVal = Math.max(rawInstallment, d3.max(points, p => p.boostedAmount) ?? rawInstallment);
+    const pad = Math.max(rawInstallment * 0.015, (maxVal - minVal) * 0.35);
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([Math.max(0, minVal - pad * 0.4), maxVal + pad])
+      .range([height - margin.bottom, margin.top])
+      .nice();
+
+    const lineGen = d3
+      .line<TimelinePoint>()
+      .x(p => xScale(p.date))
+      .y(p => yScale(p.boostedAmount))
+      .curve(d3.curveMonotoneX);
+
+    const areaGen = d3
+      .area<TimelinePoint>()
+      .x(p => xScale(p.date))
+      .y0(yScale(rawInstallment))
+      .y1(p => yScale(p.boostedAmount))
+      .curve(d3.curveMonotoneX);
+
+    return {
+      width,
+      height,
+      margin,
+      rawInstallment,
+      points,
+      xScale,
+      yScale,
+      yTicks: yScale.ticks(4),
+      linePath: lineGen(points) || '',
+      areaPath: areaGen(points) || '',
+      formatShortDate: d3.timeFormat('%d %b'),
+      formatFullDate: d3.timeFormat('%d %b %Y'),
+    };
+  }, [sip, selectedSweepMode, activeEtf, terDelta]);
 
   const handleExecute = async () => {
     if (!sip || isExecuting) return;
@@ -855,6 +975,196 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Smart SIP Dip-Boost Trigger Timeline (D3.js) */}
+              <div className="dip-boost-timeline-card">
+                <div className="dip-boost-header">
+                  <div className="dip-boost-title-wrap">
+                    <TrendingUp size={14} color="var(--accent-cyan)" />
+                    <span className="dip-boost-title">Smart SIP Dip-Boost Trigger Timeline</span>
+                  </div>
+                  {dipBoostTimeline && (
+                    <span
+                      className={`dip-boost-status-pill mono ${
+                        dipBoostTimeline.points[0]?.isDipBoost
+                          ? 'dip'
+                          : dipBoostTimeline.points[0]?.isOverpriced
+                            ? 'premium'
+                            : 'steady'
+                      }`}
+                    >
+                      {dipBoostTimeline.points[0]?.isDipBoost
+                        ? 'LIVE DIP TRIGGER'
+                        : dipBoostTimeline.points[0]?.isOverpriced
+                          ? 'PREMIUM CAUTION'
+                          : 'TER ARBITRAGE SCHEDULE'}
+                    </span>
+                  )}
+                </div>
+
+                {!dipBoostTimeline ? (
+                  <div className="dip-boost-empty">
+                    Upcoming sweep schedule unavailable — no valid next trigger date on this SIP mandate.
+                  </div>
+                ) : (
+                  <div className="dip-boost-chart-wrap" onMouseLeave={() => setHoveredTriggerIdx(null)}>
+                    <svg
+                      viewBox={`0 0 ${dipBoostTimeline.width} ${dipBoostTimeline.height}`}
+                      className="dip-boost-svg"
+                      role="img"
+                      aria-label="Smart SIP Dip-Boost Trigger Timeline"
+                    >
+                      <defs>
+                        <linearGradient id="dipBoostAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--accent-cyan)" stopOpacity={0.28} />
+                          <stop offset="100%" stopColor="var(--accent-cyan)" stopOpacity={0.02} />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Horizontal Gridlines & Y-Axis Ticks */}
+                      {dipBoostTimeline.yTicks.map((tick) => {
+                        const y = dipBoostTimeline.yScale(tick);
+                        return (
+                          <g key={tick}>
+                            <line
+                              x1={dipBoostTimeline.margin.left}
+                              x2={dipBoostTimeline.width - dipBoostTimeline.margin.right}
+                              y1={y}
+                              y2={y}
+                              stroke="var(--border-subtle, rgba(255,255,255,0.08))"
+                              strokeDasharray="3 3"
+                            />
+                            <text
+                              x={dipBoostTimeline.margin.left - 8}
+                              y={y + 3.5}
+                              textAnchor="end"
+                              className="dip-boost-axis-text mono"
+                            >
+                              {formatCurrency(tick)}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* Base SIP Reference Line */}
+                      <line
+                        x1={dipBoostTimeline.margin.left}
+                        x2={dipBoostTimeline.width - dipBoostTimeline.margin.right}
+                        y1={dipBoostTimeline.yScale(dipBoostTimeline.rawInstallment)}
+                        y2={dipBoostTimeline.yScale(dipBoostTimeline.rawInstallment)}
+                        stroke="var(--text-muted, #8b949e)"
+                        strokeOpacity={0.45}
+                        strokeDasharray="5 4"
+                      />
+
+                      {/* Area & Line */}
+                      <path d={dipBoostTimeline.areaPath} fill="url(#dipBoostAreaGrad)" />
+                      <path
+                        d={dipBoostTimeline.linePath}
+                        fill="none"
+                        stroke="var(--accent-cyan)"
+                        strokeWidth={2.2}
+                      />
+
+                      {/* Hovered Vertical Guide */}
+                      {hoveredTriggerIdx !== null && dipBoostTimeline.points[hoveredTriggerIdx] && (
+                        <line
+                          x1={dipBoostTimeline.xScale(dipBoostTimeline.points[hoveredTriggerIdx].date)}
+                          x2={dipBoostTimeline.xScale(dipBoostTimeline.points[hoveredTriggerIdx].date)}
+                          y1={dipBoostTimeline.margin.top}
+                          y2={dipBoostTimeline.height - dipBoostTimeline.margin.bottom}
+                          stroke="var(--accent-cyan)"
+                          strokeOpacity={0.4}
+                          strokeDasharray="2 2"
+                        />
+                      )}
+
+                      {/* X-Axis Date Labels & Boosted Installment Markers */}
+                      {dipBoostTimeline.points.map((pt) => {
+                        const cx = dipBoostTimeline.xScale(pt.date);
+                        const cy = dipBoostTimeline.yScale(pt.boostedAmount);
+                        const isHovered = hoveredTriggerIdx === pt.idx;
+                        const markerColor = pt.isDipBoost
+                          ? 'var(--profit-green)'
+                          : pt.isOverpriced
+                            ? 'var(--loss-red)'
+                            : 'var(--accent-cyan)';
+
+                        return (
+                          <g key={pt.idx}>
+                            <text
+                              x={cx}
+                              y={dipBoostTimeline.height - 8}
+                              textAnchor="middle"
+                              className="dip-boost-axis-text mono"
+                            >
+                              {dipBoostTimeline.formatShortDate(pt.date)}
+                            </text>
+                            {pt.isDipBoost && (
+                              <circle
+                                cx={cx}
+                                cy={cy}
+                                r={9}
+                                fill="none"
+                                stroke="var(--profit-green)"
+                                strokeOpacity={0.4}
+                                strokeWidth={1.5}
+                              />
+                            )}
+                            <circle
+                              cx={cx}
+                              cy={cy}
+                              r={isHovered ? 6 : 4.5}
+                              fill={markerColor}
+                              stroke="var(--bg-card, #0d1117)"
+                              strokeWidth={1.8}
+                            />
+                            <circle
+                              cx={cx}
+                              cy={cy}
+                              r={14}
+                              fill="transparent"
+                              style={{ cursor: 'pointer' }}
+                              tabIndex={0}
+                              aria-label={`${dipBoostTimeline.formatFullDate(pt.date)}: ${formatCurrency(pt.boostedAmount)}`}
+                              onMouseEnter={() => setHoveredTriggerIdx(pt.idx)}
+                              onFocus={() => setHoveredTriggerIdx(pt.idx)}
+                              onBlur={() => setHoveredTriggerIdx(null)}
+                            />
+                          </g>
+                        );
+                      })}
+                    </svg>
+
+                    {hoveredTriggerIdx !== null && dipBoostTimeline.points[hoveredTriggerIdx] && (() => {
+                      const pt = dipBoostTimeline.points[hoveredTriggerIdx];
+                      const deltaAmt = pt.boostedAmount - pt.baseAmount;
+                      const leftPct = (dipBoostTimeline.xScale(pt.date) / dipBoostTimeline.width) * 100;
+                      return (
+                        <div
+                          className="dip-boost-tooltip"
+                          style={{
+                            left: `${Math.min(82, Math.max(18, leftPct))}%`,
+                          }}
+                        >
+                          <div className="dip-tooltip-date mono">
+                            {dipBoostTimeline.formatFullDate(pt.date)}
+                          </div>
+                          <div className="dip-tooltip-metric">
+                            {pt.triggerLabel}
+                          </div>
+                          <div className="dip-tooltip-amount mono">
+                            Effective SIP: <strong>{formatCurrency(pt.boostedAmount)}</strong>
+                            {deltaAmt > 0 && (
+                              <span className="text-emerald"> (+{formatCurrency(deltaAmt)})</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
               </div>
             </>
           )}

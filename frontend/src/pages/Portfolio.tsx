@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import * as d3 from 'd3';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { PortfolioTable } from '../components/portfolio/PortfolioTable';
 import '../components/portfolio/PortfolioTable.css';
@@ -200,6 +201,367 @@ function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; f
           <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text-muted)', textAlign: 'center', opacity: 0.75 }}>
             MF-specific AI diagnostic (TER, overlap, sizing, alpha)
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type StyleBoxCap = 'Large' | 'Mid' | 'Small';
+type StyleBoxStyle = 'Value' | 'Blend' | 'Growth';
+
+const STYLE_BOX_CAPS: StyleBoxCap[] = ['Large', 'Mid', 'Small'];
+const STYLE_BOX_STYLES: StyleBoxStyle[] = ['Value', 'Blend', 'Growth'];
+
+const DEBT_ONLY_RE = /\b(liquid|overnight|money market|gilt|corporate bond|short duration|ultra short|low duration|banking & psu|dynamic bond|credit risk|floater|medium duration|long duration|target maturity)\b/i;
+
+function classifyMFStyleCell(
+  mf: MFHolding,
+  signal?: MFConvictionSignal
+): { cap: StyleBoxCap; style: StyleBoxStyle } | null {
+  const name = (mf.fund_name || mf.fundName || mf.tradingsymbol || mf.symbol || '').trim();
+  const category = (signal?.category || '').trim();
+  const text = `${category} ${name}`.toLowerCase();
+  if (!text.trim() || DEBT_ONLY_RE.test(text)) return null;
+
+  let cap: StyleBoxCap = 'Large';
+  if (/small[\s-]?cap|smallcap|micro[\s-]?cap/i.test(text)) {
+    cap = 'Small';
+  } else if (/mid[\s-]?cap|midcap/i.test(text)) {
+    cap = 'Mid';
+  }
+
+  let style: StyleBoxStyle = 'Blend';
+  if (/\b(value|contra|dividend yield|enhanced value|psu)\b/i.test(text)) {
+    style = 'Value';
+  } else if (/\b(growth|momentum|alpha|opportunit|emerging|innovation|tech|digital|consumption)\b/i.test(text)) {
+    style = 'Growth';
+  }
+
+  return { cap, style };
+}
+
+interface StyleBoxCellDatum {
+  cap: StyleBoxCap;
+  style: StyleBoxStyle;
+  value: number;
+  weightPct: number;
+  count: number;
+  funds: string[];
+}
+
+function MFStyleBoxMatrix({
+  mfHoldings,
+  mfConvictionMap
+}: {
+  mfHoldings: MFHolding[];
+  mfConvictionMap: Record<string, MFConvictionSignal>;
+}) {
+  const [hoveredCell, setHoveredCell] = useState<{
+    cell: StyleBoxCellDatum;
+    xPct: number;
+    yPct: number;
+  } | null>(null);
+
+  const { cells, totalValue, maxValue } = useMemo(() => {
+    const acc = new Map<string, { value: number; count: number; funds: string[] }>();
+    for (const cap of STYLE_BOX_CAPS) {
+      for (const style of STYLE_BOX_STYLES) {
+        acc.set(`${cap}-${style}`, { value: 0, count: 0, funds: [] });
+      }
+    }
+
+    let total = 0;
+    for (const mf of mfHoldings) {
+      const val = Number(mf.current_value ?? mf.currentValue ?? 0);
+      if (!Number.isFinite(val) || val <= 0) continue;
+
+      const key = (mf.tradingsymbol || mf.symbol || mf.isin || mf.fund_name || mf.fundName || '').toUpperCase();
+      const classified = classifyMFStyleCell(mf, mfConvictionMap[key]);
+      if (!classified) continue;
+
+      const cellKey = `${classified.cap}-${classified.style}`;
+      const bucket = acc.get(cellKey)!;
+      bucket.value += val;
+      bucket.count += 1;
+      const label = mf.fund_name || mf.fundName || mf.tradingsymbol || mf.symbol || 'Scheme';
+      if (!bucket.funds.includes(label)) bucket.funds.push(label);
+      total += val;
+    }
+
+    const list: StyleBoxCellDatum[] = [];
+    let maxVal = 0;
+    for (const cap of STYLE_BOX_CAPS) {
+      for (const style of STYLE_BOX_STYLES) {
+        const entry = acc.get(`${cap}-${style}`)!;
+        if (entry.value > maxVal) maxVal = entry.value;
+        list.push({
+          cap,
+          style,
+          value: entry.value,
+          weightPct: total > 0 ? (entry.value / total) * 100 : 0,
+          count: entry.count,
+          funds: entry.funds
+        });
+      }
+    }
+
+    return { cells: list, totalValue: total, maxValue: maxVal };
+  }, [mfHoldings, mfConvictionMap]);
+
+  const width = 560;
+  const height = 310;
+  const margin = { top: 38, right: 24, bottom: 24, left: 82 };
+  const innerWidth = width - margin.left - margin.right;
+  const innerHeight = height - margin.top - margin.bottom;
+
+  const { xScale, yScale, rScale } = useMemo(() => {
+    const xs = d3.scaleBand<StyleBoxStyle>()
+      .domain(STYLE_BOX_STYLES)
+      .range([0, innerWidth])
+      .padding(0.08);
+    const ys = d3.scaleBand<StyleBoxCap>()
+      .domain(STYLE_BOX_CAPS)
+      .range([0, innerHeight])
+      .padding(0.08);
+    const maxRadius = Math.min(xs.bandwidth(), ys.bandwidth()) * 0.38;
+    const rs = d3.scaleSqrt<number, number>()
+      .domain([0, maxValue > 0 ? maxValue : 1])
+      .range([0, maxRadius]);
+    return { xScale: xs, yScale: ys, rScale: rs };
+  }, [innerWidth, innerHeight, maxValue]);
+
+  const styleColors: Record<StyleBoxStyle, string> = {
+    Value: 'var(--accent-cyan)',
+    Blend: 'var(--accent-violet)',
+    Growth: 'var(--profit-green)'
+  };
+
+  return (
+    <div
+      className="glass-card"
+      style={{
+        padding: '18px 20px',
+        borderRadius: '14px',
+        border: '1px solid var(--border-subtle)',
+        background: 'var(--bg-card)',
+        position: 'relative'
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            Factor &amp; Style Box Matrix
+          </h3>
+          <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+            3×3 equity style &amp; market-cap exposure derived from live mutual fund holdings
+          </p>
+        </div>
+        {totalValue > 0 && (
+          <div style={{ fontSize: '11.5px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', fontWeight: 600 }}>
+            Classified Corpus: <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{formatCurrency(totalValue)}</span>
+          </div>
+        )}
+      </div>
+
+      {totalValue <= 0 ? (
+        <div
+          style={{
+            padding: '32px 16px',
+            textAlign: 'center',
+            borderRadius: '10px',
+            border: '1px dashed var(--border-subtle)',
+            background: 'color-mix(in srgb, var(--bg-secondary) 55%, transparent)'
+          }}
+        >
+          <PieChart size={28} style={{ color: 'var(--text-muted)', opacity: 0.55, margin: '0 auto 8px' }} />
+          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+            No Equity Style Box Exposure Available
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+            Add or sync equity mutual fund holdings to populate the Value / Blend / Growth × Large / Mid / Small matrix.
+          </div>
+        </div>
+      ) : (
+        <div style={{ position: 'relative', width: '100%', maxWidth: '640px', margin: '0 auto' }}>
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            role="img"
+            aria-label="Factor and Style Box 3x3 Bubble Matrix"
+            style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
+          >
+            <g transform={`translate(${margin.left}, ${margin.top})`}>
+              {/* Column Headers: Value / Blend / Growth */}
+              {STYLE_BOX_STYLES.map((styleCol) => {
+                const bx = xScale(styleCol) ?? 0;
+                return (
+                  <text
+                    key={`col-${styleCol}`}
+                    x={bx + xScale.bandwidth() / 2}
+                    y={-14}
+                    textAnchor="middle"
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      fill: styleColors[styleCol],
+                      letterSpacing: '0.04em',
+                      textTransform: 'uppercase'
+                    }}
+                  >
+                    {styleCol}
+                  </text>
+                );
+              })}
+
+              {/* Row Headers: Large / Mid / Small */}
+              {STYLE_BOX_CAPS.map((capRow) => {
+                const by = yScale(capRow) ?? 0;
+                return (
+                  <text
+                    key={`row-${capRow}`}
+                    x={-14}
+                    y={by + yScale.bandwidth() / 2}
+                    dy="0.35em"
+                    textAnchor="end"
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      fill: 'var(--text-secondary)',
+                      letterSpacing: '0.03em'
+                    }}
+                  >
+                    {capRow} Cap
+                  </text>
+                );
+              })}
+
+              {/* 3x3 Grid Cells + Bubbles */}
+              {cells.map((cell) => {
+                const cx = (xScale(cell.style) ?? 0) + xScale.bandwidth() / 2;
+                const cy = (yScale(cell.cap) ?? 0) + yScale.bandwidth() / 2;
+                const bx = xScale(cell.style) ?? 0;
+                const by = yScale(cell.cap) ?? 0;
+                const bw = xScale.bandwidth();
+                const bh = yScale.bandwidth();
+                const radius = cell.value > 0 ? Math.max(6, rScale(cell.value)) : 0;
+                const accent = styleColors[cell.style];
+                const isHovered = hoveredCell?.cell.cap === cell.cap && hoveredCell?.cell.style === cell.style;
+
+                return (
+                  <g
+                    key={`${cell.cap}-${cell.style}`}
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={() =>
+                      setHoveredCell({
+                        cell,
+                        xPct: ((margin.left + cx) / width) * 100,
+                        yPct: ((margin.top + cy) / height) * 100
+                      })
+                    }
+                    onMouseLeave={() => setHoveredCell(null)}
+                  >
+                    <rect
+                      x={bx}
+                      y={by}
+                      width={bw}
+                      height={bh}
+                      rx={10}
+                      fill={isHovered ? 'color-mix(in srgb, var(--bg-secondary) 88%, var(--text-primary) 12%)' : 'var(--bg-secondary)'}
+                      stroke={isHovered ? accent : 'var(--border-subtle)'}
+                      strokeWidth={isHovered ? 1.5 : 1}
+                      style={{ transition: 'stroke 0.15s ease, fill 0.15s ease' }}
+                    />
+                    {radius > 0 ? (
+                      <>
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={radius}
+                          fill={accent}
+                          fillOpacity={isHovered ? 0.42 : 0.28}
+                          stroke={accent}
+                          strokeWidth={isHovered ? 2.2 : 1.5}
+                          style={{ transition: 'fill-opacity 0.15s ease, stroke-width 0.15s ease' }}
+                        />
+                        <text
+                          x={cx}
+                          y={cy}
+                          dy="0.35em"
+                          textAnchor="middle"
+                          style={{
+                            fontSize: radius >= 18 ? '11.5px' : '10px',
+                            fontWeight: 700,
+                            fontFamily: 'var(--font-mono)',
+                            fill: 'var(--text-primary)',
+                            pointerEvents: 'none'
+                          }}
+                        >
+                          {cell.weightPct.toFixed(1)}%
+                        </text>
+                      </>
+                    ) : (
+                      <text
+                        x={cx}
+                        y={cy}
+                        dy="0.35em"
+                        textAnchor="middle"
+                        style={{
+                          fontSize: '10.5px',
+                          fontFamily: 'var(--font-mono)',
+                          fill: 'var(--text-muted)',
+                          opacity: 0.45,
+                          pointerEvents: 'none'
+                        }}
+                      >
+                        0%
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+
+          {hoveredCell && (
+            <div
+              role="tooltip"
+              style={{
+                position: 'absolute',
+                left: `${Math.min(Math.max(hoveredCell.xPct, 18), 82)}%`,
+                top: `${Math.max(hoveredCell.yPct - 10, 6)}%`,
+                transform: 'translate(-50%, -100%)',
+                pointerEvents: 'none',
+                zIndex: 20,
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '8px',
+                padding: '8px 11px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)',
+                minWidth: '175px'
+              }}
+            >
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                {hoveredCell.cell.cap} Cap · {hoveredCell.cell.style}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '11px', color: 'var(--text-secondary)' }}>
+                <span>Allocation</span>
+                <span className="mono" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {formatCurrency(hoveredCell.cell.value)}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                <span>Weight</span>
+                <span className="mono" style={{ fontWeight: 700, color: styleColors[hoveredCell.cell.style] }}>
+                  {hoveredCell.cell.weightPct.toFixed(1)}%
+                </span>
+              </div>
+              {hoveredCell.cell.count > 0 && (
+                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px', borderTop: '1px solid var(--border-subtle)', paddingTop: '4px' }}>
+                  {hoveredCell.cell.count} {hoveredCell.cell.count === 1 ? 'scheme' : 'schemes'}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -1911,6 +2273,9 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                   )}
                 </div>
               </div>
+              )}
+              {(mfSection === 'factors' || mfSection === 'allocation') && (
+                <MFStyleBoxMatrix mfHoldings={mfHoldings} mfConvictionMap={mfConvictionMap} />
               )}
               <MFOverlapAnalyzer
                 accountId={selectedAccountId}

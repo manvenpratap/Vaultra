@@ -1,4 +1,4 @@
-/* ── 3D Volatility Surface & Skew Landscape Styles ── */
+/* ── Implied Volatility Contour Surface Styles ── */
 .volsurf-container {
   display: flex;
   flex-direction: column;
@@ -48,7 +48,7 @@
 .volsurf-btn-group {
   display: flex;
   gap: 3px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-tertiary, rgba(255, 255, 255, 0.04));
   padding: 3px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
@@ -68,7 +68,7 @@
 
 .volsurf-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-hover, rgba(255, 255, 255, 0.06));
 }
 
 .volsurf-btn.active {
@@ -79,42 +79,106 @@
 .volsurf-canvas-wrap {
   position: relative;
   width: 100%;
-  height: 380px;
-  background: linear-gradient(180deg, rgba(2, 6, 18, 0.75) 0%, rgba(5, 10, 24, 0.95) 100%);
+  min-height: 320px;
+  background: var(--bg-primary);
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
-  cursor: grab;
 }
 
-.volsurf-canvas-wrap:active {
-  cursor: grabbing;
-}
-
-.volsurf-canvas {
-  width: 100%;
-  height: 100%;
+.volsurf-svg {
   display: block;
-  animation: volsurfSweep 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  animation: volsurfSweep 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes volsurfSweep {
-  0% { opacity: 0; transform: scale(0.97); }
+  0% { opacity: 0; transform: scale(0.985); }
   100% { opacity: 1; transform: scale(1); }
+}
+
+.volsurf-plot-bg {
+  fill: var(--bg-secondary, rgba(15, 23, 42, 0.45));
+}
+
+.volsurf-plot-border {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.volsurf-tick {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.volsurf-tick-label {
+  fill: var(--text-muted);
+  font-size: 10px;
+}
+
+.volsurf-axis-title {
+  fill: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.volsurf-spot-line {
+  stroke: var(--accent-amber, #f59e0b);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.volsurf-spot-label {
+  fill: var(--accent-amber, #f59e0b);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.volsurf-node {
+  fill: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.volsurf-node-atm {
+  fill: var(--accent-amber, #f59e0b);
+  stroke: var(--bg-primary);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.volsurf-crosshair line {
+  stroke: var(--text-primary);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.volsurf-crosshair-ring {
+  fill: var(--accent-cyan);
+  fill-opacity: 0.25;
+  stroke: var(--accent-cyan);
+  stroke-width: 2;
+  pointer-events: none;
 }
 
 .volsurf-hud-overlay {
   position: absolute;
   top: 14px;
-  left: 14px;
-  background: rgba(10, 16, 28, 0.9);
-  border: 1px solid rgba(0, 242, 254, 0.35);
+  left: 86px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 10px 14px;
   backdrop-filter: blur(12px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   pointer-events: none;
   z-index: 20;
+  min-width: 210px;
 }
 
 .volsurf-hud-title {
@@ -122,8 +186,8 @@
   font-weight: 700;
   color: var(--accent-cyan);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 4px;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
 }
 
 .volsurf-hud-grid {
@@ -143,15 +207,67 @@
   text-align: right;
 }
 
+.volsurf-smile-wrap {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.volsurf-smile-lbl {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.volsurf-smile-svg {
+  display: block;
+}
+
+.volsurf-smile-path {
+  fill: none;
+  stroke: var(--accent-cyan);
+  stroke-width: 1.75;
+}
+
+.volsurf-smile-dot {
+  fill: var(--accent-amber, #f59e0b);
+  stroke: var(--bg-card);
+  stroke-width: 1.5;
+}
+
 .volsurf-hints {
   position: absolute;
-  bottom: 10px;
+  bottom: 8px;
   right: 14px;
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--text-muted);
   pointer-events: none;
 }
 
-[data-theme="light"] .volsurf-canvas-wrap {
-  background: var(--bg-primary);
+.volsurf-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: 32px 16px;
+  text-align: center;
+  gap: 8px;
+}
+
+.volsurf-empty-icon {
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.volsurf-empty-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.volsurf-empty-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 380px;
 }

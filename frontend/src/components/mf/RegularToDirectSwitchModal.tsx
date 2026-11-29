@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import {
   X,
   Sparkles,
@@ -12,9 +13,10 @@ import {
   Clock,
   Repeat,
   Layers,
-  Zap
+  Zap,
+  TrendingUp
 } from 'lucide-react';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatCompactCurrency } from '../../utils/formatters';
 import {
   scanRegularDirectPlans,
   executeRegularDirectSwitch,
@@ -39,6 +41,381 @@ export interface RegularToDirectSwitchModalProps {
   onSwitchSuccess?: () => void;
   accountId?: string;
 }
+
+interface ExpenseDragPoint {
+  year: number;
+  directValue: number;
+  regularValue: number;
+  cumulativeSavings: number;
+}
+
+const CHART_WIDTH = 760;
+const CHART_HEIGHT = 230;
+const CHART_MARGIN = { top: 20, right: 20, bottom: 28, left: 64 };
+const INNER_WIDTH = CHART_WIDTH - CHART_MARGIN.left - CHART_MARGIN.right;
+const INNER_HEIGHT = CHART_HEIGHT - CHART_MARGIN.top - CHART_MARGIN.bottom;
+const X_TICKS = [1, 3, 5, 7, 10, 12, 15];
+const BENCHMARK_DIRECT_CAGR = 0.12;
+
+const ExpenseDragAreaChart: React.FC<{ plans: RegularDirectPlanItem[] }> = ({ plans }) => {
+  const [hoveredYear, setHoveredYear] = useState<number | null>(null);
+
+  const projection = useMemo(() => {
+    if (!plans || plans.length === 0) return null;
+
+    const corpus = plans.reduce((sum, p) => sum + (Number(p.current_value) || 0), 0);
+    const invested = plans.reduce((sum, p) => sum + (Number(p.invested_amount) || 0), 0);
+    const annualSavings = plans.reduce((sum, p) => sum + (Number(p.annual_commission_savings) || 0), 0);
+    const exitLoad = plans.reduce((sum, p) => sum + (Number(p.exit_load_amount) || 0), 0);
+
+    if (corpus <= 0 || annualSavings <= 0) return null;
+
+    const terDragRate = annualSavings / corpus;
+    const directRate = BENCHMARK_DIRECT_CAGR;
+    const regularRate = Math.max(0, directRate - terDragRate);
+    const netDirectStart = Math.max(0, corpus - exitLoad);
+
+    const points: ExpenseDragPoint[] = Array.from({ length: 15 }, (_, idx) => {
+      const year = idx + 1;
+      const directValue = netDirectStart * Math.pow(1 + directRate, year);
+      const regularValue = corpus * Math.pow(1 + regularRate, year);
+      return {
+        year,
+        directValue,
+        regularValue,
+        cumulativeSavings: directValue - regularValue
+      };
+    });
+
+    let breakevenYear: number | null = null;
+    if (exitLoad <= 0) {
+      breakevenYear = 0;
+    } else if (netDirectStart > 0 && directRate > regularRate) {
+      breakevenYear =
+        Math.log(corpus / netDirectStart) / Math.log((1 + directRate) / (1 + regularRate));
+    }
+
+    const xScale = d3.scaleLinear().domain([1, 15]).range([0, INNER_WIDTH]);
+    const minVal = d3.min(points, d => Math.min(d.directValue, d.regularValue)) ?? 0;
+    const maxVal = d3.max(points, d => Math.max(d.directValue, d.regularValue)) ?? corpus;
+    const yScale = d3
+      .scaleLinear()
+      .domain([minVal * 0.94, maxVal * 1.04])
+      .nice()
+      .range([INNER_HEIGHT, 0]);
+
+    const directArea = d3
+      .area<ExpenseDragPoint>()
+      .x(d => xScale(d.year))
+      .y0(INNER_HEIGHT)
+      .y1(d => yScale(d.directValue))
+      .curve(d3.curveMonotoneX);
+
+    const regularArea = d3
+      .area<ExpenseDragPoint>()
+      .x(d => xScale(d.year))
+      .y0(INNER_HEIGHT)
+      .y1(d => yScale(d.regularValue))
+      .curve(d3.curveMonotoneX);
+
+    const directLine = d3
+      .line<ExpenseDragPoint>()
+      .x(d => xScale(d.year))
+      .y(d => yScale(d.directValue))
+      .curve(d3.curveMonotoneX);
+
+    const regularLine = d3
+      .line<ExpenseDragPoint>()
+      .x(d => xScale(d.year))
+      .y(d => yScale(d.regularValue))
+      .curve(d3.curveMonotoneX);
+
+    return {
+      corpus,
+      invested,
+      terDragRate,
+      exitLoad,
+      breakevenYear,
+      points,
+      xScale,
+      yScale,
+      yTicks: yScale.ticks(4),
+      directAreaPath: directArea(points) || '',
+      regularAreaPath: regularArea(points) || '',
+      directLinePath: directLine(points) || '',
+      regularLinePath: regularLine(points) || ''
+    };
+  }, [plans]);
+
+  if (!projection) {
+    return (
+      <div className="expense-drag-card">
+        <div className="expense-drag-header">
+          <div className="expense-drag-title-group">
+            <TrendingUp size={15} color="var(--accent-cyan)" />
+            <span className="expense-drag-title">Regular vs Direct Expense Drag (1Y–15Y)</span>
+          </div>
+        </div>
+        <div className="expense-drag-empty">
+          <TrendingUp size={22} color="var(--text-muted)" />
+          <span>Select one or more switchable regular schemes below to project 1Y–15Y TER compounding loss.</span>
+        </div>
+      </div>
+    );
+  }
+
+  const hoveredPoint =
+    hoveredYear !== null
+      ? projection.points.find(p => p.year === hoveredYear) ?? null
+      : null;
+  const lastPoint = projection.points[projection.points.length - 1];
+
+  const breakevenDisplayYear =
+    projection.breakevenYear !== null
+      ? projection.breakevenYear <= 0
+        ? 1
+        : Math.min(15, Math.max(1, projection.breakevenYear))
+      : null;
+
+  const breakevenLabel =
+    projection.breakevenYear === null
+      ? null
+      : projection.breakevenYear <= 0
+        ? '0% Load · Immediate Breakeven'
+        : projection.breakevenYear < 1
+          ? `Exit-Load Breakeven ~${Math.max(1, Math.round(projection.breakevenYear * 12))}m`
+          : `Exit-Load Breakeven ~${projection.breakevenYear.toFixed(1)}Y`;
+
+  const handleMouseMove = (e: React.MouseEvent<SVGRectElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const relX = ((e.clientX - rect.left) / rect.width) * INNER_WIDTH;
+    const year = Math.min(15, Math.max(1, Math.round(projection.xScale.invert(relX))));
+    setHoveredYear(year);
+  };
+
+  return (
+    <div className="expense-drag-card">
+      <div className="expense-drag-header">
+        <div className="expense-drag-title-group">
+          <TrendingUp size={15} color="var(--profit-green)" />
+          <span className="expense-drag-title">Regular vs Direct Expense Drag (1Y–15Y)</span>
+          <span className="expense-drag-meta mono">
+            -{(projection.terDragRate * 100).toFixed(2)}% p.a. TER Drag &middot; Corpus {formatCompactCurrency(projection.corpus)}
+            {projection.invested > 0 ? ` (Invested ${formatCompactCurrency(projection.invested)})` : ''}
+          </span>
+        </div>
+        <div className="expense-drag-legend mono">
+          <span className="expense-legend-item">
+            <span className="expense-legend-dot direct" />
+            Direct
+          </span>
+          <span className="expense-legend-item">
+            <span className="expense-legend-dot regular" />
+            Regular
+          </span>
+          <span className="expense-drag-net-badge">
+            15Y TER Saved: +{formatCompactCurrency(lastPoint.cumulativeSavings)}
+          </span>
+        </div>
+      </div>
+
+      <div className="expense-drag-chart-wrap">
+        <svg
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          className="expense-drag-svg"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Regular vs Direct 1 to 15 year TER compounding drag area chart"
+        >
+          <defs>
+            <linearGradient id="directDragAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--profit-green, #10b981)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--profit-green, #10b981)" stopOpacity={0.02} />
+            </linearGradient>
+            <linearGradient id="regularDragAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--accent-amber, #f59e0b)" stopOpacity={0.2} />
+              <stop offset="100%" stopColor="var(--accent-amber, #f59e0b)" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+
+          <g transform={`translate(${CHART_MARGIN.left}, ${CHART_MARGIN.top})`}>
+            {/* Horizontal gridlines + Y-axis labels */}
+            {projection.yTicks.map(tick => {
+              const y = projection.yScale(tick);
+              return (
+                <g key={tick}>
+                  <line
+                    x1={0}
+                    x2={INNER_WIDTH}
+                    y1={y}
+                    y2={y}
+                    className="expense-grid-line"
+                  />
+                  <text
+                    x={-10}
+                    y={y + 4}
+                    textAnchor="end"
+                    className="expense-axis-label mono"
+                  >
+                    {formatCompactCurrency(tick)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* X-axis baseline + year ticks */}
+            <line
+              x1={0}
+              x2={INNER_WIDTH}
+              y1={INNER_HEIGHT}
+              y2={INNER_HEIGHT}
+              className="expense-axis-baseline"
+            />
+            {X_TICKS.map(yr => {
+              const x = projection.xScale(yr);
+              return (
+                <text
+                  key={yr}
+                  x={x}
+                  y={INNER_HEIGHT + 18}
+                  textAnchor="middle"
+                  className="expense-axis-label mono"
+                >
+                  {yr}Y
+                </text>
+              );
+            })}
+
+            {/* Dual Areas */}
+            <path d={projection.directAreaPath} fill="url(#directDragAreaGrad)" />
+            <path d={projection.regularAreaPath} fill="url(#regularDragAreaGrad)" />
+
+            {/* Dual Lines */}
+            <path
+              d={projection.regularLinePath}
+              fill="none"
+              stroke="var(--accent-amber, #f59e0b)"
+              strokeWidth={2}
+              strokeDasharray="4 3"
+            />
+            <path
+              d={projection.directLinePath}
+              fill="none"
+              stroke="var(--profit-green, #10b981)"
+              strokeWidth={2.5}
+            />
+
+            {/* Exit-Load Breakeven Vertical Marker */}
+            {breakevenDisplayYear !== null && breakevenLabel && (
+              <g>
+                <line
+                  x1={projection.xScale(breakevenDisplayYear)}
+                  x2={projection.xScale(breakevenDisplayYear)}
+                  y1={0}
+                  y2={INNER_HEIGHT}
+                  stroke={
+                    projection.breakevenYear === 0
+                      ? 'var(--profit-green, #10b981)'
+                      : 'var(--accent-cyan, #06b6d4)'
+                  }
+                  strokeWidth={1.5}
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={Math.min(
+                    INNER_WIDTH - 4,
+                    Math.max(4, projection.xScale(breakevenDisplayYear) + (breakevenDisplayYear > 11 ? -6 : 6))
+                  )}
+                  y={10}
+                  textAnchor={breakevenDisplayYear > 11 ? 'end' : 'start'}
+                  className="expense-breakeven-label mono"
+                  fill={
+                    projection.breakevenYear === 0
+                      ? 'var(--profit-green, #10b981)'
+                      : 'var(--accent-cyan, #06b6d4)'
+                  }
+                >
+                  {breakevenLabel}
+                </text>
+              </g>
+            )}
+
+            {/* Interactive Hover Crosshair */}
+            {hoveredPoint && (
+              <g pointerEvents="none">
+                <line
+                  x1={projection.xScale(hoveredPoint.year)}
+                  x2={projection.xScale(hoveredPoint.year)}
+                  y1={0}
+                  y2={INNER_HEIGHT}
+                  className="expense-crosshair-line"
+                />
+                <circle
+                  cx={projection.xScale(hoveredPoint.year)}
+                  cy={projection.yScale(hoveredPoint.directValue)}
+                  r={4.5}
+                  fill="var(--profit-green, #10b981)"
+                  stroke="var(--bg-card, #0d1117)"
+                  strokeWidth={1.5}
+                />
+                <circle
+                  cx={projection.xScale(hoveredPoint.year)}
+                  cy={projection.yScale(hoveredPoint.regularValue)}
+                  r={4}
+                  fill="var(--accent-amber, #f59e0b)"
+                  stroke="var(--bg-card, #0d1117)"
+                  strokeWidth={1.5}
+                />
+              </g>
+            )}
+
+            {/* Hover Capture Overlay */}
+            <rect
+              x={0}
+              y={0}
+              width={INNER_WIDTH}
+              height={INNER_HEIGHT}
+              fill="transparent"
+              style={{ cursor: 'crosshair' }}
+              onMouseMove={handleMouseMove}
+              onMouseLeave={() => setHoveredYear(null)}
+            />
+          </g>
+        </svg>
+
+        {hoveredPoint && (
+          <div
+            className={`expense-drag-tooltip mono ${hoveredPoint.year > 10 ? 'align-left' : 'align-right'}`}
+            style={{
+              left: `${((CHART_MARGIN.left + projection.xScale(hoveredPoint.year)) / CHART_WIDTH) * 100}%`
+            }}
+          >
+            <div className="expense-tooltip-year">Year {hoveredPoint.year} ({hoveredPoint.year}Y)</div>
+            <div className="expense-tooltip-row">
+              <span className="expense-tooltip-label">Direct Value</span>
+              <span className="expense-tooltip-val direct">{formatCurrency(hoveredPoint.directValue, 0)}</span>
+            </div>
+            <div className="expense-tooltip-row">
+              <span className="expense-tooltip-label">Regular Value</span>
+              <span className="expense-tooltip-val regular">{formatCurrency(hoveredPoint.regularValue, 0)}</span>
+            </div>
+            <div className="expense-tooltip-divider" />
+            <div className="expense-tooltip-row">
+              <span className="expense-tooltip-label">Cumulative TER Savings</span>
+              <span
+                className={`expense-tooltip-val ${hoveredPoint.cumulativeSavings >= 0 ? 'direct' : 'loss'}`}
+              >
+                {hoveredPoint.cumulativeSavings >= 0 ? '+' : ''}
+                {formatCurrency(hoveredPoint.cumulativeSavings, 0)}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
 export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProps> = ({
   isOpen,
@@ -467,6 +844,9 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                       </span>
                     </div>
                   </div>
+
+                  {/* Regular vs Direct 1Y-15Y Expense Drag D3 Area Chart */}
+                  <ExpenseDragAreaChart plans={selectedPlans} />
 
                   {/* 3-Tranche Selector Tabs */}
                   <div className="tranches-selector-grid">

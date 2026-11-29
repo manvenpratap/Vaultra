@@ -462,3 +462,122 @@
   align-items: center;
   gap: 8px;
 }
+
+/* ── CAS Folio Timeline & STCG -> LTCG Chart ── */
+.cas-timeline-card {
+  background: color-mix(in srgb, var(--text-primary, #fff) 3%, var(--bg-card, #0d1117));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cas-timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cas-timeline-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary, #f0f6fc);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cas-timeline-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cas-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-secondary, #8b949e);
+}
+
+.cas-legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cas-timeline-empty {
+  font-size: 11.5px;
+  color: var(--text-muted, #6e7681);
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: color-mix(in srgb, var(--text-primary, #fff) 2%, transparent);
+}
+
+.cas-timeline-svg-wrap {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.cas-timeline-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cas-timeline-lot {
+  cursor: pointer;
+}
+
+.cas-timeline-lot:hover rect {
+  fill-opacity: 0.52;
+}
+
+.cas-timeline-tooltip {
+  position: fixed;
+  z-index: 1200;
+  pointer-events: none;
+  background: var(--bg-card, #0d1117);
+  border: 1px solid var(--border-color, #30363d);
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  min-width: 220px;
+  max-width: 290px;
+  color: var(--text-primary, #f0f6fc);
+}
+
+.cas-tooltip-scheme {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary, #f0f6fc);
+  margin-bottom: 2px;
+}
+
+.cas-tooltip-meta {
+  font-size: 10.5px;
+  color: var(--text-muted, #6e7681);
+  margin-bottom: 6px;
+}
+
+.cas-tooltip-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  font-size: 10.5px;
+  color: var(--text-secondary, #8b949e);
+}
+
+.cas-tooltip-grid span:nth-child(even) {
+  text-align: right;
+  color: var(--text-primary, #f0f6fc);
+}

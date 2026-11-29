@@ -1,453 +1,756 @@
-import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
-import { Rotate3d, Compass } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import * as d3 from 'd3';
+import { Activity, Layers } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
 import { playMicroTickSound } from '../../utils/soundService';
 import './VolatilitySurface3D.css';
 
-interface VolatilitySurface3DProps {
-  underlying?: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY';
-  spotPrice?: number;
-  chainData?: any;
+export interface SurfacePointInput {
+  strike: number;
+  dte: number;
+  iv: number;
+  callIv?: number;
+  putIv?: number;
+  expiryLabel?: string;
+  isAtm?: boolean;
 }
 
-interface GridPoint3D {
+interface VolatilitySurface3DProps {
+  underlying?: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY' | string;
+  spotPrice?: number;
+  chainData?: any;
+  surfaceData?: SurfacePointInput[];
+}
+
+interface NormalizedPoint {
   strike: number;
   dte: number;
   expiryLabel: string;
   iv: number;
-  delta: number;
-  moneyness: number;
-  // 3D coordinates in normalized space [-1, 1]
-  x: number;
-  y: number;
-  z: number;
-  // 2D projected screen coordinates
-  projX?: number;
-  projY?: number;
-  depth?: number;
+  callIv: number | null;
+  putIv: number | null;
+  moneyness: number | null;
+  isAtm: boolean;
+}
+
+type IvSourceMode = 'composite' | 'ce' | 'pe';
+type ContourRenderMode = 'filled' | 'isolines';
+
+const SVG_W = 760;
+const SVG_H = 380;
+const PAD = { t: 24, r: 72, b: 44, l: 74 };
+const INNER_W = SVG_W - PAD.l - PAD.r;
+const INNER_H = SVG_H - PAD.t - PAD.b;
+
+function parseExpiryDte(expiryStr?: string): number | null {
+  if (!expiryStr || typeof expiryStr !== 'string') return null;
+  const parsed = Date.parse(expiryStr);
+  if (!Number.isFinite(parsed)) return null;
+  const diffDays = Math.round((parsed - Date.now()) / 86_400_000);
+  return Math.max(1, diffDays);
 }
 
 export const VolatilitySurface3D: React.FC<VolatilitySurface3DProps> = ({
   underlying = 'NIFTY',
   spotPrice: rawSpot,
-  chainData: _chainData,
+  chainData,
+  surfaceData,
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [renderMode, setRenderMode] = useState<ContourRenderMode>('filled');
+  const [ivSource, setIvSource] = useState<IvSourceMode>('composite');
+  const [hoveredCell, setHoveredCell] = useState<{ strikeIdx: number; dteIdx: number } | null>(null);
 
-  // Camera angles: Yaw (horizontal orbit), Pitch (vertical tilt)
-  const [yaw, setYaw] = useState<number>(38); // degrees
-  const [pitch, setPitch] = useState<number>(26); // degrees
-  const [zoom, setZoom] = useState<number>(1.0);
-  const [isAutoRotate, setIsAutoRotate] = useState<boolean>(true);
-  const [renderMode, setRenderMode] = useState<'shaded' | 'wireframe'>('shaded');
-
-  // Drag interaction state
-  const isDraggingRef = useRef<boolean>(false);
-  const lastMousePosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-
-  // Hovered node
-  const [hoveredNode, setHoveredNode] = useState<GridPoint3D | null>(null);
-
-  // Derive spot price
+  // Derive spot price strictly from real props (never fabricated)
   const spotPrice = useMemo(() => {
-    if (rawSpot && rawSpot > 0) return rawSpot;
-    if (underlying === 'BANKNIFTY') return 51400;
-    if (underlying === 'FINNIFTY') return 23800;
-    return 24180; // NIFTY 50 default
-  }, [rawSpot, underlying]);
+    const fromChain = Number(chainData?.spot_price);
+    if (Number.isFinite(fromChain) && fromChain > 0) return fromChain;
+    if (typeof rawSpot === 'number' && Number.isFinite(rawSpot) && rawSpot > 0) return rawSpot;
+    return null;
+  }, [chainData, rawSpot]);
 
-  // Construct Strike x Expiry 3D Grid
-  const gridData = useMemo(() => {
-    const strikeRatios = [0.88, 0.91, 0.94, 0.96, 0.98, 1.0, 1.02, 1.04, 1.06, 1.09, 1.12];
-    const expiries = [
-      { dte: 5, label: 'Current Weekly' },
-      { dte: 12, label: 'Next Weekly' },
-      { dte: 26, label: 'Monthly' },
-      { dte: 54, label: 'Next Monthly' },
-      { dte: 85, label: 'Far Quarter' },
-    ];
+  // Extract real option-chain / surface points (zero synthetic fallback)
+  const { points, hasSeparateCePe } = useMemo(() => {
+    const extracted: NormalizedPoint[] = [];
+    let separateCePe = false;
 
-    const baseAtmIv = underlying === 'BANKNIFTY' ? 16.5 : (underlying === 'FINNIFTY' ? 14.8 : 13.5);
+    const rawSurface: any[] | null = Array.isArray(surfaceData) && surfaceData.length > 0
+      ? surfaceData
+      : Array.isArray(chainData?.surface) && chainData.surface.length > 0
+        ? chainData.surface
+        : null;
 
-    const rows: GridPoint3D[][] = [];
+    if (rawSurface) {
+      for (const item of rawSurface) {
+        const strike = Number(item?.strike);
+        const dte = Number(item?.dte);
+        const callIv = Number(item?.callIv ?? item?.ce?.iv);
+        const putIv = Number(item?.putIv ?? item?.pe?.iv);
+        const directIv = Number(item?.iv);
 
-    expiries.forEach((exp, expIdx) => {
-      const row: GridPoint3D[] = [];
-      const dteYears = exp.dte / 365;
-      const termPremium = 2.8 / Math.sqrt(exp.dte);
+        const validCall = Number.isFinite(callIv) && callIv > 0 ? callIv : null;
+        const validPut = Number.isFinite(putIv) && putIv > 0 ? putIv : null;
+        if (validCall !== null && validPut !== null) separateCePe = true;
 
-      strikeRatios.forEach((ratio, strikeIdx) => {
-        const strike = Math.round((spotPrice * ratio) / 50) * 50;
-        const moneyness = strike / spotPrice;
-        const logMoneyness = Math.log(moneyness);
+        let chosenIv: number | null = null;
+        if (ivSource === 'ce' && validCall !== null) chosenIv = validCall;
+        else if (ivSource === 'pe' && validPut !== null) chosenIv = validPut;
+        else if (Number.isFinite(directIv) && directIv > 0) chosenIv = directIv;
+        else if (validCall !== null && validPut !== null) chosenIv = (validCall + validPut) / 2;
+        else chosenIv = validCall ?? validPut;
 
-        // Volatility smile & negative put skew curve
-        // Implied vol rises sharply on OTM puts (logM < 0) and slightly on OTM calls (logM > 0)
-        const skew = -0.22 * logMoneyness;
-        const smile = 0.55 * (logMoneyness * logMoneyness);
-        const ivPct = Math.max(8.0, baseAtmIv + termPremium + skew * 100 + smile * 100);
+        if (!Number.isFinite(strike) || strike <= 0 || !Number.isFinite(dte) || dte < 0 || chosenIv === null) {
+          continue;
+        }
 
-        // Delta approximation
-        const delta = Math.max(0.01, Math.min(0.99, 0.5 - logMoneyness / (ivPct * 0.01 * Math.sqrt(dteYears) || 0.1)));
-
-        // Normalized 3D coordinates [-1, 1]
-        // X = Strike axis
-        const x = (strikeIdx / (strikeRatios.length - 1)) * 2 - 1;
-        // Y = Calendar Expiry axis (depth)
-        const y = (expIdx / (expiries.length - 1)) * 2 - 1;
-        // Z = IV Height axis [0, 1] mapped to [-0.5, 0.8]
-        const z = ((ivPct - 8) / 25) * 1.3 - 0.5;
-
-        row.push({
+        extracted.push({
           strike,
-          dte: exp.dte,
-          expiryLabel: exp.label,
-          iv: ivPct,
-          delta,
-          moneyness,
-          x,
-          y,
-          z,
+          dte,
+          expiryLabel: item?.expiryLabel || item?.expiry || `${dte}D`,
+          iv: chosenIv,
+          callIv: validCall,
+          putIv: validPut,
+          moneyness: spotPrice ? strike / spotPrice : null,
+          isAtm: Boolean(item?.isAtm ?? item?.is_atm),
         });
-      });
-      rows.push(row);
+      }
+    } else if (chainData && chainData.status !== 'unavailable' && Array.isArray(chainData.chain)) {
+      const defaultExpiryLabel =
+        typeof chainData?.summary?.expiry === 'string' && chainData.summary.expiry.trim()
+          ? chainData.summary.expiry.trim()
+          : 'Active Expiry';
+      const defaultDte = parseExpiryDte(defaultExpiryLabel) ?? 7;
+
+      for (const row of chainData.chain) {
+        const strike = Number(row?.strike);
+        if (!Number.isFinite(strike) || strike <= 0) continue;
+
+        const callIvRaw = Number(row?.ce?.iv);
+        const putIvRaw = Number(row?.pe?.iv);
+        const directIvRaw = Number(row?.iv);
+
+        const validCall = Number.isFinite(callIvRaw) && callIvRaw > 0 ? callIvRaw : null;
+        const validPut = Number.isFinite(putIvRaw) && putIvRaw > 0 ? putIvRaw : null;
+        if (validCall !== null && validPut !== null) separateCePe = true;
+
+        let chosenIv: number | null = null;
+        if (ivSource === 'ce') chosenIv = validCall;
+        else if (ivSource === 'pe') chosenIv = validPut;
+        else if (Number.isFinite(directIvRaw) && directIvRaw > 0) chosenIv = directIvRaw;
+        else if (validCall !== null && validPut !== null) chosenIv = (validCall + validPut) / 2;
+        else chosenIv = validCall ?? validPut;
+
+        if (chosenIv === null || !Number.isFinite(chosenIv) || chosenIv <= 0) continue;
+
+        const rowExpiryLabel =
+          typeof row?.expiry === 'string' && row.expiry.trim() ? row.expiry.trim() : defaultExpiryLabel;
+        const rowDte =
+          typeof row?.dte === 'number' && Number.isFinite(row.dte)
+            ? row.dte
+            : parseExpiryDte(row?.expiry) ?? defaultDte;
+
+        extracted.push({
+          strike,
+          dte: rowDte,
+          expiryLabel: rowExpiryLabel,
+          iv: chosenIv,
+          callIv: validCall,
+          putIv: validPut,
+          moneyness: spotPrice ? strike / spotPrice : null,
+          isAtm: Boolean(row?.is_atm),
+        });
+      }
+    }
+
+    return { points: extracted, hasSeparateCePe: separateCePe };
+  }, [surfaceData, chainData, ivSource, spotPrice]);
+
+  // Build D3 contour grid & scales from real points
+  const surfaceModel = useMemo(() => {
+    if (points.length === 0) return null;
+
+    const strikes = Array.from(new Set(points.map((p) => p.strike))).sort((a, b) => a - b);
+    const dtes = Array.from(new Set(points.map((p) => p.dte))).sort((a, b) => a - b);
+
+    if (strikes.length < 2 || dtes.length < 1) return null;
+
+    const isSingleExpiry = dtes.length === 1;
+    // Lookup map: `${dte}|${strike}` -> NormalizedPoint
+    const pointMap = new Map<string, NormalizedPoint>();
+    for (const pt of points) {
+      pointMap.set(`${pt.dte}|${pt.strike}`, pt);
+    }
+
+    // Build grid rows (one per DTE). If single expiry, duplicate row so d3.contours() (marching squares) has >= 2 rows.
+    const effectiveDtes = isSingleExpiry ? [dtes[0], dtes[0]] : dtes;
+    const nx = strikes.length;
+    const ny = effectiveDtes.length;
+
+    const gridMatrix: (NormalizedPoint | null)[][] = [];
+    const flatValues: number[] = new Array(nx * ny);
+
+    for (let y = 0; y < ny; y++) {
+      const dte = effectiveDtes[y];
+      const rowPts: (NormalizedPoint | null)[] = [];
+      for (let x = 0; x < nx; x++) {
+        rowPts.push(pointMap.get(`${dte}|${strikes[x]}`) ?? null);
+      }
+
+      // Fill any sparse interior strike gaps by linear interpolation between real neighbors in the same DTE
+      for (let x = 0; x < nx; x++) {
+        const direct = rowPts[x];
+        let val: number;
+        if (direct) {
+          val = direct.iv;
+        } else {
+          let leftIdx = x - 1;
+          while (leftIdx >= 0 && !rowPts[leftIdx]) leftIdx--;
+          let rightIdx = x + 1;
+          while (rightIdx < nx && !rowPts[rightIdx]) rightIdx++;
+
+          if (leftIdx >= 0 && rightIdx < nx) {
+            const t = (strikes[x] - strikes[leftIdx]) / (strikes[rightIdx] - strikes[leftIdx]);
+            val = rowPts[leftIdx]!.iv * (1 - t) + rowPts[rightIdx]!.iv * t;
+          } else if (leftIdx >= 0) {
+            val = rowPts[leftIdx]!.iv;
+          } else if (rightIdx < nx) {
+            val = rowPts[rightIdx]!.iv;
+          } else {
+            val = points[0].iv;
+          }
+        }
+        flatValues[y * nx + x] = val;
+      }
+      gridMatrix.push(rowPts);
+    }
+
+    const minIv = d3.min(flatValues) ?? 0;
+    const maxIv = d3.max(flatValues) ?? 1;
+    const safeMin = minIv;
+    const safeMax = maxIv - minIv < 0.05 ? minIv + 1 : maxIv;
+
+    const thresholds = d3.ticks(safeMin, safeMax, 10);
+    const effectiveThresholds = thresholds.length >= 2 ? thresholds : d3.range(safeMin, safeMax, (safeMax - safeMin) / 8);
+
+    const contourGenerator = d3
+      .contours()
+      .size([nx, ny])
+      .thresholds(effectiveThresholds);
+
+    const contourPolygons = contourGenerator(flatValues);
+
+    const geoTransform = d3.geoTransform({
+      point(x, y) {
+        this.stream.point(
+          PAD.l + (x / nx) * INNER_W,
+          PAD.t + INNER_H - (y / ny) * INNER_H
+        );
+      },
+    });
+    const pathGenerator = d3.geoPath(geoTransform);
+
+    const colorScale = d3.scaleSequential(d3.interpolateViridis).domain([safeMin, safeMax]);
+
+    const xScale = d3
+      .scaleLinear()
+      .domain([strikes[0], strikes[nx - 1]])
+      .range([PAD.l + INNER_W / (2 * nx), PAD.l + INNER_W - INNER_W / (2 * nx)]);
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, ny - 1])
+      .range([PAD.t + INNER_H - INNER_H / (2 * ny), PAD.t + INNER_H / (2 * ny)]);
+
+    const cellCenterX = (xIdx: number) => PAD.l + ((xIdx + 0.5) / nx) * INNER_W;
+    const cellCenterY = (yIdx: number) => PAD.t + INNER_H - ((yIdx + 0.5) / ny) * INNER_H;
+
+    const expiryLabels = effectiveDtes.map((dte, idx) => {
+      const sample = gridMatrix[idx].find((p) => p !== null);
+      return sample?.expiryLabel || `${dte}D`;
     });
 
-    return rows;
-  }, [spotPrice, underlying]);
-
-  // Project 3D Point to 2D Screen Space
-  const projectPoint = useCallback(
-    (pt: GridPoint3D, width: number, height: number, camYaw: number, camPitch: number, camZoom: number) => {
-      const radYaw = (camYaw * Math.PI) / 180;
-      const radPitch = (camPitch * Math.PI) / 180;
-
-      // 1. Rotate around Y (Yaw)
-      const x1 = pt.x * Math.cos(radYaw) - pt.y * Math.sin(radYaw);
-      const y1 = pt.x * Math.sin(radYaw) + pt.y * Math.cos(radYaw);
-      const z1 = pt.z;
-
-      // 2. Rotate around X (Pitch)
-      const x2 = x1;
-      const y2 = y1 * Math.cos(radPitch) - z1 * Math.sin(radPitch);
-      const z2 = y1 * Math.sin(radPitch) + z1 * Math.cos(radPitch);
-
-      // 3. Perspective projection
-      const cameraDistance = 3.2 / camZoom;
-      const fov = 380;
-      const pz = z2 + cameraDistance;
-      const scale = fov / Math.max(0.1, pz);
-
-      const projX = width / 2 + x2 * scale;
-      const projY = height / 2 - y2 * scale;
-
-      return { projX, projY, depth: pz };
-    },
-    []
-  );
-
-  // Animation frame loop & Canvas renderer
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animId: number;
-
-    const render = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
-
-      const W = rect.width;
-      const H = rect.height;
-      ctx.clearRect(0, 0, W, H);
-
-      // Auto-rotation if enabled and user is not currently dragging
-      let currentYaw = yaw;
-      if (isAutoRotate && !isDraggingRef.current) {
-        setYaw((prev) => (prev + 0.18) % 360);
-      }
-
-      // 1. Project all grid vertices
-      const projectedRows: GridPoint3D[][] = gridData.map((row) =>
-        row.map((pt) => {
-          const { projX, projY, depth } = projectPoint(pt, W, H, currentYaw, pitch, zoom);
-          return { ...pt, projX, projY, depth };
-        })
-      );
-
-      // 2. Build 3D Quad Facets for Depth Sorting (Painter's Algorithm)
-      interface Quad {
-        p0: GridPoint3D;
-        p1: GridPoint3D;
-        p2: GridPoint3D;
-        p3: GridPoint3D;
-        avgDepth: number;
-        avgIv: number;
-      }
-
-      const quads: Quad[] = [];
-      for (let r = 0; r < projectedRows.length - 1; r++) {
-        for (let c = 0; c < projectedRows[r].length - 1; c++) {
-          const p0 = projectedRows[r][c];
-          const p1 = projectedRows[r][c + 1];
-          const p2 = projectedRows[r + 1][c + 1];
-          const p3 = projectedRows[r + 1][c];
-          const avgDepth = (p0.depth! + p1.depth! + p2.depth! + p3.depth!) / 4;
-          const avgIv = (p0.iv + p1.iv + p2.iv + p3.iv) / 4;
-          quads.push({ p0, p1, p2, p3, avgDepth, avgIv });
-        }
-      }
-
-      // Sort back-to-front (largest depth first)
-      quads.sort((a, b) => b.avgDepth - a.avgDepth);
-
-      // 3. Render Shaded Facets & Wireframe Lines
-      quads.forEach((q) => {
-        ctx.beginPath();
-        ctx.moveTo(q.p0.projX!, q.p0.projY!);
-        ctx.lineTo(q.p1.projX!, q.p1.projY!);
-        ctx.lineTo(q.p2.projX!, q.p2.projY!);
-        ctx.lineTo(q.p3.projX!, q.p3.projY!);
-        ctx.closePath();
-
-        if (renderMode === 'shaded') {
-          // Height-based heat gradient (Deep Blue/Teal at base, Radiant Cyan/Magenta at high IV wings)
-          const ivRatio = Math.max(0, Math.min(1, (q.avgIv - 10) / 18));
-          const r = Math.round(0 + ivRatio * 180);
-          const g = Math.round(200 - ivRatio * 80);
-          const b = Math.round(254 - ivRatio * 30);
-          const alpha = 0.25 + ivRatio * 0.35;
-
-          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-          ctx.fill();
-        }
-
-        // Crisp Wireframe Border
-        ctx.strokeStyle = renderMode === 'shaded' ? 'rgba(0, 242, 254, 0.45)' : 'rgba(0, 242, 254, 0.85)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      });
-
-      // 4. Draw Axis Grid Labels & Highlights
-      projectedRows.forEach((row) => {
-        row.forEach((pt) => {
-          // Highlight ATM nodes
-          if (Math.abs(pt.moneyness - 1.0) < 0.02) {
-            ctx.fillStyle = '#f59e0b';
-            ctx.beginPath();
-            ctx.arc(pt.projX!, pt.projY!, 3, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        });
-
-        // Label first strike of each expiry row
-        const firstPt = row[0];
-        if (firstPt && firstPt.projX && firstPt.projY) {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-          ctx.font = '10px monospace';
-          ctx.fillText(`${firstPt.expiryLabel} (${firstPt.dte}d)`, firstPt.projX - 60, firstPt.projY);
-        }
-      });
-
-      // 5. Draw Hover Indicator on active node
-      if (hoveredNode && hoveredNode.projX && hoveredNode.projY) {
-        ctx.save();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.fillStyle = '#00f2fe';
-        ctx.beginPath();
-        ctx.arc(hoveredNode.projX, hoveredNode.projY, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Crosshair ring
-        ctx.strokeStyle = 'rgba(0, 242, 254, 0.8)';
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.arc(hoveredNode.projX, hoveredNode.projY, 14, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (isAutoRotate) {
-        animId = requestAnimationFrame(render);
-      }
+    return {
+      strikes,
+      dtes: effectiveDtes,
+      expiryLabels,
+      isSingleExpiry,
+      nx,
+      ny,
+      flatValues,
+      gridMatrix,
+      minIv: safeMin,
+      maxIv: safeMax,
+      contourPolygons,
+      pathGenerator,
+      colorScale,
+      xScale,
+      yScale,
+      cellCenterX,
+      cellCenterY,
     };
+  }, [points]);
 
-    render();
+  // Active hovered point & smile slice for that DTE
+  const hoverDetails = useMemo(() => {
+    if (!surfaceModel || !hoveredCell) return null;
+    const { strikeIdx, dteIdx } = hoveredCell;
+    const { strikes, dtes, expiryLabels, nx, ny, flatValues, gridMatrix } = surfaceModel;
+    if (strikeIdx < 0 || strikeIdx >= nx || dteIdx < 0 || dteIdx >= ny) return null;
 
-    return () => {
-      if (animId) cancelAnimationFrame(animId);
+    const realPt = gridMatrix[dteIdx][strikeIdx];
+    const iv = flatValues[dteIdx * nx + strikeIdx];
+    const strike = strikes[strikeIdx];
+    const dte = dtes[dteIdx];
+    const expiryLabel = expiryLabels[dteIdx];
+
+    // Smile slice across all strikes at this DTE
+    const smileSlice = strikes.map((s, idx) => ({
+      strike: s,
+      iv: flatValues[dteIdx * nx + idx],
+      isHovered: idx === strikeIdx,
+    }));
+
+    return {
+      strike,
+      dte,
+      expiryLabel,
+      iv,
+      callIv: realPt?.callIv ?? null,
+      putIv: realPt?.putIv ?? null,
+      moneyness: spotPrice ? strike / spotPrice : realPt?.moneyness ?? null,
+      smileSlice,
     };
-  }, [gridData, yaw, pitch, zoom, isAutoRotate, renderMode, projectPoint, hoveredNode]);
+  }, [surfaceModel, hoveredCell, spotPrice]);
 
-  // Pointer Drag Handlers for 3D Camera Orbit
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    isDraggingRef.current = true;
-    setIsAutoRotate(false);
-    lastMousePosRef.current = { x: e.clientX, y: e.clientY };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  };
+  // Inline IV Smile sparkline path for HUD
+  const smileSparkline = useMemo(() => {
+    if (!hoverDetails || hoverDetails.smileSlice.length < 2) return null;
+    const W = 190;
+    const H = 46;
+    const pad = 4;
+    const slice = hoverDetails.smileSlice;
+    const minS = slice[0].strike;
+    const maxS = slice[slice.length - 1].strike;
+    const ivs = slice.map((d) => d.iv);
+    const minV = d3.min(ivs) ?? 0;
+    const maxV = d3.max(ivs) ?? 1;
+    const safeMaxV = maxV - minV < 0.05 ? minV + 1 : maxV;
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingRef.current) {
-      const dx = e.clientX - lastMousePosRef.current.x;
-      const dy = e.clientY - lastMousePosRef.current.y;
-      lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+    const sx = d3.scaleLinear().domain([minS, maxS]).range([pad, W - pad]);
+    const sy = d3.scaleLinear().domain([minV, safeMaxV]).range([H - pad, pad]);
 
-      setYaw((prev) => (prev + dx * 0.6) % 360);
-      setPitch((prev) => Math.max(-10, Math.min(85, prev + dy * 0.4)));
+    const lineGen = d3
+      .line<{ strike: number; iv: number }>()
+      .x((d) => sx(d.strike))
+      .y((d) => sy(d.iv))
+      .curve(d3.curveMonotoneX);
+
+    const pathD = lineGen(slice) || '';
+    const activePt = slice.find((d) => d.isHovered);
+    const activeCx = activePt ? sx(activePt.strike) : 0;
+    const activeCy = activePt ? sy(activePt.iv) : 0;
+
+    return { W, H, pathD, activeCx, activeCy };
+  }, [hoverDetails]);
+
+  const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!surfaceModel || !svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const svgX = ((e.clientX - rect.left) / rect.width) * SVG_W;
+    const svgY = ((e.clientY - rect.top) / rect.height) * SVG_H;
+
+    if (svgX < PAD.l || svgX > PAD.l + INNER_W || svgY < PAD.t || svgY > PAD.t + INNER_H) {
+      if (hoveredCell !== null) setHoveredCell(null);
       return;
     }
 
-    // Hover detection: find nearest 3D node
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+    const relX = (svgX - PAD.l) / INNER_W;
+    const relY = 1 - (svgY - PAD.t) / INNER_H;
 
-    let nearest: GridPoint3D | null = null;
-    let minDist = 22; // max snap radius in pixels
+    const strikeIdx = Math.max(0, Math.min(surfaceModel.nx - 1, Math.floor(relX * surfaceModel.nx)));
+    const dteIdx = surfaceModel.isSingleExpiry
+      ? 0
+      : Math.max(0, Math.min(surfaceModel.ny - 1, Math.floor(relY * surfaceModel.ny)));
 
-    gridData.forEach((row) => {
-      row.forEach((pt) => {
-        const { projX, projY } = projectPoint(pt, rect.width, rect.height, yaw, pitch, zoom);
-        const dist = Math.hypot(projX - mouseX, projY - mouseY);
-        if (dist < minDist) {
-          minDist = dist;
-          nearest = { ...pt, projX, projY };
-        }
-      });
-    });
-
-    if (nearest !== hoveredNode) {
-      setHoveredNode(nearest);
-      if (nearest) playMicroTickSound();
+    if (!hoveredCell || hoveredCell.strikeIdx !== strikeIdx || hoveredCell.dteIdx !== dteIdx) {
+      setHoveredCell({ strikeIdx, dteIdx });
+      playMicroTickSound();
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    isDraggingRef.current = false;
-    try {
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {}
+  const handleSvgPointerLeave = () => {
+    setHoveredCell(null);
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setZoom((prev) => Math.max(0.6, Math.min(2.0, prev - e.deltaY * 0.0015)));
-  };
+  // Gradient stops for colorbar legend
+  const legendStops = useMemo(() => {
+    if (!surfaceModel) return [];
+    return d3.range(0, 1.01, 0.1).map((t) => ({
+      offset: `${Math.round(t * 100)}%`,
+      color: surfaceModel.colorScale(surfaceModel.minIv + t * (surfaceModel.maxIv - surfaceModel.minIv)),
+    }));
+  }, [surfaceModel]);
 
   return (
     <div className="volsurf-container">
-      {/* Top Header & Controls */}
+      {/* Header & Controls */}
       <div className="volsurf-header">
         <div className="volsurf-title-wrap">
-          <Rotate3d size={18} color="var(--accent-cyan)" />
+          <Activity size={18} color="var(--accent-cyan)" />
           <div>
             <h3 className="volsurf-title">
-              3D Implied Volatility Surface &amp; Skew Landscape
+              Implied Volatility Contour Surface · {underlying}
             </h3>
             <span className="volsurf-subtitle">
-              Strikes ($X$) · Expiration Term Structure ($Y$) · Implied Volatility ($Z$)
+              Strike (X) × Expiry DTE (Y) · D3 Marching-Squares IV Contours
+              {surfaceModel?.isSingleExpiry ? ' · Single Active Expiry' : ''}
             </span>
           </div>
         </div>
 
         <div className="volsurf-controls">
-          <div className="volsurf-btn-group">
-            <button
-              type="button"
-              className={`volsurf-btn ${renderMode === 'shaded' ? 'active' : ''}`}
-              onClick={() => setRenderMode('shaded')}
-            >
-              Shaded Heatmap
-            </button>
-            <button
-              type="button"
-              className={`volsurf-btn ${renderMode === 'wireframe' ? 'active' : ''}`}
-              onClick={() => setRenderMode('wireframe')}
-            >
-              Wireframe
-            </button>
-          </div>
+          {hasSeparateCePe && (
+            <div className="volsurf-btn-group" role="group" aria-label="IV source">
+              <button
+                type="button"
+                className={`volsurf-btn ${ivSource === 'composite' ? 'active' : ''}`}
+                onClick={() => setIvSource('composite')}
+              >
+                Composite IV
+              </button>
+              <button
+                type="button"
+                className={`volsurf-btn ${ivSource === 'ce' ? 'active' : ''}`}
+                onClick={() => setIvSource('ce')}
+              >
+                Call IV
+              </button>
+              <button
+                type="button"
+                className={`volsurf-btn ${ivSource === 'pe' ? 'active' : ''}`}
+                onClick={() => setIvSource('pe')}
+              >
+                Put IV
+              </button>
+            </div>
+          )}
 
-          <div className="volsurf-btn-group">
+          <div className="volsurf-btn-group" role="group" aria-label="Contour render mode">
             <button
               type="button"
-              className="volsurf-btn"
-              onClick={() => {
-                setYaw(38);
-                setPitch(26);
-                setZoom(1.0);
-              }}
-              title="Reset to Isometric Perspective"
+              className={`volsurf-btn ${renderMode === 'filled' ? 'active' : ''}`}
+              onClick={() => setRenderMode('filled')}
             >
-              <Compass size={12} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
-              Reset View
+              Filled Contours
             </button>
             <button
               type="button"
-              className={`volsurf-btn ${isAutoRotate ? 'active' : ''}`}
-              onClick={() => setIsAutoRotate(!isAutoRotate)}
-              title="Toggle slow camera orbit"
+              className={`volsurf-btn ${renderMode === 'isolines' ? 'active' : ''}`}
+              onClick={() => setRenderMode('isolines')}
             >
-              Orbit: {isAutoRotate ? 'ON' : 'OFF'}
+              Isolines
             </button>
           </div>
         </div>
       </div>
 
-      {/* 3D Canvas Viewport */}
-      <div
-        ref={containerRef}
-        className="volsurf-canvas-wrap"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onWheel={handleWheel}
-      >
-        <canvas ref={canvasRef} className="volsurf-canvas" />
-
-        {/* Hovered Strike Telemetry HUD */}
-        {hoveredNode && (
-          <div className="volsurf-hud-overlay">
-            <div className="volsurf-hud-title">
-              {underlying} Strike {hoveredNode.strike} ({hoveredNode.expiryLabel})
-            </div>
-            <div className="volsurf-hud-grid mono">
-              <span className="volsurf-hud-lbl">Implied Vol (IV):</span>
-              <span className="volsurf-hud-val" style={{ color: 'var(--accent-cyan)' }}>
-                {hoveredNode.iv.toFixed(1)}%
-              </span>
-
-              <span className="volsurf-hud-lbl">DTE:</span>
-              <span className="volsurf-hud-val">{hoveredNode.dte} Days</span>
-
-              <span className="volsurf-hud-lbl">Moneyness (K/S):</span>
-              <span className="volsurf-hud-val">{hoveredNode.moneyness.toFixed(2)}x</span>
-
-              <span className="volsurf-hud-lbl">Est. Delta (Δ):</span>
-              <span className="volsurf-hud-val" style={{ color: 'var(--profit-green)' }}>
-                {hoveredNode.delta.toFixed(2)}
-              </span>
-
-              <span className="volsurf-hud-lbl">Spot Ref:</span>
-              <span className="volsurf-hud-val">{formatCurrency(spotPrice)}</span>
+      {/* Viewport */}
+      <div className="volsurf-canvas-wrap">
+        {!surfaceModel ? (
+          <div className="volsurf-empty-state">
+            <Layers size={28} className="volsurf-empty-icon" />
+            <div className="volsurf-empty-title">No Implied Volatility Surface Data</div>
+            <div className="volsurf-empty-sub">
+              Live option-chain IV data is currently unavailable for {underlying}.
             </div>
           </div>
-        )}
+        ) : (
+          <>
+            <svg
+              ref={svgRef}
+              className="volsurf-svg"
+              viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+              preserveAspectRatio="xMidYMid meet"
+              onPointerMove={handleSvgPointerMove}
+              onPointerLeave={handleSvgPointerLeave}
+              role="img"
+              aria-label={`Implied Volatility Contour Surface for ${underlying}`}
+            >
+              <defs>
+                <clipPath id="volsurf-plot-clip">
+                  <rect x={PAD.l} y={PAD.t} width={INNER_W} height={INNER_H} rx={4} />
+                </clipPath>
+                <linearGradient id="volsurf-viridis-legend" x1="0%" y1="100%" x2="0%" y2="0%">
+                  {legendStops.map((s) => (
+                    <stop key={s.offset} offset={s.offset} stopColor={s.color} />
+                  ))}
+                </linearGradient>
+              </defs>
 
-        <div className="volsurf-hints">
-          Click &amp; drag to orbit camera · Scroll wheel to zoom
-        </div>
+              {/* Plot Background */}
+              <rect
+                x={PAD.l}
+                y={PAD.t}
+                width={INNER_W}
+                height={INNER_H}
+                rx={4}
+                className="volsurf-plot-bg"
+              />
+
+              {/* D3 Contour Polygons */}
+              <g clipPath="url(#volsurf-plot-clip)">
+                {surfaceModel.contourPolygons.map((contour, idx) => {
+                  const d = surfaceModel.pathGenerator(contour) || '';
+                  const color = surfaceModel.colorScale(contour.value);
+                  return (
+                    <path
+                      key={`${contour.value}-${idx}`}
+                      d={d}
+                      fill={renderMode === 'filled' ? color : 'none'}
+                      fillOpacity={renderMode === 'filled' ? 0.88 : 0}
+                      stroke={renderMode === 'filled' ? 'rgba(255, 255, 255, 0.22)' : color}
+                      strokeWidth={renderMode === 'filled' ? 0.8 : 1.75}
+                    />
+                  );
+                })}
+
+                {/* Spot Price Reference Line */}
+                {spotPrice &&
+                  spotPrice >= surfaceModel.strikes[0] &&
+                  spotPrice <= surfaceModel.strikes[surfaceModel.strikes.length - 1] && (
+                    <g>
+                      <line
+                        x1={surfaceModel.xScale(spotPrice)}
+                        x2={surfaceModel.xScale(spotPrice)}
+                        y1={PAD.t}
+                        y2={PAD.t + INNER_H}
+                        className="volsurf-spot-line"
+                      />
+                      <text
+                        x={surfaceModel.xScale(spotPrice) + 5}
+                        y={PAD.t + 14}
+                        className="volsurf-spot-label"
+                      >
+                        SPOT {spotPrice.toLocaleString('en-IN')}
+                      </text>
+                    </g>
+                  )}
+
+                {/* Real Data Sample Nodes */}
+                {surfaceModel.gridMatrix.map((row, yIdx) => {
+                  if (surfaceModel.isSingleExpiry && yIdx > 0) return null;
+                  const cy = surfaceModel.isSingleExpiry
+                    ? PAD.t + INNER_H / 2
+                    : surfaceModel.cellCenterY(yIdx);
+                  return row.map((pt, xIdx) => {
+                    if (!pt) return null;
+                    const cx = surfaceModel.cellCenterX(xIdx);
+                    return (
+                      <circle
+                        key={`${yIdx}-${xIdx}`}
+                        cx={cx}
+                        cy={cy}
+                        r={pt.isAtm ? 3.5 : 2}
+                        className={pt.isAtm ? 'volsurf-node-atm' : 'volsurf-node'}
+                      />
+                    );
+                  });
+                })}
+
+                {/* Crosshair Overlay */}
+                {hoveredCell && (
+                  <g className="volsurf-crosshair">
+                    <line
+                      x1={surfaceModel.cellCenterX(hoveredCell.strikeIdx)}
+                      x2={surfaceModel.cellCenterX(hoveredCell.strikeIdx)}
+                      y1={PAD.t}
+                      y2={PAD.t + INNER_H}
+                    />
+                    <line
+                      x1={PAD.l}
+                      x2={PAD.l + INNER_W}
+                      y1={
+                        surfaceModel.isSingleExpiry
+                          ? PAD.t + INNER_H / 2
+                          : surfaceModel.cellCenterY(hoveredCell.dteIdx)
+                      }
+                      y2={
+                        surfaceModel.isSingleExpiry
+                          ? PAD.t + INNER_H / 2
+                          : surfaceModel.cellCenterY(hoveredCell.dteIdx)
+                      }
+                    />
+                    <circle
+                      cx={surfaceModel.cellCenterX(hoveredCell.strikeIdx)}
+                      cy={
+                        surfaceModel.isSingleExpiry
+                          ? PAD.t + INNER_H / 2
+                          : surfaceModel.cellCenterY(hoveredCell.dteIdx)
+                      }
+                      r={6}
+                      className="volsurf-crosshair-ring"
+                    />
+                  </g>
+                )}
+              </g>
+
+              {/* Plot Border */}
+              <rect
+                x={PAD.l}
+                y={PAD.t}
+                width={INNER_W}
+                height={INNER_H}
+                rx={4}
+                fill="none"
+                className="volsurf-plot-border"
+              />
+
+              {/* X-Axis (Strikes) */}
+              <g className="volsurf-axis">
+                {surfaceModel.strikes.map((strike, idx) => {
+                  const step = Math.max(1, Math.ceil(surfaceModel.strikes.length / 8));
+                  if (idx % step !== 0 && idx !== surfaceModel.strikes.length - 1) return null;
+                  const x = surfaceModel.cellCenterX(idx);
+                  return (
+                    <g key={strike} transform={`translate(${x}, ${PAD.t + INNER_H})`}>
+                      <line y1={0} y2={5} className="volsurf-tick" />
+                      <text y={18} textAnchor="middle" className="volsurf-tick-label mono">
+                        {strike}
+                      </text>
+                    </g>
+                  );
+                })}
+                <text
+                  x={PAD.l + INNER_W / 2}
+                  y={SVG_H - 6}
+                  textAnchor="middle"
+                  className="volsurf-axis-title"
+                >
+                  Strike Price
+                </text>
+              </g>
+
+              {/* Y-Axis (Expiry DTE) */}
+              <g className="volsurf-axis">
+                {surfaceModel.dtes.map((dte, idx) => {
+                  if (surfaceModel.isSingleExpiry && idx > 0) return null;
+                  const y = surfaceModel.isSingleExpiry
+                    ? PAD.t + INNER_H / 2
+                    : surfaceModel.cellCenterY(idx);
+                  const label = surfaceModel.isSingleExpiry
+                    ? surfaceModel.expiryLabels[0]
+                    : `${dte}d`;
+                  return (
+                    <g key={`${dte}-${idx}`} transform={`translate(${PAD.l}, ${y})`}>
+                      <line x1={-5} x2={0} className="volsurf-tick" />
+                      <text x={-9} dy="0.32em" textAnchor="end" className="volsurf-tick-label mono">
+                        {label.length > 10 ? `${dte}d` : label}
+                      </text>
+                    </g>
+                  );
+                })}
+                <text
+                  transform={`translate(16, ${PAD.t + INNER_H / 2}) rotate(-90)`}
+                  textAnchor="middle"
+                  className="volsurf-axis-title"
+                >
+                  Expiry (DTE)
+                </text>
+              </g>
+
+              {/* Viridis IV Colorbar Legend */}
+              <g transform={`translate(${PAD.l + INNER_W + 16}, ${PAD.t})`}>
+                <rect
+                  x={0}
+                  y={0}
+                  width={12}
+                  height={INNER_H}
+                  rx={3}
+                  fill="url(#volsurf-viridis-legend)"
+                  className="volsurf-plot-border"
+                />
+                <text x={18} y={8} className="volsurf-tick-label mono">
+                  {surfaceModel.maxIv.toFixed(1)}%
+                </text>
+                <text x={18} y={INNER_H / 2} dy="0.32em" className="volsurf-tick-label mono">
+                  {((surfaceModel.minIv + surfaceModel.maxIv) / 2).toFixed(1)}%
+                </text>
+                <text x={18} y={INNER_H} className="volsurf-tick-label mono">
+                  {surfaceModel.minIv.toFixed(1)}%
+                </text>
+              </g>
+            </svg>
+
+            {/* Crosshair IV Smile Readout HUD */}
+            {hoverDetails && (
+              <div className="volsurf-hud-overlay">
+                <div className="volsurf-hud-title">
+                  {underlying} · Strike {hoverDetails.strike} · {hoverDetails.expiryLabel} ({hoverDetails.dte}D)
+                </div>
+                <div className="volsurf-hud-grid mono">
+                  <span className="volsurf-hud-lbl">Implied Vol (IV):</span>
+                  <span className="volsurf-hud-val" style={{ color: 'var(--accent-cyan)' }}>
+                    {hoverDetails.iv.toFixed(2)}%
+                  </span>
+
+                  {hoverDetails.callIv !== null && (
+                    <>
+                      <span className="volsurf-hud-lbl">Call (CE) IV:</span>
+                      <span className="volsurf-hud-val">{hoverDetails.callIv.toFixed(2)}%</span>
+                    </>
+                  )}
+
+                  {hoverDetails.putIv !== null && (
+                    <>
+                      <span className="volsurf-hud-lbl">Put (PE) IV:</span>
+                      <span className="volsurf-hud-val">{hoverDetails.putIv.toFixed(2)}%</span>
+                    </>
+                  )}
+
+                  {hoverDetails.moneyness !== null && (
+                    <>
+                      <span className="volsurf-hud-lbl">Moneyness (K/S):</span>
+                      <span className="volsurf-hud-val">{hoverDetails.moneyness.toFixed(3)}x</span>
+                    </>
+                  )}
+
+                  {spotPrice !== null && (
+                    <>
+                      <span className="volsurf-hud-lbl">Spot Ref:</span>
+                      <span className="volsurf-hud-val">{formatCurrency(spotPrice)}</span>
+                    </>
+                  )}
+                </div>
+
+                {smileSparkline && (
+                  <div className="volsurf-smile-wrap">
+                    <div className="volsurf-smile-lbl">IV Smile ({hoverDetails.dte}D)</div>
+                    <svg
+                      width={smileSparkline.W}
+                      height={smileSparkline.H}
+                      viewBox={`0 0 ${smileSparkline.W} ${smileSparkline.H}`}
+                      className="volsurf-smile-svg"
+                    >
+                      <path d={smileSparkline.pathD} className="volsurf-smile-path" />
+                      <circle
+                        cx={smileSparkline.activeCx}
+                        cy={smileSparkline.activeCy}
+                        r={3.5}
+                        className="volsurf-smile-dot"
+                      />
+                    </svg>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="volsurf-hints">
+              Hover surface for crosshair IV smile readout
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

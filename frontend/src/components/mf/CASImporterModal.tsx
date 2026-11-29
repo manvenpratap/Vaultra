@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
+import * as d3 from 'd3';
 import {
   X,
   UploadCloud,
@@ -8,12 +9,395 @@ import {
   AlertTriangle,
   Loader2,
   Check,
-  ArrowRight
+  ArrowRight,
+  CalendarClock
 } from 'lucide-react';
 import { Account } from '../../types';
 import { formatCurrency, formatPercent } from '../../utils/formatters';
 import { parseCASFile, importCASFolios, CASParseResult } from '../../utils/api';
 import './CASImporterModal.css';
+
+interface CASLotRecord {
+  date?: string;
+  purchase_date?: string;
+  allotment_date?: string;
+  units?: number;
+  amount?: number;
+  current_value?: number;
+  value?: number;
+  type?: string;
+}
+
+type CASFolioWithLots = CASParseResult['folios'][number] & {
+  purchase_date?: string;
+  allotment_date?: string;
+  date?: string;
+  lots?: CASLotRecord[];
+  transactions?: CASLotRecord[];
+};
+
+interface TimelineLotPoint {
+  id: string;
+  rowKey: string;
+  schemeName: string;
+  folioNumber: string;
+  units: number;
+  value: number;
+  purchaseDate: Date;
+  ltcgDate: Date;
+  isLtcgEligible: boolean;
+  daysToLtcg: number;
+}
+
+const parseValidDate = (raw?: string): Date | null => {
+  if (!raw) return null;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+const addTwelveMonths = (d: Date): Date => {
+  const next = new Date(d.getTime());
+  next.setFullYear(next.getFullYear() + 1);
+  return next;
+};
+
+const formatShortDate = (d: Date): string =>
+  d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+interface CASFolioTimelineChartProps {
+  parsedResult: CASParseResult | null;
+}
+
+const CASFolioTimelineChart: React.FC<CASFolioTimelineChartProps> = ({ parsedResult }) => {
+  const xAxisRef = useRef<SVGGElement>(null);
+  const [hoveredLot, setHoveredLot] = useState<{
+    lot: TimelineLotPoint;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const today = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return now;
+  }, []);
+
+  const lots = useMemo<TimelineLotPoint[]>(() => {
+    if (!parsedResult) return [];
+    const items: TimelineLotPoint[] = [];
+
+    (parsedResult.folios as CASFolioWithLots[]).forEach((folio, fIdx) => {
+      const lotList =
+        (Array.isArray(folio.lots) && folio.lots.length > 0 ? folio.lots : null) ??
+        (Array.isArray(folio.transactions) && folio.transactions.length > 0 ? folio.transactions : null);
+
+      if (lotList) {
+        lotList.forEach((tx, tIdx) => {
+          const pDate = parseValidDate(tx.purchase_date || tx.allotment_date || tx.date);
+          if (!pDate) return;
+          const ltcgDate = addTwelveMonths(pDate);
+          const units = typeof tx.units === 'number' ? tx.units : folio.units;
+          const value =
+            typeof tx.current_value === 'number'
+              ? tx.current_value
+              : typeof tx.value === 'number'
+                ? tx.value
+                : typeof tx.amount === 'number'
+                  ? tx.amount
+                  : units * folio.nav;
+          const diffDays = Math.ceil((ltcgDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+          const rowKey = `${folio.scheme_name} (${folio.folio_number})`;
+          items.push({
+            id: `${folio.folio_number}_${folio.symbol}_${fIdx}_${tIdx}`,
+            rowKey,
+            schemeName: folio.scheme_name,
+            folioNumber: folio.folio_number,
+            units,
+            value,
+            purchaseDate: pDate,
+            ltcgDate,
+            isLtcgEligible: today.getTime() >= ltcgDate.getTime(),
+            daysToLtcg: Math.max(0, diffDays),
+          });
+        });
+        return;
+      }
+
+      const folioDate = parseValidDate(folio.purchase_date || folio.allotment_date || folio.date);
+      if (folioDate) {
+        const ltcgDate = addTwelveMonths(folioDate);
+        const diffDays = Math.ceil((ltcgDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        const rowKey = `${folio.scheme_name} (${folio.folio_number})`;
+        items.push({
+          id: `${folio.folio_number}_${folio.symbol}_${fIdx}`,
+          rowKey,
+          schemeName: folio.scheme_name,
+          folioNumber: folio.folio_number,
+          units: folio.units,
+          value: folio.current_value,
+          purchaseDate: folioDate,
+          ltcgDate,
+          isLtcgEligible: today.getTime() >= ltcgDate.getTime(),
+          daysToLtcg: Math.max(0, diffDays),
+        });
+      }
+    });
+
+    return items.sort((a, b) => a.purchaseDate.getTime() - b.purchaseDate.getTime());
+  }, [parsedResult, today]);
+
+  const layout = useMemo(() => {
+    if (lots.length === 0) return null;
+
+    const rowKeys = Array.from(new Set(lots.map(l => l.rowKey)));
+    const margin = { top: 14, right: 24, bottom: 28, left: 190 };
+    const rowHeight = 28;
+    const innerHeight = Math.max(84, rowKeys.length * rowHeight);
+    const width = 780;
+    const height = innerHeight + margin.top + margin.bottom;
+    const innerWidth = width - margin.left - margin.right;
+
+    const allDates = lots.flatMap(l => [l.purchaseDate, l.ltcgDate]).concat([today]);
+    const [minDate, maxDate] = d3.extent(allDates) as [Date, Date];
+
+    const xScale = d3
+      .scaleTime()
+      .domain([minDate, maxDate])
+      .range([0, innerWidth])
+      .nice();
+
+    const yScale = d3
+      .scaleBand<string>()
+      .domain(rowKeys)
+      .range([0, innerHeight])
+      .padding(0.32);
+
+    return { width, height, margin, innerWidth, innerHeight, rowKeys, xScale, yScale };
+  }, [lots, today]);
+
+  useEffect(() => {
+    if (!layout || !xAxisRef.current) return;
+    const axis = d3
+      .axisBottom(layout.xScale)
+      .ticks(6)
+      .tickSizeOuter(0)
+      .tickFormat(d => d3.timeFormat('%b %y')(d as Date));
+
+    const sel = d3.select(xAxisRef.current);
+    sel.call(axis);
+    sel.selectAll('path, line').attr('stroke', 'var(--border-subtle, rgba(255,255,255,0.12))');
+    sel
+      .selectAll('text')
+      .attr('fill', 'var(--text-muted, #6e7681)')
+      .style('font-size', '10px')
+      .style('font-family', 'var(--font-mono, monospace)');
+  }, [layout]);
+
+  if (!parsedResult) {
+    return (
+      <div className="cas-timeline-card">
+        <div className="cas-timeline-header">
+          <span className="cas-timeline-title">
+            <CalendarClock size={14} color="var(--accent-cyan)" />
+            CAS Folio Timeline &amp; STCG &rarr; LTCG Eligibility
+          </span>
+        </div>
+        <div className="cas-timeline-empty">
+          Parse a CAMS / KFintech CAS statement above to visualize folio purchase lots and 12-month STCG &rarr; LTCG tax eligibility.
+        </div>
+      </div>
+    );
+  }
+
+  if (!layout) {
+    return (
+      <div className="cas-timeline-card">
+        <div className="cas-timeline-header">
+          <span className="cas-timeline-title">
+            <CalendarClock size={14} color="var(--accent-cyan)" />
+            CAS Folio Timeline &amp; STCG &rarr; LTCG Eligibility
+          </span>
+        </div>
+        <div className="cas-timeline-empty">
+          No lot-level purchase dates were found in this CAS summary. Upload a detailed CAS with transaction/allotment dates to plot 12-month STCG &rarr; LTCG eligibility.
+        </div>
+      </div>
+    );
+  }
+
+  const todayX = layout.xScale(today);
+
+  return (
+    <div className="cas-timeline-card">
+      <div className="cas-timeline-header">
+        <span className="cas-timeline-title">
+          <CalendarClock size={14} color="var(--accent-cyan)" />
+          CAS Folio Timeline &amp; STCG &rarr; LTCG (12M) Eligibility
+        </span>
+        <div className="cas-timeline-legend">
+          <span className="cas-legend-item">
+            <span className="cas-legend-dot" style={{ background: 'var(--profit-green, #10b981)' }} />
+            LTCG Eligible (&ge;12M)
+          </span>
+          <span className="cas-legend-item">
+            <span className="cas-legend-dot" style={{ background: 'var(--accent-amber, #f59e0b)' }} />
+            STCG (&lt;12M)
+          </span>
+          <span className="cas-legend-item">
+            <span className="cas-legend-dot" style={{ background: 'var(--accent-cyan, #06b6d4)' }} />
+            Today
+          </span>
+        </div>
+      </div>
+
+      <div className="cas-timeline-svg-wrap" onMouseLeave={() => setHoveredLot(null)}>
+        <svg
+          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          className="cas-timeline-svg"
+          role="img"
+          aria-label="CAS Folio Timeline and STCG to LTCG 12-month eligibility chart"
+        >
+          <g transform={`translate(${layout.margin.left}, ${layout.margin.top})`}>
+            {/* Row gridlines & Y labels */}
+            {layout.rowKeys.map(rowKey => {
+              const y = layout.yScale(rowKey) ?? 0;
+              const bandMid = y + layout.yScale.bandwidth() / 2;
+              const label = rowKey.length > 26 ? `${rowKey.slice(0, 24)}…` : rowKey;
+              return (
+                <g key={rowKey}>
+                  <line
+                    x1={0}
+                    x2={layout.innerWidth}
+                    y1={bandMid}
+                    y2={bandMid}
+                    stroke="var(--border-subtle, rgba(255,255,255,0.06))"
+                    strokeDasharray="2,3"
+                  />
+                  <text
+                    x={-10}
+                    y={bandMid}
+                    dy="0.32em"
+                    textAnchor="end"
+                    fill="var(--text-secondary, #8b949e)"
+                    style={{ fontSize: '10.5px', fontFamily: 'var(--font-mono, monospace)' }}
+                  >
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Today reference line */}
+            <line
+              x1={todayX}
+              x2={todayX}
+              y1={-4}
+              y2={layout.innerHeight}
+              stroke="var(--accent-cyan, #06b6d4)"
+              strokeWidth={1.25}
+              strokeDasharray="3,3"
+              opacity={0.85}
+            />
+
+            {/* Gantt bars & dots for each lot */}
+            {lots.map(lot => {
+              const y = layout.yScale(lot.rowKey);
+              if (y === undefined) return null;
+              const xStart = layout.xScale(lot.purchaseDate);
+              const xEnd = layout.xScale(lot.ltcgDate);
+              const barH = Math.max(6, Math.min(10, layout.yScale.bandwidth() * 0.55));
+              const barY = y + (layout.yScale.bandwidth() - barH) / 2;
+              const bandMid = y + layout.yScale.bandwidth() / 2;
+              const color = lot.isLtcgEligible
+                ? 'var(--profit-green, #10b981)'
+                : 'var(--accent-amber, #f59e0b)';
+
+              const handleEnter = (e: React.MouseEvent<SVGGElement>) => {
+                setHoveredLot({ lot, x: e.clientX, y: e.clientY });
+              };
+
+              return (
+                <g
+                  key={lot.id}
+                  className="cas-timeline-lot"
+                  onMouseEnter={handleEnter}
+                  onMouseMove={handleEnter}
+                  onMouseLeave={() => setHoveredLot(null)}
+                >
+                  <rect
+                    x={Math.min(xStart, xEnd)}
+                    y={barY}
+                    width={Math.max(4, Math.abs(xEnd - xStart))}
+                    height={barH}
+                    rx={barH / 2}
+                    fill={color}
+                    fillOpacity={lot.isLtcgEligible ? 0.35 : 0.22}
+                    stroke={color}
+                    strokeWidth={1}
+                  />
+                  <circle
+                    cx={xStart}
+                    cy={bandMid}
+                    r={3.5}
+                    fill="var(--text-primary, #f0f6fc)"
+                    stroke={color}
+                    strokeWidth={1.5}
+                  />
+                  <circle
+                    cx={xEnd}
+                    cy={bandMid}
+                    r={4}
+                    fill={color}
+                    stroke="var(--bg-card, #0d1117)"
+                    strokeWidth={1.25}
+                  />
+                </g>
+              );
+            })}
+
+            {/* Bottom time axis */}
+            <g
+              ref={xAxisRef}
+              transform={`translate(0, ${layout.innerHeight})`}
+            />
+          </g>
+        </svg>
+
+        {hoveredLot && (
+          <div
+            className="cas-timeline-tooltip"
+            style={{
+              left: `${hoveredLot.x + 12}px`,
+              top: `${hoveredLot.y - 12}px`,
+            }}
+          >
+            <div className="cas-tooltip-scheme">{hoveredLot.lot.schemeName}</div>
+            <div className="cas-tooltip-meta mono">Folio: {hoveredLot.lot.folioNumber}</div>
+            <div className="cas-tooltip-grid mono">
+              <span>Units / Value</span>
+              <span>
+                {hoveredLot.lot.units.toFixed(2)} &middot; {formatCurrency(hoveredLot.lot.value)}
+              </span>
+              <span>Purchase Date</span>
+              <span>{formatShortDate(hoveredLot.lot.purchaseDate)}</span>
+              <span>LTCG Eligible</span>
+              <span
+                style={{
+                  color: hoveredLot.lot.isLtcgEligible
+                    ? 'var(--profit-green, #10b981)'
+                    : 'var(--accent-amber, #f59e0b)',
+                }}
+              >
+                {formatShortDate(hoveredLot.lot.ltcgDate)} (
+                {hoveredLot.lot.isLtcgEligible ? 'Eligible' : `${hoveredLot.lot.daysToLtcg}d left`})
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
 interface CASImporterModalProps {
   isOpen: boolean;
@@ -247,6 +631,8 @@ export const CASImporterModal: React.FC<CASImporterModalProps> = ({
                   Most CAMS & KFintech PDF statements are encrypted using the first holder's PAN number in uppercase.
                 </span>
               </div>
+
+              <CASFolioTimelineChart parsedResult={null} />
             </>
           ) : (
             /* Review & Import Mode */
@@ -326,6 +712,8 @@ export const CASImporterModal: React.FC<CASImporterModalProps> = ({
                   </div>
                 )}
               </div>
+
+              <CASFolioTimelineChart parsedResult={parsedResult} />
 
               {/* Folios Table */}
               <div className="cas-table-wrap">

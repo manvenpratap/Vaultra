@@ -778,5 +778,194 @@
   color: var(--accent-amber, #f59e0b);
 }
 
+/* ── Regular vs Direct Expense Drag D3 Area Chart ── */
+.expense-drag-card {
+  background: var(--bg-surface, rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.expense-drag-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.expense-drag-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.expense-drag-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary, #f0f6fc);
+}
+
+.expense-drag-meta {
+  font-size: 11px;
+  color: var(--text-muted, #8b949e);
+}
+
+.expense-drag-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-secondary, #8b949e);
+}
+
+.expense-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.expense-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.expense-legend-dot.direct {
+  background: var(--profit-green, #10b981);
+}
+
+.expense-legend-dot.regular {
+  background: var(--accent-amber, #f59e0b);
+}
+
+.expense-drag-net-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--profit-green, #10b981) 14%, transparent);
+  color: var(--profit-green, #10b981);
+  border: 1px solid color-mix(in srgb, var(--profit-green, #10b981) 30%, transparent);
+  font-weight: 700;
+}
+
+.expense-drag-chart-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.expense-drag-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.expense-grid-line {
+  stroke: var(--border-subtle, rgba(255, 255, 255, 0.08));
+  stroke-dasharray: 2 3;
+}
+
+.expense-axis-baseline {
+  stroke: var(--border-color, #30363d);
+}
+
+.expense-axis-label {
+  font-size: 10.5px;
+  fill: var(--text-muted, #8b949e);
+}
+
+.expense-breakeven-label {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.expense-crosshair-line {
+  stroke: var(--text-muted, #8b949e);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.expense-drag-tooltip {
+  position: absolute;
+  top: 10px;
+  min-width: 196px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-card, #0d1117);
+  border: 1px solid var(--border-color, #30363d);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.expense-drag-tooltip.align-right {
+  transform: translateX(10px);
+}
+
+.expense-drag-tooltip.align-left {
+  transform: translateX(calc(-100% - 10px));
+}
+
+.expense-tooltip-year {
+  font-weight: 700;
+  color: var(--text-primary, #f0f6fc);
+  margin-bottom: 2px;
+}
+
+.expense-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.expense-tooltip-label {
+  color: var(--text-secondary, #8b949e);
+}
+
+.expense-tooltip-val {
+  font-weight: 700;
+}
+
+.expense-tooltip-val.direct {
+  color: var(--profit-green, #10b981);
+}
+
+.expense-tooltip-val.regular {
+  color: var(--accent-amber, #f59e0b);
+}
+
+.expense-tooltip-val.loss {
+  color: var(--loss-red, #ef4444);
+}
+
+.expense-tooltip-divider {
+  height: 1px;
+  background: var(--border-subtle, rgba(255, 255, 255, 0.08));
+  margin: 2px 0;
+}
+
+.expense-drag-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  border-radius: 8px;
+  border: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.1));
+  color: var(--text-secondary, #8b949e);
+  font-size: 12px;
+  text-align: center;
+}
+
+
 
 
