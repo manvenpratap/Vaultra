@@ -23,6 +23,7 @@ import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/Dashb
 import { MarketMoodWidget } from '../components/research/MarketMoodWidget';
 import { SectorPulseWidget } from '../components/research/SectorPulseWidget';
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
+import { DashboardSpectrumBento } from '../components/portfolio/DashboardSpectrumBento';
 import { WidgetContextMenu } from '../components/common/WidgetContextMenu';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 
@@ -676,173 +677,14 @@ export function Dashboard() {
       </section>
 
       {/* ── COLOURFUL CAPITAL SPECTRUM, TOP MOVERS & INSTITUTIONAL LAUNCHPAD ── */}
-      {(() => {
-        const capTotal = Math.max(1, eqVal + mfVal + totalAvailableCash + totalUsedMargin);
-        const slices = [
-          { label: 'Equity', value: eqVal, color: 'var(--color-accent)' },
-          { label: 'Mutual Funds', value: mfVal, color: 'var(--accent-violet)' },
-          { label: 'Liquid Cash', value: totalAvailableCash, color: 'var(--accent-cyan)' },
-          { label: 'Margin Used', value: totalUsedMargin, color: 'var(--accent-amber)' },
-        ];
-        const r = 40;
-        const circ = 2 * Math.PI * r;
-        let offsetAcc = 0;
-
-        const sortedMovers = [...liveHoldings]
-          .filter(h => Number.isFinite(Number(h.pnl_pct ?? h.pnlPercentage ?? h.day_change_pct ?? 0)))
-          .map(h => ({
-            sym: String(h.symbol || h.tradingsymbol || ''),
-            pct: Number(h.day_change_pct ?? h.pnl_pct ?? h.pnlPercentage ?? 0),
-            val: Number(h.current_value ?? h.currentValue ?? (Number(h.quantity || 0) * Number(h.last_price ?? h.ltp ?? 0))),
-          }))
-          .filter(x => x.sym);
-        const gainers = [...sortedMovers].sort((a, b) => b.pct - a.pct).slice(0, 3);
-        const losers = [...sortedMovers].sort((a, b) => a.pct - b.pct).slice(0, 3);
-
-        const fiiNet = Number(fiiDiiData?.fii_net ?? fiiDiiData?.fii?.net ?? 0);
-        const diiNet = Number(fiiDiiData?.dii_net ?? fiiDiiData?.dii?.net ?? 0);
-        const hasFiiDii = fiiDiiData && (fiiDiiData.status === 'success' || fiiNet !== 0 || diiNet !== 0);
-        const maxFlow = Math.max(1, Math.abs(fiiNet), Math.abs(diiNet));
-
-        return (
-          <section className="dash-colorful-bento" aria-label="Portfolio Spectrum and Market Movers">
-            {/* Widget 1: Capital Spectrum Donut */}
-            <div className="dash-widget-card" data-widget-copy="capital-spectrum" data-widget-label="Capital Spectrum">
-              <div className="dash-widget-head">
-                <span className="dash-widget-kicker" style={{ color: 'var(--color-accent)' }}>CAPITAL SPECTRUM</span>
-                <span className="dash-widget-pill">{formatCurrency(eqVal + mfVal + totalAvailableCash)}</span>
-              </div>
-              <div className="dash-donut-row">
-                <svg viewBox="0 0 110 110" className="dash-donut-svg" aria-label="Asset Mix Donut">
-                  <circle cx="55" cy="55" r={r} fill="none" stroke="var(--border-subtle)" strokeWidth="14" />
-                  {slices.map((s) => {
-                    const frac = s.value / capTotal;
-                    const len = Math.max(0, frac * circ);
-                    const dashArray = `${len} ${Math.max(0, circ - len)}`;
-                    const dashOffset = -offsetAcc;
-                    offsetAcc += len;
-                    if (s.value <= 0) return null;
-                    return (
-                      <circle
-                        key={s.label}
-                        cx="55"
-                        cy="55"
-                        r={r}
-                        fill="none"
-                        stroke={s.color}
-                        strokeWidth="14"
-                        strokeDasharray={dashArray}
-                        strokeDashoffset={dashOffset}
-                        transform="rotate(-90 55 55)"
-                      />
-                    );
-                  })}
-                  <text x="55" y="53" textAnchor="middle" fill="var(--text-primary)" fontSize="11" fontWeight="800">
-                    {((eqVal / capTotal) * 100).toFixed(0)}%
-                  </text>
-                  <text x="55" y="66" textAnchor="middle" fill="var(--text-muted)" fontSize="8">
-                    EQUITY
-                  </text>
-                </svg>
-
-                <div className="dash-spectrum-legend">
-                  {slices.map(s => (
-                    <div key={s.label} className="dash-legend-item">
-                      <span className="dash-legend-dot" style={{ background: s.color }} />
-                      <span className="dash-legend-name">{s.label}</span>
-                      <strong className="mono dash-legend-val">{formatCurrency(s.value)}</strong>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Widget 2: Portfolio Top Movers */}
-            <div className="dash-widget-card" data-widget-copy="portfolio-movers" data-widget-label="Portfolio Movers">
-              <div className="dash-widget-head">
-                <span className="dash-widget-kicker" style={{ color: 'var(--profit-green)' }}>PORTFOLIO MOVERS</span>
-                <Link to="/portfolio/holdings" className="dash-widget-link">All Holdings →</Link>
-              </div>
-              {sortedMovers.length === 0 ? (
-                <div className="dash-widget-empty">Connect a vault with live equity holdings to track top gainers and laggards.</div>
-              ) : (
-                <div className="dash-movers-cols">
-                  <div className="dash-movers-col">
-                    <div className="dash-movers-subhead profit">Top Gainers</div>
-                    {gainers.map(m => (
-                      <button
-                        key={`g-${m.sym}`}
-                        type="button"
-                        className="dash-mover-row"
-                        onClick={() => navigate('/trading/terminal', { state: { symbol: m.sym } })}
-                      >
-                        <span className="dash-mover-sym">{m.sym}</span>
-                        <span className="dash-mover-bar-wrap">
-                          <span className="dash-mover-bar profit" style={{ width: `${Math.min(100, Math.max(15, Math.abs(m.pct) * 4))}%` }} />
-                        </span>
-                        <span className="mono dash-mover-pct profit">{m.pct >= 0 ? '+' : ''}{m.pct.toFixed(1)}%</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="dash-movers-col">
-                    <div className="dash-movers-subhead loss">Watchlist Laggards</div>
-                    {losers.map(m => (
-                      <button
-                        key={`l-${m.sym}`}
-                        type="button"
-                        className="dash-mover-row"
-                        onClick={() => navigate('/trading/terminal', { state: { symbol: m.sym } })}
-                      >
-                        <span className="dash-mover-sym">{m.sym}</span>
-                        <span className="dash-mover-bar-wrap">
-                          <span className="dash-mover-bar loss" style={{ width: `${Math.min(100, Math.max(15, Math.abs(m.pct) * 4))}%` }} />
-                        </span>
-                        <span className="mono dash-mover-pct loss">{m.pct >= 0 ? '+' : ''}{m.pct.toFixed(1)}%</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Widget 3: FII / DII Flow & Quick Launchpad */}
-            <div className="dash-widget-card" data-widget-copy="institutional-flow" data-widget-label="Institutional Flow & Launchpad">
-              <div className="dash-widget-head">
-                <span className="dash-widget-kicker" style={{ color: 'var(--accent-amber)' }}>INSTITUTIONAL FLOW &amp; LAUNCHPAD</span>
-                <span className="dash-widget-pill">{hasFiiDii ? (fiiDiiData?.date || 'Latest') : 'Offline'}</span>
-              </div>
-
-              {hasFiiDii ? (
-                <div className="dash-flow-rows">
-                  <div className="dash-flow-item">
-                    <span className="dash-flow-label">FII Net</span>
-                    <div className="dash-flow-track">
-                      <div className={`dash-flow-fill ${fiiNet >= 0 ? 'profit' : 'loss'}`} style={{ width: `${Math.min(100, Math.max(12, (Math.abs(fiiNet) / maxFlow) * 100))}%` }} />
-                    </div>
-                    <strong className={`mono ${fiiNet >= 0 ? 'profit' : 'loss'}`}>{fiiNet >= 0 ? '+' : ''}{fiiNet.toFixed(0)} Cr</strong>
-                  </div>
-                  <div className="dash-flow-item">
-                    <span className="dash-flow-label">DII Net</span>
-                    <div className="dash-flow-track">
-                      <div className={`dash-flow-fill ${diiNet >= 0 ? 'profit' : 'loss'}`} style={{ width: `${Math.min(100, Math.max(12, (Math.abs(diiNet) / maxFlow) * 100))}%` }} />
-                    </div>
-                    <strong className={`mono ${diiNet >= 0 ? 'profit' : 'loss'}`}>{diiNet >= 0 ? '+' : ''}{diiNet.toFixed(0)} Cr</strong>
-                  </div>
-                </div>
-              ) : (
-                <div className="dash-widget-empty" style={{ padding: '8px 0' }}>Live FII/DII exchange cash flow unavailable right now.</div>
-              )}
-
-              <div className="dash-launchpad-grid">
-                <Link to="/lab/strategy-builder" className="dash-launch-tile accent-indigo">Strategy Builder</Link>
-                <Link to="/trading/terminal" className="dash-launch-tile accent-emerald">Kite Terminal</Link>
-                <Link to="/portfolio/rebalance" className="dash-launch-tile accent-cyan">Rebalance Mix</Link>
-                <Link to="/vaults/accounting" className="dash-launch-tile accent-amber">Tax Harvest</Link>
-              </div>
-            </div>
-          </section>
-        );
-      })()}
+      <DashboardSpectrumBento
+        eqVal={eqVal}
+        mfVal={mfVal}
+        totalAvailableCash={totalAvailableCash}
+        totalUsedMargin={totalUsedMargin}
+        liveHoldings={liveHoldings}
+        fiiDiiData={fiiDiiData}
+      />
 
       <DashboardAdvancedWidgets
         holdings={liveHoldings}
