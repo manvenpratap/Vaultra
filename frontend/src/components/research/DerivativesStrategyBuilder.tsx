@@ -782,6 +782,12 @@ export function DerivativesStrategyBuilder() {
               <div className="dsb-chart-wrap">
                 {chartGeom ? (
                   <>
+                    <div className="dsb-chart-legend">
+                      <span className="dsb-legend-chip"><span className="dsb-legend-line profit" />Expiry P&amp;L</span>
+                      <span className="dsb-legend-chip"><span className="dsb-legend-line target" />T+{Math.max(0, dteDays - targetDte)}d Target</span>
+                      <span className="dsb-legend-chip"><span className="dsb-legend-dot be" />Breakeven</span>
+                      <span className="dsb-legend-chip"><span className="dsb-legend-swatch sd" />1σ Move</span>
+                    </div>
                     <svg
                       viewBox={`0 0 ${chartGeom.W} ${chartGeom.H}`}
                       className="dsb-chart-svg"
@@ -806,58 +812,133 @@ export function DerivativesStrategyBuilder() {
                         <clipPath id="dsb-below-zero">
                           <rect x={chartGeom.PAD.l} y={chartGeom.zeroY} width={chartGeom.iw} height={Math.max(0, chartGeom.H - chartGeom.PAD.b - chartGeom.zeroY)} />
                         </clipPath>
+                        <linearGradient id="dsb-profit-grad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--profit-green)" stopOpacity="0.34" />
+                          <stop offset="100%" stopColor="var(--profit-green)" stopOpacity="0.03" />
+                        </linearGradient>
+                        <linearGradient id="dsb-loss-grad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--loss-red)" stopOpacity="0.04" />
+                          <stop offset="100%" stopColor="var(--loss-red)" stopOpacity="0.34" />
+                        </linearGradient>
+                        <linearGradient id="dsb-sd-grad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.14" />
+                          <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0.02" />
+                        </linearGradient>
+                        <filter id="dsb-curve-glow" x="-10%" y="-10%" width="120%" height="120%">
+                          <feGaussianBlur stdDeviation="2.2" result="blur" />
+                          <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
                       </defs>
 
-                      {/* 1SD & 2SD Expected Move Bands */}
+                      {/* Horizontal P&L Gridlines & Y-Axis Ticks */}
+                      {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                        const val = chartGeom.minY + (chartGeom.maxY - chartGeom.minY) * (1 - frac);
+                        const y = chartGeom.yOf(val);
+                        const shortLabel = Math.abs(val) >= 1000
+                          ? `${val >= 0 ? '+' : '-'}₹${(Math.abs(val) / 1000).toFixed(1)}k`
+                          : `${val >= 0 ? '' : '-'}₹${Math.abs(Math.round(val))}`;
+                        return (
+                          <g key={frac}>
+                            <line
+                              x1={chartGeom.PAD.l}
+                              y1={y}
+                              x2={chartGeom.W - chartGeom.PAD.r}
+                              y2={y}
+                              stroke="var(--border-subtle)"
+                              strokeDasharray="2 3"
+                              strokeWidth="0.9"
+                            />
+                            <text x={chartGeom.PAD.l - 6} y={y + 3} textAnchor="end" fill="var(--text-muted)" fontSize="9.5">
+                              {shortLabel}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* 1SD Expected Move Band */}
                       {summary?.sd1_range?.[0] > 0 && (
                         <rect
                           x={Math.max(chartGeom.PAD.l, chartGeom.xOf(summary.sd1_range[0]))}
                           y={chartGeom.PAD.t}
                           width={Math.max(0, Math.min(chartGeom.PAD.l + chartGeom.iw, chartGeom.xOf(summary.sd1_range[1])) - Math.max(chartGeom.PAD.l, chartGeom.xOf(summary.sd1_range[0])))}
                           height={chartGeom.ih}
-                          fill="var(--color-accent)"
-                          opacity={0.07}
+                          fill="url(#dsb-sd-grad)"
+                          rx="3"
                         />
                       )}
 
                       {/* Zero P&L Baseline */}
-                      <line x1={chartGeom.PAD.l} y1={chartGeom.zeroY} x2={chartGeom.W - chartGeom.PAD.r} y2={chartGeom.zeroY} stroke="var(--border-strong)" strokeWidth="1" />
+                      <line x1={chartGeom.PAD.l} y1={chartGeom.zeroY} x2={chartGeom.W - chartGeom.PAD.r} y2={chartGeom.zeroY} stroke="var(--border-strong)" strokeWidth="1.2" />
 
-                      {/* Current Spot Line */}
+                      {/* Current Spot Line & Pulse Dot */}
                       <line x1={chartGeom.xOf(spotPrice)} y1={chartGeom.PAD.t} x2={chartGeom.xOf(spotPrice)} y2={chartGeom.H - chartGeom.PAD.b} stroke="var(--accent-cyan)" strokeDasharray="4 4" strokeWidth="1.2" />
-                      <text x={chartGeom.xOf(spotPrice)} y={chartGeom.PAD.t - 4} textAnchor="middle" fill="var(--accent-cyan)" fontSize="10" fontWeight="700">
+                      <circle className="dsb-spot-pulse" cx={chartGeom.xOf(spotPrice)} cy={chartGeom.zeroY} r="7" fill="var(--accent-cyan)" opacity="0.25" />
+                      <circle cx={chartGeom.xOf(spotPrice)} cy={chartGeom.zeroY} r="3.5" fill="var(--accent-cyan)" />
+                      <text x={chartGeom.xOf(spotPrice)} y={chartGeom.PAD.t - 5} textAnchor="middle" fill="var(--accent-cyan)" fontSize="10" fontWeight="700">
                         Spot {formatNumber(Math.round(spotPrice))}
                       </text>
 
-                      {/* Expiry Profit / Loss Fills */}
-                      <path d={chartGeom.areaPath} fill="var(--profit-green)" opacity={0.18} clipPath="url(#dsb-above-zero)" />
-                      <path d={chartGeom.areaPath} fill="var(--loss-red)" opacity={0.18} clipPath="url(#dsb-below-zero)" />
+                      {/* Target Spot Marker (when moved from live Spot) */}
+                      {targetSpot > 0 && Math.abs(targetSpot - spotPrice) > 1 && targetSpot >= chartGeom.minX && targetSpot <= chartGeom.maxX && (
+                        <g className="dsb-target-marker">
+                          <line x1={chartGeom.xOf(targetSpot)} y1={chartGeom.PAD.t} x2={chartGeom.xOf(targetSpot)} y2={chartGeom.H - chartGeom.PAD.b} stroke="var(--accent-amber)" strokeDasharray="3 3" strokeWidth="1.3" />
+                          <circle cx={chartGeom.xOf(targetSpot)} cy={chartGeom.yOf(analysis?.target_summary?.target_pnl || 0)} r="4.5" fill="var(--accent-amber)" stroke="var(--bg-card)" strokeWidth="1.5" />
+                        </g>
+                      )}
+
+                      {/* Expiry Profit / Loss Gradient Fills */}
+                      <path className="dsb-area-anim" d={chartGeom.areaPath} fill="url(#dsb-profit-grad)" clipPath="url(#dsb-above-zero)" />
+                      <path className="dsb-area-anim" d={chartGeom.areaPath} fill="url(#dsb-loss-grad)" clipPath="url(#dsb-below-zero)" />
 
                       {/* Curves */}
-                      <path d={chartGeom.expPath} fill="none" stroke="var(--profit-green)" strokeWidth="2.2" />
-                      <path d={chartGeom.tgtPath} fill="none" stroke="var(--accent-cyan)" strokeWidth="1.8" strokeDasharray="5 4" />
+                      <path className="dsb-curve-anim" d={chartGeom.expPath} fill="none" stroke="var(--profit-green)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" filter="url(#dsb-curve-glow)" />
+                      <path className="dsb-target-anim" d={chartGeom.tgtPath} fill="none" stroke="var(--accent-cyan)" strokeWidth="1.9" strokeDasharray="5 4" strokeLinejoin="round" />
 
-                      {/* Breakeven Dots */}
-                      {(summary?.breakevens || []).map((b: any, i: number) => (
-                        <circle key={i} cx={chartGeom.xOf(b.spot)} cy={chartGeom.zeroY} r="4" fill="var(--accent-amber)" />
-                      ))}
+                      {/* Breakeven Dots & Callout Pills */}
+                      {(summary?.breakevens || []).map((b: any, i: number) => {
+                        const bx = chartGeom.xOf(b.spot);
+                        return (
+                          <g key={i}>
+                            <circle cx={bx} cy={chartGeom.zeroY} r="4.5" fill="var(--accent-amber)" stroke="var(--bg-card)" strokeWidth="1.5" />
+                            <text x={bx} y={chartGeom.zeroY - 9} textAnchor="middle" fill="var(--accent-amber)" fontSize="9.5" fontWeight="700">
+                              {formatNumber(Math.round(b.spot))}
+                            </text>
+                          </g>
+                        );
+                      })}
 
                       {/* Hover Crosshair */}
                       {hoveredPoint && (
                         <g>
                           <line x1={chartGeom.xOf(hoveredPoint.spot)} y1={chartGeom.PAD.t} x2={chartGeom.xOf(hoveredPoint.spot)} y2={chartGeom.H - chartGeom.PAD.b} stroke="var(--text-muted)" strokeDasharray="2 2" />
-                          <circle cx={chartGeom.xOf(hoveredPoint.spot)} cy={chartGeom.yOf(hoveredPoint.expiry_pnl)} r="4" fill="var(--profit-green)" />
-                          <circle cx={chartGeom.xOf(hoveredPoint.spot)} cy={chartGeom.yOf(hoveredPoint.target_pnl)} r="4" fill="var(--accent-cyan)" />
+                          <circle cx={chartGeom.xOf(hoveredPoint.spot)} cy={chartGeom.yOf(hoveredPoint.expiry_pnl)} r="5" fill="var(--profit-green)" stroke="var(--bg-card)" strokeWidth="1.5" />
+                          <circle cx={chartGeom.xOf(hoveredPoint.spot)} cy={chartGeom.yOf(hoveredPoint.target_pnl)} r="4.5" fill="var(--accent-cyan)" stroke="var(--bg-card)" strokeWidth="1.5" />
                         </g>
                       )}
 
-                      {/* Axis Labels */}
-                      <text x={chartGeom.PAD.l} y={chartGeom.H - 8} fill="var(--text-muted)" fontSize="10">{formatNumber(Math.round(chartGeom.minX))}</text>
-                      <text x={chartGeom.W - chartGeom.PAD.r} y={chartGeom.H - 8} textAnchor="end" fill="var(--text-muted)" fontSize="10">{formatNumber(Math.round(chartGeom.maxX))}</text>
+                      {/* 5 X-Axis Spot Tick Labels */}
+                      {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                        const sVal = chartGeom.minX + (chartGeom.maxX - chartGeom.minX) * frac;
+                        return (
+                          <text
+                            key={`x-${frac}`}
+                            x={chartGeom.xOf(sVal)}
+                            y={chartGeom.H - 8}
+                            textAnchor={frac === 0 ? 'start' : frac === 1 ? 'end' : 'middle'}
+                            fill="var(--text-muted)"
+                            fontSize="9.5"
+                          >
+                            {formatNumber(Math.round(sVal))}
+                          </text>
+                        );
+                      })}
                     </svg>
 
                     {hoveredPoint && (
-                      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '11.5px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
+                      <div className="dsb-hover-strip">
                         <span>Spot: <strong className="mono">{formatNumber(Number(hoveredPoint.spot.toFixed(1)))} ({hoveredPoint.pct_move > 0 ? '+' : ''}{hoveredPoint.pct_move}%)</strong></span>
                         <span>Expiry P&amp;L: <strong className={`mono ${hoveredPoint.expiry_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(hoveredPoint.expiry_pnl)}</strong></span>
                         <span>Target P&amp;L: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(hoveredPoint.target_pnl)}</strong></span>
