@@ -525,3 +525,132 @@
   margin-top: 4px;
 }
 
+/* ── Proportional D3 Split Allocation Bar ── */
+.sor-alloc-container {
+  --sor-vault-zerodha: #387ed1;
+  --sor-vault-upstox: #9c4dff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.sor-alloc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sor-alloc-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.sor-alloc-meta {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-primary, #e2e8f0);
+}
+
+.sor-alloc-bar-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.sor-alloc-svg {
+  width: 100%;
+  height: 14px;
+  display: block;
+  overflow: visible;
+  background: color-mix(in srgb, var(--text-primary, #e2e8f0) 6%, transparent);
+  border-radius: 4px;
+}
+
+.sor-alloc-segment {
+  cursor: pointer;
+  transition: opacity 0.18s ease, filter 0.18s ease;
+  outline: none;
+}
+
+.sor-alloc-segment:hover,
+.sor-alloc-segment:focus-visible {
+  filter: brightness(1.12);
+}
+
+.sor-alloc-segment.dimmed {
+  opacity: 0.45;
+}
+
+.sor-alloc-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  z-index: 20;
+  pointer-events: none;
+  background: var(--bg-elevated, var(--bg-surface, #0f172a));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  border-radius: 6px;
+  padding: 6px 9px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sor-alloc-tooltip-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary, #e2e8f0);
+}
+
+.sor-alloc-tooltip-stats {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.sor-alloc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sor-alloc-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--text-muted, #94a3b8);
+  cursor: default;
+}
+
+.sor-alloc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sor-alloc-legend-name {
+  font-weight: 600;
+  color: var(--text-primary, #e2e8f0);
+}
+
+.sor-alloc-legend-val {
+  color: var(--text-muted, #94a3b8);
+}
+

@@ -1371,6 +1371,7 @@ export function OrderForm({
           totalAvailableMargin={totalAvailableMargin}
           marginSource={marginSource}
           chargesTotal={activeNote.charges?.total ?? 0}
+          chargesBreakdown={activeNote.charges}
           onOpenChargesModal={() => setShowChargesModal(true)}
         />
 

@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import * as d3 from 'd3';
 import { Target, Trash2, Edit3, Plus, RefreshCw, AlertCircle, CheckCircle2, X, TrendingUp, Layers } from 'lucide-react';
+import './GTTManager.css';
 import { 
   fetchGTTOrders, 
   placeGTTOrder, 
@@ -177,6 +179,164 @@ export function GTTManager({ embedded = false }: GTTManagerProps = {}) {
   const triggeredCount = gttOrders.filter(g => g.status === 'triggered').length;
   const cancelledCount = gttOrders.filter(g => g.status === 'cancelled').length;
 
+  interface LadderPoint {
+    id: string;
+    symbol: string;
+    exchange: string;
+    triggerPrice: number;
+    limitPrice: number | null;
+    orderType: string;
+    side: string;
+    quantity: number;
+    ltp: number | null;
+    pctDistance: number | null;
+    legLabel: string;
+  }
+
+  interface LadderRow {
+    id: string;
+    symbol: string;
+    side: string;
+    triggerType: string;
+    ltp: number | null;
+    points: LadderPoint[];
+  }
+
+  const ladderWrapRef = useRef<HTMLDivElement | null>(null);
+  const [hoveredLadderPoint, setHoveredLadderPoint] = useState<{
+    point: LadderPoint;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const ladderModel = useMemo(() => {
+    const activeOrders = gttOrders.filter(
+      g => String(g?.status || '').toLowerCase() === 'active'
+    );
+
+    const rows: LadderRow[] = [];
+    const allPoints: LadderPoint[] = [];
+
+    activeOrders.forEach((gtt, gIdx) => {
+      const sym = String(gtt.symbol || gtt.tradingsymbol || '—');
+      const exch = String(gtt.exchange || '');
+      const ltpRaw = Number(gtt.last_price);
+      const ltp = Number.isFinite(ltpRaw) && ltpRaw > 0 ? ltpRaw : null;
+      const triggerValues = Array.isArray(gtt.trigger_values)
+        ? gtt.trigger_values.map(Number).filter((v: number) => Number.isFinite(v) && v > 0)
+        : [];
+
+      if (triggerValues.length === 0) return;
+
+      const rowPoints: LadderPoint[] = triggerValues.map((tv: number, legIdx: number) => {
+        const ord = gtt.orders?.[legIdx] || gtt.orders?.[0] || {};
+        const limitRaw = Number(ord.price);
+        const limitPrice = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : null;
+        const orderType = String(ord.order_type || 'LIMIT').toUpperCase();
+        const side = String(ord.transaction_type || '').toUpperCase();
+        const quantity = Number(ord.quantity || 0);
+        const pctDistance = ltp !== null ? ((tv - ltp) / ltp) * 100 : null;
+        const legLabel =
+          gtt.trigger_type === 'two-leg' ? (legIdx === 0 ? 'SL' : 'TGT') : 'TRIGGER';
+
+        const pt: LadderPoint = {
+          id: `${gtt.trigger_id ?? gIdx}-${legIdx}`,
+          symbol: sym,
+          exchange: exch,
+          triggerPrice: tv,
+          limitPrice,
+          orderType,
+          side,
+          quantity,
+          ltp,
+          pctDistance,
+          legLabel,
+        };
+        allPoints.push(pt);
+        return pt;
+      });
+
+      const primarySide = rowPoints[0]?.side || '';
+      rows.push({
+        id: String(gtt.trigger_id ?? gIdx),
+        symbol: sym,
+        side: primarySide,
+        triggerType: String(gtt.trigger_type || 'single'),
+        ltp,
+        points: rowPoints,
+      });
+    });
+
+    const ltpPoints = allPoints.filter(p => p.pctDistance !== null);
+    const hasLtpMode = ltpPoints.length > 0;
+    const displayRows = hasLtpMode
+      ? rows.filter(r => r.points.some(p => p.pctDistance !== null))
+      : rows;
+
+    const W = 760;
+    const PAD_L = 136;
+    const PAD_R = 40;
+    const PAD_T = 26;
+    const PAD_B = 34;
+    const ROW_H = 34;
+    const H = Math.max(110, PAD_T + PAD_B + displayRows.length * ROW_H);
+
+    let xScale: d3.ScaleLinear<number, number>;
+    if (hasLtpMode) {
+      const minPct = d3.min(ltpPoints, d => d.pctDistance as number) ?? -5;
+      const maxPct = d3.max(ltpPoints, d => d.pctDistance as number) ?? 5;
+      const lo = Math.min(0, minPct);
+      const hi = Math.max(0, maxPct);
+      const span = Math.max(hi - lo, 4);
+      const pad = span * 0.16;
+      xScale = d3
+        .scaleLinear()
+        .domain([lo - pad, hi + pad])
+        .range([PAD_L, W - PAD_R])
+        .nice();
+    } else {
+      const minP = d3.min(allPoints, d => d.triggerPrice) ?? 0;
+      const maxP = d3.max(allPoints, d => d.triggerPrice) ?? 100;
+      const span = Math.max(maxP - minP, minP * 0.05 || 10);
+      const pad = span * 0.14;
+      xScale = d3
+        .scaleLinear()
+        .domain([Math.max(0, minP - pad), maxP + pad])
+        .range([PAD_L, W - PAD_R])
+        .nice();
+    }
+
+    const ticks = xScale.ticks(6);
+
+    return {
+      rows: displayRows,
+      hasLtpMode,
+      W,
+      H,
+      PAD_L,
+      PAD_R,
+      PAD_T,
+      PAD_B,
+      ROW_H,
+      xScale,
+      ticks,
+    };
+  }, [gttOrders]);
+
+  const handleLadderPointEnter = (
+    e: React.MouseEvent<SVGCircleElement>,
+    point: LadderPoint
+  ) => {
+    const wrap = ladderWrapRef.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const rawX = e.clientX - rect.left;
+    const rawY = e.clientY - rect.top;
+    const clampedX = Math.max(12, Math.min(rawX + 12, rect.width - 210));
+    const clampedY = Math.max(8, rawY - 12);
+    setHoveredLadderPoint({ point, x: clampedX, y: clampedY });
+  };
+
   return (
     <div className={embedded ? 'gtt-embedded' : 'glass-card'} style={{ position: 'relative' }}>
       <div style={{ display: 'flex', justifyContent: showForm || !embedded ? 'space-between' : 'flex-end', alignItems: 'center', marginBottom: '12px' }}>
@@ -229,6 +389,293 @@ export function GTTManager({ embedded = false }: GTTManagerProps = {}) {
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Cancelled</span>
           <span className="mono" style={{ fontSize: '18px', color: 'var(--loss-red)' }}>{cancelledCount}</span>
         </div>
+      </div>
+
+      {/* GTT Trigger Proximity Ladder (D3 scaleLinear) */}
+      <div className="gtt-ladder-card">
+        <div className="gtt-ladder-header">
+          <div className="gtt-ladder-title">
+            <Target size={15} className="text-accent-amber" />
+            <span>GTT Trigger Proximity Ladder</span>
+            <span className="gtt-ladder-badge mono">
+              {ladderModel.hasLtpMode ? 'LTP-Relative (%)' : 'Trigger Price Spread'}
+            </span>
+          </div>
+          <div className="gtt-ladder-legend">
+            <span className="gtt-ladder-legend-item">
+              <span className="gtt-ladder-dot gtt-ladder-dot--buy" />
+              BUY
+            </span>
+            <span className="gtt-ladder-legend-item">
+              <span className="gtt-ladder-dot gtt-ladder-dot--sell" />
+              SELL
+            </span>
+            {ladderModel.hasLtpMode && (
+              <span className="gtt-ladder-legend-item">
+                <span className="gtt-ladder-dot gtt-ladder-dot--ltp" />
+                LTP (0%)
+              </span>
+            )}
+          </div>
+        </div>
+
+        {ladderModel.rows.length === 0 ? (
+          <div className="gtt-ladder-empty">
+            {loading && gttOrders.length === 0
+              ? 'Loading GTT trigger proximity...'
+              : gttOrders.length === 0
+                ? 'No GTT orders available — place a GTT order to visualize trigger proximity.'
+                : 'No active GTT triggers to plot on the proximity ladder.'}
+          </div>
+        ) : (
+          <div
+            className="gtt-ladder-svg-wrap"
+            ref={ladderWrapRef}
+            onMouseLeave={() => setHoveredLadderPoint(null)}
+          >
+            <svg
+              className="gtt-ladder-svg"
+              viewBox={`0 0 ${ladderModel.W} ${ladderModel.H}`}
+              role="img"
+              aria-label="GTT Trigger Proximity Ladder"
+            >
+              {/* Vertical grid ticks */}
+              {ladderModel.ticks.map((t, i) => {
+                const tx = ladderModel.xScale(t);
+                const label = ladderModel.hasLtpMode
+                  ? `${t > 0 ? '+' : ''}${t.toFixed(1)}%`
+                  : `₹${t.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+                return (
+                  <g key={`tick-${i}`}>
+                    <line
+                      x1={tx}
+                      y1={ladderModel.PAD_T}
+                      x2={tx}
+                      y2={ladderModel.H - ladderModel.PAD_B}
+                      stroke="var(--border-subtle, rgba(255,255,255,0.08))"
+                      strokeDasharray="2,3"
+                    />
+                    <text
+                      x={tx}
+                      y={ladderModel.H - 10}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fontFamily="var(--font-mono, monospace)"
+                      fill="var(--text-muted, #94a3b8)"
+                    >
+                      {label}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* LTP 0% Reference Line */}
+              {ladderModel.hasLtpMode && (
+                <g>
+                  <line
+                    x1={ladderModel.xScale(0)}
+                    y1={ladderModel.PAD_T - 4}
+                    x2={ladderModel.xScale(0)}
+                    y2={ladderModel.H - ladderModel.PAD_B}
+                    stroke="var(--accent-cyan, #38bdf8)"
+                    strokeWidth={1.5}
+                    strokeDasharray="4,3"
+                  />
+                  <text
+                    x={ladderModel.xScale(0)}
+                    y={ladderModel.PAD_T - 10}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight={700}
+                    fontFamily="var(--font-mono, monospace)"
+                    fill="var(--accent-cyan, #38bdf8)"
+                  >
+                    LTP 0%
+                  </text>
+                </g>
+              )}
+
+              {/* Active GTT Rows */}
+              {ladderModel.rows.map((row, rowIdx) => {
+                const cy = ladderModel.PAD_T + rowIdx * ladderModel.ROW_H + ladderModel.ROW_H / 2;
+                const zeroX = ladderModel.hasLtpMode ? ladderModel.xScale(0) : null;
+
+                return (
+                  <g key={`row-${row.id}-${rowIdx}`}>
+                    {/* Row Track */}
+                    <line
+                      x1={ladderModel.PAD_L}
+                      y1={cy}
+                      x2={ladderModel.W - ladderModel.PAD_R}
+                      y2={cy}
+                      stroke="var(--border-subtle, rgba(255,255,255,0.08))"
+                      strokeWidth={1}
+                    />
+
+                    {/* Symbol Label */}
+                    <text
+                      x={ladderModel.PAD_L - 12}
+                      y={cy + 4}
+                      textAnchor="end"
+                      fontSize="11.5"
+                      fontWeight={600}
+                      fontFamily="var(--font-mono, monospace)"
+                      fill="var(--text-primary, #f8fafc)"
+                    >
+                      {row.symbol.length > 13 ? `${row.symbol.slice(0, 12)}…` : row.symbol}
+                    </text>
+
+                    {/* OCO Two-Leg Connector */}
+                    {row.points.length === 2 && (
+                      <line
+                        x1={ladderModel.xScale(
+                          ladderModel.hasLtpMode
+                            ? (row.points[0].pctDistance as number)
+                            : row.points[0].triggerPrice
+                        )}
+                        y1={cy}
+                        x2={ladderModel.xScale(
+                          ladderModel.hasLtpMode
+                            ? (row.points[1].pctDistance as number)
+                            : row.points[1].triggerPrice
+                        )}
+                        y2={cy}
+                        stroke="var(--accent-amber, #f59e0b)"
+                        strokeWidth={3}
+                        strokeOpacity={0.35}
+                        strokeLinecap="round"
+                      />
+                    )}
+
+                    {/* Single-Leg Stem from LTP */}
+                    {row.points.length === 1 && zeroX !== null && (
+                      <line
+                        x1={zeroX}
+                        y1={cy}
+                        x2={ladderModel.xScale(row.points[0].pctDistance as number)}
+                        y2={cy}
+                        stroke={
+                          row.points[0].side === 'BUY'
+                            ? 'var(--profit-green, #10b981)'
+                            : row.points[0].side === 'SELL'
+                              ? 'var(--loss-red, #ef4444)'
+                              : 'var(--accent-amber, #f59e0b)'
+                        }
+                        strokeWidth={2}
+                        strokeOpacity={0.55}
+                      />
+                    )}
+
+                    {/* Trigger Nodes */}
+                    {row.points.map(pt => {
+                      const val = ladderModel.hasLtpMode
+                        ? (pt.pctDistance as number)
+                        : pt.triggerPrice;
+                      const cx = ladderModel.xScale(val);
+                      const isHovered = hoveredLadderPoint?.point.id === pt.id;
+                      const fill =
+                        pt.side === 'BUY'
+                          ? 'var(--profit-green, #10b981)'
+                          : pt.side === 'SELL'
+                            ? 'var(--loss-red, #ef4444)'
+                            : 'var(--accent-amber, #f59e0b)';
+
+                      return (
+                        <g key={pt.id}>
+                          <circle
+                            className="gtt-ladder-node"
+                            cx={cx}
+                            cy={cy}
+                            r={isHovered ? 8 : 5.5}
+                            fill={fill}
+                            stroke="var(--bg-surface, #0f172a)"
+                            strokeWidth={2}
+                            onMouseEnter={e => handleLadderPointEnter(e, pt)}
+                            onMouseMove={e => handleLadderPointEnter(e, pt)}
+                          />
+                          <text
+                            x={cx}
+                            y={cy - 9}
+                            textAnchor="middle"
+                            fontSize="9.5"
+                            fontFamily="var(--font-mono, monospace)"
+                            fill="var(--text-secondary, #cbd5e1)"
+                          >
+                            {pt.triggerPrice.toFixed(2)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </g>
+                );
+              })}
+            </svg>
+
+            {hoveredLadderPoint && (
+              <div
+                className="gtt-ladder-tooltip"
+                style={{ left: hoveredLadderPoint.x, top: hoveredLadderPoint.y }}
+              >
+                <div className="gtt-ladder-tooltip-head">
+                  <span className="mono">
+                    {hoveredLadderPoint.point.symbol}
+                    {hoveredLadderPoint.point.exchange
+                      ? ` · ${hoveredLadderPoint.point.exchange}`
+                      : ''}
+                  </span>
+                  <span
+                    className="mono"
+                    style={{
+                      fontSize: '10px',
+                      color:
+                        hoveredLadderPoint.point.side === 'BUY'
+                          ? 'var(--profit-green)'
+                          : hoveredLadderPoint.point.side === 'SELL'
+                            ? 'var(--loss-red)'
+                            : 'var(--accent-amber)',
+                    }}
+                  >
+                    {hoveredLadderPoint.point.side || hoveredLadderPoint.point.legLabel}
+                  </span>
+                </div>
+                <div className="gtt-ladder-tooltip-row">
+                  <span className="gtt-ladder-tooltip-label">Trigger Price</span>
+                  <span className="mono">
+                    ₹{hoveredLadderPoint.point.triggerPrice.toFixed(2)}
+                  </span>
+                </div>
+                <div className="gtt-ladder-tooltip-row">
+                  <span className="gtt-ladder-tooltip-label">Limit Price</span>
+                  <span className="mono">
+                    {hoveredLadderPoint.point.orderType === 'MARKET'
+                      ? 'MARKET'
+                      : hoveredLadderPoint.point.limitPrice !== null
+                        ? `₹${hoveredLadderPoint.point.limitPrice.toFixed(2)}`
+                        : '—'}
+                  </span>
+                </div>
+                <div className="gtt-ladder-tooltip-row">
+                  <span className="gtt-ladder-tooltip-label">% from LTP</span>
+                  <span
+                    className="mono"
+                    style={{
+                      color:
+                        hoveredLadderPoint.point.pctDistance === null
+                          ? 'var(--text-muted)'
+                          : hoveredLadderPoint.point.pctDistance >= 0
+                            ? 'var(--profit-green)'
+                            : 'var(--loss-red)',
+                    }}
+                  >
+                    {hoveredLadderPoint.point.pctDistance !== null
+                      ? `${hoveredLadderPoint.point.pctDistance >= 0 ? '+' : ''}${hoveredLadderPoint.point.pctDistance.toFixed(2)}%`
+                      : 'N/A'}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {showForm && (

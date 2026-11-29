@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useId } from 'react';
+import * as d3 from 'd3';
 import { 
   Zap, 
   CheckCircle2, 
@@ -28,6 +29,27 @@ interface SmartOrderRouterStripProps {
   onAnalysisUpdate?: (analysis: any) => void;
 }
 
+interface VaultAllocation {
+  account_id?: string;
+  broker: string;
+  label?: string;
+  qty: number;
+  ratio?: number;
+  reason?: string;
+}
+
+interface AllocationSegment extends VaultAllocation {
+  vaultName: string;
+  x: number;
+  width: number;
+  pct: number;
+  xPct: number;
+  color: string;
+}
+
+const ALLOC_BAR_WIDTH = 600;
+const ALLOC_BAR_HEIGHT = 14;
+
 export function SmartOrderRouterStrip({
   symbol,
   quantity,
@@ -43,6 +65,8 @@ export function SmartOrderRouterStrip({
   const [error, setError] = useState<string | null>(null);
   const [showDepthLadder, setShowDepthLadder] = useState(false);
   const [wsLive, setWsLive] = useState(false);
+  const [hoveredAlloc, setHoveredAlloc] = useState<AllocationSegment | null>(null);
+  const clipId = useId();
 
   // 1. Subscribe to WebSocket Live SOR Telemetry & Fallback to REST
   useEffect(() => {
@@ -105,6 +129,58 @@ export function SmartOrderRouterStrip({
       wsManager.unsubscribeSOR();
     };
   }, [symbol, quantity, transactionType, product, orderType, price]);
+
+  const allocationData = useMemo(() => {
+    const raw: VaultAllocation[] = Array.isArray(analysis?.allocations) ? analysis.allocations : [];
+    const valid = raw.filter(
+      (a) =>
+        a &&
+        typeof a.broker === 'string' &&
+        a.broker.trim().length > 0 &&
+        Number.isFinite(a.qty) &&
+        a.qty > 0
+    );
+
+    if (valid.length === 0) {
+      return { segments: [] as AllocationSegment[], totalQty: 0 };
+    }
+
+    const totalQty = d3.sum(valid, (d) => d.qty);
+    if (totalQty <= 0) {
+      return { segments: [] as AllocationSegment[], totalQty: 0 };
+    }
+
+    const xScale = d3.scaleLinear().domain([0, totalQty]).range([0, ALLOC_BAR_WIDTH]);
+    const colorScale = d3
+      .scaleOrdinal<string, string>()
+      .domain(['ZERODHA', 'UPSTOX'])
+      .range(['var(--sor-vault-zerodha, #387ed1)', 'var(--sor-vault-upstox, #9c4dff)'])
+      .unknown('var(--accent-amber, #ffb703)');
+
+    let cursor = 0;
+    const segments: AllocationSegment[] = valid.map((alloc) => {
+      const x = xScale(cursor);
+      const nextX = xScale(cursor + alloc.qty);
+      cursor += alloc.qty;
+      const width = Math.max(0, nextX - x);
+      const pct = (alloc.qty / totalQty) * 100;
+      const centerPct = ((x + width / 2) / ALLOC_BAR_WIDTH) * 100;
+      const brokerKey = alloc.broker.trim().toUpperCase();
+      const vaultName = alloc.label ? `${alloc.broker} (${alloc.label})` : alloc.broker;
+
+      return {
+        ...alloc,
+        vaultName,
+        x,
+        width,
+        pct,
+        xPct: Math.min(86, Math.max(14, centerPct)),
+        color: colorScale(brokerKey),
+      };
+    });
+
+    return { segments, totalQty };
+  }, [analysis?.allocations]);
 
   if (!symbol || quantity <= 0) {
     return null;
@@ -252,6 +328,102 @@ export function SmartOrderRouterStrip({
           </div>
         </div>
       </div>
+
+      {/* ── Proportional D3 Split Allocation Bar (Real Vault Allocations) ── */}
+      {allocationData.segments.length > 0 && (
+        <div
+          className="sor-alloc-container"
+          onMouseLeave={() => setHoveredAlloc(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setHoveredAlloc(null);
+          }}
+        >
+          <div className="sor-alloc-header">
+            <span className="sor-alloc-title">Vault Split Allocation</span>
+            <span className="sor-alloc-meta mono">
+              {allocationData.segments.length > 1
+                ? `${allocationData.segments.length}-Vault Split • ${allocationData.totalQty.toLocaleString('en-IN')} sh`
+                : `100% Direct • ${allocationData.totalQty.toLocaleString('en-IN')} sh`}
+            </span>
+          </div>
+
+          <div className="sor-alloc-bar-wrap">
+            {hoveredAlloc && (
+              <div
+                className="sor-alloc-tooltip"
+                role="tooltip"
+                style={{ left: `${hoveredAlloc.xPct}%` }}
+              >
+                <div className="sor-alloc-tooltip-title">
+                  <span
+                    className="sor-alloc-dot"
+                    style={{ backgroundColor: hoveredAlloc.color }}
+                  />
+                  <span>{hoveredAlloc.vaultName}</span>
+                </div>
+                <div className="sor-alloc-tooltip-stats mono">
+                  <span>{hoveredAlloc.qty.toLocaleString('en-IN')} sh</span>
+                  <span className="sor-sep">•</span>
+                  <span>{hoveredAlloc.pct.toFixed(1)}%</span>
+                </div>
+              </div>
+            )}
+
+            <svg
+              className="sor-alloc-svg"
+              viewBox={`0 0 ${ALLOC_BAR_WIDTH} ${ALLOC_BAR_HEIGHT}`}
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={`Order allocation across ${allocationData.segments
+                .map((s) => `${s.vaultName} ${s.qty} shares (${s.pct.toFixed(1)}%)`)
+                .join(', ')}`}
+            >
+              <defs>
+                <clipPath id={clipId}>
+                  <rect x={0} y={0} width={ALLOC_BAR_WIDTH} height={ALLOC_BAR_HEIGHT} rx={4} ry={4} />
+                </clipPath>
+              </defs>
+              <g clipPath={`url(#${clipId})`}>
+                {allocationData.segments.map((seg, idx) => (
+                  <rect
+                    key={`${seg.account_id || seg.broker}-${idx}`}
+                    x={seg.x}
+                    y={0}
+                    width={seg.width}
+                    height={ALLOC_BAR_HEIGHT}
+                    fill={seg.color}
+                    className={`sor-alloc-segment ${
+                      hoveredAlloc && hoveredAlloc !== seg ? 'dimmed' : ''
+                    }`}
+                    tabIndex={0}
+                    aria-label={`${seg.vaultName}: ${seg.qty} shares (${seg.pct.toFixed(1)}%)`}
+                    onMouseEnter={() => setHoveredAlloc(seg)}
+                    onFocus={() => setHoveredAlloc(seg)}
+                    onBlur={() => setHoveredAlloc(null)}
+                  />
+                ))}
+              </g>
+            </svg>
+          </div>
+
+          <div className="sor-alloc-legend">
+            {allocationData.segments.map((seg, idx) => (
+              <div
+                key={`legend-${seg.account_id || seg.broker}-${idx}`}
+                className="sor-alloc-legend-item"
+                onMouseEnter={() => setHoveredAlloc(seg)}
+                onMouseLeave={() => setHoveredAlloc(null)}
+              >
+                <span className="sor-alloc-dot" style={{ backgroundColor: seg.color }} />
+                <span className="sor-alloc-legend-name">{seg.vaultName}</span>
+                <span className="sor-alloc-legend-val mono">
+                  {seg.qty.toLocaleString('en-IN')} ({seg.pct.toFixed(1)}%)
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Expanded Level-2 Depth Comparison Ladder ── */}
       {showDepthLadder && (

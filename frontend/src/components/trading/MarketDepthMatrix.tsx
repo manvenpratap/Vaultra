@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import * as d3 from 'd3';
 import { formatCurrency } from '../../utils/formatters';
 import { fetchMarketDepth, MarketDepthData } from '../../utils/api';
 import { 
@@ -22,6 +23,28 @@ interface MarketDepthMatrixProps {
 type DepthLevelsMode = 5 | 10 | 20;
 type DepthViewMode = 'table' | 'ladder' | 'chart';
 
+interface DomPoint {
+  price: number;
+  cumQty: number;
+  qty: number;
+}
+
+interface DomCrosshair {
+  x: number;
+  y: number;
+  price: number;
+  side: 'BID' | 'ASK' | 'SPREAD';
+  tierPrice: number;
+  cumQty: number;
+  tierQty: number;
+}
+
+const DOM_CHART_WIDTH = 640;
+const DOM_CHART_HEIGHT = 210;
+const DOM_CHART_MARGIN = { top: 16, right: 16, bottom: 26, left: 48 };
+const DOM_INNER_WIDTH = DOM_CHART_WIDTH - DOM_CHART_MARGIN.left - DOM_CHART_MARGIN.right;
+const DOM_INNER_HEIGHT = DOM_CHART_HEIGHT - DOM_CHART_MARGIN.top - DOM_CHART_MARGIN.bottom;
+
 export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: MarketDepthMatrixProps) {
   const [depthLevels, setDepthLevels] = useState<DepthLevelsMode>(5);
   const [viewMode, setViewMode] = useState<DepthViewMode>('table');
@@ -29,6 +52,8 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
   const [loading, setLoading] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<string>('');
   const [hoveredTier, setHoveredTier] = useState<{ price: number; side: 'BUY' | 'SELL' } | null>(null);
+  const [domHover, setDomHover] = useState<DomCrosshair | null>(null);
+  const domSvgRef = useRef<SVGSVGElement | null>(null);
 
   const cleanSym = useMemo(() => {
     return (symbol || 'NIFTY50').toUpperCase().replace('.NS', '').replace('.BO', '');
@@ -96,64 +121,148 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
     }
   };
 
-  // SVG Depth Chart dimensions & path generation
-  const chartPaths = useMemo(() => {
-    if (viewMode !== 'chart' || !bids.length || !asks.length) {
-      return { bidArea: '', askArea: '', bidLine: '', askLine: '' };
-    }
+  // D3.js Live DOM Cumulative Curve model
+  const domChart = useMemo(() => {
+    if (viewMode !== 'chart') return null;
 
-    const width = 640;
-    const height = 180;
-    const padding = 20;
+    const visibleBids = bids.slice(0, depthLevels);
+    const visibleAsks = asks.slice(0, depthLevels);
+    if (!visibleBids.length || !visibleAsks.length) return null;
 
-    const maxCumQty = Math.max(
-      bids[bids.length - 1]?.cum_qty || totalBidQty,
-      asks[asks.length - 1]?.cum_qty || totalAskQty,
-      1
-    );
+    const bidPoints: DomPoint[] = [...visibleBids]
+      .sort((a, b) => a.price - b.price)
+      .map(b => ({ price: b.price, cumQty: b.cum_qty, qty: b.qty }));
 
-    // Bids: from lowest price (far left) to best bid (center)
-    const reversedBids = [...bids].reverse();
-    const minBidPrice = reversedBids[0]?.price || bestBid - 1;
-    const maxAskPrice = asks[asks.length - 1]?.price || bestAsk + 1;
-    const priceRange = Math.max(0.1, maxAskPrice - minBidPrice);
+    const askPoints: DomPoint[] = [...visibleAsks]
+      .sort((a, b) => a.price - b.price)
+      .map(a => ({ price: a.price, cumQty: a.cum_qty, qty: a.qty }));
 
-    const getX = (p: number) => {
-      return padding + ((p - minBidPrice) / priceRange) * (width - padding * 2);
+    const rawMinPrice = bidPoints[0].price;
+    const rawMaxPrice = askPoints[askPoints.length - 1].price;
+    const minPrice = rawMinPrice === rawMaxPrice ? rawMinPrice - 0.5 : rawMinPrice;
+    const maxPrice = rawMinPrice === rawMaxPrice ? rawMaxPrice + 0.5 : rawMaxPrice;
+
+    const maxCumQty = d3.max([...bidPoints, ...askPoints], d => d.cumQty) ?? 1;
+
+    const xScale = d3.scaleLinear()
+      .domain([minPrice, maxPrice])
+      .range([0, DOM_INNER_WIDTH]);
+
+    const yScale = d3.scaleLinear()
+      .domain([0, Math.max(1, maxCumQty * 1.08)])
+      .range([DOM_INNER_HEIGHT, 0])
+      .nice();
+
+    const areaGen = d3.area<DomPoint>()
+      .x(d => xScale(d.price))
+      .y0(DOM_INNER_HEIGHT)
+      .y1(d => yScale(d.cumQty))
+      .curve(d3.curveStepAfter);
+
+    const lineGen = d3.line<DomPoint>()
+      .x(d => xScale(d.price))
+      .y(d => yScale(d.cumQty))
+      .curve(d3.curveStepAfter);
+
+    const bidArea = areaGen(bidPoints) || '';
+    const bidLine = lineGen(bidPoints) || '';
+    const askArea = areaGen(askPoints) || '';
+    const askLine = lineGen(askPoints) || '';
+
+    const xTicks = xScale.ticks(5).map(val => ({
+      val,
+      x: xScale(val),
+      label: `₹${val.toFixed(2)}`,
+    }));
+
+    const yTicks = yScale.ticks(4).map(val => ({
+      val,
+      y: yScale(val),
+      label: val >= 1000 ? `${(val / 1000).toFixed(val >= 10000 ? 0 : 1)}k` : `${val}`,
+    }));
+
+    const clampedMid = Math.max(minPrice, Math.min(maxPrice, midPrice));
+    const midX = xScale(clampedMid);
+
+    return {
+      bidPoints,
+      askPoints,
+      xScale,
+      yScale,
+      bidArea,
+      bidLine,
+      askArea,
+      askLine,
+      xTicks,
+      yTicks,
+      midX,
+      minPrice,
+      maxPrice,
     };
+  }, [viewMode, bids, asks, depthLevels, midPrice]);
 
-    const getY = (cumQty: number) => {
-      return height - padding - (cumQty / maxCumQty) * (height - padding * 2);
-    };
+  const handleDomMouseMove = useCallback((e: React.MouseEvent<SVGRectElement>) => {
+    if (!domChart || !domSvgRef.current) return;
+    const rect = domSvgRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
 
-    // Construct bid step points
-    const bidPoints: [number, number][] = [];
-    reversedBids.forEach(b => {
-      bidPoints.push([getX(b.price), getY(b.cum_qty)]);
-    });
+    const svgX = ((e.clientX - rect.left) / rect.width) * DOM_CHART_WIDTH;
+    const innerX = Math.max(0, Math.min(DOM_INNER_WIDTH, svgX - DOM_CHART_MARGIN.left));
+    const hoveredPrice = domChart.xScale.invert(innerX);
 
-    // Construct ask step points
-    const askPoints: [number, number][] = [];
-    asks.forEach(a => {
-      askPoints.push([getX(a.price), getY(a.cum_qty)]);
-    });
+    const { bidPoints, askPoints, yScale } = domChart;
+    const highestBid = bidPoints[bidPoints.length - 1];
+    const lowestAsk = askPoints[0];
 
-    if (!bidPoints.length || !askPoints.length) {
-      return { bidArea: '', askArea: '', bidLine: '', askLine: '' };
+    if (highestBid && hoveredPrice <= highestBid.price) {
+      // Find step-after bid tier for hoveredPrice
+      let active = bidPoints[0];
+      for (let i = 0; i < bidPoints.length; i++) {
+        if (bidPoints[i].price <= hoveredPrice) {
+          active = bidPoints[i];
+        } else {
+          break;
+        }
+      }
+      setDomHover({
+        x: innerX,
+        y: yScale(active.cumQty),
+        price: hoveredPrice,
+        side: 'BID',
+        tierPrice: active.price,
+        cumQty: active.cumQty,
+        tierQty: active.qty,
+      });
+    } else if (lowestAsk && hoveredPrice >= lowestAsk.price) {
+      let active = lowestAsk;
+      for (let i = 0; i < askPoints.length; i++) {
+        if (askPoints[i].price <= hoveredPrice) {
+          active = askPoints[i];
+        } else {
+          break;
+        }
+      }
+      setDomHover({
+        x: innerX,
+        y: yScale(active.cumQty),
+        price: hoveredPrice,
+        side: 'ASK',
+        tierPrice: active.price,
+        cumQty: active.cumQty,
+        tierQty: active.qty,
+      });
+    } else {
+      setDomHover({
+        x: innerX,
+        y: DOM_INNER_HEIGHT,
+        price: hoveredPrice,
+        side: 'SPREAD',
+        tierPrice: midPrice,
+        cumQty: 0,
+        tierQty: 0,
+      });
     }
-
-    const firstBidX = bidPoints[0][0];
-    const lastBidX = bidPoints[bidPoints.length - 1][0];
-    const bidLineStr = bidPoints.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt[0]} ${pt[1]}`).join(' ');
-    const bidAreaStr = `${bidLineStr} L ${lastBidX} ${height - padding} L ${firstBidX} ${height - padding} Z`;
-
-    const firstAskX = askPoints[0][0];
-    const lastAskX = askPoints[askPoints.length - 1][0];
-    const askLineStr = askPoints.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt[0]} ${pt[1]}`).join(' ');
-    const askAreaStr = `${askLineStr} L ${lastAskX} ${height - padding} L ${firstAskX} ${height - padding} Z`;
-
-    return { bidArea: bidAreaStr, askArea: askAreaStr, bidLine: bidLineStr, askLine: askLineStr };
-  }, [viewMode, bids, asks, totalBidQty, totalAskQty, bestBid, bestAsk]);
+  }, [domChart, midPrice]);
 
   return (
     <div className="depth-card institutional-depth">
@@ -444,47 +553,227 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
         </div>
       )}
 
-      {/* ── View 3: Visual Cumulative Depth Curve ── */}
+      {/* ── View 3: Live Depth-of-Market (DOM) Cumulative Curve (D3.js) ── */}
       {viewMode === 'chart' && (
         <div className="depth-chart-container">
           <div className="depth-chart-header mono">
             <span style={{ color: 'var(--profit-green)' }}>Bids Cumulative Depth</span>
-            <span style={{ color: 'var(--text-muted)' }}>LTP: {formatCurrency(ltp)} · Midpoint: {formatCurrency(midPrice)}</span>
+            <span style={{ color: 'var(--text-muted)' }}>
+              {ltp > 0 ? `LTP: ${formatCurrency(ltp)}` : 'LTP: —'} · {midPrice > 0 ? `Midpoint: ${formatCurrency(midPrice)}` : 'Midpoint: —'}
+            </span>
             <span style={{ color: 'var(--accent-rose)' }}>Asks Cumulative Depth</span>
           </div>
 
-          <div className="depth-svg-wrapper">
-            <svg viewBox="0 0 640 180" className="depth-svg-chart" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="bidGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.05" />
-                </linearGradient>
-                <linearGradient id="askGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.05" />
-                </linearGradient>
-              </defs>
+          {!domChart ? (
+            <div className="depth-chart-empty mono">
+              <Activity size={18} />
+              <span>Live L2 depth unavailable for {cleanSym}</span>
+              <small>Cumulative Bid/Ask liquidity walls render automatically when real L2 order book quotes arrive.</small>
+            </div>
+          ) : (
+            <>
+              <div className="depth-svg-wrapper">
+                <svg
+                  ref={domSvgRef}
+                  viewBox={`0 0 ${DOM_CHART_WIDTH} ${DOM_CHART_HEIGHT}`}
+                  className="depth-svg-chart"
+                  preserveAspectRatio="xMidYMid meet"
+                  role="img"
+                  aria-label={`${cleanSym} Depth of Market cumulative liquidity curve`}
+                >
+                  <defs>
+                    <linearGradient id="domBidGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--profit-green)" stopOpacity="0.42" />
+                      <stop offset="100%" stopColor="var(--profit-green)" stopOpacity="0.04" />
+                    </linearGradient>
+                    <linearGradient id="domAskGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--accent-rose)" stopOpacity="0.42" />
+                      <stop offset="100%" stopColor="var(--accent-rose)" stopOpacity="0.04" />
+                    </linearGradient>
+                  </defs>
 
-              {/* Grid Lines */}
-              <line x1="20" y1="90" x2="620" y2="90" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
-              <line x1="320" y1="10" x2="320" y2="160" stroke="rgba(0, 245, 212, 0.25)" strokeDasharray="2 2" />
+                  <g transform={`translate(${DOM_CHART_MARGIN.left},${DOM_CHART_MARGIN.top})`}>
+                    {/* Horizontal Grid & Y-Axis Ticks */}
+                    {domChart.yTicks.map(t => (
+                      <g key={`y-${t.val}`}>
+                        <line
+                          x1={0}
+                          y1={t.y}
+                          x2={DOM_INNER_WIDTH}
+                          y2={t.y}
+                          className="dom-grid-line"
+                        />
+                        <text
+                          x={-8}
+                          y={t.y + 3}
+                          textAnchor="end"
+                          className="dom-axis-label mono"
+                        >
+                          {t.label}
+                        </text>
+                      </g>
+                    ))}
 
-              {/* Shaded Areas */}
-              {chartPaths.bidArea && <path d={chartPaths.bidArea} fill="url(#bidGrad)" />}
-              {chartPaths.askArea && <path d={chartPaths.askArea} fill="url(#askGrad)" />}
+                    {/* X-Axis Baseline & Price Ticks */}
+                    <line
+                      x1={0}
+                      y1={DOM_INNER_HEIGHT}
+                      x2={DOM_INNER_WIDTH}
+                      y2={DOM_INNER_HEIGHT}
+                      className="dom-axis-line"
+                    />
+                    {domChart.xTicks.map(t => (
+                      <g key={`x-${t.val}`} transform={`translate(${t.x},${DOM_INNER_HEIGHT})`}>
+                        <line x1={0} y1={0} x2={0} y2={4} className="dom-axis-line" />
+                        <text
+                          x={0}
+                          y={16}
+                          textAnchor="middle"
+                          className="dom-axis-label mono"
+                        >
+                          {t.label}
+                        </text>
+                      </g>
+                    ))}
 
-              {/* Outlines */}
-              {chartPaths.bidLine && <path d={chartPaths.bidLine} fill="none" stroke="#10b981" strokeWidth="2" />}
-              {chartPaths.askLine && <path d={chartPaths.askLine} fill="none" stroke="#f43f5e" strokeWidth="2" />}
-            </svg>
-          </div>
+                    {/* Midpoint Reference Line */}
+                    <line
+                      x1={domChart.midX}
+                      y1={0}
+                      x2={domChart.midX}
+                      y2={DOM_INNER_HEIGHT}
+                      className="dom-mid-line"
+                    />
+                    <text
+                      x={domChart.midX}
+                      y={-4}
+                      textAnchor="middle"
+                      className="dom-mid-label mono"
+                    >
+                      MID
+                    </text>
 
-          <div className="depth-chart-legend mono">
-            <span>₹{(bids[bids.length - 1]?.price || 0).toFixed(2)}</span>
-            <span className="mid-indicator">Mid ₹{midPrice.toFixed(2)}</span>
-            <span>₹{(asks[asks.length - 1]?.price || 0).toFixed(2)}</span>
-          </div>
+                    {/* Cumulative Bid & Ask Liquidity Walls */}
+                    {domChart.bidArea && <path d={domChart.bidArea} fill="url(#domBidGrad)" />}
+                    {domChart.askArea && <path d={domChart.askArea} fill="url(#domAskGrad)" />}
+                    {domChart.bidLine && (
+                      <path
+                        d={domChart.bidLine}
+                        fill="none"
+                        stroke="var(--profit-green)"
+                        strokeWidth={2}
+                      />
+                    )}
+                    {domChart.askLine && (
+                      <path
+                        d={domChart.askLine}
+                        fill="none"
+                        stroke="var(--accent-rose)"
+                        strokeWidth={2}
+                      />
+                    )}
+
+                    {/* Interactive Crosshair & Tooltip */}
+                    {domHover && (
+                      <g className="dom-crosshair" pointerEvents="none">
+                        <line
+                          x1={domHover.x}
+                          y1={0}
+                          x2={domHover.x}
+                          y2={DOM_INNER_HEIGHT}
+                          className="dom-crosshair-line"
+                        />
+                        {domHover.side !== 'SPREAD' && (
+                          <>
+                            <line
+                              x1={0}
+                              y1={domHover.y}
+                              x2={DOM_INNER_WIDTH}
+                              y2={domHover.y}
+                              className="dom-crosshair-line"
+                            />
+                            <circle
+                              cx={domHover.x}
+                              cy={domHover.y}
+                              r={4}
+                              fill={domHover.side === 'BID' ? 'var(--profit-green)' : 'var(--accent-rose)'}
+                              stroke="var(--bg-card)"
+                              strokeWidth={1.5}
+                            />
+                          </>
+                        )}
+
+                        {(() => {
+                          const boxW = 152;
+                          const boxH = 48;
+                          const tipX = domHover.x + 12 + boxW > DOM_INNER_WIDTH
+                            ? domHover.x - boxW - 12
+                            : domHover.x + 12;
+                          const tipY = Math.max(4, Math.min(DOM_INNER_HEIGHT - boxH - 4, domHover.y - boxH / 2));
+                          const accentColor = domHover.side === 'BID'
+                            ? 'var(--profit-green)'
+                            : domHover.side === 'ASK'
+                              ? 'var(--accent-rose)'
+                              : 'var(--accent-cyan)';
+                          return (
+                            <g transform={`translate(${tipX},${tipY})`}>
+                              <rect
+                                width={boxW}
+                                height={boxH}
+                                rx={5}
+                                className="dom-tooltip-bg"
+                                stroke={accentColor}
+                              />
+                              <text x={8} y={15} className="dom-tooltip-title mono" fill={accentColor}>
+                                {domHover.side === 'SPREAD'
+                                  ? 'SPREAD GAP'
+                                  : `${domHover.side} @ ₹${domHover.tierPrice.toFixed(2)}`}
+                              </text>
+                              <text x={8} y={30} className="dom-tooltip-row mono">
+                                {domHover.side === 'SPREAD'
+                                  ? `Cursor: ₹${domHover.price.toFixed(2)}`
+                                  : `Cum Qty: ${domHover.cumQty.toLocaleString()} sh`}
+                              </text>
+                              <text x={8} y={42} className="dom-tooltip-sub mono">
+                                {domHover.side === 'SPREAD'
+                                  ? `Spread: ₹${spread.toFixed(2)}`
+                                  : `Tier Qty: ${domHover.tierQty.toLocaleString()} sh`}
+                              </text>
+                            </g>
+                          );
+                        })()}
+                      </g>
+                    )}
+
+                    {/* Pointer Capture Overlay */}
+                    <rect
+                      x={0}
+                      y={0}
+                      width={DOM_INNER_WIDTH}
+                      height={DOM_INNER_HEIGHT}
+                      fill="transparent"
+                      style={{ cursor: domHover && domHover.side !== 'SPREAD' ? 'crosshair' : 'default' }}
+                      onMouseMove={handleDomMouseMove}
+                      onMouseLeave={() => setDomHover(null)}
+                      onClick={() => {
+                        if (domHover && domHover.side === 'BID') {
+                          handlePriceClick(domHover.tierPrice, 'SELL');
+                        } else if (domHover && domHover.side === 'ASK') {
+                          handlePriceClick(domHover.tierPrice, 'BUY');
+                        }
+                      }}
+                    />
+                  </g>
+                </svg>
+              </div>
+
+              <div className="depth-chart-legend mono">
+                <span>₹{domChart.minPrice.toFixed(2)}</span>
+                <span className="mid-indicator">Mid ₹{midPrice.toFixed(2)}</span>
+                <span>₹{domChart.maxPrice.toFixed(2)}</span>
+              </div>
+            </>
+          )}
         </div>
       )}
 

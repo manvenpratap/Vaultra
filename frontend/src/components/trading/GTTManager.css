@@ -1,0 +1,135 @@
+.gtt-ladder-card {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  background: var(--bg-surface, rgba(15, 23, 42, 0.55));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+}
+
+.gtt-ladder-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.gtt-ladder-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.gtt-ladder-badge {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-card, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  color: var(--accent-cyan, #38bdf8);
+  font-weight: 600;
+}
+
+.gtt-ladder-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.gtt-ladder-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gtt-ladder-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.gtt-ladder-dot--buy {
+  background: var(--profit-green, #10b981);
+}
+
+.gtt-ladder-dot--sell {
+  background: var(--loss-red, #ef4444);
+}
+
+.gtt-ladder-dot--ltp {
+  width: 2px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--accent-cyan, #38bdf8);
+}
+
+.gtt-ladder-svg-wrap {
+  position: relative;
+  width: 100%;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.gtt-ladder-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.gtt-ladder-node {
+  cursor: pointer;
+  transition: r 0.12s ease, opacity 0.12s ease;
+}
+
+.gtt-ladder-empty {
+  padding: 20px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+}
+
+.gtt-ladder-tooltip {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  min-width: 190px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--bg-card, #0f172a);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.gtt-ladder-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  font-weight: 700;
+}
+
+.gtt-ladder-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gtt-ladder-tooltip-label {
+  color: var(--text-muted);
+}

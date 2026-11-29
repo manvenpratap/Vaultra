@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import { Target, ShieldCheck } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -11,12 +12,27 @@ interface TrailingStopPanelProps {
   embedded?: boolean;
 }
 
+interface RatchetStep {
+  step: number;
+  symbol: string;
+  entryPrice: number;
+  peakPrice: number;
+  stopPrice: number;
+  trailStep: number;
+}
+
+const CHART_WIDTH = 420;
+const CHART_HEIGHT = 168;
+const CHART_MARGIN = { top: 16, right: 16, bottom: 26, left: 56 };
+
 export function TrailingStopPanel({ symbol, currentPrice, embedded = false }: TrailingStopPanelProps) {
   const [enabled, setEnabled] = useState(false);
   const [stopPct, setStopPct] = useState(3.0); // Default 3% trailing stop
   const [initialStop, setInitialStop] = useState(currentPrice * (1 - 3.0 / 100));
   const [trailFactor, setTrailFactor] = useState(0.5); // 0-1 trailing acceleration
   const [peakPrice, setPeakPrice] = useState(currentPrice);
+  const [ratchetSteps, setRatchetSteps] = useState<RatchetStep[]>([]);
+  const [hoveredStep, setHoveredStep] = useState<RatchetStep | null>(null);
 
   // Sync peak price and initial stop when symbol or currentPrice changes
   useEffect(() => {
@@ -32,6 +48,92 @@ export function TrailingStopPanel({ symbol, currentPrice, embedded = false }: Tr
   const currentStop = enabled 
     ? Math.max(initialStop, peakPrice * (1 - stopPct / 100) + trailAmount)
     : initialStop;
+
+  // Record real trailing SL ratchet steps only while shield is active with a valid price
+  useEffect(() => {
+    if (!enabled || currentPrice <= 0 || !Number.isFinite(currentStop)) {
+      setRatchetSteps([]);
+      setHoveredStep(null);
+      return;
+    }
+
+    setRatchetSteps(prev => {
+      if (prev.length === 0 || prev[prev.length - 1].symbol !== symbol) {
+        return [{
+          step: 1,
+          symbol,
+          entryPrice: currentPrice,
+          peakPrice,
+          stopPrice: currentStop,
+          trailStep: 0,
+        }];
+      }
+
+      const last = prev[prev.length - 1];
+      if (
+        Math.abs(last.stopPrice - currentStop) < 1e-4 &&
+        Math.abs(last.peakPrice - peakPrice) < 1e-4
+      ) {
+        return prev;
+      }
+
+      const next: RatchetStep = {
+        step: last.step + 1,
+        symbol,
+        entryPrice: last.entryPrice,
+        peakPrice,
+        stopPrice: currentStop,
+        trailStep: currentStop - last.stopPrice,
+      };
+      return [...prev.slice(-39), next];
+    });
+  }, [enabled, symbol, currentPrice, peakPrice, currentStop]);
+
+  const ratchetChart = useMemo(() => {
+    if (!enabled || ratchetSteps.length === 0) return null;
+
+    const xMin = ratchetSteps[0].step;
+    const xMax = Math.max(xMin + 1, ratchetSteps[ratchetSteps.length - 1].step);
+    const xScale = d3.scaleLinear()
+      .domain([xMin, xMax])
+      .range([CHART_MARGIN.left, CHART_WIDTH - CHART_MARGIN.right]);
+
+    const allPrices = ratchetSteps.flatMap(d => [d.stopPrice, d.peakPrice, d.entryPrice]);
+    const rawMin = d3.min(allPrices) ?? currentStop;
+    const rawMax = d3.max(allPrices) ?? currentPrice;
+    const span = Math.max(rawMax - rawMin, rawMax * 0.008, 1);
+    const pad = span * 0.16;
+
+    const yScale = d3.scaleLinear()
+      .domain([rawMin - pad, rawMax + pad])
+      .nice()
+      .range([CHART_HEIGHT - CHART_MARGIN.bottom, CHART_MARGIN.top]);
+
+    const stopLine = d3.line<RatchetStep>()
+      .x(d => xScale(d.step))
+      .y(d => yScale(d.stopPrice))
+      .curve(d3.curveStepAfter);
+
+    const peakLine = d3.line<RatchetStep>()
+      .x(d => xScale(d.step))
+      .y(d => yScale(d.peakPrice))
+      .curve(d3.curveStepAfter);
+
+    const yTicks = yScale.ticks(4);
+    const xTicks = xScale.ticks(Math.min(5, Math.max(2, ratchetSteps.length)))
+      .filter(t => Number.isInteger(t));
+
+    return {
+      xScale,
+      yScale,
+      stopPath: stopLine(ratchetSteps) ?? '',
+      peakPath: peakLine(ratchetSteps) ?? '',
+      yTicks,
+      xTicks,
+      entryY: yScale(ratchetSteps[0].entryPrice),
+      latestStopY: yScale(ratchetSteps[ratchetSteps.length - 1].stopPrice),
+    };
+  }, [enabled, ratchetSteps, currentStop, currentPrice]);
 
   const stopDistancePct = currentPrice > 0 ? ((currentPrice - currentStop) / currentPrice) * 100 : 0;
 
@@ -172,6 +274,164 @@ export function TrailingStopPanel({ symbol, currentPrice, embedded = false }: Tr
               }} 
             />
           </div>
+        </div>
+
+        {/* Trailing Stop Ratchet Step Chart */}
+        <div className="tsl-ratchet-section">
+          <div className="tsl-ratchet-header">
+            <span className="tsl-ratchet-title">Trailing SL Ratchet Progression</span>
+            {ratchetChart && (
+              <div className="tsl-ratchet-legend">
+                <span><i className="tsl-dot-sl" />SL Step</span>
+                <span><i className="tsl-dot-peak" />Peak</span>
+              </div>
+            )}
+          </div>
+
+          {!ratchetChart ? (
+            <div className="tsl-ratchet-empty">
+              {currentPrice <= 0
+                ? 'Waiting for live market price to track trailing stop levels.'
+                : 'No active trailing stops — activate shield to record SL ratchet steps.'}
+            </div>
+          ) : (
+            <div className="tsl-ratchet-chart-wrap">
+              <svg
+                className="tsl-ratchet-svg"
+                viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
+                aria-label={`Trailing stop ratchet step chart for ${symbol}`}
+                onMouseLeave={() => setHoveredStep(null)}
+              >
+                {/* Horizontal gridlines & Y axis labels */}
+                {ratchetChart.yTicks.map((tick) => {
+                  const y = ratchetChart.yScale(tick);
+                  return (
+                    <g key={tick}>
+                      <line
+                        x1={CHART_MARGIN.left}
+                        x2={CHART_WIDTH - CHART_MARGIN.right}
+                        y1={y}
+                        y2={y}
+                        className="tsl-chart-grid"
+                      />
+                      <text
+                        x={CHART_MARGIN.left - 6}
+                        y={y + 3}
+                        textAnchor="end"
+                        className="tsl-chart-axis-text"
+                      >
+                        {formatCurrency(tick, 0)}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Entry price reference line */}
+                <line
+                  x1={CHART_MARGIN.left}
+                  x2={CHART_WIDTH - CHART_MARGIN.right}
+                  y1={ratchetChart.entryY}
+                  y2={ratchetChart.entryY}
+                  className="tsl-chart-entry-line"
+                />
+
+                {/* Active SL horizontal level guide */}
+                <line
+                  x1={CHART_MARGIN.left}
+                  x2={CHART_WIDTH - CHART_MARGIN.right}
+                  y1={ratchetChart.latestStopY}
+                  y2={ratchetChart.latestStopY}
+                  className="tsl-chart-sl-guide"
+                />
+
+                {/* Peak price step curve */}
+                {ratchetSteps.length > 1 && (
+                  <path d={ratchetChart.peakPath} className="tsl-chart-peak-line" />
+                )}
+
+                {/* Trailing SL ratchet step curve */}
+                {ratchetSteps.length > 1 && (
+                  <path d={ratchetChart.stopPath} className="tsl-chart-sl-line" />
+                )}
+
+                {/* X axis step ticks */}
+                {ratchetChart.xTicks.map((tick) => (
+                  <text
+                    key={tick}
+                    x={ratchetChart.xScale(tick)}
+                    y={CHART_HEIGHT - 6}
+                    textAnchor="middle"
+                    className="tsl-chart-axis-text"
+                  >
+                    #{tick}
+                  </text>
+                ))}
+
+                {/* Interactive step nodes */}
+                {ratchetSteps.map((pt) => {
+                  const cx = ratchetChart.xScale(pt.step);
+                  const cy = ratchetChart.yScale(pt.stopPrice);
+                  const isHovered = hoveredStep?.step === pt.step;
+                  return (
+                    <g key={pt.step}>
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={isHovered ? 5 : 3.5}
+                        className={`tsl-chart-node ${isHovered ? 'active' : ''}`}
+                      />
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={12}
+                        fill="transparent"
+                        style={{ cursor: 'pointer' }}
+                        tabIndex={0}
+                        aria-label={`${pt.symbol} step ${pt.step}, SL ${formatCurrency(pt.stopPrice)}`}
+                        onMouseEnter={() => setHoveredStep(pt)}
+                        onFocus={() => setHoveredStep(pt)}
+                        onBlur={() => setHoveredStep(null)}
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {hoveredStep && (
+                <div
+                  className="tsl-ratchet-tooltip"
+                  style={{
+                    left: `${Math.min(82, Math.max(18, (ratchetChart.xScale(hoveredStep.step) / CHART_WIDTH) * 100))}%`,
+                    top: `${Math.max(8, (ratchetChart.yScale(hoveredStep.stopPrice) / CHART_HEIGHT) * 100)}%`,
+                  }}
+                >
+                  <div className="tsl-tooltip-head">
+                    <span className="mono">{hoveredStep.symbol}</span>
+                    <span>Step #{hoveredStep.step}</span>
+                  </div>
+                  <div className="tsl-tooltip-row">
+                    <span>Entry / Peak</span>
+                    <strong className="mono">
+                      {formatCurrency(hoveredStep.entryPrice)} / {formatCurrency(hoveredStep.peakPrice)}
+                    </strong>
+                  </div>
+                  <div className="tsl-tooltip-row">
+                    <span>Current SL</span>
+                    <strong className="mono text-danger">{formatCurrency(hoveredStep.stopPrice)}</strong>
+                  </div>
+                  <div className="tsl-tooltip-row">
+                    <span>Trail Step</span>
+                    <strong className="mono text-success">
+                      {hoveredStep.trailStep >= 0 ? '+' : ''}
+                      {formatCurrency(hoveredStep.trailStep)}
+                    </strong>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
         
         {enabled ? (
