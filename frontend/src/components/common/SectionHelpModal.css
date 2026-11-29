@@ -46,10 +46,22 @@
   animation: helpItemStagger 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.section-help-feature-list .section-help-feature-item:nth-child(1) { animation-delay: 0.03s; }
-.section-help-feature-list .section-help-feature-item:nth-child(2) { animation-delay: 0.06s; }
-.section-help-feature-list .section-help-feature-item:nth-child(3) { animation-delay: 0.09s; }
-.section-help-feature-list .section-help-feature-item:nth-child(4) { animation-delay: 0.12s; }
+@supports (animation-delay: calc(sibling-index() * 0.1s)) {
+  .section-help-feature-list .section-help-feature-item {
+    animation-delay: calc(sibling-index() * 0.03s);
+  }
+}
+
+@supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+  .section-help-feature-list .section-help-feature-item:nth-child(1) { animation-delay: 0.03s; }
+  .section-help-feature-list .section-help-feature-item:nth-child(2) { animation-delay: 0.06s; }
+  .section-help-feature-list .section-help-feature-item:nth-child(3) { animation-delay: 0.09s; }
+  .section-help-feature-list .section-help-feature-item:nth-child(4) { animation-delay: 0.12s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-help-feature-list .section-help-feature-item { animation: none; }
+}
 
 @keyframes helpItemStagger {
   0% { opacity: 0; transform: translateX(8px); }
