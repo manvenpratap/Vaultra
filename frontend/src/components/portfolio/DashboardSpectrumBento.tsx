@@ -100,28 +100,32 @@ export function DashboardSpectrumBento({
     spectrumData.legend[0];
 
   // ── 2. Portfolio Movers ─────────────────────────────────────────────────
-  const [moverMode, setMoverMode] = useState<'day' | 'total'>('day');
+  const [moverMode, setMoverMode] = useState<'pct' | 'pnl'>('pct');
   const moversRef = useRef<HTMLDivElement | null>(null);
 
   const { gainers, losers, maxMoverAbs } = useMemo(() => {
     const mapped = [...liveHoldings]
       .map((h) => {
         const sym = String(h.symbol || h.tradingsymbol || '').trim();
-        const dayPct = Number(h.day_change_pct ?? h.pnl_pct ?? h.pnlPercentage ?? h.pnlPct ?? 0);
-        const totalPct = Number(h.pnl_pct ?? h.pnlPercentage ?? h.pnlPct ?? h.day_change_pct ?? 0);
-        const pct = moverMode === 'day' ? dayPct : totalPct;
+        const pct = Number(h.pnl_pct ?? h.pnlPct ?? h.pnlPercentage ?? 0);
+        const pnl = Number(h.total_pnl ?? h.pnl ?? h.unrealized_pnl ?? 0);
+        const metric = moverMode === 'pct' ? pct : pnl;
         const val = Number(
           h.current_value ??
             h.currentValue ??
             Number(h.quantity ?? h.qty ?? 0) * Number(h.last_price ?? h.ltp ?? h.currentPrice ?? 0)
         );
-        return { sym, pct, val };
+        return { sym, pct, pnl, metric, val };
       })
-      .filter((x) => x.sym && Number.isFinite(x.pct));
+      .filter((x) => x.sym && Number.isFinite(x.metric));
 
-    const g = [...mapped].sort((a, b) => b.pct - a.pct).slice(0, 3);
-    const l = [...mapped].sort((a, b) => a.pct - b.pct).slice(0, 3);
-    const maxAbs = Math.max(1, ...g.map((x) => Math.abs(x.pct)), ...l.map((x) => Math.abs(x.pct)));
+    const g = [...mapped].sort((a, b) => b.metric - a.metric).slice(0, 3);
+    const l = [...mapped].sort((a, b) => a.metric - b.metric).slice(0, 3);
+    const maxAbs = Math.max(
+      1,
+      ...g.map((x) => Math.abs(x.metric)),
+      ...l.map((x) => Math.abs(x.metric))
+    );
     return { gainers: g, losers: l, maxMoverAbs: maxAbs };
   }, [liveHoldings, moverMode]);
 
@@ -296,20 +300,20 @@ export function DashboardSpectrumBento({
             PORTFOLIO MOVERS
           </span>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <div className="spec-pill-toggle" role="group" aria-label="Mover timeframe">
+            <div className="spec-pill-toggle" role="group" aria-label="Mover metric">
               <button
                 type="button"
-                className={moverMode === 'day' ? 'active' : ''}
-                onClick={() => setMoverMode('day')}
+                className={moverMode === 'pct' ? 'active' : ''}
+                onClick={() => setMoverMode('pct')}
               >
-                Day
+                % Ret
               </button>
               <button
                 type="button"
-                className={moverMode === 'total' ? 'active' : ''}
-                onClick={() => setMoverMode('total')}
+                className={moverMode === 'pnl' ? 'active' : ''}
+                onClick={() => setMoverMode('pnl')}
               >
-                Total
+                ₹ P&amp;L
               </button>
             </div>
             <Link to="/portfolio/holdings" className="dash-widget-link">
@@ -342,13 +346,14 @@ export function DashboardSpectrumBento({
                     <span
                       className="spec-mover-bar-fill profit"
                       style={{
-                        width: `${Math.min(100, Math.max(14, (Math.abs(m.pct) / maxMoverAbs) * 100))}%`,
+                        width: `${Math.min(100, Math.max(14, (Math.abs(m.metric) / maxMoverAbs) * 100))}%`,
                       }}
                     />
                   </span>
                   <span className="mono spec-mover-pct profit">
-                    {m.pct >= 0 ? '+' : ''}
-                    {m.pct.toFixed(1)}%
+                    {moverMode === 'pct'
+                      ? `${m.metric >= 0 ? '+' : ''}${m.metric.toFixed(1)}%`
+                      : `${m.metric >= 0 ? '+' : '-'}${formatCurrency(Math.abs(m.metric))}`}
                   </span>
                 </button>
               ))}
@@ -371,13 +376,14 @@ export function DashboardSpectrumBento({
                     <span
                       className="spec-mover-bar-fill loss"
                       style={{
-                        width: `${Math.min(100, Math.max(14, (Math.abs(m.pct) / maxMoverAbs) * 100))}%`,
+                        width: `${Math.min(100, Math.max(14, (Math.abs(m.metric) / maxMoverAbs) * 100))}%`,
                       }}
                     />
                   </span>
                   <span className="mono spec-mover-pct loss">
-                    {m.pct >= 0 ? '+' : ''}
-                    {m.pct.toFixed(1)}%
+                    {moverMode === 'pct'
+                      ? `${m.metric >= 0 ? '+' : ''}${m.metric.toFixed(1)}%`
+                      : `${m.metric >= 0 ? '+' : '-'}${formatCurrency(Math.abs(m.metric))}`}
                   </span>
                 </button>
               ))}
