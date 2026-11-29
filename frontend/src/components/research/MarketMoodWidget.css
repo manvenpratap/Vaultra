@@ -118,8 +118,7 @@
 }
 
 .mood-gauge-svg-wrap .mood-score-number {
-  position: absolute;
-  bottom: 0px;
+  margin-top: 2px;
   font-size: 20px;
   font-weight: 800;
   line-height: 1;

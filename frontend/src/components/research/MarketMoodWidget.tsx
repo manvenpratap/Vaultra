@@ -103,7 +103,7 @@ export function MarketMoodWidget() {
         {/* Left: Gauge & Sentiment */}
         <div className="mood-gauge-box">
           <div className="mood-gauge-svg-wrap">
-            <svg viewBox="0 0 120 72" className="mood-speedometer-svg">
+            <svg viewBox="0 0 120 68" className="mood-speedometer-svg">
               <defs>
                 <linearGradient id="moodArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#f43f5e" />
