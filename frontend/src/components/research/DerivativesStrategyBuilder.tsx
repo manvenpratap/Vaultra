@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import * as d3 from 'd3';
+import anime from 'animejs';
 import {
   Layers,
   Plus,
@@ -94,6 +96,9 @@ export function DerivativesStrategyBuilder() {
   const [analysis, setAnalysis] = useState<any>(null);
   const [marginData, setMarginData] = useState<any>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [spotRangeZoom, setSpotRangeZoom] = useState<'full' | '5pct' | '3pct'>('full');
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const expiryPathRef = useRef<SVGPathElement | null>(null);
 
   const [savedStrategies, setSavedStrategies] = useState<Array<{ name: string; underlying: string; legs: StrategyLeg[] }>>(() => {
     try {
@@ -346,10 +351,21 @@ export function DerivativesStrategyBuilder() {
     [biasFilter]
   );
 
-  // SVG Chart Geometry
+  // D3.js Chart Geometry (Scales, Generators, Ticks, Bisector)
   const chartGeom = useMemo(() => {
-    const curve: any[] = analysis?.payoff_curve || [];
+    const rawCurve: any[] = analysis?.payoff_curve || [];
+    if (rawCurve.length < 2) return null;
+
+    const spotRef = chainResp?.spot_price || rawCurve[Math.floor(rawCurve.length / 2)]?.spot || 0;
+    const curve =
+      spotRangeZoom === 'full' || spotRef <= 0
+        ? rawCurve
+        : rawCurve.filter(p => {
+            const pct = Math.abs(p.spot - spotRef) / spotRef;
+            return pct <= (spotRangeZoom === '3pct' ? 0.032 : 0.052);
+          });
     if (curve.length < 2) return null;
+
     const W = 680;
     const H = 260;
     const PAD = { l: 58, r: 18, t: 18, b: 30 };
@@ -366,19 +382,94 @@ export function DerivativesStrategyBuilder() {
       minY -= 500;
     }
     const padY = (maxY - minY) * 0.1;
-    minY -= padY;
-    maxY += padY;
 
-    const xOf = (s: number) => PAD.l + ((s - minX) / Math.max(1e-6, maxX - minX)) * iw;
-    const yOf = (v: number) => PAD.t + ((maxY - v) / Math.max(1e-6, maxY - minY)) * ih;
-    const zeroY = yOf(0);
+    const xScale = d3.scaleLinear().domain([minX, maxX]).range([PAD.l, W - PAD.r]);
+    const yScale = d3.scaleLinear().domain([minY - padY, maxY + padY]).nice().range([H - PAD.b, PAD.t]);
 
-    const expPath = curve.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.spot).toFixed(1)} ${yOf(p.expiry_pnl).toFixed(1)}`).join(' ');
-    const tgtPath = curve.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.spot).toFixed(1)} ${yOf(p.target_pnl).toFixed(1)}`).join(' ');
-    const areaPath = `${expPath} L ${xOf(maxX).toFixed(1)} ${zeroY.toFixed(1)} L ${xOf(minX).toFixed(1)} ${zeroY.toFixed(1)} Z`;
+    const xOf = (s: number) => xScale(s);
+    const yOf = (v: number) => yScale(v);
+    const zeroY = yScale(0);
 
-    return { W, H, PAD, iw, ih, minX, maxX, minY, maxY, zeroY, xOf, yOf, expPath, tgtPath, areaPath, curve };
-  }, [analysis]);
+    const expLine = d3.line<any>().x(d => xScale(d.spot)).y(d => yScale(d.expiry_pnl)).curve(d3.curveLinear);
+    const tgtLine = d3.line<any>().x(d => xScale(d.spot)).y(d => yScale(d.target_pnl)).curve(d3.curveMonotoneX);
+    const areaGen = d3.area<any>().x(d => xScale(d.spot)).y0(zeroY).y1(d => yScale(d.expiry_pnl)).curve(d3.curveLinear);
+
+    const expPath = expLine(curve) || '';
+    const tgtPath = tgtLine(curve) || '';
+    const areaPath = areaGen(curve) || '';
+    const yTicks = yScale.ticks(5);
+    const xTicks = xScale.ticks(5);
+    const bisectSpot = d3.bisector<any, number>(d => d.spot).left;
+
+    return {
+      W, H, PAD, iw, ih, minX, maxX,
+      minY: yScale.domain()[0],
+      maxY: yScale.domain()[1],
+      zeroY, xOf, yOf, expPath, tgtPath, areaPath, yTicks, xTicks, bisectSpot, curve,
+    };
+  }, [analysis, spotRangeZoom, chainResp]);
+
+  // Anime.js Entrance & Payoff Path Draw Choreography
+  useEffect(() => {
+    if (!rootRef.current || !analysis?.payoff_curve?.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const root = rootRef.current;
+    const kpiTargets = root.querySelectorAll('.dsb-kpi-card');
+    const legTargets = root.querySelectorAll('.dsb-leg-row');
+    const pathEl = expiryPathRef.current;
+
+    const tl = anime.timeline({
+      easing: 'spring(1, 80, 12, 0)',
+    });
+
+    if (pathEl && analyticsTab === 'payoff') {
+      const len = pathEl.getTotalLength ? pathEl.getTotalLength() : 0;
+      if (len > 0) {
+        tl.add({
+          targets: pathEl,
+          strokeDashoffset: [len, 0],
+          strokeDasharray: [len, len],
+          easing: 'easeOutQuart',
+          duration: 620,
+          complete: () => {
+            pathEl.style.strokeDasharray = 'none';
+            pathEl.style.strokeDashoffset = '0';
+          },
+        });
+      }
+    }
+
+    if (kpiTargets.length) {
+      tl.add(
+        {
+          targets: kpiTargets,
+          translateY: [8, 0],
+          opacity: [0.45, 1],
+          delay: anime.stagger(40),
+          duration: 420,
+        },
+        0
+      );
+    }
+
+    if (legTargets.length) {
+      tl.add(
+        {
+          targets: legTargets,
+          translateX: [-6, 0],
+          opacity: [0.55, 1],
+          delay: anime.stagger(35),
+          duration: 380,
+        },
+        40
+      );
+    }
+
+    return () => {
+      anime.remove([kpiTargets, legTargets, pathEl]);
+    };
+  }, [selectedTemplateId, analyticsTab]);
 
   const hoveredPoint = hoverIdx !== null && chartGeom?.curve[hoverIdx] ? chartGeom.curve[hoverIdx] : null;
   const summary = analysis?.summary;
@@ -391,7 +482,7 @@ export function DerivativesStrategyBuilder() {
   ];
 
   return (
-    <div className="dsb-page">
+    <div className="dsb-page" ref={rootRef}>
       {/* ── Top Command Bar ── */}
       <div className="dsb-header-bar">
         <div className="dsb-title-block">
@@ -827,6 +918,24 @@ export function DerivativesStrategyBuilder() {
                       <span className="dsb-legend-chip"><span className="dsb-legend-line target" />T+{Math.max(0, dteDays - targetDte)}d Target</span>
                       <span className="dsb-legend-chip"><span className="dsb-legend-dot be" />Breakeven</span>
                       <span className="dsb-legend-chip"><span className="dsb-legend-swatch sd" />1σ Move</span>
+                      <div className="dsb-zoom-group" role="group" aria-label="Payoff Spot Range">
+                        {(
+                          [
+                            { id: '3pct', label: '±3%' },
+                            { id: '5pct', label: '±5%' },
+                            { id: 'full', label: 'Full' },
+                          ] as const
+                        ).map(z => (
+                          <button
+                            key={z.id}
+                            type="button"
+                            className={`dsb-zoom-btn${spotRangeZoom === z.id ? ' active' : ''}`}
+                            onClick={() => setSpotRangeZoom(z.id)}
+                          >
+                            {z.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     <svg
                       viewBox={`0 0 ${chartGeom.W} ${chartGeom.H}`}
@@ -836,13 +945,11 @@ export function DerivativesStrategyBuilder() {
                         const rect = e.currentTarget.getBoundingClientRect();
                         const relX = ((e.clientX - rect.left) / rect.width) * chartGeom.W;
                         const spotGuess = chartGeom.minX + ((relX - chartGeom.PAD.l) / chartGeom.iw) * (chartGeom.maxX - chartGeom.minX);
-                        let best = 0;
-                        let bestDist = Infinity;
-                        chartGeom.curve.forEach((pt, idx) => {
-                          const d = Math.abs(pt.spot - spotGuess);
-                          if (d < bestDist) { bestDist = d; best = idx; }
-                        });
-                        setHoverIdx(best);
+                        const idx = chartGeom.bisectSpot(chartGeom.curve, spotGuess, 1);
+                        const d0 = chartGeom.curve[idx - 1];
+                        const d1 = chartGeom.curve[idx];
+                        const best = !d1 ? idx - 1 : !d0 ? idx : spotGuess - d0.spot > d1.spot - spotGuess ? idx : idx - 1;
+                        setHoverIdx(Math.max(0, Math.min(chartGeom.curve.length - 1, best)));
                       }}
                     >
                       <defs>
@@ -873,15 +980,14 @@ export function DerivativesStrategyBuilder() {
                         </filter>
                       </defs>
 
-                      {/* Horizontal P&L Gridlines & Y-Axis Ticks */}
-                      {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
-                        const val = chartGeom.minY + (chartGeom.maxY - chartGeom.minY) * (1 - frac);
+                      {/* D3 Horizontal P&L Gridlines & Y-Axis Ticks */}
+                      {chartGeom.yTicks.map((val) => {
                         const y = chartGeom.yOf(val);
                         const shortLabel = Math.abs(val) >= 1000
-                          ? `${val >= 0 ? '+' : '-'}₹${(Math.abs(val) / 1000).toFixed(1)}k`
-                          : `${val >= 0 ? '' : '-'}₹${Math.abs(Math.round(val))}`;
+                          ? `${val > 0 ? '+' : val < 0 ? '-' : ''}₹${(Math.abs(val) / 1000).toFixed(1)}k`
+                          : `${val < 0 ? '-' : ''}₹${Math.abs(Math.round(val))}`;
                         return (
-                          <g key={frac}>
+                          <g key={val}>
                             <line
                               x1={chartGeom.PAD.l}
                               y1={y}
@@ -947,7 +1053,7 @@ export function DerivativesStrategyBuilder() {
                       <path className="dsb-area-anim" d={chartGeom.areaPath} fill="url(#dsb-loss-grad)" clipPath="url(#dsb-below-zero)" />
 
                       {/* Curves */}
-                      <path className="dsb-curve-anim" d={chartGeom.expPath} fill="none" stroke="var(--profit-green)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" filter="url(#dsb-curve-glow)" />
+                      <path ref={expiryPathRef} className="dsb-curve-anim" d={chartGeom.expPath} fill="none" stroke="var(--profit-green)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" filter="url(#dsb-curve-glow)" />
                       <path className="dsb-target-anim" d={chartGeom.tgtPath} fill="none" stroke="var(--accent-cyan)" strokeWidth="1.9" strokeDasharray="5 4" strokeLinejoin="round" />
 
                       {/* Breakeven Dots & Callout Pills (staggered if close) */}
@@ -988,22 +1094,19 @@ export function DerivativesStrategyBuilder() {
                         </g>
                       )}
 
-                      {/* 5 X-Axis Spot Tick Labels */}
-                      {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
-                        const sVal = chartGeom.minX + (chartGeom.maxX - chartGeom.minX) * frac;
-                        return (
-                          <text
-                            key={`x-${frac}`}
-                            x={chartGeom.xOf(sVal)}
-                            y={chartGeom.H - 8}
-                            textAnchor={frac === 0 ? 'start' : frac === 1 ? 'end' : 'middle'}
-                            fill="var(--text-muted)"
-                            fontSize="9.5"
-                          >
-                            {formatNumber(Math.round(sVal))}
-                          </text>
-                        );
-                      })}
+                      {/* D3 X-Axis Spot Tick Labels */}
+                      {chartGeom.xTicks.map((sVal) => (
+                        <text
+                          key={`x-${sVal}`}
+                          x={chartGeom.xOf(sVal)}
+                          y={chartGeom.H - 8}
+                          textAnchor="middle"
+                          fill="var(--text-muted)"
+                          fontSize="9.5"
+                        >
+                          {formatNumber(Math.round(sVal))}
+                        </text>
+                      ))}
                     </svg>
 
                     {hoveredPoint && (

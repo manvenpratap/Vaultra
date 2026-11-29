@@ -859,3 +859,46 @@
 
 .dsb-pnl-bar-fill.profit { background: var(--profit-green); }
 .dsb-pnl-bar-fill.loss { background: var(--loss-red); }
+
+/* D3 Spot Range Zoom Controls */
+.dsb-zoom-group {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.dsb-zoom-btn {
+  padding: 2px 7px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.dsb-zoom-btn:hover {
+  color: var(--text-primary);
+}
+
+.dsb-zoom-btn.active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.dsb-zoom-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.dsb-kpi-card,
+.dsb-leg-row {
+  will-change: transform, opacity;
+}
