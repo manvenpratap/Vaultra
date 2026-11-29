@@ -567,7 +567,7 @@
 .cockpit-pane-body {
   flex: 1;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;

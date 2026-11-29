@@ -65,10 +65,6 @@ export function CockpitView() {
             <button type="button" role="tab" aria-selected={mobileActivePane === 'right'} className={`mobile-cockpit-pane-btn ${mobileActivePane === 'right' ? 'active' : ''}`} onClick={() => scrollToMobilePane('right')}><Clock size={13} /><span>Option Clock</span></button>
             <button type="button" role="tab" aria-selected={mobileActivePane === 'split'} className={`mobile-cockpit-pane-btn ${mobileActivePane === 'split' ? 'active' : ''}`} onClick={() => setMobileActivePane(mobileActivePane === 'split' ? 'left' : 'split')} title="Toggle Vertical Stacked View"><Columns2 size={13} /><span>Stack</span></button>
           </div>
-          <div className="mobile-cockpit-snap-dots" aria-hidden="true">
-            <button type="button" className={`mobile-cockpit-dot ${mobileActivePane === 'left' ? 'active' : ''}`} onClick={() => scrollToMobilePane('left')} tabIndex={-1} title="SMC Radar" />
-            <button type="button" className={`mobile-cockpit-dot ${mobileActivePane === 'right' ? 'active' : ''}`} onClick={() => scrollToMobilePane('right')} tabIndex={-1} title="Option Clock" />
-          </div>
           <div className="mobile-cockpit-underlying-row">
             {(['ALL', 'NIFTY', 'BANKNIFTY', 'FINNIFTY'] as const).map(idx => (
               <button key={idx} type="button" className={`mobile-underlying-chip ${sharedUnderlying === idx ? 'active' : ''}`} onClick={() => setSharedUnderlying(idx)}>{idx === 'ALL' ? 'All F&O' : idx}</button>

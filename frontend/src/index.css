@@ -1,3 +1,4 @@
+/* Hallmark · v2.0.0 · redesign: polish · scope: app · theme: Vaultra Impeccable System (DESIGN.md) */
 /* Vaultra · Base Application Stylesheet (All theme variables live in ./tokens.css) */
 @import './tokens.css';
 
@@ -184,13 +185,13 @@ a:active,
   #root,
   .app-layout,
   .main-content {
-    max-width: 100vw !important;
+    max-width: 100% !important;
     overflow-x: clip !important;
   }
 
   [class*="-ambient-glow"] {
     width: 100% !important;
-    max-width: 100vw !important;
+    max-width: 100% !important;
     left: 0 !important;
     transform: none !important;
     overflow: hidden !important;
@@ -221,6 +222,9 @@ h6,
 .font-display {
   font-family: var(--font-display);
   font-optical-sizing: auto;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 h1,
@@ -355,8 +359,7 @@ a:hover {
   margin-left: var(--sidebar-current-width, 260px);
   width: calc(100% - var(--sidebar-current-width, 260px));
   scroll-behavior: smooth;
-  transition: margin-left 0.24s cubic-bezier(0.16, 1, 0.3, 1), width 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-  transition: margin-left 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-sidebar-collapsed="true"] .main-content {
@@ -2681,11 +2684,11 @@ textarea::placeholder {
   color: var(--text-muted);
 }
 
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--color-accent-soft);
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* ── Filter Bar ──────────────────────────────────────────────────────────── */
@@ -4147,10 +4150,10 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
 
 /* Spell 4: Luminous Glass Pill Active Backdrop */
 .spell-pill-active {
-  background: linear-gradient(135deg, rgba(112, 214, 255, 0.18), rgba(123, 97, 255, 0.14)) !important;
-  border-color: rgba(112, 214, 255, 0.45) !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 12px -2px rgba(112, 214, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  background: var(--color-accent-soft) !important;
+  border-color: var(--color-accent) !important;
+  color: var(--color-accent) !important;
+  box-shadow: 0 2px 10px -2px var(--color-accent-soft) !important;
 }
 
 /* Spell 5: Soundless Institutional Laser Seal Burst */
