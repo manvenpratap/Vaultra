@@ -207,10 +207,29 @@
 }
 
 /* Vault Capital Orbit & Sunburst */
+.dash-orbit-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .dash-orbit-layout {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.dash-orbit-track-ring {
+  transform-origin: 0px 0px;
+}
+
+.dash-orbit-legend-row.active {
+  background: var(--bg-surface);
+}
+
+.dash-orbit-val {
+  font-size: 10.5px;
+  color: var(--text-muted);
 }
 
 .dash-orbit-svg {

@@ -77,6 +77,15 @@ const VAULT_PALETTE = [
   '#8b5cf6', // Violet
 ];
 
+const VAULT_GRADIENTS = [
+  ['#6366f1', '#06b6d4'],
+  ['#06b6d4', '#10b981'],
+  ['#10b981', '#34d399'],
+  ['#f59e0b', '#f97316'],
+  ['#ec4899', '#8b5cf6'],
+  ['#8b5cf6', '#6366f1'],
+];
+
 function getHeatColor(pct: number): string {
   if (pct >= 8) return '#059669';
   if (pct >= 3) return '#10b981';
@@ -308,29 +317,41 @@ export function DashboardAdvancedWidgets({
 
     const arcGen = d3
       .arc<d3.PieArcDatum<typeof items[number]>>()
-      .innerRadius(42)
-      .outerRadius(62)
-      .cornerRadius(5);
+      .innerRadius(43)
+      .outerRadius(60)
+      .cornerRadius(6);
 
     const innerArcGen = d3
       .arc<d3.PieArcDatum<typeof items[number]>>()
-      .innerRadius(30)
-      .outerRadius(37)
+      .innerRadius(32)
+      .outerRadius(38)
       .cornerRadius(3);
 
-    const arcs = pie(items).map((d) => ({
-      ...d.data,
-      path: arcGen(d) || '',
-      innerPath: innerArcGen(d) || '',
-      pct: total > 0 ? (d.data.capital / total) * 100 : 0,
-    }));
+    const satRadius = 66;
+    const arcs = pie(items).map((d, idx) => {
+      const mid = (d.startAngle + d.endAngle) / 2 - Math.PI / 2;
+      const grad = VAULT_GRADIENTS[idx % VAULT_GRADIENTS.length];
+      return {
+        ...d.data,
+        gradId: `vaultOrbitGrad${idx}`,
+        gradStart: grad[0],
+        gradEnd: grad[1],
+        path: arcGen(d) || '',
+        innerPath: innerArcGen(d) || '',
+        satX: satRadius * Math.cos(mid),
+        satY: satRadius * Math.sin(mid),
+        pct: total > 0 ? (d.data.capital / total) * 100 : 0,
+      };
+    });
 
-    return { arcs, total };
+    const totalFree = items.reduce((s, i) => s + i.freeMargin, 0);
+    return { arcs, total, totalFree };
   }, [accounts, margins]);
 
   useEffect(() => {
     if (!orbitRef.current || vaultSlices.arcs.length === 0) return;
     const paths = orbitRef.current.querySelectorAll('.dash-orbit-arc');
+    const ring = orbitRef.current.querySelector('.dash-orbit-track-ring');
     anime.remove(paths);
     anime({
       targets: paths,
@@ -340,6 +361,16 @@ export function DashboardAdvancedWidgets({
       duration: 600,
       easing: 'easeOutElastic(1, 0.8)',
     });
+    if (ring) {
+      anime.remove(ring);
+      anime({
+        targets: ring,
+        rotate: [0, 360],
+        duration: 42000,
+        easing: 'linear',
+        loop: true,
+      });
+    }
   }, [vaultSlices, deck]);
 
   // ── Widget 3: D3 Diverging Momentum & P&L Pulse ─────────────────────────
@@ -490,7 +521,6 @@ export function DashboardAdvancedWidgets({
     });
   }, [vaultSlices, deck]);
 
-  const activeVaultDisplay = hoveredVault || vaultSlices.arcs[0] || null;
   const visibleDeck = deck.filter((w) => w.visible);
 
   const renderWidget = (w: WidgetConfig) => {
@@ -632,71 +662,130 @@ export function DashboardAdvancedWidgets({
               Connect family broker accounts to inspect capital &amp; margin orbit.
             </div>
           ) : (
-            <div className="dash-orbit-layout">
-              <svg
-                ref={orbitRef}
-                viewBox="-72 -72 144 144"
-                className="dash-orbit-svg"
-                role="img"
-                aria-label="Family Vault Capital Orbit"
-              >
-                {vaultSlices.arcs.map((arc) => (
-                  <g
-                    key={arc.id}
-                    className="dash-orbit-arc"
-                    style={{ cursor: 'pointer' }}
-                    onMouseEnter={() => setHoveredVault(arc)}
-                    onMouseLeave={() => setHoveredVault(null)}
+            <div className="dash-orbit-wrap">
+              <div className="dash-orbit-layout">
+                <svg
+                  ref={orbitRef}
+                  viewBox="-74 -74 148 148"
+                  className="dash-orbit-svg"
+                  role="img"
+                  aria-label="Family Vault Capital Orbit"
+                >
+                  <defs>
+                    {vaultSlices.arcs.map((arc) => (
+                      <linearGradient key={arc.gradId} id={arc.gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor={arc.gradStart} />
+                        <stop offset="100%" stopColor={arc.gradEnd} />
+                      </linearGradient>
+                    ))}
+                  </defs>
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="66"
+                    fill="none"
+                    stroke="var(--border-subtle, rgba(148,163,184,0.28))"
+                    strokeWidth="1"
+                    strokeDasharray="2 4"
+                    className="dash-orbit-track-ring"
+                  />
+                  {vaultSlices.arcs.map((arc) => {
+                    const dimmed = hoveredVault && hoveredVault.label !== arc.label;
+                    return (
+                      <g
+                        key={arc.id}
+                        className="dash-orbit-arc"
+                        style={{ cursor: 'pointer' }}
+                        onMouseEnter={() => setHoveredVault(arc)}
+                        onMouseLeave={() => setHoveredVault(null)}
+                        onClick={() => navigate('/vaults/accounts')}
+                      >
+                        <path
+                          d={arc.path}
+                          fill={`url(#${arc.gradId})`}
+                          fillOpacity={dimmed ? 0.3 : 0.95}
+                        />
+                        <path
+                          d={arc.innerPath}
+                          fill={arc.connected ? '#10b981' : '#f59e0b'}
+                          fillOpacity={dimmed ? 0.25 : 0.82}
+                        />
+                        <circle
+                          cx={arc.satX}
+                          cy={arc.satY}
+                          r={dimmed ? 2 : 3.2}
+                          fill={arc.gradEnd}
+                          stroke="var(--bg-card)"
+                          strokeWidth="1"
+                        />
+                      </g>
+                    );
+                  })}
+                  <text
+                    x="0"
+                    y="-6"
+                    textAnchor="middle"
+                    fill="var(--text-primary)"
+                    fontSize="10"
+                    fontWeight="800"
+                    fontFamily="var(--font-mono, monospace)"
                   >
-                    <path
-                      d={arc.path}
-                      fill={arc.color}
-                      fillOpacity={hoveredVault && hoveredVault.label !== arc.label ? 0.35 : 0.92}
-                    />
-                    <path
-                      d={arc.innerPath}
-                      fill={arc.connected ? '#10b981' : '#f59e0b'}
-                      fillOpacity={0.75}
-                    />
-                  </g>
-                ))}
-                <text
-                  x="0"
-                  y="-4"
-                  textAnchor="middle"
-                  fill="var(--text-primary)"
-                  fontSize="10.5"
-                  fontWeight="800"
-                  fontFamily="var(--font-mono, monospace)"
-                >
-                  {activeVaultDisplay ? activeVaultDisplay.label.slice(0, 8) : 'FAMILY'}
-                </text>
-                <text
-                  x="0"
-                  y="10"
-                  textAnchor="middle"
-                  fill="var(--text-muted)"
-                  fontSize="8.5"
-                  fontWeight="700"
-                  fontFamily="var(--font-mono, monospace)"
-                >
-                  {activeVaultDisplay ? formatCurrency(activeVaultDisplay.capital) : ''}
-                </text>
-              </svg>
+                    {hoveredVault ? hoveredVault.label.slice(0, 9) : 'FAMILY'}
+                  </text>
+                  <text
+                    x="0"
+                    y="6"
+                    textAnchor="middle"
+                    fill="var(--text-muted)"
+                    fontSize="8.5"
+                    fontWeight="700"
+                    fontFamily="var(--font-mono, monospace)"
+                  >
+                    {hoveredVault
+                      ? formatCurrency(hoveredVault.capital)
+                      : formatCurrency(vaultSlices.total)}
+                  </text>
+                  <text
+                    x="0"
+                    y="17"
+                    textAnchor="middle"
+                    fill="#06b6d4"
+                    fontSize="7.5"
+                    fontWeight="800"
+                    fontFamily="var(--font-mono, monospace)"
+                  >
+                    {hoveredVault
+                      ? `${((hoveredVault.capital / Math.max(1, vaultSlices.total)) * 100).toFixed(1)}% SHARE`
+                      : `${vaultSlices.arcs.filter((a) => a.connected).length} LIVE`}
+                  </text>
+                </svg>
 
-              <div className="dash-orbit-legend">
-                {vaultSlices.arcs.slice(0, 5).map((arc) => (
-                  <div
-                    key={arc.id}
-                    className="dash-orbit-legend-row"
-                    onMouseEnter={() => setHoveredVault(arc)}
-                    onMouseLeave={() => setHoveredVault(null)}
-                  >
-                    <span className="dash-legend-dot" style={{ background: arc.color }} />
-                    <span className="dash-orbit-name">{arc.label}</span>
-                    <span className="mono dash-orbit-pct">{arc.pct.toFixed(0)}%</span>
-                  </div>
-                ))}
+                <div className="dash-orbit-legend">
+                  {vaultSlices.arcs.slice(0, 5).map((arc) => (
+                    <div
+                      key={arc.id}
+                      className={`dash-orbit-legend-row ${hoveredVault?.label === arc.label ? 'active' : ''}`}
+                      onMouseEnter={() => setHoveredVault(arc)}
+                      onMouseLeave={() => setHoveredVault(null)}
+                      onClick={() => navigate('/vaults/accounts')}
+                    >
+                      <span className="dash-legend-dot" style={{ background: arc.color }} />
+                      <span className="dash-orbit-name">{arc.label}</span>
+                      <span className="mono dash-orbit-val">{formatCurrency(arc.capital)}</span>
+                      <span className="mono dash-orbit-pct">{arc.pct.toFixed(0)}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="dash-adv-foot">
+                <span className="dash-adv-foot-note">
+                  {hoveredVault
+                    ? `${hoveredVault.label} · Free Cash: ${formatCurrency(hoveredVault.freeMargin)}`
+                    : `Free Cash Pool: ${formatCurrency(vaultSlices.totalFree ?? 0)}`}
+                </span>
+                <span className="dash-adv-foot-action">
+                  Vaults <ArrowUpRight size={11} />
+                </span>
               </div>
             </div>
           )}
