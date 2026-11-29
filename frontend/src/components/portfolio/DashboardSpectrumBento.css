@@ -186,6 +186,45 @@
   background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 100%);
 }
 
+.spec-flow-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.spec-flow-meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spec-flow-meta-box span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.spec-flow-meta-box strong {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.spec-flow-meta-box strong.profit {
+  color: var(--profit-green);
+}
+
+.spec-flow-meta-box strong.loss {
+  color: var(--loss-red);
+}
+
 .spec-launchpad-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

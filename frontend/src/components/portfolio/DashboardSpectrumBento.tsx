@@ -140,12 +140,24 @@ export function DashboardSpectrumBento({
 
   // ── 3. Institutional Flow & Launchpad ───────────────────────────────────
   const flowRef = useRef<HTMLDivElement | null>(null);
-  const fiiNet = Number(fiiDiiData?.fii_net ?? fiiDiiData?.fii?.net ?? 0);
-  const diiNet = Number(fiiDiiData?.dii_net ?? fiiDiiData?.dii?.net ?? 0);
-  const hasFiiDii = Boolean(
-    fiiDiiData && (fiiDiiData.status === 'success' || fiiNet !== 0 || diiNet !== 0)
+  const fiiNet = Number(
+    fiiDiiData?.today_fii_net_cr ?? fiiDiiData?.fii_net ?? fiiDiiData?.fii?.net ?? 0
   );
-  const netCombined = fiiNet + diiNet;
+  const diiNet = Number(
+    fiiDiiData?.today_dii_net_cr ?? fiiDiiData?.dii_net ?? fiiDiiData?.dii?.net ?? 0
+  );
+  const netCombined = Number(fiiDiiData?.today_net_total_cr ?? fiiNet + diiNet);
+  const fii5d = Number(fiiDiiData?.rolling_5d_fii_net_cr ?? 0);
+  const dii5d = Number(fiiDiiData?.rolling_5d_dii_net_cr ?? 0);
+  const longPct = Number(fiiDiiData?.fii_index_futures?.long_pct ?? 0);
+  const shortPct = Number(fiiDiiData?.fii_index_futures?.short_pct ?? 0);
+  const hasFiiDii = Boolean(
+    fiiDiiData &&
+      (fiiDiiData.status === 'success' ||
+        fiiDiiData.date ||
+        fiiNet !== 0 ||
+        diiNet !== 0)
+  );
   const maxFlow = Math.max(1, Math.abs(fiiNet), Math.abs(diiNet));
 
   useEffect(() => {
@@ -431,6 +443,29 @@ export function DashboardSpectrumBento({
                 {diiNet >= 0 ? '+' : ''}
                 {diiNet.toFixed(0)} Cr
               </strong>
+            </div>
+
+            <div className="spec-flow-meta-grid">
+              <div className="spec-flow-meta-box">
+                <span>5D FII</span>
+                <strong className={`mono ${fii5d >= 0 ? 'profit' : 'loss'}`}>
+                  {fii5d >= 0 ? '+' : ''}
+                  {fii5d.toFixed(0)} Cr
+                </strong>
+              </div>
+              <div className="spec-flow-meta-box">
+                <span>5D DII</span>
+                <strong className={`mono ${dii5d >= 0 ? 'profit' : 'loss'}`}>
+                  {dii5d >= 0 ? '+' : ''}
+                  {dii5d.toFixed(0)} Cr
+                </strong>
+              </div>
+              <div className="spec-flow-meta-box">
+                <span>Idx Fut L/S</span>
+                <strong className="mono">
+                  {longPct.toFixed(0)}% / {shortPct.toFixed(0)}%
+                </strong>
+              </div>
             </div>
           </div>
         ) : (
