@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import * as d3 from 'd3';
 import { 
   ShieldAlert, 
   ShieldCheck, 
@@ -10,7 +11,7 @@ import {
   simulatePortfolioStressTest, 
   StressTestSimulationResult 
 } from '../../utils/api';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatCompactCurrency } from '../../utils/formatters';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './CrisisStressSimulator.css';
@@ -58,6 +59,120 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
   };
 
   const activeStress = stressResult;
+
+  const [hoveredWaterfallStep, setHoveredWaterfallStep] = useState<{
+    key: string;
+    label: string;
+    delta: number;
+    pctOfInitial: number;
+    end: number;
+    kind: 'total' | 'loss' | 'gain' | 'neutral';
+    xPct: number;
+    yPct: number;
+  } | null>(null);
+
+  const waterfallChart = useMemo(() => {
+    if (!activeStress || !activeStress.initial_portfolio_value || activeStress.initial_portfolio_value <= 0) {
+      return null;
+    }
+
+    const initialVal = activeStress.initial_portfolio_value;
+    const equityShock = activeStress.direct_portfolio_loss;
+    const mfShock = activeStress.mf_portfolio_loss;
+    const projectedVal = activeStress.projected_portfolio_value;
+    const afterEquity = initialVal + equityShock;
+    const afterMf = afterEquity + mfShock;
+    const hedgeCashOffset = projectedVal - afterMf;
+
+    const steps = [
+      {
+        key: 'initial',
+        label: 'Initial Portfolio Value',
+        shortLabel: 'Initial Value',
+        start: 0,
+        end: initialVal,
+        delta: initialVal,
+        pctOfInitial: 100,
+        kind: 'total' as const,
+      },
+      {
+        key: 'equity',
+        label: 'Equity Shock',
+        shortLabel: 'Equity Shock',
+        start: initialVal,
+        end: afterEquity,
+        delta: equityShock,
+        pctOfInitial: (equityShock / initialVal) * 100,
+        kind: equityShock < 0 ? ('loss' as const) : equityShock > 0 ? ('gain' as const) : ('neutral' as const),
+      },
+      {
+        key: 'mf',
+        label: 'MF/Hybrid Shock',
+        shortLabel: 'MF/Hybrid Shock',
+        start: afterEquity,
+        end: afterMf,
+        delta: mfShock,
+        pctOfInitial: (mfShock / initialVal) * 100,
+        kind: mfShock < 0 ? ('loss' as const) : mfShock > 0 ? ('gain' as const) : ('neutral' as const),
+      },
+      {
+        key: 'offset',
+        label: 'Hedge/Cash Offset',
+        shortLabel: 'Hedge/Cash Offset',
+        start: afterMf,
+        end: projectedVal,
+        delta: hedgeCashOffset,
+        pctOfInitial: (hedgeCashOffset / initialVal) * 100,
+        kind: hedgeCashOffset > 0 ? ('gain' as const) : hedgeCashOffset < 0 ? ('loss' as const) : ('neutral' as const),
+      },
+      {
+        key: 'projected',
+        label: 'Projected Valuation',
+        shortLabel: 'Projected Value',
+        start: 0,
+        end: projectedVal,
+        delta: projectedVal,
+        pctOfInitial: (projectedVal / initialVal) * 100,
+        kind: 'total' as const,
+      },
+    ];
+
+    const width = 820;
+    const height = 300;
+    const margin = { top: 28, right: 24, bottom: 44, left: 78 };
+
+    const xScale = d3
+      .scaleBand<string>()
+      .domain(steps.map((s) => s.key))
+      .range([margin.left, width - margin.right])
+      .padding(0.36);
+
+    const allValues = steps.flatMap((s) => [s.start, s.end, 0]);
+    const rawMin = d3.min(allValues) ?? 0;
+    const rawMax = d3.max(allValues) ?? initialVal;
+    const yPad = Math.max((rawMax - rawMin) * 0.14, initialVal * 0.06);
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([rawMin < 0 ? rawMin - yPad : 0, rawMax + yPad])
+      .nice()
+      .range([height - margin.bottom, margin.top]);
+
+    const ticks = yScale.ticks(5);
+    const bandwidth = xScale.bandwidth();
+
+    return {
+      width,
+      height,
+      margin,
+      steps,
+      xScale,
+      yScale,
+      ticks,
+      bandwidth,
+      zeroY: yScale(0),
+    };
+  }, [activeStress]);
 
   return (
     <div className="stress-simulator-container">
@@ -215,6 +330,236 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
           aria-label="Shock severity multiplier slider"
         />
       </div>
+
+      {/* 3b. Historical Crisis Drawdown Waterfall (D3.js) */}
+      {waterfallChart && activeStress && (
+        <div className="stress-waterfall-card">
+          <div className="waterfall-header">
+            <div>
+              <h4 className="waterfall-title">
+                Historical Crisis Drawdown Waterfall ({activeStress.selected_scenario?.name})
+              </h4>
+              <div className="waterfall-desc">
+                Step-by-step capital bridge from Initial Portfolio Value through Equity &amp; MF/Hybrid shocks to Projected Valuation.
+              </div>
+            </div>
+            <div className="waterfall-legend">
+              <span className="wf-legend-item">
+                <span className="wf-swatch total" /> Portfolio Value
+              </span>
+              <span className="wf-legend-item">
+                <span className="wf-swatch loss" /> Drawdown Shock
+              </span>
+              <span className="wf-legend-item">
+                <span className="wf-swatch gain" /> Positive Offset
+              </span>
+            </div>
+          </div>
+
+          <div className="waterfall-svg-wrap">
+            <svg
+              viewBox={`0 0 ${waterfallChart.width} ${waterfallChart.height}`}
+              className="waterfall-svg"
+              role="img"
+              aria-label="Historical Crisis Drawdown Waterfall Chart"
+              onMouseLeave={() => setHoveredWaterfallStep(null)}
+            >
+              {/* Horizontal Gridlines & Y-Axis Ticks */}
+              {waterfallChart.ticks.map((tick) => {
+                const yPos = waterfallChart.yScale(tick);
+                const isZero = Math.abs(tick) < 1e-6;
+                return (
+                  <g key={tick}>
+                    <line
+                      x1={waterfallChart.margin.left}
+                      x2={waterfallChart.width - waterfallChart.margin.right}
+                      y1={yPos}
+                      y2={yPos}
+                      stroke="var(--text-primary)"
+                      strokeOpacity={isZero ? 0.28 : 0.08}
+                      strokeDasharray={isZero ? undefined : '3 4'}
+                      strokeWidth={isZero ? 1.2 : 1}
+                    />
+                    <text
+                      x={waterfallChart.margin.left - 10}
+                      y={yPos + 3.5}
+                      textAnchor="end"
+                      fill="var(--text-primary)"
+                      fillOpacity={0.62}
+                      fontSize="10.5"
+                      className="mono"
+                    >
+                      {formatCompactCurrency(tick)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Connector Lines between sequential waterfall steps */}
+              {waterfallChart.steps.map((step, idx) => {
+                if (idx >= waterfallChart.steps.length - 1) return null;
+                const nextStep = waterfallChart.steps[idx + 1];
+                const x1 = (waterfallChart.xScale(step.key) ?? 0) + waterfallChart.bandwidth;
+                const x2 = waterfallChart.xScale(nextStep.key) ?? 0;
+                const connectorY = waterfallChart.yScale(step.end);
+                return (
+                  <line
+                    key={`conn-${step.key}`}
+                    x1={x1}
+                    x2={x2}
+                    y1={connectorY}
+                    y2={connectorY}
+                    stroke="var(--text-primary)"
+                    strokeOpacity={0.28}
+                    strokeDasharray="3 3"
+                    strokeWidth={1}
+                  />
+                );
+              })}
+
+              {/* Waterfall Bars */}
+              {waterfallChart.steps.map((step) => {
+                const x = waterfallChart.xScale(step.key) ?? 0;
+                const yTop = waterfallChart.yScale(Math.max(step.start, step.end));
+                const yBottom = waterfallChart.yScale(Math.min(step.start, step.end));
+                const rawHeight = yBottom - yTop;
+                const barHeight = Math.max(2.5, rawHeight);
+                const barY = rawHeight < 2.5 ? yTop - 1.25 : yTop;
+
+                const isHovered = hoveredWaterfallStep?.key === step.key;
+                const fill =
+                  step.kind === 'loss'
+                    ? 'var(--loss-red)'
+                    : step.kind === 'gain'
+                    ? 'var(--profit-green)'
+                    : step.key === 'projected'
+                    ? activeStress.projected_portfolio_value >= activeStress.initial_portfolio_value
+                      ? 'var(--profit-green)'
+                      : 'var(--loss-red)'
+                    : 'var(--text-primary)';
+
+                const fillOpacity =
+                  step.kind === 'total' && step.key === 'initial'
+                    ? isHovered
+                      ? 0.92
+                      : 0.78
+                    : step.kind === 'neutral'
+                    ? isHovered
+                      ? 0.55
+                      : 0.35
+                    : isHovered
+                    ? 1
+                    : 0.86;
+
+                const deltaLabel =
+                  step.kind === 'total'
+                    ? formatCompactCurrency(step.delta)
+                    : `${step.delta > 0 ? '+' : ''}${formatCompactCurrency(step.delta)}`;
+
+                const labelY = Math.max(14, barY - 7);
+                const centerX = x + waterfallChart.bandwidth / 2;
+
+                return (
+                  <g
+                    key={step.key}
+                    className="waterfall-bar-group"
+                    onMouseEnter={() =>
+                      setHoveredWaterfallStep({
+                        key: step.key,
+                        label: step.label,
+                        delta: step.delta,
+                        pctOfInitial: step.pctOfInitial,
+                        end: step.end,
+                        kind: step.kind,
+                        xPct: (centerX / waterfallChart.width) * 100,
+                        yPct: (barY / waterfallChart.height) * 100,
+                      })
+                    }
+                  >
+                    {/* Invisible full-column hit target for easy hover */}
+                    <rect
+                      x={x - 6}
+                      y={waterfallChart.margin.top}
+                      width={waterfallChart.bandwidth + 12}
+                      height={waterfallChart.height - waterfallChart.margin.top - waterfallChart.margin.bottom}
+                      fill="transparent"
+                    />
+                    <rect
+                      x={x}
+                      y={barY}
+                      width={waterfallChart.bandwidth}
+                      height={barHeight}
+                      rx={4}
+                      fill={fill}
+                      fillOpacity={fillOpacity}
+                      stroke={isHovered ? 'var(--text-primary)' : 'none'}
+                      strokeWidth={isHovered ? 1.5 : 0}
+                    />
+                    {/* Value Label above bar */}
+                    <text
+                      x={centerX}
+                      y={labelY}
+                      textAnchor="middle"
+                      fill={
+                        step.kind === 'loss'
+                          ? 'var(--loss-red)'
+                          : step.kind === 'gain'
+                          ? 'var(--profit-green)'
+                          : 'var(--text-primary)'
+                      }
+                      fontSize="11"
+                      fontWeight="700"
+                      className="mono"
+                    >
+                      {deltaLabel}
+                    </text>
+                    {/* X-Axis Category Label */}
+                    <text
+                      x={centerX}
+                      y={waterfallChart.height - waterfallChart.margin.bottom + 20}
+                      textAnchor="middle"
+                      fill="var(--text-primary)"
+                      fillOpacity={isHovered ? 1 : 0.78}
+                      fontSize="11"
+                      fontWeight={isHovered ? '700' : '600'}
+                    >
+                      {step.shortLabel}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            {hoveredWaterfallStep && (
+              <div
+                className="waterfall-tooltip"
+                style={{
+                  left: `${Math.min(82, Math.max(18, hoveredWaterfallStep.xPct))}%`,
+                  top: `${Math.max(8, hoveredWaterfallStep.yPct - 4)}%`,
+                }}
+              >
+                <div className="wf-tt-title">{hoveredWaterfallStep.label}</div>
+                <div
+                  className={`wf-tt-val mono ${
+                    hoveredWaterfallStep.kind === 'loss'
+                      ? 'loss'
+                      : hoveredWaterfallStep.kind === 'gain'
+                      ? 'gain'
+                      : ''
+                  }`}
+                >
+                  {hoveredWaterfallStep.kind !== 'total' && hoveredWaterfallStep.delta > 0 ? '+' : ''}
+                  {formatCurrency(hoveredWaterfallStep.delta)}
+                </div>
+                <div className="wf-tt-meta mono">
+                  {hoveredWaterfallStep.kind !== 'total' && hoveredWaterfallStep.pctOfInitial > 0 ? '+' : ''}
+                  {hoveredWaterfallStep.pctOfInitial.toFixed(2)}% of initial · Level: {formatCurrency(hoveredWaterfallStep.end)}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 4. Multi-Crisis Side-by-Side Comparison Matrix */}
       {activeStress?.all_scenario_comparisons && activeStress.all_scenario_comparisons.length > 0 && (

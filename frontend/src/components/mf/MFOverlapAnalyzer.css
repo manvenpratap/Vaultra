@@ -4541,5 +4541,124 @@
   line-height: 1.5;
 }
 
+/* ── D3 Visual Overlap Explorer (#13 Chord Matrix & #14 Force Network) ── */
+.mf-visual-explorer {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.mf-visual-explorer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.mf-visual-explorer-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.mf-visual-explorer-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.mf-viz-toggle {
+  display: inline-flex;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.mf-viz-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mf-viz-toggle-btn:hover {
+  color: var(--text-primary);
+}
+
+.mf-viz-toggle-btn.active {
+  background: var(--color-accent, #6366f1);
+  color: var(--color-accent-ink, #ffffff);
+}
+
+.mf-viz-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mf-viz-svg {
+  width: 100%;
+  max-height: 410px;
+  display: block;
+  overflow: visible;
+}
+
+.mf-chord-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--text-secondary);
+  pointer-events: none;
+}
+
+.mf-net-scheme-label {
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--text-primary);
+  pointer-events: none;
+}
+
+.mf-net-stock-label {
+  font-size: 9px;
+  font-weight: 600;
+  font-family: var(--font-mono, monospace);
+  fill: var(--text-secondary);
+  pointer-events: none;
+}
+
+.mf-viz-readout {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.45;
+}
+
+.mf-viz-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
 
 

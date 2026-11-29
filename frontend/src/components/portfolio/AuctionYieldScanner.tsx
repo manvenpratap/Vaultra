@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Gavel, RefreshCw, Clock, Zap } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
+import { Gavel, RefreshCw, Clock, Zap, TrendingUp } from 'lucide-react';
 import { fetchAuctionOpportunities, AuctionOpportunity } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import { AuctionComboModal } from './AuctionComboModal';
@@ -11,11 +12,28 @@ interface AuctionYieldScannerProps {
   accountId?: string;
 }
 
+interface YieldCurvePoint {
+  id: string;
+  symbol: string;
+  exchange: string;
+  type: string;
+  tenor: string;
+  maturityDays: number;
+  yieldPct: number;
+  grossYieldPct: number;
+  isHeld: boolean;
+}
+
+const CURVE_WIDTH = 760;
+const CURVE_HEIGHT = 210;
+const CURVE_MARGIN = { top: 20, right: 24, bottom: 34, left: 48 };
+
 export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerProps) {
   const [auctionData, setAuctionData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedOpp, setSelectedOpp] = useState<AuctionOpportunity | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const auctionPagination = useTablePagination<AuctionOpportunity>(auctionData?.opportunities || [], 10);
 
   const loadData = async () => {
@@ -43,6 +61,81 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
     setSelectedOpp(opp);
     setIsModalOpen(true);
   };
+
+  const yieldCurve = useMemo(() => {
+    const rawOpps: any[] = auctionData?.opportunities || [];
+    if (rawOpps.length === 0) return null;
+
+    const points: YieldCurvePoint[] = rawOpps
+      .map((item, idx) => {
+        const rawYield = item.indicative_yield_pct ?? item.yield_pct ?? item.net_yield_pct ?? item.gross_yield_pct ?? item.penalty_rate_pct;
+        const yieldPct = typeof rawYield === 'number' && Number.isFinite(rawYield) ? rawYield : 0;
+        const grossYieldPct = typeof (item.gross_yield_pct ?? item.penalty_rate_pct) === 'number'
+          ? (item.gross_yield_pct ?? item.penalty_rate_pct)
+          : yieldPct;
+        const tenor = String(item.tenor || item.maturity || item.settlement_window || 'T+1 Window');
+        const maturityDays = typeof item.maturity_days === 'number' && Number.isFinite(item.maturity_days)
+          ? item.maturity_days
+          : idx;
+
+        return {
+          id: `${item.symbol || 'INST'}-${idx}`,
+          symbol: String(item.symbol || item.instrument || 'UNKNOWN'),
+          exchange: String(item.exchange || 'NSE'),
+          type: String(item.type || 'AUCTION'),
+          tenor,
+          maturityDays,
+          yieldPct,
+          grossYieldPct,
+          isHeld: Boolean(item.is_held_in_demat),
+        };
+      })
+      .sort((a, b) => (a.maturityDays !== b.maturityDays ? a.maturityDays - b.maturityDays : a.yieldPct - b.yieldPct));
+
+    const xScale = d3
+      .scalePoint<string>()
+      .domain(points.map((p) => p.id))
+      .range([CURVE_MARGIN.left, CURVE_WIDTH - CURVE_MARGIN.right])
+      .padding(0.4);
+
+    const minY = d3.min(points, (d) => d.yieldPct) ?? 0;
+    const maxY = d3.max(points, (d) => d.yieldPct) ?? 0;
+    const yLower = minY < 0 ? minY * 1.15 : 0;
+    const yUpper = maxY > 0 ? maxY * 1.18 : 1;
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([yLower, yUpper])
+      .nice(4)
+      .range([CURVE_HEIGHT - CURVE_MARGIN.bottom, CURVE_MARGIN.top]);
+
+    const lineGenerator = d3
+      .line<YieldCurvePoint>()
+      .x((d) => xScale(d.id) ?? CURVE_MARGIN.left)
+      .y((d) => yScale(d.yieldPct))
+      .curve(d3.curveMonotoneX);
+
+    const areaGenerator = d3
+      .area<YieldCurvePoint>()
+      .x((d) => xScale(d.id) ?? CURVE_MARGIN.left)
+      .y0(yScale(0))
+      .y1((d) => yScale(d.yieldPct))
+      .curve(d3.curveMonotoneX);
+
+    return {
+      points,
+      xScale,
+      yScale,
+      yTicks: yScale.ticks(4),
+      linePath: lineGenerator(points) || '',
+      areaPath: areaGenerator(points) || '',
+    };
+  }, [auctionData]);
+
+  const hoveredPoint = useMemo(
+    () => (hoveredId && yieldCurve ? yieldCurve.points.find((p) => p.id === hoveredId) ?? null : null),
+    [hoveredId, yieldCurve]
+  );
 
   return (
     <div className="auction-scanner-card">
@@ -85,6 +178,189 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
             <RefreshCw size={13} className={loading ? 'spin-icon' : ''} />
           </button>
         </div>
+      </div>
+
+      {/* Auction Yield vs Maturity Curve (D3.js) */}
+      <div className="asc-yield-curve-panel">
+        <div className="asc-curve-header">
+          <div className="asc-curve-title-group">
+            <TrendingUp size={14} color="var(--accent-amber, #f59e0b)" />
+            <span className="asc-curve-title">Auction Yield vs Maturity / Window Curve</span>
+            <span className="asc-curve-badge mono">D3 · MonotoneX</span>
+          </div>
+          {yieldCurve && (
+            <span className="asc-curve-meta mono">
+              {yieldCurve.points.length} active {yieldCurve.points.length === 1 ? 'instrument' : 'instruments'}
+            </span>
+          )}
+        </div>
+
+        {!yieldCurve ? (
+          <div className="asc-curve-empty">
+            <span className="asc-curve-empty-title">No Active Yield Curve Points</span>
+            <span className="asc-curve-empty-sub">
+              The yield curve plots automatically from live auction &amp; tender instruments when available.
+            </span>
+          </div>
+        ) : (
+          <div className="asc-curve-svg-wrap" onMouseLeave={() => setHoveredId(null)}>
+            <svg
+              className="asc-curve-svg"
+              viewBox={`0 0 ${CURVE_WIDTH} ${CURVE_HEIGHT}`}
+              role="img"
+              aria-label="Auction Yield vs Maturity Curve"
+            >
+              <defs>
+                <linearGradient id="ascYieldAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--accent-amber, #f59e0b)" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="var(--accent-amber, #f59e0b)" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              {/* Horizontal Gridlines & Y-Axis Ticks */}
+              {yieldCurve.yTicks.map((tick) => {
+                const y = yieldCurve.yScale(tick);
+                return (
+                  <g key={tick}>
+                    <line
+                      x1={CURVE_MARGIN.left}
+                      x2={CURVE_WIDTH - CURVE_MARGIN.right}
+                      y1={y}
+                      y2={y}
+                      stroke="var(--border-subtle)"
+                      strokeDasharray={tick === 0 ? undefined : '3 3'}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={CURVE_MARGIN.left - 8}
+                      y={y + 3.5}
+                      textAnchor="end"
+                      className="asc-curve-axis-label mono"
+                    >
+                      {tick.toFixed(1)}%
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Area & Curve Path */}
+              <path d={yieldCurve.areaPath} fill="url(#ascYieldAreaGrad)" />
+              {yieldCurve.points.length > 1 && (
+                <path
+                  d={yieldCurve.linePath}
+                  fill="none"
+                  stroke="var(--accent-amber, #f59e0b)"
+                  strokeWidth={2.25}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+
+              {/* Hover Crosshair */}
+              {hoveredPoint && (() => {
+                const hx = yieldCurve.xScale(hoveredPoint.id) ?? CURVE_MARGIN.left;
+                return (
+                  <line
+                    x1={hx}
+                    x2={hx}
+                    y1={CURVE_MARGIN.top}
+                    y2={CURVE_HEIGHT - CURVE_MARGIN.bottom}
+                    stroke="var(--accent-cyan, #38bdf8)"
+                    strokeDasharray="3 3"
+                    strokeWidth={1}
+                    opacity={0.75}
+                  />
+                );
+              })()}
+
+              {/* X-Axis Labels & Interactive Data Points */}
+              {yieldCurve.points.map((pt) => {
+                const cx = yieldCurve.xScale(pt.id) ?? CURVE_MARGIN.left;
+                const cy = yieldCurve.yScale(pt.yieldPct);
+                const isHovered = hoveredId === pt.id;
+                const dotColor = pt.isHeld
+                  ? 'var(--profit-green, #10b981)'
+                  : 'var(--accent-amber, #f59e0b)';
+
+                return (
+                  <g key={pt.id}>
+                    <text
+                      x={cx}
+                      y={CURVE_HEIGHT - 10}
+                      textAnchor="middle"
+                      className="asc-curve-axis-label mono"
+                    >
+                      {pt.symbol.length > 10 ? `${pt.symbol.slice(0, 9)}…` : pt.symbol}
+                    </text>
+
+                    {/* Invisible larger hit target for smooth hover */}
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={14}
+                      fill="transparent"
+                      style={{ cursor: 'pointer' }}
+                      onMouseEnter={() => setHoveredId(pt.id)}
+                      onFocus={() => setHoveredId(pt.id)}
+                      onBlur={() => setHoveredId(null)}
+                      tabIndex={0}
+                      aria-label={`${pt.symbol}, ${pt.tenor}, yield ${pt.yieldPct.toFixed(2)}%`}
+                    />
+
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={isHovered ? 6 : 4}
+                      fill={dotColor}
+                      stroke="var(--bg-card)"
+                      strokeWidth={2}
+                      pointerEvents="none"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+
+            {hoveredPoint && (() => {
+              const hx = yieldCurve.xScale(hoveredPoint.id) ?? CURVE_MARGIN.left;
+              const hy = yieldCurve.yScale(hoveredPoint.yieldPct);
+              const leftPct = (hx / CURVE_WIDTH) * 100;
+              const topPct = (hy / CURVE_HEIGHT) * 100;
+              const alignRight = leftPct > 68;
+              return (
+                <div
+                  className="asc-curve-tooltip"
+                  style={{
+                    left: `${leftPct}%`,
+                    top: `${Math.max(8, topPct - 8)}%`,
+                    transform: alignRight ? 'translate(-105%, -50%)' : 'translate(10px, -50%)',
+                  }}
+                >
+                  <div className="asc-tooltip-head">
+                    <strong className="mono">{hoveredPoint.symbol}</strong>
+                    <span className="asc-exch-badge">{hoveredPoint.exchange}</span>
+                  </div>
+                  <div className="asc-tooltip-row">
+                    <span>Tenor / Window</span>
+                    <span className="mono">{hoveredPoint.tenor}</span>
+                  </div>
+                  <div className="asc-tooltip-row">
+                    <span>Indicative / Net Yield</span>
+                    <span className="mono" style={{ color: 'var(--profit-green, #10b981)', fontWeight: 700 }}>
+                      +{hoveredPoint.yieldPct.toFixed(2)}%
+                    </span>
+                  </div>
+                  {hoveredPoint.grossYieldPct !== hoveredPoint.yieldPct && (
+                    <div className="asc-tooltip-row">
+                      <span>Gross Yield</span>
+                      <span className="mono">+{hoveredPoint.grossYieldPct.toFixed(2)}%</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        )}
       </div>
 
       {/* Auction Scrips Grid / Table */}

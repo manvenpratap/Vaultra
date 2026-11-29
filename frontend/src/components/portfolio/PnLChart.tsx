@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback } from 'react';
+import * as d3 from 'd3';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -16,6 +17,7 @@ import {
   TrendingUp, 
   Layers, 
   ShieldCheck, 
+  CalendarDays,
   ArrowUpRight, 
   ArrowDownRight, 
   Maximize2 
@@ -35,7 +37,7 @@ ChartJS.register(
 );
 
 export type PnLTimeframe = '1M' | '6M' | '1Y' | '3Y' | 'ALL';
-export type PnLViewMode = 'total' | 'split' | 'alpha';
+export type PnLViewMode = 'total' | 'split' | 'alpha' | 'calendar';
 
 export interface PnLPoint {
   month?: number;
@@ -82,6 +84,14 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
   const [timeframe, setTimeframe] = useState<PnLTimeframe>('1Y');
   const [viewMode, setViewMode] = useState<PnLViewMode>('total');
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [hoveredCell, setHoveredCell] = useState<{
+    key: string;
+    dateLabel: string;
+    pnl: number | null;
+    pct: number | null;
+    xPct: number;
+    yPct: number;
+  } | null>(null);
 
   // Normalize points into unified PnLPoint array
   const allPoints: PnLPoint[] = useMemo(() => {
@@ -473,6 +483,140 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
 
   const chartDataObj = useMemo(() => ({ labels: chartLabels, datasets }), [chartLabels, datasets]);
 
+  // Daily P&L Calendar Heatmap (D3.js scaleDiverging + utcDays + timeFormat)
+  const calendarHeatmap = useMemo(() => {
+    const isDailyDateStr = (raw: string) => {
+      if (!raw) return false;
+      const trimmed = raw.trim();
+      if (/^[A-Za-z]{3}\s+['’]?\d{2}$/.test(trimmed)) return false;
+      return /\d{4}-\d{2}-\d{2}/.test(trimmed) || trimmed.includes('/') || /\b\d{1,2}\b.*\b\d{4}\b/.test(trimmed);
+    };
+
+    const utcKeyFmt = d3.utcFormat('%Y-%m-%d');
+    const tooltipDateFmt = d3.timeFormat('%a, %d %b %Y');
+    const monthFmt = d3.timeFormat('%b');
+
+    const dailyMap = new Map<string, { utcDate: Date; total: number; invested: number }>();
+    filteredPoints.forEach(pt => {
+      if (!isDailyDateStr(pt.date)) return;
+      const parsed = parseDateSafe(pt.date);
+      if (!parsed) return;
+      const utcDate = new Date(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
+      dailyMap.set(utcKeyFmt(utcDate), {
+        utcDate,
+        total: pt.total,
+        invested: pt.invested || 0,
+      });
+    });
+
+    const sortedDays = Array.from(dailyMap.values()).sort(
+      (a, b) => a.utcDate.getTime() - b.utcDate.getTime()
+    );
+
+    if (sortedDays.length < 2) {
+      return null;
+    }
+
+    const pnlByDay = new Map<string, { pnl: number; pct: number }>();
+    let winDays = 0;
+    let lossDays = 0;
+    let maxAbs = 0;
+
+    for (let i = 1; i < sortedDays.length; i++) {
+      const prev = sortedDays[i - 1];
+      const curr = sortedDays[i];
+      const deltaTotal = curr.total - prev.total;
+      const deltaInvested = curr.invested > 0 && prev.invested > 0 ? curr.invested - prev.invested : 0;
+      const pnl = deltaTotal - deltaInvested;
+      const pct = prev.total > 0 ? (pnl / prev.total) * 100 : 0;
+      const key = utcKeyFmt(curr.utcDate);
+      pnlByDay.set(key, { pnl, pct });
+      if (pnl > 0) winDays += 1;
+      else if (pnl < 0) lossDays += 1;
+      if (Math.abs(pnl) > maxAbs) maxAbs = Math.abs(pnl);
+    }
+
+    if (pnlByDay.size === 0) {
+      return null;
+    }
+
+    const firstDataUtc = sortedDays[1].utcDate;
+    const lastDataUtc = sortedDays[sortedDays.length - 1].utcDate;
+    // Cap visible calendar span to at most 53 weeks ending at lastDataUtc so cells remain crisp
+    const maxSpanStart = d3.utcWeek.offset(lastDataUtc, -52);
+    const effectiveStart = firstDataUtc > maxSpanStart ? firstDataUtc : maxSpanStart;
+    const gridStart = d3.utcWeek.floor(effectiveStart);
+    const days = d3.utcDays(gridStart, d3.utcDay.offset(lastDataUtc, 1));
+
+    const safeMax = Math.max(maxAbs, 1);
+    const lossStop = isLight ? '#e11d48' : '#fb7185';
+    const neutralStop = isLight ? '#e2e8f0' : '#263042';
+    const profitStop = isLight ? '#059669' : '#10b981';
+
+    const colorScale = d3
+      .scaleDiverging<string>(d3.piecewise(d3.interpolateRgb, [lossStop, neutralStop, profitStop]))
+      .domain([-safeMax, 0, safeMax])
+      .clamp(true);
+
+    const cellSize = 11;
+    const cellGap = 3;
+    const cellStep = cellSize + cellGap;
+    const leftPad = 28;
+    const topPad = 20;
+    const rightPad = 8;
+    const bottomPad = 6;
+
+    const totalWeeks = d3.utcWeek.count(gridStart, lastDataUtc) + 1;
+    const svgWidth = Math.max(leftPad + totalWeeks * cellStep + rightPad, 320);
+    const svgHeight = topPad + 7 * cellStep + bottomPad;
+
+    const monthLabels: { weekIdx: number; label: string; x: number }[] = [];
+    let lastMonth = -1;
+
+    const cells = days.map(utcDay => {
+      const weekIdx = d3.utcWeek.count(gridStart, utcDay);
+      const dayOfWeek = utcDay.getUTCDay(); // 0=Sun..6=Sat
+      const x = leftPad + weekIdx * cellStep;
+      const y = topPad + dayOfWeek * cellStep;
+      const key = utcKeyFmt(utcDay);
+      const entry = pnlByDay.get(key) || null;
+      const localDate = new Date(utcDay.getUTCFullYear(), utcDay.getUTCMonth(), utcDay.getUTCDate());
+
+      if (utcDay.getUTCMonth() !== lastMonth && dayOfWeek === 0) {
+        lastMonth = utcDay.getUTCMonth();
+        monthLabels.push({ weekIdx, label: monthFmt(localDate), x });
+      }
+
+      return {
+        key,
+        x,
+        y,
+        xPct: ((x + cellSize / 2) / svgWidth) * 100,
+        yPct: (y / svgHeight) * 100,
+        dateLabel: tooltipDateFmt(localDate),
+        pnl: entry ? entry.pnl : null,
+        pct: entry ? entry.pct : null,
+        fill: entry ? colorScale(entry.pnl) : undefined,
+      };
+    });
+
+    return {
+      cells,
+      monthLabels,
+      svgWidth,
+      svgHeight,
+      cellSize,
+      leftPad,
+      topPad,
+      cellStep,
+      winDays,
+      lossDays,
+      totalDays: pnlByDay.size,
+      maxAbs: safeMax,
+      colorScale,
+    };
+  }, [filteredPoints, isLight]);
+
   const isLoading = loading || (allPoints.length === 0 && !summary?.totalValue);
   const hasEnoughHistory = filteredPoints.length >= 2;
 
@@ -538,6 +682,16 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
               title="Valuation vs invested capital spread"
             >
               <ShieldCheck size={11} aria-hidden="true" /> Alpha Spread
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'calendar'}
+              className={`mode-pill-btn ${viewMode === 'calendar' ? 'active' : ''}`}
+              onClick={() => setViewMode('calendar')}
+              title="Daily P&L calendar heatmap"
+            >
+              <CalendarDays size={11} aria-hidden="true" /> Daily P&amp;L
             </button>
           </div>
 
@@ -625,13 +779,139 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
       {/* ── Chart Canvas Stage ── */}
       <div 
         className="valuation-chart-canvas-wrap"
-        onMouseLeave={() => setHoveredIndex(null)}
+        onMouseLeave={() => {
+          setHoveredIndex(null);
+          setHoveredCell(null);
+        }}
+        onKeyDown={e => {
+          if (e.key === 'Escape') setHoveredCell(null);
+        }}
       >
         {isLoading ? (
           <div className="valuation-chart-loading">
             <div className="skeleton-line-placeholder" />
             <span>Assembling consolidated multi-vault valuation stream…</span>
           </div>
+        ) : viewMode === 'calendar' ? (
+          !calendarHeatmap ? (
+            <div className="valuation-chart-loading pnl-calendar-empty" style={{ gap: '8px', textAlign: 'center', padding: '24px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                No Daily P&amp;L Series Available
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)', maxWidth: '440px', lineHeight: 1.5 }}>
+                The Daily P&amp;L Calendar Heatmap requires at least 2 consecutive daily valuation snapshots.
+                Monthly or single-day summaries cannot be plotted as daily cells.
+              </div>
+            </div>
+          ) : (
+            <div className="pnl-calendar-stage">
+              <div className="pnl-calendar-svg-wrap">
+                <svg
+                  className="pnl-calendar-svg"
+                  viewBox={`0 0 ${calendarHeatmap.svgWidth} ${calendarHeatmap.svgHeight}`}
+                  preserveAspectRatio="xMidYMid meet"
+                  role="img"
+                  aria-label="Daily P&L Calendar Heatmap"
+                >
+                  {/* Month labels */}
+                  {calendarHeatmap.monthLabels.map(m => (
+                    <text
+                      key={`${m.label}-${m.weekIdx}`}
+                      x={m.x}
+                      y={12}
+                      className="pnl-calendar-axis-label"
+                    >
+                      {m.label}
+                    </text>
+                  ))}
+
+                  {/* Day-of-week labels (Mon, Wed, Fri) */}
+                  {[
+                    { day: 1, label: 'Mon' },
+                    { day: 3, label: 'Wed' },
+                    { day: 5, label: 'Fri' },
+                  ].map(d => (
+                    <text
+                      key={d.label}
+                      x={0}
+                      y={calendarHeatmap.topPad + d.day * calendarHeatmap.cellStep + calendarHeatmap.cellSize - 2}
+                      className="pnl-calendar-axis-label"
+                    >
+                      {d.label}
+                    </text>
+                  ))}
+
+                  {/* Daily P&L cells */}
+                  {calendarHeatmap.cells.map(cell => (
+                    <rect
+                      key={cell.key}
+                      x={cell.x}
+                      y={cell.y}
+                      width={calendarHeatmap.cellSize}
+                      height={calendarHeatmap.cellSize}
+                      rx={2.5}
+                      ry={2.5}
+                      tabIndex={cell.pnl !== null ? 0 : -1}
+                      className={`pnl-calendar-cell ${cell.pnl === null ? 'is-empty' : 'has-data'} ${hoveredCell?.key === cell.key ? 'is-active' : ''}`}
+                      style={cell.fill ? { fill: cell.fill } : undefined}
+                      aria-label={
+                        cell.pnl !== null
+                          ? `${cell.dateLabel}: ${cell.pnl >= 0 ? '+' : ''}${formatCurrency(cell.pnl)}`
+                          : `${cell.dateLabel}: No snapshot`
+                      }
+                      onMouseEnter={() =>
+                        setHoveredCell({
+                          key: cell.key,
+                          dateLabel: cell.dateLabel,
+                          pnl: cell.pnl,
+                          pct: cell.pct,
+                          xPct: cell.xPct,
+                          yPct: cell.yPct,
+                        })
+                      }
+                      onFocus={() =>
+                        setHoveredCell({
+                          key: cell.key,
+                          dateLabel: cell.dateLabel,
+                          pnl: cell.pnl,
+                          pct: cell.pct,
+                          xPct: cell.xPct,
+                          yPct: cell.yPct,
+                        })
+                      }
+                      onBlur={() => setHoveredCell(null)}
+                    />
+                  ))}
+                </svg>
+
+                {hoveredCell && (
+                  <div
+                    className="pnl-calendar-tooltip"
+                    role="status"
+                    style={{
+                      left: `${Math.min(Math.max(hoveredCell.xPct, 12), 88)}%`,
+                      top: `${Math.max(hoveredCell.yPct - 4, 4)}%`,
+                    }}
+                  >
+                    <div className="pnl-calendar-tooltip-date">{hoveredCell.dateLabel}</div>
+                    {hoveredCell.pnl !== null ? (
+                      <div className={`pnl-calendar-tooltip-val mono ${hoveredCell.pnl >= 0 ? 'profit' : 'loss'}`}>
+                        {hoveredCell.pnl >= 0 ? '+' : ''}
+                        {formatCurrency(hoveredCell.pnl)}
+                        {hoveredCell.pct !== null && (
+                          <span className="pnl-calendar-tooltip-pct">
+                            {' '}({hoveredCell.pct >= 0 ? '+' : ''}{hoveredCell.pct.toFixed(2)}%)
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="pnl-calendar-tooltip-empty">No snapshot recorded</div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )
         ) : !hasEnoughHistory ? (
           <div className="valuation-chart-loading" style={{ gap: '8px', textAlign: 'center', padding: '24px' }}>
             <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -682,6 +962,25 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
                 <span className="legend-dot cost" />
                 <span className="legend-txt">Cumulative Invested Cost</span>
               </div>
+            </>
+          )}
+          {viewMode === 'calendar' && (
+            <>
+              <div className="legend-chip">
+                <span className="pnl-calendar-scale-bar" aria-hidden="true">
+                  <span className="scale-stop loss" />
+                  <span className="scale-stop neutral" />
+                  <span className="scale-stop profit" />
+                </span>
+                <span className="legend-txt">Loss ↔ Flat ↔ Profit</span>
+              </div>
+              {calendarHeatmap && (
+                <div className="legend-chip">
+                  <span className="legend-txt mono">
+                    {calendarHeatmap.winDays}W / {calendarHeatmap.lossDays}L ({calendarHeatmap.totalDays}d)
+                  </span>
+                </div>
+              )}
             </>
           )}
         </div>

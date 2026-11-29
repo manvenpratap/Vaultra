@@ -605,3 +605,129 @@
   background: #22d3ee;
   transform: translateY(-1px);
 }
+
+/* Historical Crisis Drawdown Waterfall (D3.js) */
+.stress-waterfall-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-card, 12px);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.waterfall-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.waterfall-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.waterfall-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.waterfall-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.wf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wf-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.wf-swatch.total {
+  background: var(--text-primary);
+  opacity: 0.8;
+}
+
+.wf-swatch.loss {
+  background: var(--loss-red);
+}
+
+.wf-swatch.gain {
+  background: var(--profit-green);
+}
+
+.waterfall-svg-wrap {
+  position: relative;
+  width: 100%;
+  background: var(--bg-card);
+  border-radius: 8px;
+}
+
+.waterfall-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.waterfall-bar-group {
+  cursor: pointer;
+}
+
+.waterfall-tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 18%, transparent);
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  z-index: 20;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wf-tt-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.wf-tt-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.wf-tt-val.loss {
+  color: var(--loss-red);
+}
+
+.wf-tt-val.gain {
+  color: var(--profit-green);
+}
+
+.wf-tt-meta {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}

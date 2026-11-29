@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import { InstrumentLogo } from '../common/InstrumentLogo';
 import {
   Layers, AlertTriangle, PieChart,
@@ -7,7 +8,8 @@ import {
   Briefcase, Zap, Clock, Scale,
   Compass, Target, BarChart2, Activity,
   Gauge, Plus, ArrowUpRight, Flame, Percent,
-  ArrowDownRight, ShieldCheck, Wallet, Sliders, Crosshair
+  ArrowDownRight, ShieldCheck, Wallet, Sliders, Crosshair,
+  Share2, CircleDot
 } from 'lucide-react';
 import { 
   fetchMFOverlapAnalysis, 
@@ -50,6 +52,531 @@ interface MFOverlapAnalyzerProps {
   hideKpiStrip?: boolean;
 }
 
+const SCHEME_PALETTE = [
+  'var(--color-accent, #6366f1)',
+  'var(--accent-cyan, #06b6d4)',
+  'var(--color-accent-2, #f59e0b)',
+  'var(--profit-green, #10b981)',
+  'var(--loss-red, #fb7185)',
+  '#a855f7',
+  '#ec4899',
+  '#14b8a6',
+];
+
+function shortenSchemeLabel(name: string, maxLen = 18): string {
+  const base = String(name || '').split(' - ')[0].trim();
+  if (base.length <= maxLen) return base;
+  return `${base.slice(0, maxLen - 1)}…`;
+}
+
+interface OverlapChordDiagramProps {
+  funds: any[];
+  overlappingPairs: any[];
+  selectedPair: any;
+  onSelectPair: (pair: any) => void;
+}
+
+function OverlapChordDiagram({
+  funds,
+  overlappingPairs,
+  selectedPair,
+  onSelectPair,
+}: OverlapChordDiagramProps) {
+  const [hoveredGroup, setHoveredGroup] = useState<number | null>(null);
+  const [hoveredChord, setHoveredChord] = useState<{ source: number; target: number } | null>(null);
+
+  const chordModel = useMemo(() => {
+    const schemeKey = (id?: string, name?: string) => String(id || name || '').trim().toLowerCase();
+    const activeFunds = funds.filter((f: any) => {
+      const fId = schemeKey(f.id, f.name);
+      const fName = schemeKey(f.name, f.id);
+      return overlappingPairs.some((p: any) => {
+        const aId = schemeKey(p.fund_a_id, p.fund_a_name);
+        const bId = schemeKey(p.fund_b_id, p.fund_b_name);
+        return aId === fId || bId === fId || aId === fName || bId === fName;
+      });
+    });
+
+    if (activeFunds.length < 2) return null;
+
+    const n = activeFunds.length;
+    const matrix: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
+    const pairLookup = new Map<string, any>();
+
+    const findIndex = (id?: string, name?: string) => {
+      const kId = schemeKey(id, name);
+      const kName = schemeKey(name, id);
+      return activeFunds.findIndex((f: any) => {
+        const fkId = schemeKey(f.id, f.name);
+        const fkName = schemeKey(f.name, f.id);
+        return fkId === kId || fkName === kName || fkId === kName || fkName === kId;
+      });
+    };
+
+    for (const pair of overlappingPairs) {
+      const i = findIndex(pair.fund_a_id, pair.fund_a_name);
+      const j = findIndex(pair.fund_b_id, pair.fund_b_name);
+      const pct = Number(pair.overlap_pct) || 0;
+      if (i !== -1 && j !== -1 && i !== j && pct > 0) {
+        matrix[i][j] = pct;
+        matrix[j][i] = pct;
+        pairLookup.set(`${i}-${j}`, pair);
+        pairLookup.set(`${j}-${i}`, pair);
+      }
+    }
+
+    const chordGen = d3.chord().padAngle(0.06).sortSubgroups(d3.descending);
+    const chords = chordGen(matrix);
+
+    const width = 560;
+    const height = 400;
+    const outerRadius = 132;
+    const innerRadius = 118;
+
+    const arcGen = d3.arc<d3.ChordGroup>().innerRadius(innerRadius).outerRadius(outerRadius);
+    const ribbonGen = d3.ribbon<d3.Chord, d3.ChordSubgroup>().radius(innerRadius - 3);
+
+    return { activeFunds, chords, arcGen, ribbonGen, pairLookup, width, height, outerRadius };
+  }, [funds, overlappingPairs]);
+
+  if (!chordModel) {
+    return (
+      <div className="mf-viz-empty">
+        At least 2 overlapping schemes are required to render the Chord Diagram.
+      </div>
+    );
+  }
+
+  const { activeFunds, chords, arcGen, ribbonGen, pairLookup, width, height, outerRadius } = chordModel;
+
+  const isRibbonHighlighted = (c: d3.Chord) => {
+    if (hoveredChord) {
+      return (
+        (c.source.index === hoveredChord.source && c.target.index === hoveredChord.target) ||
+        (c.source.index === hoveredChord.target && c.target.index === hoveredChord.source)
+      );
+    }
+    if (hoveredGroup !== null) {
+      return c.source.index === hoveredGroup || c.target.index === hoveredGroup;
+    }
+    return true;
+  };
+
+  const isGroupHighlighted = (idx: number) => {
+    if (hoveredChord) {
+      return idx === hoveredChord.source || idx === hoveredChord.target;
+    }
+    if (hoveredGroup !== null) {
+      if (idx === hoveredGroup) return true;
+      return pairLookup.has(`${hoveredGroup}-${idx}`);
+    }
+    return true;
+  };
+
+  const hoveredPair = hoveredChord ? pairLookup.get(`${hoveredChord.source}-${hoveredChord.target}`) : null;
+  const hoveredFund = hoveredGroup !== null ? activeFunds[hoveredGroup] : null;
+
+  return (
+    <div className="mf-viz-stage">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="mf-viz-svg"
+        role="img"
+        aria-label="Mutual fund pairwise overlap chord diagram"
+      >
+        <g transform={`translate(${width / 2}, ${height / 2})`}>
+          {/* Ribbons */}
+          <g>
+            {chords.map((c, idx) => {
+              const path = (ribbonGen(c) as unknown as string | null) ?? '';
+              const pair = pairLookup.get(`${c.source.index}-${c.target.index}`);
+              const isSelected =
+                selectedPair &&
+                pair &&
+                selectedPair.fund_a_name === pair.fund_a_name &&
+                selectedPair.fund_b_name === pair.fund_b_name;
+              const active = isRibbonHighlighted(c);
+              const color = pair?.is_concurrent_sip
+                ? 'var(--loss-red, #fb7185)'
+                : SCHEME_PALETTE[c.source.index % SCHEME_PALETTE.length];
+
+              return (
+                <path
+                  key={`ribbon-${idx}`}
+                  d={path}
+                  fill={color}
+                  fillOpacity={
+                    hoveredChord || hoveredGroup !== null
+                      ? active
+                        ? 0.78
+                        : 0.08
+                      : isSelected
+                      ? 0.72
+                      : 0.42
+                  }
+                  stroke={isSelected || (hoveredChord && active) ? 'var(--text-primary)' : color}
+                  strokeOpacity={active ? 0.65 : 0.12}
+                  strokeWidth={isSelected ? 1.4 : 0.75}
+                  style={{ cursor: pair ? 'pointer' : 'default', transition: 'fill-opacity 0.18s ease, stroke-opacity 0.18s ease' }}
+                  onMouseEnter={() => setHoveredChord({ source: c.source.index, target: c.target.index })}
+                  onMouseLeave={() => setHoveredChord(null)}
+                  onClick={() => pair && onSelectPair(pair)}
+                />
+              );
+            })}
+          </g>
+
+          {/* Outer Scheme Arcs & Labels */}
+          <g>
+            {chords.groups.map((g) => {
+              const fund = activeFunds[g.index];
+              const color = SCHEME_PALETTE[g.index % SCHEME_PALETTE.length];
+              const midAngle = (g.startAngle + g.endAngle) / 2;
+              const labelR = outerRadius + 14;
+              const lx = Math.sin(midAngle) * labelR;
+              const ly = -Math.cos(midAngle) * labelR;
+              const anchor = midAngle > Math.PI ? 'end' : 'start';
+              const active = isGroupHighlighted(g.index);
+
+              return (
+                <g
+                  key={`group-${g.index}`}
+                  style={{ cursor: 'pointer', opacity: active ? 1 : 0.28, transition: 'opacity 0.18s ease' }}
+                  onMouseEnter={() => setHoveredGroup(g.index)}
+                  onMouseLeave={() => setHoveredGroup(null)}
+                >
+                  <path
+                    d={arcGen(g) || ''}
+                    fill={color}
+                    stroke="var(--bg-card)"
+                    strokeWidth={1.5}
+                  />
+                  <text
+                    x={lx}
+                    y={ly}
+                    dy="0.35em"
+                    textAnchor={anchor}
+                    className="mf-chord-label"
+                  >
+                    {shortenSchemeLabel(fund?.name || `Scheme ${g.index + 1}`)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        </g>
+      </svg>
+
+      <div className="mf-viz-readout">
+        {hoveredPair ? (
+          <span>
+            <strong>{shortenSchemeLabel(hoveredPair.fund_a_name, 26)}</strong>
+            {' ↔ '}
+            <strong>{shortenSchemeLabel(hoveredPair.fund_b_name, 26)}</strong>
+            {' · '}
+            <span className="mono" style={{ color: hoveredPair.is_concurrent_sip ? 'var(--loss-red)' : 'var(--color-accent-2)', fontWeight: 700 }}>
+              {hoveredPair.overlap_pct}% overlap
+            </span>
+            {` (${hoveredPair.common_stocks_count} shared stocks) — Click ribbon to inspect`}
+          </span>
+        ) : hoveredFund ? (
+          <span>
+            <strong>{hoveredFund.name}</strong>
+            {' · '}
+            <span className="mono">{formatCurrency(hoveredFund.value)}</span>
+            {hoveredFund.has_active_sip ? ' · Active SIP' : ' · Legacy'}
+          </span>
+        ) : (
+          <span>
+            Hover any outer scheme arc or connecting ribbon to isolate overlap weights; click a ribbon to load its shared holdings below.
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface NetworkNode extends d3.SimulationNodeDatum {
+  id: string;
+  label: string;
+  fullName: string;
+  kind: 'scheme' | 'stock';
+  color: string;
+  radius: number;
+  fundCount?: number;
+  sector?: string;
+  hasActiveSip?: boolean;
+}
+
+interface NetworkLink extends d3.SimulationLinkDatum<NetworkNode> {
+  source: string | NetworkNode;
+  target: string | NetworkNode;
+  weight: number;
+}
+
+interface SchemeStockForceNetworkProps {
+  funds: any[];
+  overlappingPairs: any[];
+  underlyingStocks: any[];
+}
+
+function SchemeStockForceNetwork({
+  funds,
+  overlappingPairs,
+  underlyingStocks,
+}: SchemeStockForceNetworkProps) {
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+
+  const graph = useMemo(() => {
+    const width = 640;
+    const height = 400;
+
+    // Build scheme-to-shared-stock edges strictly from real overlap data
+    const stockMap = new Map<
+      string,
+      { symbol: string; name: string; sector: string; links: { fundName: string; weight: number }[] }
+    >();
+
+    for (const s of underlyingStocks || []) {
+      const hFunds = s.holding_funds || [];
+      if (hFunds.length >= 2) {
+        const key = String(s.symbol || s.name);
+        stockMap.set(key, {
+          symbol: s.symbol || key,
+          name: s.name || key,
+          sector: s.sector || 'Equity',
+          links: hFunds.map((hf: any) => ({
+            fundName: String(hf.fund_name || ''),
+            weight: Number(hf.fund_weight) || 0,
+          })),
+        });
+      }
+    }
+
+    // Fallback: derive from pairwise shared_holdings if underlying_stocks lacks holding_funds
+    if (stockMap.size === 0) {
+      for (const p of overlappingPairs || []) {
+        for (const sh of p.shared_holdings || []) {
+          const key = String(sh.symbol || sh.name);
+          const entry = stockMap.get(key) || {
+            symbol: String(sh.symbol || key),
+            name: String(sh.name || key),
+            sector: String(sh.sector || 'Equity'),
+            links: [] as { fundName: string; weight: number }[],
+          };
+          const fundA = String(p.fund_a_name || '');
+          const fundB = String(p.fund_b_name || '');
+          if (fundA && !entry.links.some((l) => l.fundName === fundA)) {
+            entry.links.push({ fundName: fundA, weight: Number(sh.weight_fund_a) || 0 });
+          }
+          if (fundB && !entry.links.some((l) => l.fundName === fundB)) {
+            entry.links.push({ fundName: fundB, weight: Number(sh.weight_fund_b) || 0 });
+          }
+          stockMap.set(key, entry);
+        }
+      }
+    }
+
+    const topSharedStocks = Array.from(stockMap.values())
+      .filter((s) => s.links.length >= 2)
+      .sort((a, b) => {
+        if (b.links.length !== a.links.length) return b.links.length - a.links.length;
+        const sumB = b.links.reduce((acc, l) => acc + l.weight, 0);
+        const sumA = a.links.reduce((acc, l) => acc + l.weight, 0);
+        return sumB - sumA;
+      })
+      .slice(0, 22);
+
+    if (topSharedStocks.length === 0) return null;
+
+    const schemeNames = new Set<string>();
+    topSharedStocks.forEach((s) => s.links.forEach((l) => schemeNames.add(l.fundName)));
+
+    const schemeList = Array.from(schemeNames);
+    const nodes: NetworkNode[] = [];
+    const links: NetworkLink[] = [];
+
+    schemeList.forEach((fname, idx) => {
+      const matchedFund = funds.find((f: any) => f.name === fname);
+      nodes.push({
+        id: `scheme:${fname}`,
+        label: shortenSchemeLabel(fname, 15),
+        fullName: fname,
+        kind: 'scheme',
+        color: SCHEME_PALETTE[idx % SCHEME_PALETTE.length],
+        radius: 17,
+        hasActiveSip: Boolean(matchedFund?.has_active_sip),
+      });
+    });
+
+    topSharedStocks.forEach((st) => {
+      const stockId = `stock:${st.symbol}`;
+      nodes.push({
+        id: stockId,
+        label: st.symbol,
+        fullName: st.name,
+        kind: 'stock',
+        color: st.links.length >= 3 ? 'var(--color-accent-2, #f59e0b)' : 'var(--accent-cyan, #06b6d4)',
+        radius: Math.min(12, 6 + st.links.length * 1.5),
+        fundCount: st.links.length,
+        sector: st.sector,
+      });
+
+      st.links.forEach((l) => {
+        links.push({
+          source: `scheme:${l.fundName}`,
+          target: stockId,
+          weight: l.weight,
+        });
+      });
+    });
+
+    const simulation = d3
+      .forceSimulation<NetworkNode>(nodes)
+      .force(
+        'link',
+        d3
+          .forceLink<NetworkNode, NetworkLink>(links)
+          .id((d) => d.id)
+          .distance((l) => Math.max(58, 118 - (l.weight || 1) * 5))
+          .strength(0.75)
+      )
+      .force('charge', d3.forceManyBody<NetworkNode>().strength((d) => (d.kind === 'scheme' ? -280 : -130)))
+      .force('center', d3.forceCenter<NetworkNode>(width / 2, height / 2))
+      .force('collide', d3.forceCollide<NetworkNode>().radius((d) => d.radius + 12))
+      .stop();
+
+    for (let i = 0; i < 200; i++) {
+      simulation.tick();
+    }
+
+    // Clamp node positions inside SVG viewport padding
+    nodes.forEach((n) => {
+      n.x = Math.max(44, Math.min(width - 44, n.x ?? width / 2));
+      n.y = Math.max(30, Math.min(height - 30, n.y ?? height / 2));
+    });
+
+    return { nodes, links, width, height };
+  }, [funds, overlappingPairs, underlyingStocks]);
+
+  if (!graph) {
+    return (
+      <div className="mf-viz-empty">
+        No shared stock holdings found across schemes to build the Force Network.
+      </div>
+    );
+  }
+
+  const { nodes, links, width, height } = graph;
+
+  const connectedIds = useMemo(() => {
+    if (!hoveredNodeId) return null;
+    const set = new Set<string>([hoveredNodeId]);
+    links.forEach((l) => {
+      const sId = typeof l.source === 'string' ? l.source : l.source.id;
+      const tId = typeof l.target === 'string' ? l.target : l.target.id;
+      if (sId === hoveredNodeId) set.add(tId);
+      if (tId === hoveredNodeId) set.add(sId);
+    });
+    return set;
+  }, [hoveredNodeId, links]);
+
+  const hoveredNode = hoveredNodeId ? nodes.find((n) => n.id === hoveredNodeId) : null;
+
+  return (
+    <div className="mf-viz-stage">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="mf-viz-svg"
+        role="img"
+        aria-label="Scheme-to-stock force-directed overlap network"
+      >
+        {/* Links */}
+        <g>
+          {links.map((l, idx) => {
+            const src = l.source as NetworkNode;
+            const tgt = l.target as NetworkNode;
+            const isActive =
+              !hoveredNodeId || src.id === hoveredNodeId || tgt.id === hoveredNodeId;
+
+            return (
+              <line
+                key={`link-${idx}`}
+                x1={src.x}
+                y1={src.y}
+                x2={tgt.x}
+                y2={tgt.y}
+                stroke={hoveredNodeId && isActive ? 'var(--color-accent, #6366f1)' : 'var(--border-color)'}
+                strokeOpacity={hoveredNodeId ? (isActive ? 0.85 : 0.08) : 0.45}
+                strokeWidth={Math.max(1, Math.min(4, (l.weight || 1) * 0.45))}
+                style={{ transition: 'stroke-opacity 0.15s ease' }}
+              />
+            );
+          })}
+        </g>
+
+        {/* Nodes */}
+        <g>
+          {nodes.map((node) => {
+            const isDimmed = connectedIds !== null && !connectedIds.has(node.id);
+            const isHovered = hoveredNodeId === node.id;
+
+            return (
+              <g
+                key={node.id}
+                transform={`translate(${node.x}, ${node.y})`}
+                style={{ cursor: 'pointer', opacity: isDimmed ? 0.2 : 1, transition: 'opacity 0.15s ease' }}
+                onMouseEnter={() => setHoveredNodeId(node.id)}
+                onMouseLeave={() => setHoveredNodeId(null)}
+              >
+                <circle
+                  r={isHovered ? node.radius + 3 : node.radius}
+                  fill={node.color}
+                  fillOpacity={node.kind === 'scheme' ? 0.92 : 0.85}
+                  stroke="var(--bg-card)"
+                  strokeWidth={node.kind === 'scheme' ? 2.5 : 1.5}
+                />
+                <text
+                  y={node.kind === 'scheme' ? node.radius + 13 : node.radius + 11}
+                  textAnchor="middle"
+                  className={node.kind === 'scheme' ? 'mf-net-scheme-label' : 'mf-net-stock-label'}
+                >
+                  {node.label}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+
+      <div className="mf-viz-readout">
+        {hoveredNode ? (
+          hoveredNode.kind === 'scheme' ? (
+            <span>
+              <strong>{hoveredNode.fullName}</strong>
+              {hoveredNode.hasActiveSip ? ' · Active SIP' : ' · Legacy Holding'}
+              {` · Connected to ${(connectedIds?.size || 1) - 1} shared top holdings`}
+            </span>
+          ) : (
+            <span>
+              <strong>{hoveredNode.fullName}</strong> ({hoveredNode.label})
+              {hoveredNode.sector ? ` · ${hoveredNode.sector}` : ''}
+              {' · Held by '}
+              <span className="mono" style={{ color: 'var(--color-accent-2)', fontWeight: 700 }}>
+                {hoveredNode.fundCount} schemes
+              </span>
+            </span>
+          )
+        ) : (
+          <span>
+            Schemes cluster around shared top holdings. Larger nodes = MF schemes; cyan/amber nodes = shared stocks (amber = 3+ schemes).
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function MFOverlapAnalyzer({
   accountId = 'ALL',
   accounts = [],
@@ -68,6 +595,7 @@ export function MFOverlapAnalyzer({
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPair, setSelectedPair] = useState<any>(null);
+  const [matrixVisualMode, setMatrixVisualMode] = useState<'chord' | 'network'>('chord');
   const [activeTab, setActiveTab] = useState<MFTabKey>(initialTab || 'matrix');
 
   useEffect(() => {
@@ -637,7 +1165,57 @@ export function MFOverlapAnalyzer({
               </p>
             </div>
           ) : (
-            <div className="pairwise-layout">
+            <>
+              {/* Visual Overlap Explorer (#13 Chord Matrix & #14 Scheme-to-Stock Force Network) */}
+              <div className="mf-visual-explorer">
+                <div className="mf-visual-explorer-header">
+                  <div>
+                    <div className="mf-visual-explorer-title">Visual Overlap Topology</div>
+                    <div className="mf-visual-explorer-sub">
+                      {matrixVisualMode === 'chord'
+                        ? 'Pairwise constituent overlap % across schemes (red ribbons = active dual SIP)'
+                        : 'Force-directed clustering of schemes around shared top equity holdings'}
+                    </div>
+                  </div>
+                  <div className="mf-viz-toggle" role="tablist" aria-label="Overlap Visualization Mode">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={matrixVisualMode === 'chord'}
+                      className={`mf-viz-toggle-btn ${matrixVisualMode === 'chord' ? 'active' : ''}`}
+                      onClick={() => setMatrixVisualMode('chord')}
+                    >
+                      <CircleDot size={13} aria-hidden="true" /> Chord Matrix
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={matrixVisualMode === 'network'}
+                      className={`mf-viz-toggle-btn ${matrixVisualMode === 'network' ? 'active' : ''}`}
+                      onClick={() => setMatrixVisualMode('network')}
+                    >
+                      <Share2 size={13} aria-hidden="true" /> Stock Network
+                    </button>
+                  </div>
+                </div>
+
+                {matrixVisualMode === 'chord' ? (
+                  <OverlapChordDiagram
+                    funds={funds}
+                    overlappingPairs={overlappingPairs}
+                    selectedPair={selectedPair}
+                    onSelectPair={setSelectedPair}
+                  />
+                ) : (
+                  <SchemeStockForceNetwork
+                    funds={funds}
+                    overlappingPairs={overlappingPairs}
+                    underlyingStocks={underlying_stocks}
+                  />
+                )}
+              </div>
+
+              <div className="pairwise-layout">
               {/* Overlap Pairs List */}
               <div className="pairs-list-col">
                 <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', marginBottom: '10px', fontWeight: 700 }}>
@@ -855,6 +1433,7 @@ export function MFOverlapAnalyzer({
                 )}
               </div>
             </div>
+            </>
           )}
         </div>
       )}

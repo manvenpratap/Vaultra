@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import { fetchPortfolioRiskScore } from '../../utils/api';
 import { useAnimatedCounter } from '../../hooks/useAnimatedCounter';
 import { ShieldAlert, CheckCircle2, ChevronRight, X } from 'lucide-react';
@@ -9,6 +10,12 @@ interface RiskGaugeProps {
   accountId?: string;
   onOpenDetails?: () => void;
 }
+
+const RISK_SEGMENTS = [
+  { label: 'Conservative', start: 0, end: 35, color: 'var(--profit-green)' },
+  { label: 'Moderate', start: 35, end: 70, color: 'var(--accent-amber)' },
+  { label: 'High Risk', start: 70, end: 100, color: 'var(--loss-red)' },
+] as const;
 
 export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGaugeProps) {
   const [riskData, setRiskData] = useState<any | null>(null);
@@ -27,6 +34,30 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
   const normalizedScore = Math.max(0, Math.min(100, score));
   const animScore = useAnimatedCounter(normalizedScore, 750);
 
+  const angleScale = useMemo(
+    () => d3.scaleLinear().domain([0, 100]).range([-Math.PI / 2, Math.PI / 2]).clamp(true),
+    []
+  );
+
+  const segments = useMemo(() => {
+    const arcGen = d3
+      .arc<{ start: number; end: number }>()
+      .innerRadius(74)
+      .outerRadius(86)
+      .startAngle((d) => angleScale(d.start))
+      .endAngle((d) => angleScale(d.end))
+      .cornerRadius(3)
+      .padAngle(0.035);
+
+    return RISK_SEGMENTS.map((seg) => ({
+      ...seg,
+      path: arcGen({ start: seg.start, end: seg.end }) ?? '',
+      isActive:
+        normalizedScore >= seg.start &&
+        (normalizedScore <= seg.end || seg.end === 100),
+    }));
+  }, [angleScale, normalizedScore]);
+
   if (loading && !riskData && propScore === undefined) {
     return (
       <div className="risk-gauge-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '150px', gap: '8px', color: 'var(--text-muted)', fontSize: '12px' }}>
@@ -34,12 +65,11 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
       </div>
     );
   }
-  
-  let riskLevel = riskData?.risk_level || 'Conservative';
-  let color = 'var(--profit-green)';
-  if (normalizedScore > 25) { color = 'var(--accent-amber)'; }
-  if (normalizedScore > 50) { color = '#ff7b00'; }
-  if (normalizedScore > 75) { color = 'var(--loss-red)'; }
+
+  const activeSegment =
+    RISK_SEGMENTS.find((s) => normalizedScore <= s.end) ?? RISK_SEGMENTS[RISK_SEGMENTS.length - 1];
+  const riskLevel = riskData?.risk_level || activeSegment.label;
+  const color = activeSegment.color;
 
   const subScores = riskData?.sub_scores || {
     sector_concentration: 18,
@@ -50,10 +80,8 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
 
   const displayScore = Math.round(animScore);
 
-  // Cursor bead position riding on the semicircle arc (r = 85, center = (115, 115))
-  const angleRad = Math.PI - (animScore / 100) * Math.PI;
-  const beadX = 115 + 85 * Math.cos(angleRad);
-  const beadY = 115 - 85 * Math.sin(angleRad);
+  // Animated needle rotation in degrees matching d3.arc() convention (0 rad = 12 o'clock)
+  const needleDeg = (angleScale(animScore) * 180) / Math.PI;
 
   return (
     <>
@@ -106,49 +134,41 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
           </div>
         </div>
 
-        {/* SVG Arc Gauge - Precision Calibrated Meter */}
+        {/* SVG Arc Gauge - D3 Segmented Threshold Meter */}
         <div style={{ position: 'relative', width: '230px', height: '125px', margin: '4px auto 0 auto', display: 'flex', justifyContent: 'center' }}>
-          <svg width="230" height="125" viewBox="0 0 230 125">
-            <defs>
-              <linearGradient id="riskGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#10b981" />
-                <stop offset="35%" stopColor="#ffb703" />
-                <stop offset="70%" stopColor="#ff7b00" />
-                <stop offset="100%" stopColor="#f43f5e" />
-              </linearGradient>
-            </defs>
+          <svg width="230" height="125" viewBox="0 0 230 125" aria-label={`Portfolio risk score ${displayScore} out of 100 (${riskLevel})`}>
+            <g transform="translate(115, 110)">
+              {/* Segmented Threshold Arcs: Conservative / Moderate / High Risk */}
+              {segments.map((seg) => (
+                <path
+                  key={seg.label}
+                  d={seg.path}
+                  fill={seg.color}
+                  fillOpacity={seg.isActive ? 0.92 : 0.25}
+                  style={{ transition: 'fill-opacity 0.25s ease' }}
+                >
+                  <title>{`${seg.label} (${seg.start}–${seg.end})`}</title>
+                </path>
+              ))}
 
-            {/* Background Track Arc */}
-            <path
-              d="M 30 115 A 85 85 0 0 1 200 115"
-              fill="none"
-              stroke="var(--glass-border-bright)"
-              strokeWidth="10"
-              strokeLinecap="round"
-            />
-
-            {/* Value Arc */}
-            <path
-              d="M 30 115 A 85 85 0 0 1 200 115"
-              fill="none"
-              stroke="url(#riskGaugeGrad)"
-              strokeWidth="10"
-              strokeLinecap="round"
-              strokeDasharray="267"
-              strokeDashoffset={267 - (animScore / 100) * 267}
-              style={{ transition: 'stroke-dashoffset 0.1s linear' }}
-            />
-
-            {/* Glowing Cursor Bead Riding on Arc */}
-            <circle
-              cx={beadX}
-              cy={beadY}
-              r="7"
-              fill={color}
-              stroke="var(--bg-card)"
-              strokeWidth="2.5"
-              style={{ filter: `drop-shadow(0 0 6px ${color})` }}
-            />
+              {/* Animated D3-Scaled Needle & Arc Bead */}
+              <g transform={`rotate(${needleDeg})`}>
+                <polygon
+                  points="-3.5,-66 3.5,-66 0,-92"
+                  fill="var(--text-primary)"
+                  style={{ filter: `drop-shadow(0 0 4px ${color})` }}
+                />
+                <circle
+                  cx={0}
+                  cy={-80}
+                  r={5.5}
+                  fill={color}
+                  stroke="var(--bg-card)"
+                  strokeWidth={2}
+                  style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+                />
+              </g>
+            </g>
           </svg>
 
           {/* Clean Center Score Display - Zero Text Collisions */}

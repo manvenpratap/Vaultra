@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import { LoadingState, EmptyState } from '../components/common/StateView';
 import {
   AlertTriangle,
@@ -358,157 +359,379 @@ function BetaSensitivityMeter({ beta = 1.08 }: { beta?: number }) {
   );
 }
 
+interface RadarFactorPoint {
+  name: string;
+  pct: number;
+  rawScore?: number;
+  rawMax?: number;
+  targetPct: number;
+  angle: number;
+}
+
+const CONSERVATIVE_TARGET_PCT = 35;
+
 function MultiFactorRiskRadar({ subScores }: { subScores: any[] }) {
-  const defaultFactors = [
-    { name: 'Sector Concn', score: 15, max: 20 },
-    { name: 'Single Stock', score: 9, max: 20 },
-    { name: 'Volatility', score: 33, max: 20 },
-    { name: 'Leverage/Margin', score: 0, max: 15 },
-    { name: 'HHI Risk', score: 0, max: 10 },
-    { name: 'SEBI MF Band', score: 60, max: 8 },
-    { name: 'SIP Overlap', score: 0, max: 4 },
-    { name: 'Cash Buffer', score: 93, max: 3 }
-  ];
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const factors = subScores && subScores.length > 0
-    ? subScores.map((s: any) => ({
-      name: s.name || s.label || s.key,
-      pct: Math.min(100, Math.max(0, s.score !== undefined ? s.score : Math.round((s.rawScore / (s.rawMax || 20)) * 100)))
-    }))
-    : defaultFactors.map(f => ({ name: f.name, pct: Math.min(100, Math.round((f.score / f.max) * 100)) }));
+  const factors = useMemo<RadarFactorPoint[]>(() => {
+    if (!subScores || subScores.length === 0) return [];
+    const total = subScores.length;
+    return subScores.map((s: any, idx: number) => {
+      const pct = Math.min(
+        100,
+        Math.max(
+          0,
+          s.score !== undefined
+            ? Number(s.score)
+            : Math.round(((s.rawScore || 0) / (s.rawMax || 20)) * 100)
+        )
+      );
+      return {
+        name: s.name || s.label || s.key || `Factor ${idx + 1}`,
+        pct,
+        rawScore: s.rawScore,
+        rawMax: s.rawMax,
+        targetPct: CONSERVATIVE_TARGET_PCT,
+        angle: (Math.PI * 2 * idx) / total,
+      };
+    });
+  }, [subScores]);
 
-  const totalAxes = factors.length;
-  const centerX = 220;
-  const centerY = 160;
-  const maxRadius = 110;
-  const levels = [0.2, 0.4, 0.6, 0.8, 1.0];
+  const centerX = 230;
+  const centerY = 165;
+  const maxRadius = 112;
+  const levels = [20, 40, 60, 80, 100];
 
-  const getPoints = (scaleFn: (i: number) => number) => {
-    return factors.map((_, i) => {
-      const angle = (Math.PI * 2 / totalAxes) * i - Math.PI / 2;
-      const r = maxRadius * scaleFn(i);
-      const x = centerX + r * Math.cos(angle);
-      const y = centerY + r * Math.sin(angle);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(' ');
-  };
+  const { rScale, currentPath, targetPath, gridPaths } = useMemo(() => {
+    const scale = d3.scaleLinear().domain([0, 100]).range([0, maxRadius]).clamp(true);
+    const radialLine = d3
+      .lineRadial<[number, number]>()
+      .angle((d) => d[0])
+      .radius((d) => scale(d[1]))
+      .curve(d3.curveLinearClosed);
 
-  const currentPolygonPoints = getPoints((i) => factors[i].pct / 100);
-  const benchmarkPolygonPoints = getPoints(() => 0.5);
+    const curPath =
+      factors.length > 0
+        ? radialLine(factors.map((f) => [f.angle, f.pct])) || ''
+        : '';
+    const tgtPath =
+      factors.length > 0
+        ? radialLine(factors.map((f) => [f.angle, f.targetPct])) || ''
+        : '';
+    const grids = levels.map((lvl) => ({
+      lvl,
+      d:
+        factors.length > 0
+          ? radialLine(factors.map((f) => [f.angle, lvl])) || ''
+          : '',
+    }));
+
+    return { rScale: scale, currentPath: curPath, targetPath: tgtPath, gridPaths: grids };
+  }, [factors]);
+
+  if (factors.length === 0) {
+    return (
+      <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
+          8-Factor Risk Attribution Radar
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '24px 0', textAlign: 'center' }}>
+          No risk factor sub-scores available for this portfolio.
+        </div>
+      </div>
+    );
+  }
+
+  const hoveredFactor = hoveredIdx !== null ? factors[hoveredIdx] : null;
 
   return (
-    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
+    <div style={{ position: 'relative', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Multi-Factor Attribution Radar</div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>8-dimensional continuous factor risk vs 50% safe threshold</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+            8-Factor Risk Attribution Radar
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            Current portfolio sub-scores vs Conservative Target ({CONSERVATIVE_TARGET_PCT}%)
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: 14, fontSize: 11 }}>
+        <div style={{ display: 'flex', gap: 14, fontSize: 11, flexWrap: 'wrap' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent-cyan)' }}>
-            <span style={{ width: 10, height: 10, borderRadius: 2, background: 'rgba(0, 245, 212, 0.4)', border: '1px solid var(--accent-cyan)' }} />
+            <span style={{ width: 10, height: 10, borderRadius: 2, background: 'color-mix(in srgb, var(--accent-cyan) 35%, transparent)', border: '1px solid var(--accent-cyan)' }} />
             Current Portfolio
           </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
-            <span style={{ width: 10, height: 2, background: 'rgba(255, 255, 255, 0.4)', borderTop: '1px dashed rgba(255,255,255,0.6)' }} />
-            Safe Benchmark (50%)
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--profit-green)' }}>
+            <span style={{ width: 12, height: 0, borderTop: '2px dashed var(--profit-green)' }} />
+            Conservative Target ({CONSERVATIVE_TARGET_PCT}%)
           </span>
         </div>
       </div>
 
-      <svg viewBox="0 0 440 320" style={{ width: '100%', maxHeight: '310px', overflow: 'visible' }}>
-        <defs>
-          <radialGradient id="radarFillGrad" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(0, 245, 212, 0.35)" />
-            <stop offset="100%" stopColor="rgba(0, 245, 212, 0.05)" />
-          </radialGradient>
-        </defs>
+      <div style={{ position: 'relative' }}>
+        <svg viewBox="0 0 460 330" style={{ width: '100%', maxHeight: '320px', overflow: 'visible' }} role="img" aria-label="8-Factor Risk Attribution Radar">
+          <defs>
+            <radialGradient id="radarFillGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="var(--accent-cyan)" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="var(--accent-cyan)" stopOpacity={0.05} />
+            </radialGradient>
+          </defs>
 
-        {levels.map((lvl) => (
-          <polygon
-            key={lvl}
-            points={getPoints(() => lvl)}
-            fill="none"
-            stroke="rgba(255, 255, 255, 0.08)"
-            strokeWidth="1"
-          />
-        ))}
+          <g transform={`translate(${centerX}, ${centerY})`}>
+            {/* Concentric D3 radial grid rings */}
+            {gridPaths.map(({ lvl, d }) => (
+              <g key={lvl}>
+                <path
+                  d={d}
+                  fill="none"
+                  stroke="var(--border-subtle, rgba(255, 255, 255, 0.1))"
+                  strokeWidth="1"
+                />
+                <text
+                  x={4}
+                  y={-rScale(lvl) + 3}
+                  fill="var(--text-muted)"
+                  fontSize="8.5"
+                  fontFamily="var(--font-mono, monospace)"
+                >
+                  {lvl}%
+                </text>
+              </g>
+            ))}
 
-        {factors.map((f, i) => {
-          const angle = (Math.PI * 2 / totalAxes) * i - Math.PI / 2;
-          const endX = centerX + maxRadius * Math.cos(angle);
-          const endY = centerY + maxRadius * Math.sin(angle);
-          const labelDist = maxRadius + 24;
-          const labelX = centerX + labelDist * Math.cos(angle);
-          const labelY = centerY + labelDist * Math.sin(angle);
-          return (
-            <g key={i}>
-              <line x1={centerX} y1={centerY} x2={endX} y2={endY} stroke="rgba(255, 255, 255, 0.12)" strokeWidth="1" />
-              <text
-                x={labelX}
-                y={labelY + 4}
-                textAnchor={Math.abs(Math.cos(angle)) < 0.2 ? 'middle' : Math.cos(angle) > 0 ? 'start' : 'end'}
-                fill={f.pct > 60 ? 'var(--loss-red)' : f.pct > 35 ? 'var(--accent-amber)' : 'var(--text-secondary)'}
-                fontSize="10"
-                fontWeight="600"
-                fontFamily="var(--font-mono, monospace)"
-              >
-                {f.name} ({f.pct}%)
-              </text>
-            </g>
-          );
-        })}
+            {/* Axis spokes & labels */}
+            {factors.map((f, i) => {
+              const endX = maxRadius * Math.sin(f.angle);
+              const endY = -maxRadius * Math.cos(f.angle);
+              const labelDist = maxRadius + 22;
+              const labelX = labelDist * Math.sin(f.angle);
+              const labelY = -labelDist * Math.cos(f.angle);
+              const cosSin = Math.sin(f.angle);
+              const textAnchor = Math.abs(cosSin) < 0.15 ? 'middle' : cosSin > 0 ? 'start' : 'end';
+              const isHovered = hoveredIdx === i;
+              const labelColor = f.pct > 60 ? 'var(--loss-red)' : f.pct > CONSERVATIVE_TARGET_PCT ? 'var(--accent-amber)' : 'var(--text-secondary)';
 
-        <polygon
-          points={benchmarkPolygonPoints}
-          fill="none"
-          stroke="rgba(255, 255, 255, 0.35)"
-          strokeWidth="1.5"
-          strokeDasharray="4 3"
-        />
+              return (
+                <g key={f.name}>
+                  <line
+                    x1={0}
+                    y1={0}
+                    x2={endX}
+                    y2={endY}
+                    stroke={isHovered ? 'var(--accent-cyan)' : 'var(--border-subtle, rgba(255, 255, 255, 0.12))'}
+                    strokeWidth={isHovered ? '1.5' : '1'}
+                  />
+                  <text
+                    x={labelX}
+                    y={labelY + 4}
+                    textAnchor={textAnchor}
+                    fill={isHovered ? 'var(--text-primary)' : labelColor}
+                    fontSize="10"
+                    fontWeight={isHovered ? '700' : '600'}
+                    fontFamily="var(--font-mono, monospace)"
+                    style={{ cursor: 'pointer', transition: 'fill 0.15s ease' }}
+                    onMouseEnter={() => setHoveredIdx(i)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                  >
+                    {f.name} ({f.pct}%)
+                  </text>
+                </g>
+              );
+            })}
 
-        <polygon
-          points={currentPolygonPoints}
-          fill="url(#radarFillGrad)"
-          stroke="var(--accent-cyan)"
-          strokeWidth="2.5"
-        />
-
-        {factors.map((f, i) => {
-          const angle = (Math.PI * 2 / totalAxes) * i - Math.PI / 2;
-          const r = maxRadius * (f.pct / 100);
-          const dotX = centerX + r * Math.cos(angle);
-          const dotY = centerY + r * Math.sin(angle);
-          const dotColor = f.pct > 60 ? 'var(--loss-red)' : f.pct > 35 ? 'var(--accent-amber)' : 'var(--accent-cyan)';
-          return (
-            <circle
-              key={i}
-              cx={dotX}
-              cy={dotY}
-              r="4.5"
-              fill="#0d1117"
-              stroke={dotColor}
-              strokeWidth="2"
+            {/* Conservative Target closed radial polygon */}
+            <path
+              d={targetPath}
+              fill="color-mix(in srgb, var(--profit-green) 8%, transparent)"
+              stroke="var(--profit-green)"
+              strokeWidth="1.5"
+              strokeDasharray="5 3"
             />
-          );
-        })}
-      </svg>
+
+            {/* Current Portfolio closed radial polygon */}
+            <path
+              d={currentPath}
+              fill="url(#radarFillGrad)"
+              stroke="var(--accent-cyan)"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+
+            {/* Interactive vertex markers */}
+            {factors.map((f, i) => {
+              const r = rScale(f.pct);
+              const dotX = r * Math.sin(f.angle);
+              const dotY = -r * Math.cos(f.angle);
+              const dotColor = f.pct > 60 ? 'var(--loss-red)' : f.pct > CONSERVATIVE_TARGET_PCT ? 'var(--accent-amber)' : 'var(--accent-cyan)';
+              const isHovered = hoveredIdx === i;
+
+              return (
+                <g
+                  key={f.name}
+                  style={{ cursor: 'pointer' }}
+                  onMouseEnter={() => setHoveredIdx(i)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                >
+                  <circle cx={dotX} cy={dotY} r={12} fill="transparent" />
+                  <circle
+                    cx={dotX}
+                    cy={dotY}
+                    r={isHovered ? 6.5 : 4.5}
+                    fill="var(--bg-primary, #0d1117)"
+                    stroke={dotColor}
+                    strokeWidth={isHovered ? 2.5 : 2}
+                  />
+                </g>
+              );
+            })}
+          </g>
+        </svg>
+
+        {hoveredFactor && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 8,
+              right: 8,
+              background: 'var(--bg-secondary, rgba(15, 23, 42, 0.95))',
+              border: '1px solid var(--border-color)',
+              borderRadius: 8,
+              padding: '8px 12px',
+              fontSize: 11,
+              pointerEvents: 'none',
+              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.35)',
+              minWidth: 175,
+              zIndex: 10,
+            }}
+          >
+            <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
+              {hoveredFactor.name}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--accent-cyan)' }}>
+              <span>Current:</span>
+              <span className="mono" style={{ fontWeight: 700 }}>
+                {hoveredFactor.pct}%
+                {hoveredFactor.rawScore !== undefined && hoveredFactor.rawMax !== undefined
+                  ? ` (${hoveredFactor.rawScore}/${hoveredFactor.rawMax})`
+                  : ''}
+              </span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--profit-green)' }}>
+              <span>Conservative Target:</span>
+              <span className="mono" style={{ fontWeight: 700 }}>{hoveredFactor.targetPct}%</span>
+            </div>
+            <div
+              style={{
+                marginTop: 4,
+                paddingTop: 4,
+                borderTop: '1px solid var(--border-subtle)',
+                color: hoveredFactor.pct > hoveredFactor.targetPct ? 'var(--accent-amber)' : 'var(--profit-green)',
+                fontWeight: 600,
+              }}
+            >
+              {hoveredFactor.pct > hoveredFactor.targetPct
+                ? `+${hoveredFactor.pct - hoveredFactor.targetPct}% above target`
+                : 'Within conservative target'}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function ParetoLorenzCurve({ holdings }: { holdings: any[] }) {
-  const sorted = [...(holdings || [])].sort((a, b) => (b.weight_pct || 0) - (a.weight_pct || 0));
-  const totalHoldings = Math.max(1, sorted.length);
+interface LorenzPoint {
+  rank: number;
+  label: string;
+  weight: number;
+  pctHoldings: number;
+  pctWeight: number;
+}
 
-  let cumulative = 0;
-  const points: { pctHoldings: number; pctWeight: number }[] = [{ pctHoldings: 0, pctWeight: 0 }];
-  sorted.forEach((h, idx) => {
-    cumulative += (h.weight_pct || 0);
-    points.push({
-      pctHoldings: ((idx + 1) / totalHoldings) * 100,
-      pctWeight: Math.min(100, cumulative)
+function ParetoLorenzCurve({
+  holdings,
+  sectors,
+  hhi,
+}: {
+  holdings?: any[];
+  sectors?: SectorRisk[];
+  hhi?: number;
+}) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const { points, sourceType, cr1, cr5, cr10, gini, itemCount } = useMemo(() => {
+    const validHoldings = (holdings || [])
+      .map((h: any) => ({
+        label: h.symbol || h.name || 'Holding',
+        weight: Number(h.weight_pct ?? h.weight ?? 0),
+      }))
+      .filter((item) => Number.isFinite(item.weight) && item.weight > 0);
+
+    const validSectors = (sectors || [])
+      .map((s: any) => ({
+        label: s.name || s.sector || 'Sector',
+        weight: Number(s.weight ?? s.pct ?? 0),
+      }))
+      .filter((item) => Number.isFinite(item.weight) && item.weight > 0);
+
+    const useHoldings = validHoldings.length > 0;
+    const rawItems = useHoldings ? validHoldings : validSectors;
+    const src: 'holdings' | 'sectors' | 'none' =
+      rawItems.length === 0 ? 'none' : useHoldings ? 'holdings' : 'sectors';
+
+    if (rawItems.length === 0) {
+      return {
+        points: [] as LorenzPoint[],
+        sourceType: src,
+        cr1: '0.0',
+        cr5: '0.0',
+        cr10: '0.0',
+        gini: 0,
+        itemCount: 0,
+      };
+    }
+
+    const sorted = [...rawItems].sort((a, b) => b.weight - a.weight);
+    const totalWeight = sorted.reduce((acc, item) => acc + item.weight, 0) || 100;
+    const n = sorted.length;
+
+    let cumulative = 0;
+    const pts: LorenzPoint[] = [
+      { rank: 0, label: 'Origin', weight: 0, pctHoldings: 0, pctWeight: 0 },
+    ];
+    sorted.forEach((item, idx) => {
+      cumulative += item.weight;
+      pts.push({
+        rank: idx + 1,
+        label: item.label,
+        weight: item.weight,
+        pctHoldings: ((idx + 1) / n) * 100,
+        pctWeight: Math.min(100, (cumulative / totalWeight) * 100),
+      });
     });
-  });
+
+    // Trapezoidal area under Lorenz curve vs 45-degree equality line -> Gini coefficient
+    let areaUnderCurve = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = (pts[i].pctHoldings - pts[i - 1].pctHoldings) / 100;
+      const avgY = (pts[i].pctWeight + pts[i - 1].pctWeight) / 200;
+      areaUnderCurve += dx * avgY;
+    }
+    const giniCoeff = Math.max(0, Math.min(1, (areaUnderCurve - 0.5) / 0.5));
+
+    const c1 = sorted[0]?.weight.toFixed(1) || '0.0';
+    const c5 = sorted.slice(0, 5).reduce((acc, item) => acc + item.weight, 0).toFixed(1);
+    const c10 = sorted.slice(0, 10).reduce((acc, item) => acc + item.weight, 0).toFixed(1);
+
+    return {
+      points: pts,
+      sourceType: src,
+      cr1: c1,
+      cr5: c5,
+      cr10: c10,
+      gini: giniCoeff,
+      itemCount: n,
+    };
+  }, [holdings, sectors]);
 
   const pLeft = 50;
   const pTop = 20;
@@ -516,72 +739,202 @@ function ParetoLorenzCurve({ holdings }: { holdings: any[] }) {
   const pHeight = 180;
   const pBottom = pTop + pHeight;
 
-  const toX = (pctH: number) => pLeft + (pctH / 100) * pWidth;
-  const toY = (pctW: number) => pBottom - (pctW / 100) * pHeight;
+  const { xScale, yScale, lorenzPath, equalityPath, areaPath } = useMemo(() => {
+    const xs = d3.scaleLinear().domain([0, 100]).range([pLeft, pLeft + pWidth]);
+    const ys = d3.scaleLinear().domain([0, 100]).range([pBottom, pTop]);
 
-  const lorenzPath = points.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${toX(pt.pctHoldings).toFixed(1)} ${toY(pt.pctWeight).toFixed(1)}`).join(' ');
-  const areaPath = `${lorenzPath} L ${toX(100)} ${toY(0)} L ${toX(0)} ${toY(0)} Z`;
+    const lineGen = d3
+      .line<LorenzPoint>()
+      .x((d) => xs(d.pctHoldings))
+      .y((d) => ys(d.pctWeight));
 
-  const cr1 = sorted[0]?.weight_pct?.toFixed(1) || '0.0';
-  const cr5 = sorted.slice(0, 5).reduce((acc, h) => acc + (h.weight_pct || 0), 0).toFixed(1);
-  const cr10 = sorted.slice(0, 10).reduce((acc, h) => acc + (h.weight_pct || 0), 0).toFixed(1);
+    const eqLineGen = d3
+      .line<LorenzPoint>()
+      .x((d) => xs(d.pctHoldings))
+      .y((d) => ys(d.pctHoldings));
+
+    const areaGen = d3
+      .area<LorenzPoint>()
+      .x((d) => xs(d.pctHoldings))
+      .y0((d) => ys(d.pctHoldings))
+      .y1((d) => ys(d.pctWeight));
+
+    return {
+      xScale: xs,
+      yScale: ys,
+      lorenzPath: points.length > 1 ? lineGen(points) || '' : '',
+      equalityPath: points.length > 1 ? eqLineGen(points) || '' : '',
+      areaPath: points.length > 1 ? areaGen(points) || '' : '',
+    };
+  }, [points]);
+
+  if (sourceType === 'none') {
+    return (
+      <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
+          HHI &amp; Concentration Lorenz Curve
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '24px 0', textAlign: 'center' }}>
+          No holding or sector weight data available to plot the concentration curve.
+        </div>
+      </div>
+    );
+  }
+
+  const hoveredPoint = hoveredIdx !== null ? points[hoveredIdx] : null;
+  const unitLabel = sourceType === 'holdings' ? 'holdings' : 'sectors';
 
   return (
-    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
+    <div style={{ position: 'relative', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Pareto Lorenz Concentration Curve</div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Cumulative weight distribution across {totalHoldings} portfolio assets vs perfect equality</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+            HHI &amp; Concentration Lorenz Curve
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            Cumulative portfolio weight across {itemCount} {unitLabel} vs equal-weight 45° diagonal · Gini: {gini.toFixed(2)}
+            {hhi !== undefined ? ` · HHI: ${hhi}` : ''}
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <div style={{ padding: '4px 10px', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', borderRadius: 6, textAlign: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ padding: '4px 10px', background: 'color-mix(in srgb, var(--accent-blue, #3b82f6) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--accent-blue, #3b82f6) 35%, transparent)', borderRadius: 6, textAlign: 'center' }}>
             <span style={{ fontSize: 9, color: 'var(--text-muted)', display: 'block' }}>CR-1 (TOP 1)</span>
             <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--accent-blue, #3b82f6)' }}>{cr1}%</span>
           </div>
-          <div style={{ padding: '4px 10px', background: 'rgba(0,245,212,0.1)', border: '1px solid rgba(0,245,212,0.3)', borderRadius: 6, textAlign: 'center' }}>
+          <div style={{ padding: '4px 10px', background: 'color-mix(in srgb, var(--accent-cyan) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--accent-cyan) 35%, transparent)', borderRadius: 6, textAlign: 'center' }}>
             <span style={{ fontSize: 9, color: 'var(--text-muted)', display: 'block' }}>CR-5 (TOP 5)</span>
             <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--accent-cyan)' }}>{cr5}%</span>
           </div>
-          <div style={{ padding: '4px 10px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 6, textAlign: 'center' }}>
+          <div style={{ padding: '4px 10px', background: 'color-mix(in srgb, var(--profit-green) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--profit-green) 35%, transparent)', borderRadius: 6, textAlign: 'center' }}>
             <span style={{ fontSize: 9, color: 'var(--text-muted)', display: 'block' }}>CR-10 (TOP 10)</span>
             <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--profit-green)' }}>{cr10}%</span>
           </div>
         </div>
       </div>
 
-      <svg viewBox="0 0 500 240" style={{ width: '100%', maxHeight: '240px', overflow: 'visible' }}>
-        <defs>
-          <linearGradient id="lorenzFill" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="rgba(59, 130, 246, 0.35)" />
-            <stop offset="100%" stopColor="rgba(59, 130, 246, 0.02)" />
-          </linearGradient>
-        </defs>
+      <div style={{ position: 'relative' }}>
+        <svg viewBox="0 0 500 245" style={{ width: '100%', maxHeight: '250px', overflow: 'visible' }} role="img" aria-label="HHI and Concentration Lorenz Curve">
+          <defs>
+            <linearGradient id="lorenzFill" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="var(--accent-blue, #3b82f6)" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="var(--accent-blue, #3b82f6)" stopOpacity={0.04} />
+            </linearGradient>
+          </defs>
 
-        {[0, 25, 50, 75, 100].map((pct) => (
-          <g key={pct}>
-            <line x1={pLeft} y1={toY(pct)} x2={pLeft + pWidth} y2={toY(pct)} stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-            <text x={pLeft - 8} y={toY(pct) + 4} textAnchor="end" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{pct}%</text>
-            <line x1={toX(pct)} y1={pTop} x2={toX(pct)} y2={pBottom} stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-            <text x={toX(pct)} y={pBottom + 16} textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{pct}%</text>
-          </g>
-        ))}
+          {[0, 25, 50, 75, 100].map((pct) => (
+            <g key={pct}>
+              <line x1={pLeft} y1={yScale(pct)} x2={pLeft + pWidth} y2={yScale(pct)} stroke="var(--border-subtle, rgba(255,255,255,0.06))" strokeWidth="1" />
+              <text x={pLeft - 8} y={yScale(pct) + 4} textAnchor="end" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{pct}%</text>
+              <line x1={xScale(pct)} y1={pTop} x2={xScale(pct)} y2={pBottom} stroke="var(--border-subtle, rgba(255,255,255,0.06))" strokeWidth="1" />
+              <text x={xScale(pct)} y={pBottom + 16} textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{pct}%</text>
+            </g>
+          ))}
 
-        <line
-          x1={toX(0)}
-          y1={toY(0)}
-          x2={toX(100)}
-          y2={toY(100)}
-          stroke="rgba(255, 255, 255, 0.3)"
-          strokeDasharray="4 3"
-          strokeWidth="1.5"
-        />
+          {/* Shaded Lorenz inequality gap between curve and equal-weight diagonal */}
+          <path d={areaPath} fill="url(#lorenzFill)" />
 
-        <path d={areaPath} fill="url(#lorenzFill)" />
-        <path d={lorenzPath} fill="none" stroke="var(--accent-blue, #3b82f6)" strokeWidth="2.5" />
+          {/* Equal-weight 45-degree diagonal */}
+          <path
+            d={equalityPath}
+            fill="none"
+            stroke="var(--text-muted)"
+            strokeOpacity={0.55}
+            strokeDasharray="4 3"
+            strokeWidth="1.5"
+          />
 
-        <text x={pLeft + pWidth / 2} y={pBottom + 32} textAnchor="middle" fill="var(--text-muted)" fontSize="10">Cumulative % of Holdings (Ranked Descending)</text>
-        <text x="14" y={pTop + pHeight / 2} textAnchor="middle" fill="var(--text-muted)" fontSize="10" transform={`rotate(-90 14 ${pTop + pHeight / 2})`}>Cumulative Weight %</text>
-      </svg>
+          {/* Lorenz cumulative concentration curve */}
+          <path
+            d={lorenzPath}
+            fill="none"
+            stroke="var(--accent-blue, #3b82f6)"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+
+          {/* Hovered vertical crosshair */}
+          {hoveredPoint && hoveredPoint.rank > 0 && (
+            <line
+              x1={xScale(hoveredPoint.pctHoldings)}
+              y1={pTop}
+              x2={xScale(hoveredPoint.pctHoldings)}
+              y2={pBottom}
+              stroke="var(--accent-cyan)"
+              strokeDasharray="3 3"
+              strokeWidth="1"
+              opacity={0.65}
+            />
+          )}
+
+          {/* Interactive rank nodes */}
+          {points.slice(1).map((pt, idx) => {
+            const pointIndex = idx + 1;
+            const cx = xScale(pt.pctHoldings);
+            const cy = yScale(pt.pctWeight);
+            const isHovered = hoveredIdx === pointIndex;
+            return (
+              <g
+                key={`${pt.rank}-${pt.label}`}
+                style={{ cursor: 'pointer' }}
+                onMouseEnter={() => setHoveredIdx(pointIndex)}
+                onMouseLeave={() => setHoveredIdx(null)}
+              >
+                <circle cx={cx} cy={cy} r={9} fill="transparent" />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isHovered ? 5.5 : itemCount <= 20 ? 3.2 : 2}
+                  fill={isHovered ? 'var(--accent-cyan)' : 'var(--bg-primary, #0d1117)'}
+                  stroke={isHovered ? 'var(--text-primary)' : 'var(--accent-blue, #3b82f6)'}
+                  strokeWidth={isHovered ? 2 : 1.5}
+                />
+              </g>
+            );
+          })}
+
+          <text x={pLeft + pWidth / 2} y={pBottom + 32} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+            Cumulative % of {sourceType === 'holdings' ? 'Holdings' : 'Sectors'} (Ranked Descending)
+          </text>
+          <text x="14" y={pTop + pHeight / 2} textAnchor="middle" fill="var(--text-muted)" fontSize="10" transform={`rotate(-90 14 ${pTop + pHeight / 2})`}>
+            Cumulative Weight %
+          </text>
+        </svg>
+
+        {hoveredPoint && hoveredPoint.rank > 0 && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 6,
+              right: 8,
+              background: 'var(--bg-secondary, rgba(15, 23, 42, 0.95))',
+              border: '1px solid var(--border-color)',
+              borderRadius: 8,
+              padding: '8px 12px',
+              fontSize: 11,
+              pointerEvents: 'none',
+              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.35)',
+              minWidth: 185,
+              zIndex: 10,
+            }}
+          >
+            <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
+              #{hoveredPoint.rank} · {hoveredPoint.label}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--text-secondary)' }}>
+              <span>Individual Weight:</span>
+              <span className="mono" style={{ fontWeight: 700 }}>{hoveredPoint.weight.toFixed(2)}%</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--accent-blue, #3b82f6)' }}>
+              <span>Cumulative Weight:</span>
+              <span className="mono" style={{ fontWeight: 700 }}>{hoveredPoint.pctWeight.toFixed(1)}%</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: 'var(--text-muted)' }}>
+              <span>Equal-Weight Baseline:</span>
+              <span className="mono">{hoveredPoint.pctHoldings.toFixed(1)}%</span>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -1540,35 +1893,53 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
       {/* Desire: Interactive Workspace Section */}
       <section id="risk-cockpit-workspace" className="risk-workspace-section">
         <div className="risk-center">
-          {/* 8 Subscores Grid */}
+          {/* 8 Subscores Grid + D3.js Risk Attribution Radar & Lorenz Curve */}
           {activeSection === 'overview' && (
-            <div className="subscores-section-wrap">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <h3 style={{ fontSize: 15, margin: 0, fontWeight: 700, color: 'var(--text-primary)' }}>8-Factor Institutional Sub-scores</h3>
-                <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
-              </div>
-              <div className="subscores-grid">
-                {riskProfile.subScores.map((score: SubScore) => (
-                  <div
-                    key={score.id}
-                    className="subscore-card clickable-risk-card"
-                    onClick={() => setActiveDrawer({ type: 'subscore_detail', title: score.name, data: { score, profile: rawProfileData } })}
-                  >
-                    <div className="subscore-header">
-                      <span>{score.name}</span>
-                      <span style={{ color: score.color, fontWeight: 'bold' }}>{score.score}/{score.max}</span>
+            <>
+              <div className="subscores-section-wrap">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <h3 style={{ fontSize: 15, margin: 0, fontWeight: 700, color: 'var(--text-primary)' }}>8-Factor Institutional Sub-scores</h3>
+                  <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
+                </div>
+                <div className="subscores-grid">
+                  {riskProfile.subScores.map((score: SubScore) => (
+                    <div
+                      key={score.id}
+                      className="subscore-card clickable-risk-card"
+                      onClick={() => setActiveDrawer({ type: 'subscore_detail', title: score.name, data: { score, profile: rawProfileData } })}
+                    >
+                      <div className="subscore-header">
+                        <span>{score.name}</span>
+                        <span style={{ color: score.color, fontWeight: 'bold' }}>{score.score}/{score.max}</span>
+                      </div>
+                      <div className="progress-bg">
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${(score.score / score.max) * 100}%`, backgroundColor: score.color }}
+                        />
+                      </div>
+                      <div className="subscore-desc">{score.description}</div>
                     </div>
-                    <div className="progress-bg">
-                      <div
-                        className="progress-fill"
-                        style={{ width: `${(score.score / score.max) * 100}%`, backgroundColor: score.color }}
-                      />
-                    </div>
-                    <div className="subscore-desc">{score.description}</div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+                  gap: 20,
+                  marginTop: 20,
+                }}
+              >
+                <MultiFactorRiskRadar subScores={riskProfile.subScores} />
+                <ParetoLorenzCurve
+                  holdings={rawProfileData?.holdings_breakdown || []}
+                  sectors={riskProfile.sectors}
+                  hhi={riskProfile.hhi}
+                />
+              </div>
+            </>
           )}
 
           {/* 2. Sectors, Alerts & SIP Sub-Page */}
@@ -2140,7 +2511,7 @@ function HHIDetailPanel({ data }: { data: any }) {
       </div>
 
       {/* Advanced Pareto Lorenz Curve */}
-      <ParetoLorenzCurve holdings={holdings} />
+      <ParetoLorenzCurve holdings={holdings} sectors={data?.sector_breakdown} hhi={hhi} />
 
       {/* Constituent Concentration Breakdown Table */}
       {holdings.length > 0 && (
