@@ -1043,6 +1043,7 @@
   min-width: 220px;
   max-width: 270px;
   max-height: 75vh;
+  max-height: 75dvh;
   overflow-y: auto;
   background: var(--bg-card, #090d18);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));

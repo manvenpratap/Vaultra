@@ -11,19 +11,18 @@
     bottom: 0;
     left: 0;
     right: 0;
-    height: calc(58px + max(env(safe-area-inset-bottom, 0px), 0px));
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
+    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     padding-left: max(4px, env(safe-area-inset-left, 0px));
     padding-right: max(4px, env(safe-area-inset-right, 0px));
-    background: var(--glass);
-    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
-    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
+    background: var(--bg-primary);
     border-top: 1px solid var(--border-subtle);
-    box-shadow: var(--glass-hi), 0 -8px 24px rgba(0, 0, 0, 0.24);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.24);
     z-index: 1000;
     justify-content: space-around;
     align-items: center;
     box-sizing: border-box;
+    touch-action: manipulation;
     -webkit-user-select: none;
     user-select: none;
   }
@@ -36,7 +35,7 @@
     justify-content: center;
     gap: 3px;
     height: 100%;
-    min-height: 48px;
+    min-height: 44px;
     background: transparent;
     border: none;
     color: var(--color-muted, #94a3b8);
@@ -45,6 +44,9 @@
     cursor: pointer;
     padding: 6px 0;
     position: relative;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition: color var(--dur-micro, 120ms) var(--ease-standard), transform var(--dur-micro, 120ms) var(--ease-standard);
   }
@@ -95,7 +97,10 @@
   }
 
   .mobile-tab-item.active .tab-label {
-    color: var(--color-accent-ink);
+    color: var(--color-accent, #70d6ff);
     font-weight: 700;
+    opacity: 1;
+    display: block;
+    line-height: 1.1;
   }
 }

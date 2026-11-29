@@ -813,6 +813,65 @@
     font-size: 10.5px;
     margin-top: 2px;
   }
+
+  /* Holdings & Portfolio Table Mobile Controls Row */
+  .portfolio-page-shell .toolbar-right-group {
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
+    align-items: center;
+  }
+
+  .portfolio-page-shell .mode-toggle-group {
+    height: auto;
+    min-height: 44px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .portfolio-page-shell .mode-btn {
+    height: auto;
+    min-height: 44px !important;
+    padding: 0 12px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .portfolio-page-shell .collapse-toggle-all-btn {
+    min-height: 44px;
+    padding: 0 12px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .portfolio-page-shell .density-toggle-group {
+    height: auto;
+    min-height: 44px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .portfolio-page-shell .density-btn {
+    height: auto;
+    min-height: 44px !important;
+    min-width: 36px;
+    padding: 0 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .portfolio-page-shell .toolbar-right-group .btn-primary,
+  .portfolio-page-shell .toolbar-right-group .btn-secondary {
+    min-height: 44px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 .portfolio-action-card {

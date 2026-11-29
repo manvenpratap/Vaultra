@@ -1361,7 +1361,7 @@
 
 @media (max-width: 768px) {
   .reports-page-shell {
-    padding: 8px 8px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+    padding: 8px 12px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 12px !important;
     gap: 12px;
     width: 100% !important;
     max-width: 100% !important;
@@ -1410,6 +1410,11 @@
   }
   .reports-radar-stats-grid > div .mono {
     font-size: 15px !important;
+    white-space: nowrap;
+  }
+  .reports-bento-title {
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .reports-net-cashflow-banner {
     background: transparent !important;
@@ -1417,6 +1422,12 @@
     border-top: 1px solid var(--border-subtle) !important;
     border-radius: 0 !important;
     padding: 8px 0 !important;
+    gap: 12px;
+  }
+  .reports-net-cashflow-banner .mono,
+  .reports-telemetry-value {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .reports-workspace-section,
   .reports-bento-section,
@@ -1425,9 +1436,15 @@
     width: 100% !important;
   }
   .reports-section-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
     padding: 0 !important;
     margin-bottom: 8px !important;
     width: 100% !important;
+  }
+  .reports-section-header .mono strong {
+    white-space: nowrap;
   }
   .reports-launchpad-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

@@ -1180,9 +1180,47 @@
   }
 
   /* Mode Tabs Touch Target (Apple HIG 44px) */
+  .dc-mode-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .dc-mode-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
   .dc-mode-tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
     min-height: 44px;
     padding: 10px 14px;
+  }
+
+  .dc-metric-sub {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.35;
+  }
+
+  .dc-ratio-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .dc-coverage-note {
+    margin-left: 0;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
   }
 
   /* Filter Bar on Mobile */
@@ -1217,12 +1255,18 @@
     -webkit-overflow-scrolling: touch;
     flex-wrap: nowrap;
     scrollbar-width: none;
+    max-width: 100%;
   }
 
   .dc-pill-btn {
-    min-height: 36px;
+    min-height: 44px;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  .dc-refresh-btn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

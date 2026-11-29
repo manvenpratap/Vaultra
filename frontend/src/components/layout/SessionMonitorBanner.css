@@ -61,6 +61,7 @@
   cursor: pointer;
   overflow: hidden;
   user-select: none;
+  touch-action: manipulation;
 }
 
 .banner-min-pill {
@@ -74,6 +75,24 @@
   letter-spacing: 0.4px;
   text-transform: uppercase;
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.banner-min-pill svg {
+  flex-shrink: 0;
+}
+
+.banner-min-pill span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.banner-label-mobile {
+  display: none;
 }
 
 .banner-lost .banner-min-pill {
@@ -242,6 +261,7 @@
   box-shadow: 0 1px 4px color-mix(in srgb, var(--loss-red, #dc2626) 24%, transparent);
   transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
+  touch-action: manipulation;
 }
 
 .banner-btn-reconnect:hover {
@@ -272,6 +292,7 @@
   gap: 5px;
   transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
+  touch-action: manipulation;
 }
 
 .banner-btn-secondary:hover {
@@ -293,6 +314,7 @@
   cursor: pointer;
   transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
+  touch-action: manipulation;
 }
 
 .banner-btn-control:hover {
@@ -315,6 +337,7 @@
   border-radius: 6px;
   transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
+  touch-action: manipulation;
 }
 
 .banner-btn-close:hover {
@@ -345,24 +368,41 @@
 /* ── Mobile Layout Optimization (<= 768px) ───────────────────────────────── */
 @media (max-width: 768px) {
   .session-monitor-banner.is-minimized {
-    padding: 0 10px;
-    height: 34px;
-    min-height: 34px;
+    padding: env(safe-area-inset-top, 0px) 10px 0;
+    height: auto;
+    min-height: calc(44px + env(safe-area-inset-top, 0px));
     gap: 8px;
   }
 
   .banner-min-trigger {
     gap: 6px;
+    min-width: 0;
   }
 
   .banner-min-pill {
     padding: 1px 5px;
     font-size: 9.5px;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .banner-label-desktop {
+    display: none;
+  }
+
+  .banner-label-mobile {
+    display: inline;
   }
 
   .banner-min-text {
     font-size: 11px;
     gap: 4px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .banner-min-target {
@@ -374,25 +414,17 @@
   }
 
   .banner-min-actions .banner-btn-reconnect {
-    height: 24px;
     padding: 0 7px;
     font-size: 10.5px;
   }
 
   .banner-min-actions .banner-btn-secondary {
-    height: 24px;
     padding: 0 6px;
     font-size: 10px;
   }
 
-  .banner-min-actions .banner-btn-control,
-  .banner-min-actions .banner-btn-close {
-    height: 24px;
-    width: 24px;
-  }
-
   .session-monitor-banner.is-expanded {
-    padding: 10px 12px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
@@ -403,7 +435,8 @@
     align-items: flex-start;
     gap: 8px;
     position: relative;
-    padding-right: 48px;
+    padding-right: 96px;
+    min-height: 44px;
   }
 
   .banner-icon-bubble {
@@ -457,7 +490,6 @@
     flex: 1;
     justify-content: center;
     border-radius: 5px;
-    height: 28px;
   }
 
   .banner-exp-actions .banner-btn-secondary {
@@ -465,10 +497,35 @@
     font-size: 11px;
     justify-content: center;
     border-radius: 5px;
-    height: 28px;
   }
 
   .banner-exp-actions .banner-desktop-only-btn {
     display: none !important;
+  }
+}
+
+/* ── Touch Target Sizing (Coarse Pointer & Mobile) ───────────────────────── */
+@media (pointer: coarse), (max-width: 768px) {
+  .banner-min-trigger,
+  .banner-btn-reconnect,
+  .banner-btn-secondary,
+  .banner-btn-control,
+  .banner-btn-close {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+
+  .banner-min-actions .banner-btn-reconnect,
+  .banner-min-actions .banner-btn-secondary,
+  .banner-min-actions .banner-btn-control,
+  .banner-min-actions .banner-btn-close,
+  .banner-exp-actions .banner-btn-reconnect,
+  .banner-exp-actions .banner-btn-secondary,
+  .banner-exp-actions .banner-btn-control,
+  .banner-exp-actions .banner-btn-close {
+    min-height: 44px;
+    min-width: 44px;
+    height: auto;
   }
 }

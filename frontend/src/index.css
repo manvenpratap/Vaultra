@@ -369,11 +369,11 @@ a:hover {
     margin-left: 0 !important;
     width: 100% !important;
     overflow-x: clip !important;
-    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .page-container {
-    padding: 8px 8px calc(72px + var(--safe-bottom, 0px)) 8px !important;
+    padding: 8px 8px calc(84px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
     gap: 10px !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -4316,7 +4316,9 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
     display: flex;
     align-items: center;
     gap: 6px;
+    min-height: 44px;
     padding: 10px 16px;
+    padding-top: max(10px, env(safe-area-inset-top));
     background: var(--bg-secondary, rgba(255, 255, 255, 0.03));
     border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
     color: var(--text-muted);

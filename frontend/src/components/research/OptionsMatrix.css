@@ -1040,9 +1040,60 @@
     flex-direction: column;
     padding: 16px;
   }
+  .om-title-group {
+    min-width: 0;
+  }
   .om-top-controls {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .om-underlying-btn,
+  .om-underlying-btn.mini {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .om-refresh-btn,
+  .om-refresh-btn.mini {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .om-cockpit-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .om-cockpit-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .om-cockpit-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+  .om-view-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .om-view-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .om-tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 44px;
   }
   .om-apex-control-bar {
     flex-direction: column;

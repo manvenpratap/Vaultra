@@ -993,3 +993,122 @@
   background: var(--bg-section);
   border-color: rgba(15, 23, 42, 0.12);
 }
+
+@media (max-width: 768px) {
+  .watchlist-manager-card {
+    padding-bottom: 16px;
+  }
+
+  .wl-title-right {
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .wl-title-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wl-action-icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px;
+    flex-shrink: 0;
+  }
+
+  .wl-new-btn {
+    min-height: 44px !important;
+    padding: 6px 12px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0;
+  }
+
+  .wl-tabs-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .wl-tabs-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wl-tabs-scroll {
+    flex-wrap: nowrap;
+  }
+
+  .wl-tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .wl-cat-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+
+  /* Filter row: search full-width on row 1; view modes + sort on row 2 */
+  .wl-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .wl-search-box {
+    flex: 1 1 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 0 10px;
+  }
+
+  .wl-search-box input {
+    font-size: 13px;
+    min-height: 40px;
+  }
+
+  .wl-clear-btn {
+    min-width: 36px;
+    min-height: 36px;
+    justify-content: center;
+  }
+
+  .wl-view-modes {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .wl-view-modes::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wl-view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .wl-sort-select {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 10px;
+    font-size: 12px;
+    max-width: 140px;
+    flex: 0 0 auto;
+  }
+}

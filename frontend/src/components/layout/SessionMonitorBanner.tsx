@@ -189,7 +189,8 @@ export function SessionMonitorBanner() {
           >
             <div className="banner-min-pill">
               <Globe size={12} className="pulse-amber" />
-              <span>IP MISMATCH</span>
+              <span className="banner-label-desktop">IP MISMATCH</span>
+              <span className="banner-label-mobile">IP ERROR</span>
             </div>
             <div className="banner-min-text">
               <span className="banner-min-count">
@@ -360,7 +361,8 @@ export function SessionMonitorBanner() {
         >
           <div className="banner-min-pill">
             <ShieldAlert size={12} className="pulse-red" />
-            <span>SESSION OFFLINE</span>
+            <span className="banner-label-desktop">SESSION OFFLINE</span>
+            <span className="banner-label-mobile">OFFLINE</span>
           </div>
           <div className="banner-min-text">
             <span className="banner-min-count">

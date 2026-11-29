@@ -874,6 +874,17 @@
     border-bottom: none;
   }
   
+  .accounts-bento-header {
+    padding: 0 12px;
+    box-sizing: border-box;
+  }
+
+  .section-help-trigger-btn,
+  .icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
   .accounts-bento-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
