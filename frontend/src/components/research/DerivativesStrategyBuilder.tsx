@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Layers,
   Plus,
@@ -104,6 +104,16 @@ export function DerivativesStrategyBuilder() {
   });
   const [executing, setExecuting] = useState<boolean>(false);
   const [execFeedback, setExecFeedback] = useState<string | null>(null);
+  const chainWrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (analyticsTab === 'chain' && chainWrapRef.current) {
+      const atmRow = chainWrapRef.current.querySelector('.atm-row') as HTMLElement | null;
+      if (atmRow) {
+        chainWrapRef.current.scrollTop = Math.max(0, atmRow.offsetTop - chainWrapRef.current.clientHeight / 2 + atmRow.clientHeight / 2);
+      }
+    }
+  }, [analyticsTab, chainResp]);
 
   const buildLegsFromTemplate = useCallback((tmpl: StrategyTemplate, chainData: any): StrategyLeg[] => {
     const rows = chainData?.chain || [];
@@ -679,9 +689,15 @@ export function DerivativesStrategyBuilder() {
           <div className="dsb-margin-box">
             <div className="dsb-margin-stats">
               <div>
-                <span style={{ color: 'var(--text-muted)' }}>Est. Margin: </span>
+                <span style={{ color: 'var(--text-muted)' }}>
+                  {marginData?.final?.total ? 'Est. Margin: ' : 'Capital at Risk: '}
+                </span>
                 <strong className="mono">
-                  {marginData?.final?.total ? formatCurrency(marginData.final.total) : '—'}
+                  {marginData?.final?.total
+                    ? formatCurrency(marginData.final.total)
+                    : (summary && typeof summary.max_loss === 'number' && summary.max_loss < 0
+                        ? formatCurrency(Math.abs(summary.max_loss))
+                        : '—')}
                 </strong>
               </div>
               <div>
@@ -757,7 +773,7 @@ export function DerivativesStrategyBuilder() {
 
           {/* Analytics View Switcher */}
           <div className="dsb-panel-header">
-            <div className="dsb-outlook-pills">
+            <div className="dsb-tab-rail" role="tablist" aria-label="Strategy Analytics Views">
               {([
                 { id: 'payoff', label: 'Payoff Graph' },
                 { id: 'table', label: 'P&L Table' },
@@ -767,25 +783,29 @@ export function DerivativesStrategyBuilder() {
                 <button
                   key={tab.id}
                   type="button"
-                  className={`dsb-pill-btn ${analyticsTab === tab.id ? 'active' : ''}`}
+                  role="tab"
+                  aria-selected={analyticsTab === tab.id}
+                  className={`dsb-tab-btn ${analyticsTab === tab.id ? 'active' : ''}`}
                   onClick={() => setAnalyticsTab(tab.id)}
                 >
                   {tab.label}
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="dsb-pill-btn"
-              onClick={() => {
-                setTargetSpot(spotPrice);
-                setTargetDte(dteDays);
-                setIvShift(0);
-              }}
-            >
-              <RotateCcw size={12} />
-              <span>Reset Sliders</span>
-            </button>
+            {analyticsTab === 'payoff' && (
+              <button
+                type="button"
+                className="dsb-pill-btn"
+                onClick={() => {
+                  setTargetSpot(spotPrice);
+                  setTargetDte(dteDays);
+                  setIvShift(0);
+                }}
+              >
+                <RotateCcw size={12} />
+                <span>Reset Sliders</span>
+              </button>
+            )}
           </div>
 
           {analyticsTab === 'payoff' && (
@@ -1068,50 +1088,74 @@ export function DerivativesStrategyBuilder() {
             </div>
           )}
 
-          {analyticsTab === 'chain' && (
-            <div className="dsb-table-wrap" style={{ maxHeight: '380px' }}>
-              <table className="dsb-table">
-                <thead>
-                  <tr>
-                    <th>CE Add</th>
-                    <th>CE IV</th>
-                    <th>CE Δ</th>
-                    <th>CE LTP</th>
-                    <th>Strike</th>
-                    <th>PE LTP</th>
-                    <th>PE Δ</th>
-                    <th>PE IV</th>
-                    <th>PE Add</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(chainResp?.chain || []).map((r: any) => (
-                    <tr key={r.strike} className={r.is_atm ? 'atm-row' : ''}>
-                      <td>
-                        <div style={{ display: 'inline-flex', gap: '3px' }}>
-                          <button type="button" className="dsb-chain-btn buy" onClick={() => handleAddLegFromChain(r.strike, 'CE', 'BUY', r.ce.ltp, r.ce.iv, r.ce.symbol)}>B</button>
-                          <button type="button" className="dsb-chain-btn sell" onClick={() => handleAddLegFromChain(r.strike, 'CE', 'SELL', r.ce.ltp, r.ce.iv, r.ce.symbol)}>S</button>
-                        </div>
-                      </td>
-                      <td className="mono">{r.ce.iv}%</td>
-                      <td className="mono">{r.ce.delta}</td>
-                      <td className="mono">{formatCurrency(r.ce.ltp)}</td>
-                      <td className="mono" style={{ fontWeight: 800 }}>{r.strike}</td>
-                      <td className="mono">{formatCurrency(r.pe.ltp)}</td>
-                      <td className="mono">{r.pe.delta}</td>
-                      <td className="mono">{r.pe.iv}%</td>
-                      <td>
-                        <div style={{ display: 'inline-flex', gap: '3px' }}>
-                          <button type="button" className="dsb-chain-btn buy" onClick={() => handleAddLegFromChain(r.strike, 'PE', 'BUY', r.pe.ltp, r.pe.iv, r.pe.symbol)}>B</button>
-                          <button type="button" className="dsb-chain-btn sell" onClick={() => handleAddLegFromChain(r.strike, 'PE', 'SELL', r.pe.ltp, r.pe.iv, r.pe.symbol)}>S</button>
-                        </div>
-                      </td>
+          {analyticsTab === 'chain' && (() => {
+            const rows = chainResp?.chain || [];
+            const maxOi = Math.max(1, ...rows.flatMap((r: any) => [Number(r.ce?.oi || 0), Number(r.pe?.oi || 0)]));
+            return (
+              <div ref={chainWrapRef} className="dsb-table-wrap" style={{ maxHeight: '390px' }}>
+                <table className="dsb-table">
+                  <thead>
+                    <tr>
+                      <th>CE Add</th>
+                      <th>CE OI</th>
+                      <th>CE IV</th>
+                      <th>CE Δ</th>
+                      <th>CE LTP</th>
+                      <th>Strike</th>
+                      <th>PE LTP</th>
+                      <th>PE Δ</th>
+                      <th>PE IV</th>
+                      <th>PE OI</th>
+                      <th>PE Add</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {rows.map((r: any) => {
+                      const ceLeg = legs.find(l => l.active && l.option_type === 'CE' && Number(l.strike) === Number(r.strike));
+                      const peLeg = legs.find(l => l.active && l.option_type === 'PE' && Number(l.strike) === Number(r.strike));
+                      const ceOiPct = Math.min(100, (Number(r.ce?.oi || 0) / maxOi) * 100);
+                      const peOiPct = Math.min(100, (Number(r.pe?.oi || 0) / maxOi) * 100);
+                      return (
+                        <tr key={r.strike} className={r.is_atm ? 'atm-row' : ''}>
+                          <td>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                              <button type="button" className="dsb-chain-btn buy" onClick={() => handleAddLegFromChain(r.strike, 'CE', 'BUY', r.ce.ltp, r.ce.iv, r.ce.symbol)}>B</button>
+                              <button type="button" className="dsb-chain-btn sell" onClick={() => handleAddLegFromChain(r.strike, 'CE', 'SELL', r.ce.ltp, r.ce.iv, r.ce.symbol)}>S</button>
+                              {ceLeg && <span className={`dsb-leg-tag ${ceLeg.side.toLowerCase()}`}>{ceLeg.lots}{ceLeg.side[0]}</span>}
+                            </div>
+                          </td>
+                          <td className="mono dsb-oi-cell">
+                            <span className="dsb-oi-bar ce" style={{ width: `${ceOiPct}%` }} />
+                            <span>{r.ce.oi ? `${(r.ce.oi / 1000).toFixed(0)}k` : '—'}</span>
+                          </td>
+                          <td className="mono">{r.ce.iv}%</td>
+                          <td className="mono">{r.ce.delta}</td>
+                          <td className="mono">{formatCurrency(r.ce.ltp)}</td>
+                          <td className="mono" style={{ fontWeight: 800 }}>
+                            {r.strike} {r.is_atm && <span className="dsb-atm-tag">ATM</span>}
+                          </td>
+                          <td className="mono">{formatCurrency(r.pe.ltp)}</td>
+                          <td className="mono">{r.pe.delta}</td>
+                          <td className="mono">{r.pe.iv}%</td>
+                          <td className="mono dsb-oi-cell">
+                            <span className="dsb-oi-bar pe" style={{ width: `${peOiPct}%` }} />
+                            <span>{r.pe.oi ? `${(r.pe.oi / 1000).toFixed(0)}k` : '—'}</span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                              {peLeg && <span className={`dsb-leg-tag ${peLeg.side.toLowerCase()}`}>{peLeg.lots}{peLeg.side[0]}</span>}
+                              <button type="button" className="dsb-chain-btn buy" onClick={() => handleAddLegFromChain(r.strike, 'PE', 'BUY', r.pe.ltp, r.pe.iv, r.pe.symbol)}>B</button>
+                              <button type="button" className="dsb-chain-btn sell" onClick={() => handleAddLegFromChain(r.strike, 'PE', 'SELL', r.pe.ltp, r.pe.iv, r.pe.symbol)}>S</button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
 
           {/* Always-visible compact Net Greeks footer when on Payoff tab */}
           {analyticsTab === 'payoff' && (
