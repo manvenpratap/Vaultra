@@ -908,13 +908,15 @@ export function DerivativesStrategyBuilder() {
                       <path className="dsb-curve-anim" d={chartGeom.expPath} fill="none" stroke="var(--profit-green)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" filter="url(#dsb-curve-glow)" />
                       <path className="dsb-target-anim" d={chartGeom.tgtPath} fill="none" stroke="var(--accent-cyan)" strokeWidth="1.9" strokeDasharray="5 4" strokeLinejoin="round" />
 
-                      {/* Breakeven Dots & Callout Pills */}
-                      {(summary?.breakevens || []).map((b: any, i: number) => {
+                      {/* Breakeven Dots & Callout Pills (staggered if close) */}
+                      {(summary?.breakevens || []).map((b: any, i: number, arr: any[]) => {
                         const bx = chartGeom.xOf(b.spot);
+                        const prevX = i > 0 ? chartGeom.xOf(arr[i - 1].spot) : -999;
+                        const yOff = Math.abs(bx - prevX) < 52 ? 14 : -9;
                         return (
                           <g key={i}>
                             <circle cx={bx} cy={chartGeom.zeroY} r="4.5" fill="var(--accent-amber)" stroke="var(--bg-card)" strokeWidth="1.5" />
-                            <text x={bx} y={chartGeom.zeroY - 9} textAnchor="middle" fill="var(--accent-amber)" fontSize="9.5" fontWeight="700">
+                            <text x={bx} y={chartGeom.zeroY + yOff} textAnchor="middle" fill="var(--accent-amber)" fontSize="9.5" fontWeight="700">
                               {formatNumber(Math.round(b.spot))}
                             </text>
                           </g>

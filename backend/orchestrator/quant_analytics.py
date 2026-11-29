@@ -549,13 +549,15 @@ def analyze_derivatives_strategy(
             "vega": round(net_vega, 2),
         }
 
-    # Build grid covering -15%..+15% plus all leg strikes
-    min_s = spot_price * 0.85
-    max_s = spot_price * 1.15
+    # Build adaptive grid centered around strikes & 2SD range (avoiding overly narrow tents)
+    span_half = max(spot_price * 0.045, 2.2 * sd1_move)
+    min_s = spot_price - span_half
+    max_s = spot_price + span_half
     strikes = [float(l.get("strike") or spot_price) for l in active_legs if str(l.get("option_type") or "").upper() != "FUT"]
     if strikes:
-        min_s = min(min_s, min(strikes) * 0.94)
-        max_s = max(max_s, max(strikes) * 1.06)
+        strike_pad = max(spot_price * 0.02, (max(strikes) - min(strikes)) * 0.45)
+        min_s = min(min_s, min(strikes) - strike_pad)
+        max_s = max(max_s, max(strikes) + strike_pad)
     min_s = max(1.0, min_s)
 
     steps = 120

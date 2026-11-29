@@ -59,6 +59,8 @@
 
 .dsb-select,
 .dsb-input {
+  width: auto;
+  max-width: 100%;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 7px;
@@ -196,7 +198,7 @@
 
 .dsb-workspace {
   display: grid;
-  grid-template-columns: minmax(360px, 1.05fr) minmax(420px, 1.35fr);
+  grid-template-columns: minmax(430px, 1.05fr) minmax(440px, 1.35fr);
   gap: 14px;
   align-items: start;
 }
@@ -243,13 +245,14 @@
 
 .dsb-leg-row {
   display: grid;
-  grid-template-columns: 22px 58px 66px 96px 86px 92px 54px;
+  grid-template-columns: 20px 52px 58px minmax(68px, 1fr) minmax(48px, 0.65fr) minmax(64px, 0.9fr) 52px;
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
+  min-width: 0;
 }
 
 .dsb-leg-row.muted {
@@ -463,7 +466,7 @@
 
 .dsb-legs-head {
   display: grid;
-  grid-template-columns: 22px 58px 66px 96px 86px 92px 54px;
+  grid-template-columns: 20px 52px 58px minmax(68px, 1fr) minmax(48px, 0.65fr) minmax(64px, 0.9fr) 52px;
   gap: 6px;
   padding: 0 10px 4px;
   font-size: 10px;
