@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import anime from 'animejs';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Wallet,
@@ -168,6 +169,15 @@ function PanoramicVaultRow({
             }}
           />
         </div>
+        {(Number(account.stockValue ?? account.stock_value ?? 0) > 0 || Number(account.mfValue ?? account.mf_value ?? 0) > 0) && (
+          <div className="vault-row-split-meta mono">
+            <span>Eq: {formatCurrency(Number(account.stockValue ?? account.stock_value ?? 0))}</span>
+            <span>MF: {formatCurrency(Number(account.mfValue ?? account.mf_value ?? 0))}</span>
+            {Number(account.monthly_sip_commitment ?? account.sip_commitment ?? 0) > 0 && (
+              <span className="vault-sip-pill">SIP {formatCurrency(Number(account.monthly_sip_commitment ?? account.sip_commitment ?? 0))}</span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 4. Action Arrow Box */}
@@ -217,6 +227,22 @@ export function Dashboard() {
   const [drawerType, setDrawerType] = useState<DrawerType | null>(null);
   const [drawerAccount, setDrawerAccount] = useState<Account | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const vaultSectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!vaultSectionRef.current || !section3Open || accounts.length === 0) return;
+    const targets = vaultSectionRef.current.querySelectorAll('.vault-spectrum-seg, .dashboard-vault-row-card');
+    if (targets.length === 0) return;
+    anime.remove(targets);
+    anime({
+      targets,
+      opacity: [0, 1],
+      translateY: [8, 0],
+      delay: anime.stagger(35),
+      duration: 420,
+      easing: 'easeOutCubic',
+    });
+  }, [accounts, section3Open]);
 
   useEffect(() => {
     let cancelled = false;
@@ -706,7 +732,12 @@ export function Dashboard() {
           AIDA STEP 3: DESIRE - MULTI-VAULT HORIZON & CAPITAL STRIP
           Aggregated capital telemetry and panoramic vault rows linking to SSOT.
           ────────────────────────────────────────────────────────────────── */}
-      <section className="dashboard-vault-section">
+      <section
+        ref={vaultSectionRef}
+        className="dashboard-vault-section"
+        data-widget-copy="connected-family-accounts"
+        data-widget-label="Connected Family Accounts"
+      >
         <div className="dashboard-section-header">
           <div>
             <span className="dashboard-section-badge">Multi-Vault Horizon</span>
@@ -775,6 +806,40 @@ export function Dashboard() {
                   </span>
                 </div>
               </div>
+
+              {/* Family Capital Spectrum Strip */}
+              {(() => {
+                const VAULT_COLORS = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+                const segs = accounts.map((acc, idx) => {
+                  const val = Math.max(0, Number(acc.holdingsValue ?? 0) + Number(margins[acc.id]?.availableCash ?? acc.cashBalance ?? 0));
+                  return { id: acc.id, label: acc.label || acc.id, val, color: VAULT_COLORS[idx % VAULT_COLORS.length] };
+                }).filter(s => s.val > 0);
+                const segTotal = Math.max(1, segs.reduce((s, x) => s + x.val, 0));
+                if (segs.length === 0) return null;
+                return (
+                  <div className="vault-spectrum-strip">
+                    <div className="vault-spectrum-bar">
+                      {segs.map(s => (
+                        <div
+                          key={s.id}
+                          className="vault-spectrum-seg"
+                          style={{ width: `${(s.val / segTotal) * 100}%`, background: s.color }}
+                          title={`${s.label}: ${formatCurrency(s.val)} (${((s.val / segTotal) * 100).toFixed(1)}%)`}
+                        />
+                      ))}
+                    </div>
+                    <div className="vault-spectrum-legend">
+                      {segs.map(s => (
+                        <span key={s.id} className="vault-spectrum-legend-item">
+                          <span className="vault-spectrum-dot" style={{ background: s.color }} />
+                          <span>{s.label}</span>
+                          <strong className="mono">{((s.val / segTotal) * 100).toFixed(0)}%</strong>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Panoramic Capital Distribution Rows */}
               <div className="dashboard-vault-rows">
