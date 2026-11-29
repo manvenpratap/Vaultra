@@ -62,7 +62,7 @@ const DEFAULT_WIDGET_DECK: WidgetConfig[] = [
   { id: 'heatmap', label: 'Holdings Heatmap', color: '#f43f5e', visible: true },
   { id: 'orbit', label: 'Vault Capital Orbit', color: '#06b6d4', visible: true },
   { id: 'momentum', label: 'Alpha Momentum', color: '#8b5cf6', visible: true },
-  { id: 'sunburst', label: 'Broker Sunburst', color: '#f59e0b', visible: true },
+  { id: 'sunburst', label: 'Alpha Tier Sunburst', color: '#f59e0b', visible: true },
   { id: 'vault_matrix', label: 'Vault Margin Matrix', color: '#10b981', visible: true },
 ];
 
@@ -387,7 +387,7 @@ export function DashboardAdvancedWidgets({
     });
   }, [momentumBars, deck]);
 
-  // ── Widget 4: D3 Broker & Holdings Sunburst ─────────────────────────────
+  // ── Widget 4: D3 Alpha Tier & Holdings Sunburst ─────────────────────────
   const sunburstRef = useRef<SVGSVGElement | null>(null);
   const [hoveredArc, setHoveredArc] = useState<{
     name: string;
@@ -398,16 +398,30 @@ export function DashboardAdvancedWidgets({
 
   const sunburstNodes = useMemo(() => {
     if (normalizedHoldings.length === 0) return [];
+    const TIER_META: Record<string, { color: string }> = {
+      'Strong Alpha (≥10%)': { color: '#10b981' },
+      'Compounders (0–10%)': { color: '#06b6d4' },
+      'Mild Dip (-5–0%)': { color: '#f59e0b' },
+      'Drawdown (< -5%)': { color: '#f43f5e' },
+    };
+    const getTier = (pct: number) => {
+      if (pct >= 10) return 'Strong Alpha (≥10%)';
+      if (pct >= 0) return 'Compounders (0–10%)';
+      if (pct >= -5) return 'Mild Dip (-5–0%)';
+      return 'Drawdown (< -5%)';
+    };
+
     const grouped = new Map<string, typeof normalizedHoldings>();
-    for (const h of normalizedHoldings.slice(0, 14)) {
-      const list = grouped.get(h.broker) || [];
+    for (const h of normalizedHoldings.slice(0, 16)) {
+      const tier = getTier(h.pct);
+      const list = grouped.get(tier) || [];
       list.push(h);
-      grouped.set(h.broker, list);
+      grouped.set(tier, list);
     }
 
-    const children = Array.from(grouped.entries()).map(([broker, items]) => ({
-      name: broker,
-      children: items.map((i) => ({ name: i.sym, value: i.val })),
+    const children = Array.from(grouped.entries()).map(([tier, items]) => ({
+      name: tier,
+      children: items.map((i) => ({ name: i.sym, value: i.val, pct: i.pct })),
     }));
 
     const root = d3
@@ -423,22 +437,17 @@ export function DashboardAdvancedWidgets({
       .startAngle((d) => d.x0)
       .endAngle((d) => d.x1)
       .padAngle((d) => Math.min((d.x1 - d.x0) / 2, 0.02))
-      .innerRadius((d) => Math.max(18, d.y0))
-      .outerRadius((d) => Math.max(20, d.y1 - 2))
+      .innerRadius((d) => (d.depth === 1 ? 26 : 47))
+      .outerRadius((d) => (d.depth === 1 ? 45 : 68))
       .cornerRadius(3);
 
     const rootVal = root.value || 1;
-    const brokerColorMap = new Map<string, string>();
-    Array.from(grouped.keys()).forEach((b, i) => {
-      brokerColorMap.set(b, VAULT_PALETTE[i % VAULT_PALETTE.length]);
-    });
-
     return root
       .descendants()
       .filter((d) => d.depth > 0)
       .map((d: any) => {
-        const topParent = d.depth === 1 ? d.data.name : d.parent?.data?.name;
-        const baseColor = brokerColorMap.get(topParent) || '#6366f1';
+        const tierName = d.depth === 1 ? d.data.name : d.parent?.data?.name;
+        const baseColor = TIER_META[tierName]?.color || '#6366f1';
         return {
           name: String(d.data.name),
           val: Number(d.value || 0),
@@ -764,17 +773,17 @@ export function DashboardAdvancedWidgets({
           <div className="dash-widget-head">
             <span className="dash-widget-kicker" style={{ color: '#f59e0b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <Sun size={13} />
-              BROKER SUNBURST
+              ALPHA TIER SUNBURST
             </span>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <span className="dash-widget-pill mono">
-                {hoveredArc ? `${hoveredArc.name} · ${hoveredArc.pct.toFixed(1)}%` : '2-Ring Hierarchy'}
+                {hoveredArc ? `${hoveredArc.name} · ${hoveredArc.pct.toFixed(1)}%` : 'Return Regimes'}
               </span>
             </div>
           </div>
 
           {sunburstNodes.length === 0 ? (
-            <div className="dash-widget-empty">Live holdings needed to render broker sunburst.</div>
+            <div className="dash-widget-empty">Live holdings needed to render alpha tier sunburst.</div>
           ) : (
             <div className="dash-orbit-layout">
               <svg
@@ -782,7 +791,7 @@ export function DashboardAdvancedWidgets({
                 viewBox="-72 -72 144 144"
                 className="dash-orbit-svg"
                 role="img"
-                aria-label="Broker and Holdings Sunburst"
+                aria-label="Alpha Tier and Holdings Sunburst"
               >
                 {sunburstNodes.map((node, i) => (
                   <path
@@ -810,7 +819,7 @@ export function DashboardAdvancedWidgets({
                   fontWeight="800"
                   fontFamily="var(--font-mono, monospace)"
                 >
-                  {hoveredArc ? hoveredArc.name.slice(0, 8) : 'MIX'}
+                  {hoveredArc ? hoveredArc.name.slice(0, 8) : 'ALPHA'}
                 </text>
                 <text
                   x="0"
