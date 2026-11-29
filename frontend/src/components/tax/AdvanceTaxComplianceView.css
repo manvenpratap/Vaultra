@@ -726,3 +726,128 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* ── D3 Quarterly Installment Tracker ── */
+.adv-tracker-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #a1a1aa);
+}
+
+.adv-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.adv-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.adv-legend-swatch.swatch-paid {
+  background: var(--profit-green, #10b981);
+}
+
+.adv-legend-swatch.swatch-shortfall {
+  background: var(--accent-amber, #f59e0b);
+  opacity: 0.45;
+}
+
+.adv-legend-swatch.swatch-excess {
+  background: var(--accent-cyan, #38bdf8);
+}
+
+.adv-legend-line {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--text-primary, #f4f4f5);
+  display: inline-block;
+}
+
+.adv-tracker-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  color: var(--text-secondary, #a1a1aa);
+}
+
+.adv-tracker-empty p {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary, #f4f4f5);
+}
+
+.adv-tracker-empty span {
+  font-size: 0.775rem;
+  color: var(--text-muted, #71717a);
+}
+
+.adv-tracker-chart-wrap {
+  position: relative;
+  padding: 0.75rem 1rem 0.5rem;
+  width: 100%;
+}
+
+.adv-tracker-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.adv-tracker-tooltip {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  min-width: 210px;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  background: var(--bg-elevated, rgba(18, 18, 22, 0.96));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  color: var(--text-primary, #f4f4f5);
+}
+
+.adv-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.adv-tooltip-quarter {
+  font-weight: 700;
+  color: var(--text-primary, #f4f4f5);
+}
+
+.adv-tooltip-pct {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent-amber, #f59e0b);
+}
+
+.adv-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-secondary, #a1a1aa);
+}

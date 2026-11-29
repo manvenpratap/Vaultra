@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import {
   Scale,
   CheckCircle2,
@@ -11,7 +12,8 @@ import {
   Copy,
   Check,
   Layers,
-  FileCode2
+  FileCode2,
+  Activity
 } from 'lucide-react';
 import {
   PeakMarginPenalty,
@@ -24,12 +26,55 @@ import {
   deletePeakMarginPenalty,
   getPeakMarginCsvUrl
 } from '../../utils/api';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatCompactCurrency } from '../../utils/formatters';
 import './PeakMarginAuditView.css';
 
 interface PeakMarginAuditViewProps {
   pan?: string;
   accountId?: string;
+}
+
+interface IntradaySnapshotPoint {
+  key: string;
+  shortLabel: string;
+  fullLabel: string;
+  order: number;
+  peakMargin: number;
+  availableMargin: number;
+  netHeadroom: number;
+  reportedShortfall: number;
+  count: number;
+}
+
+const TIMELINE_WIDTH = 760;
+const TIMELINE_HEIGHT = 220;
+const TIMELINE_MARGIN = { top: 20, right: 28, bottom: 36, left: 64 };
+
+function parseSnapshotWindow(rawWindow: string | undefined | null): {
+  key: string;
+  shortLabel: string;
+  fullLabel: string;
+  order: number;
+} {
+  const fullLabel = (rawWindow || '').trim() || 'Snapshot';
+  const upper = fullLabel.toUpperCase();
+  if (upper.includes('WINDOW_1') || upper.includes('09:15')) {
+    return { key: 'WINDOW_1', shortLabel: 'W1 · 09:15', fullLabel, order: 1 };
+  }
+  if (upper.includes('WINDOW_2') || upper.includes('11:00')) {
+    return { key: 'WINDOW_2', shortLabel: 'W2 · 11:00', fullLabel, order: 2 };
+  }
+  if (upper.includes('WINDOW_3') || upper.includes('12:30')) {
+    return { key: 'WINDOW_3', shortLabel: 'W3 · 12:30', fullLabel, order: 3 };
+  }
+  if (upper.includes('WINDOW_4') || upper.includes('14:00')) {
+    return { key: 'WINDOW_4', shortLabel: 'W4 · 14:00', fullLabel, order: 4 };
+  }
+  if (upper.includes('EOD') || upper.includes('15:30')) {
+    return { key: 'EOD', shortLabel: 'EOD · 15:30', fullLabel, order: 5 };
+  }
+  const shortLabel = fullLabel.length > 14 ? `${fullLabel.slice(0, 13)}…` : fullLabel;
+  return { key: fullLabel, shortLabel, fullLabel, order: 99 };
 }
 
 export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
@@ -45,6 +90,7 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
   // Filters
   const [selectedBroker, setSelectedBroker] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
+  const [hoveredWindowKey, setHoveredWindowKey] = useState<string | null>(null);
 
   // Dispute Letter Modal
   const [activeLetterModal, setActiveLetterModal] = useState<{
@@ -220,6 +266,107 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
     total_tax_disallowed_sec37: 0
   };
 
+  const timelineChart = useMemo(() => {
+    const records = data?.records || [];
+    if (records.length === 0) return null;
+
+    const bucketMap = new Map<string, IntradaySnapshotPoint>();
+    for (const r of records) {
+      const parsed = parseSnapshotWindow(r.snapshot_window);
+      const peak = typeof r.required_margin === 'number' && Number.isFinite(r.required_margin) ? r.required_margin : 0;
+      const avail = typeof r.available_margin === 'number' && Number.isFinite(r.available_margin) ? r.available_margin : 0;
+      const shortfall = typeof r.shortfall_amount === 'number' && Number.isFinite(r.shortfall_amount) ? r.shortfall_amount : 0;
+      if (peak <= 0 && avail <= 0) continue;
+
+      const existing = bucketMap.get(parsed.key);
+      if (existing) {
+        existing.peakMargin += peak;
+        existing.availableMargin += avail;
+        existing.reportedShortfall += shortfall;
+        existing.netHeadroom = existing.availableMargin - existing.peakMargin;
+        existing.count += 1;
+      } else {
+        bucketMap.set(parsed.key, {
+          key: parsed.key,
+          shortLabel: parsed.shortLabel,
+          fullLabel: parsed.fullLabel,
+          order: parsed.order,
+          peakMargin: peak,
+          availableMargin: avail,
+          netHeadroom: avail - peak,
+          reportedShortfall: shortfall,
+          count: 1,
+        });
+      }
+    }
+
+    const points = Array.from(bucketMap.values()).sort((a, b) =>
+      a.order !== b.order ? a.order - b.order : a.fullLabel.localeCompare(b.fullLabel)
+    );
+
+    if (points.length === 0) return null;
+
+    const xScale = d3
+      .scalePoint<string>()
+      .domain(points.map((p) => p.key))
+      .range([TIMELINE_MARGIN.left, TIMELINE_WIDTH - TIMELINE_MARGIN.right])
+      .padding(0.45);
+
+    const maxVal = d3.max(points, (d) => Math.max(d.peakMargin, d.availableMargin)) ?? 0;
+    const yUpper = maxVal > 0 ? maxVal * 1.15 : 1;
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, yUpper])
+      .nice(4)
+      .range([TIMELINE_HEIGHT - TIMELINE_MARGIN.bottom, TIMELINE_MARGIN.top]);
+
+    const peakLineGen = d3
+      .line<IntradaySnapshotPoint>()
+      .x((d) => xScale(d.key) ?? TIMELINE_MARGIN.left)
+      .y((d) => yScale(d.peakMargin))
+      .curve(d3.curveMonotoneX);
+
+    const availLineGen = d3
+      .line<IntradaySnapshotPoint>()
+      .x((d) => xScale(d.key) ?? TIMELINE_MARGIN.left)
+      .y((d) => yScale(d.availableMargin))
+      .curve(d3.curveMonotoneX);
+
+    const peakAreaGen = d3
+      .area<IntradaySnapshotPoint>()
+      .x((d) => xScale(d.key) ?? TIMELINE_MARGIN.left)
+      .y0(yScale(0))
+      .y1((d) => yScale(d.peakMargin))
+      .curve(d3.curveMonotoneX);
+
+    const availAreaGen = d3
+      .area<IntradaySnapshotPoint>()
+      .x((d) => xScale(d.key) ?? TIMELINE_MARGIN.left)
+      .y0(yScale(0))
+      .y1((d) => yScale(d.availableMargin))
+      .curve(d3.curveMonotoneX);
+
+    return {
+      points,
+      xScale,
+      yScale,
+      yTicks: yScale.ticks(4),
+      peakLinePath: peakLineGen(points) || '',
+      availLinePath: availLineGen(points) || '',
+      peakAreaPath: peakAreaGen(points) || '',
+      availAreaPath: availAreaGen(points) || '',
+    };
+  }, [data]);
+
+  const hoveredTimelinePoint = useMemo(
+    () =>
+      hoveredWindowKey && timelineChart
+        ? timelineChart.points.find((p) => p.key === hoveredWindowKey) ?? null
+        : null,
+    [hoveredWindowKey, timelineChart]
+  );
+
   if (loading && !data) {
     return (
       <div className="peak-audit-container" style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
@@ -335,6 +482,238 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
           </div>
           <span className="peak-kpi-sub">Regulatory penalties cannot be claimed as business expense</span>
         </div>
+      </div>
+
+      {/* ── Peak Margin Utilization Intraday Timeline (D3.js) ── */}
+      <div className="peak-timeline-panel">
+        <div className="peak-timeline-header">
+          <div className="peak-timeline-title-group">
+            <Activity size={15} color="var(--accent-cyan, #00e5ff)" />
+            <span className="peak-timeline-title">Peak Margin Utilization Intraday Timeline</span>
+            <span className="peak-timeline-badge mono">D3 · NSE Snapshots</span>
+          </div>
+
+          <div className="peak-timeline-legend">
+            <span className="peak-legend-item">
+              <span className="peak-legend-swatch peak" />
+              <span>Peak Margin Required</span>
+            </span>
+            <span className="peak-legend-item">
+              <span className="peak-legend-swatch avail" />
+              <span>Available Collateral</span>
+            </span>
+          </div>
+        </div>
+
+        {!timelineChart ? (
+          <div className="peak-timeline-empty">
+            <span className="peak-timeline-empty-title">No Intraday Margin Snapshots Available</span>
+            <span className="peak-timeline-empty-sub">
+              NSE intraday EOD and peak margin snapshot utilization plots automatically from verified margin audit records.
+            </span>
+          </div>
+        ) : (
+          <div className="peak-timeline-svg-wrap" onMouseLeave={() => setHoveredWindowKey(null)}>
+            <svg
+              className="peak-timeline-svg"
+              viewBox={`0 0 ${TIMELINE_WIDTH} ${TIMELINE_HEIGHT}`}
+              role="img"
+              aria-label="Peak Margin Utilization Intraday Timeline"
+            >
+              <defs>
+                <linearGradient id="peakMarginAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--accent-amber, #f59e0b)" stopOpacity="0.26" />
+                  <stop offset="100%" stopColor="var(--accent-amber, #f59e0b)" stopOpacity="0.02" />
+                </linearGradient>
+                <linearGradient id="availCollateralAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--profit-green, #10b981)" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="var(--profit-green, #10b981)" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              {/* Horizontal Gridlines & Y-Axis Ticks */}
+              {timelineChart.yTicks.map((tick) => {
+                const y = timelineChart.yScale(tick);
+                return (
+                  <g key={tick}>
+                    <line
+                      x1={TIMELINE_MARGIN.left}
+                      x2={TIMELINE_WIDTH - TIMELINE_MARGIN.right}
+                      y1={y}
+                      y2={y}
+                      stroke="var(--border-subtle, rgba(255, 255, 255, 0.08))"
+                      strokeDasharray={tick === 0 ? undefined : '3 3'}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={TIMELINE_MARGIN.left - 8}
+                      y={y + 3.5}
+                      textAnchor="end"
+                      className="peak-timeline-axis-label mono"
+                    >
+                      {formatCompactCurrency(tick)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Areas & Lines */}
+              <path d={timelineChart.availAreaPath} fill="url(#availCollateralAreaGrad)" />
+              <path d={timelineChart.peakAreaPath} fill="url(#peakMarginAreaGrad)" />
+
+              {timelineChart.points.length > 1 && (
+                <>
+                  <path
+                    d={timelineChart.availLinePath}
+                    fill="none"
+                    stroke="var(--profit-green, #10b981)"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d={timelineChart.peakLinePath}
+                    fill="none"
+                    stroke="var(--accent-amber, #f59e0b)"
+                    strokeWidth={2.25}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </>
+              )}
+
+              {/* Hover Crosshair */}
+              {hoveredTimelinePoint && (() => {
+                const hx = timelineChart.xScale(hoveredTimelinePoint.key) ?? TIMELINE_MARGIN.left;
+                return (
+                  <line
+                    x1={hx}
+                    x2={hx}
+                    y1={TIMELINE_MARGIN.top}
+                    y2={TIMELINE_HEIGHT - TIMELINE_MARGIN.bottom}
+                    stroke="var(--accent-cyan, #00e5ff)"
+                    strokeDasharray="3 3"
+                    strokeWidth={1}
+                    opacity={0.75}
+                  />
+                );
+              })()}
+
+              {/* X-Axis Labels & Interactive Points */}
+              {timelineChart.points.map((pt) => {
+                const cx = timelineChart.xScale(pt.key) ?? TIMELINE_MARGIN.left;
+                const cyPeak = timelineChart.yScale(pt.peakMargin);
+                const cyAvail = timelineChart.yScale(pt.availableMargin);
+                const isHovered = hoveredWindowKey === pt.key;
+                const isShortfall = pt.netHeadroom < 0;
+
+                return (
+                  <g key={pt.key}>
+                    <text
+                      x={cx}
+                      y={TIMELINE_HEIGHT - 10}
+                      textAnchor="middle"
+                      className="peak-timeline-axis-label mono"
+                    >
+                      {pt.shortLabel}
+                    </text>
+
+                    {/* Invisible hit column for smooth hover & keyboard focus */}
+                    <rect
+                      x={cx - 28}
+                      y={TIMELINE_MARGIN.top}
+                      width={56}
+                      height={TIMELINE_HEIGHT - TIMELINE_MARGIN.top - TIMELINE_MARGIN.bottom}
+                      fill="transparent"
+                      style={{ cursor: 'pointer' }}
+                      onMouseEnter={() => setHoveredWindowKey(pt.key)}
+                      onFocus={() => setHoveredWindowKey(pt.key)}
+                      onBlur={() => setHoveredWindowKey(null)}
+                      tabIndex={0}
+                      aria-label={`${pt.fullLabel}: Peak Margin ${formatCurrency(pt.peakMargin)}, Available Collateral ${formatCurrency(pt.availableMargin)}`}
+                    />
+
+                    <circle
+                      cx={cx}
+                      cy={cyAvail}
+                      r={isHovered ? 5.5 : 3.75}
+                      fill="var(--profit-green, #10b981)"
+                      stroke="var(--bg-card, #0f172a)"
+                      strokeWidth={2}
+                      pointerEvents="none"
+                    />
+
+                    <circle
+                      cx={cx}
+                      cy={cyPeak}
+                      r={isHovered ? 6 : 4}
+                      fill={isShortfall ? 'var(--loss-red, #ef4444)' : 'var(--accent-amber, #f59e0b)'}
+                      stroke="var(--bg-card, #0f172a)"
+                      strokeWidth={2}
+                      pointerEvents="none"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+
+            {hoveredTimelinePoint && (() => {
+              const hx = timelineChart.xScale(hoveredTimelinePoint.key) ?? TIMELINE_MARGIN.left;
+              const hy = Math.min(
+                timelineChart.yScale(hoveredTimelinePoint.peakMargin),
+                timelineChart.yScale(hoveredTimelinePoint.availableMargin)
+              );
+              const leftPct = (hx / TIMELINE_WIDTH) * 100;
+              const topPct = (hy / TIMELINE_HEIGHT) * 100;
+              const alignRight = leftPct > 65;
+              const isShortfall = hoveredTimelinePoint.netHeadroom < 0;
+
+              return (
+                <div
+                  className="peak-timeline-tooltip"
+                  style={{
+                    left: `${leftPct}%`,
+                    top: `${Math.max(12, Math.min(72, topPct))}%`,
+                    transform: alignRight ? 'translate(-105%, -50%)' : 'translate(12px, -50%)',
+                  }}
+                >
+                  <div className="peak-tooltip-head">
+                    <strong className="mono">{hoveredTimelinePoint.fullLabel}</strong>
+                    {hoveredTimelinePoint.count > 1 && (
+                      <span className="peak-tooltip-count mono">{hoveredTimelinePoint.count}x</span>
+                    )}
+                  </div>
+                  <div className="peak-tooltip-row">
+                    <span>Peak Margin</span>
+                    <span className="mono text-amber" style={{ fontWeight: 700 }}>
+                      {formatCurrency(hoveredTimelinePoint.peakMargin)}
+                    </span>
+                  </div>
+                  <div className="peak-tooltip-row">
+                    <span>Available Collateral</span>
+                    <span className="mono text-green" style={{ fontWeight: 700 }}>
+                      {formatCurrency(hoveredTimelinePoint.availableMargin)}
+                    </span>
+                  </div>
+                  <div className="peak-tooltip-row peak-tooltip-divider">
+                    <span>{isShortfall ? 'Shortfall' : 'Headroom'}</span>
+                    <span
+                      className="mono"
+                      style={{
+                        color: isShortfall ? 'var(--loss-red, #ef4444)' : 'var(--profit-green, #10b981)',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {isShortfall ? '-' : '+'}
+                      {formatCurrency(Math.abs(hoveredTimelinePoint.netHeadroom))}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
       </div>
 
       {/* ── Filters ── */}

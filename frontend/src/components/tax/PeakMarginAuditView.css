@@ -607,3 +607,159 @@
 .text-muted {
   color: var(--text-muted, #64748b);
 }
+
+/* ── Peak Margin Utilization Intraday Timeline (D3.js) ── */
+.peak-timeline-panel {
+  background: var(--bg-card, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.peak-timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.peak-timeline-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.peak-timeline-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary, #ffffff);
+}
+
+.peak-timeline-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(0, 229, 255, 0.22);
+  color: var(--accent-cyan, #00e5ff);
+}
+
+.peak-timeline-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.peak-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.peak-legend-swatch {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.peak-legend-swatch.peak {
+  background: var(--accent-amber, #f59e0b);
+}
+
+.peak-legend-swatch.avail {
+  background: var(--profit-green, #10b981);
+}
+
+.peak-timeline-empty {
+  padding: 28px 16px;
+  text-align: center;
+  border: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.peak-timeline-empty-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.peak-timeline-empty-sub {
+  font-size: 11.5px;
+  color: var(--text-muted, #64748b);
+}
+
+.peak-timeline-svg-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.peak-timeline-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.peak-timeline-axis-label {
+  font-size: 10.5px;
+  fill: var(--text-muted, #64748b);
+}
+
+.peak-timeline-tooltip {
+  position: absolute;
+  z-index: 20;
+  min-width: 210px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--bg-surface, #0f172a);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.peak-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-primary, #ffffff);
+  font-size: 11.5px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.peak-tooltip-count {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--accent-cyan, #00e5ff);
+}
+
+.peak-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.peak-tooltip-divider {
+  padding-top: 4px;
+  border-top: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.08));
+}

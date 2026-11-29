@@ -1,15 +1,68 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import * as d3 from 'd3';
 import { 
-  Calendar, AlertTriangle, Clock, AlertCircle, RefreshCw
+  Calendar, AlertTriangle, Clock, AlertCircle, RefreshCw, Layers
 } from 'lucide-react';
 import { fetchEventCalendar, EventCalendarReport } from '../../utils/api';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './EventCalendarWidget.css';
 
+type SwimlaneName = 'F&O Expiries' | 'RBI MPC & Macro' | 'Earnings' | 'Dividends & Corp';
+
+const SWIMLANES: SwimlaneName[] = [
+  'F&O Expiries',
+  'RBI MPC & Macro',
+  'Earnings',
+  'Dividends & Corp',
+];
+
+interface TimelineItem {
+  id: string;
+  dateStr: string;
+  dateObj: Date;
+  title: string;
+  category: string;
+  impact: 'HIGH' | 'MEDIUM' | 'LOW';
+  lane: SwimlaneName;
+  isShifted?: boolean;
+}
+
+function classifySwimlane(category: string, title: string): SwimlaneName {
+  const hay = `${category} ${title}`.toLowerCase();
+  if (hay.includes('expir') || hay.includes('f&o') || hay.includes('settlement')) {
+    return 'F&O Expiries';
+  }
+  if (hay.includes('earning') || hay.includes('result') || /\bq[1-4]\b/.test(hay)) {
+    return 'Earnings';
+  }
+  if (
+    hay.includes('dividend') ||
+    hay.includes('ex-date') ||
+    hay.includes('split') ||
+    hay.includes('bonus') ||
+    hay.includes('buyback') ||
+    hay.includes('agm') ||
+    hay.includes('corp')
+  ) {
+    return 'Dividends & Corp';
+  }
+  return 'RBI MPC & Macro';
+}
+
+const CHART_WIDTH = 860;
+const CHART_HEIGHT = 230;
+const MARGIN = { top: 20, right: 24, bottom: 32, left: 136 };
+
 export function EventCalendarWidget() {
   const [data, setData] = useState<EventCalendarReport | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [hoveredItem, setHoveredItem] = useState<{
+    item: TimelineItem;
+    x: number;
+    y: number;
+  } | null>(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const eventsPagination = useTablePagination(data?.upcoming_events || [], 10);
 
   const loadData = async () => {
@@ -27,6 +80,105 @@ export function EventCalendarWidget() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const timelineLayout = useMemo(() => {
+    const parseDate = d3.timeParse('%Y-%m-%d');
+    const items: TimelineItem[] = [];
+
+    (data?.weekly_expiries || []).forEach((exp, idx) => {
+      const parsed = parseDate(exp.effective_date);
+      if (!parsed) return;
+      items.push({
+        id: `exp-${exp.index}-${exp.effective_date}-${idx}`,
+        dateStr: exp.effective_date,
+        dateObj: parsed,
+        title: `${exp.index} Weekly Expiry${exp.is_shifted ? ` (Shifted${exp.shift_reason ? `: ${exp.shift_reason}` : ''})` : ''}`,
+        category: 'F&O EXPIRY',
+        impact: exp.is_shifted ? 'HIGH' : 'MEDIUM',
+        lane: 'F&O Expiries',
+        isShifted: exp.is_shifted,
+      });
+    });
+
+    (data?.upcoming_events || []).forEach((ev, idx) => {
+      const parsed = parseDate(ev.date);
+      if (!parsed) return;
+      items.push({
+        id: `ev-${ev.date}-${idx}`,
+        dateStr: ev.date,
+        dateObj: parsed,
+        title: ev.title,
+        category: ev.category,
+        impact: ev.impact,
+        lane: classifySwimlane(ev.category, ev.title),
+      });
+    });
+
+    if (items.length === 0) {
+      return null;
+    }
+
+    const extent = d3.extent(items, (d) => d.dateObj);
+    const minDate = extent[0] ?? new Date();
+    const maxDate = extent[1] ?? minDate;
+
+    const xScale = d3
+      .scaleTime()
+      .domain([d3.timeDay.offset(minDate, -1), d3.timeDay.offset(maxDate, 2)])
+      .range([MARGIN.left, CHART_WIDTH - MARGIN.right]);
+
+    const yScale = d3
+      .scaleBand<SwimlaneName>()
+      .domain(SWIMLANES)
+      .range([MARGIN.top, CHART_HEIGHT - MARGIN.bottom])
+      .padding(0.24);
+
+    // Cluster overlapping events sharing the same lane and date
+    const groups = new Map<string, TimelineItem[]>();
+    items.forEach((item) => {
+      const key = `${item.lane}::${item.dateStr}`;
+      const list = groups.get(key) || [];
+      list.push(item);
+      groups.set(key, list);
+    });
+
+    const positioned = items.map((item) => {
+      const group = groups.get(`${item.lane}::${item.dateStr}`) || [item];
+      const idxInGroup = group.indexOf(item);
+      const count = group.length;
+      const bandTop = yScale(item.lane) ?? MARGIN.top;
+      const bandCenter = bandTop + yScale.bandwidth() / 2;
+      const dx = count > 1 ? (idxInGroup - (count - 1) / 2) * 10 : 0;
+      const dy =
+        count > 1
+          ? (idxInGroup % 2 === 0 ? -1 : 1) * Math.min(7, yScale.bandwidth() * 0.22)
+          : 0;
+
+      return {
+        item,
+        cx: xScale(item.dateObj) + dx,
+        cy: bandCenter + dy,
+      };
+    });
+
+    const xTicks = xScale.ticks(6);
+    const formatTick = d3.timeFormat('%d %b');
+    const todayDate = parseDate(data?.as_of_date || '') || new Date();
+    const todayX = xScale(todayDate);
+    const showTodayLine =
+      todayX >= MARGIN.left && todayX <= CHART_WIDTH - MARGIN.right;
+
+    return {
+      xScale,
+      yScale,
+      positioned,
+      xTicks,
+      formatTick,
+      todayX,
+      showTodayLine,
+      totalCount: items.length,
+    };
+  }, [data]);
 
   if (loading && !data) {
     return (
@@ -102,6 +254,168 @@ export function EventCalendarWidget() {
             </span>
           </div>
         ))}
+      </div>
+
+      {/* ── Corporate Event & Expiry Timeline Swimlane Strip ───────── */}
+      <div className="event-swimlane-card">
+        <div className="event-swimlane-header">
+          <div className="event-feed-title">
+            <Layers size={16} className="text-cyan" />
+            <span>Corporate Event &amp; Expiry Timeline Swimlane Strip</span>
+          </div>
+          <div className="event-swimlane-legend">
+            <span className="swimlane-legend-item">
+              <span className="swimlane-dot dot-high" /> High Impact
+            </span>
+            <span className="swimlane-legend-item">
+              <span className="swimlane-dot dot-medium" /> Medium Impact
+            </span>
+            <span className="swimlane-legend-item">
+              <span className="swimlane-dot dot-low" /> Low Impact
+            </span>
+          </div>
+        </div>
+
+        {!timelineLayout ? (
+          <div className="event-swimlane-empty">
+            No upcoming corporate events or NSE F&amp;O expiries in the current horizon.
+          </div>
+        ) : (
+          <div
+            className="swimlane-chart-wrapper"
+            ref={wrapperRef}
+            onMouseLeave={() => setHoveredItem(null)}
+          >
+            <svg
+              className="swimlane-svg"
+              viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+              preserveAspectRatio="xMidYMid meet"
+              role="img"
+              aria-label="Corporate Event and Expiry Timeline Swimlane Strip"
+            >
+              {/* Swimlane alternating bands and labels */}
+              {SWIMLANES.map((lane, idx) => {
+                const y = timelineLayout.yScale(lane) ?? 0;
+                const bandH = timelineLayout.yScale.bandwidth();
+                return (
+                  <g key={lane}>
+                    <rect
+                      x={MARGIN.left}
+                      y={y}
+                      width={CHART_WIDTH - MARGIN.left - MARGIN.right}
+                      height={bandH}
+                      rx={6}
+                      className={idx % 2 === 0 ? 'swimlane-band-even' : 'swimlane-band-odd'}
+                    />
+                    <text
+                      x={MARGIN.left - 12}
+                      y={y + bandH / 2}
+                      dy="0.35em"
+                      textAnchor="end"
+                      className="swimlane-label"
+                    >
+                      {lane}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* X-Axis vertical gridlines & tick labels */}
+              {timelineLayout.xTicks.map((tick, idx) => {
+                const x = timelineLayout.xScale(tick);
+                return (
+                  <g key={idx}>
+                    <line
+                      x1={x}
+                      y1={MARGIN.top}
+                      x2={x}
+                      y2={CHART_HEIGHT - MARGIN.bottom}
+                      className="swimlane-gridline"
+                    />
+                    <text
+                      x={x}
+                      y={CHART_HEIGHT - MARGIN.bottom + 18}
+                      textAnchor="middle"
+                      className="swimlane-axis-tick"
+                    >
+                      {timelineLayout.formatTick(tick)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Today reference marker */}
+              {timelineLayout.showTodayLine && (
+                <g>
+                  <line
+                    x1={timelineLayout.todayX}
+                    y1={MARGIN.top - 4}
+                    x2={timelineLayout.todayX}
+                    y2={CHART_HEIGHT - MARGIN.bottom}
+                    className="swimlane-today-line"
+                  />
+                  <text
+                    x={timelineLayout.todayX + 4}
+                    y={MARGIN.top + 8}
+                    className="swimlane-today-label"
+                  >
+                    Today
+                  </text>
+                </g>
+              )}
+
+              {/* Event markers */}
+              {timelineLayout.positioned.map(({ item, cx, cy }) => {
+                const isHovered = hoveredItem?.item.id === item.id;
+                const impactClass = `swimlane-node-${item.impact.toLowerCase()}`;
+                const handleMove = (e: React.MouseEvent<SVGCircleElement>) => {
+                  const rect = wrapperRef.current?.getBoundingClientRect();
+                  if (!rect) return;
+                  setHoveredItem({
+                    item,
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top,
+                  });
+                };
+
+                return (
+                  <circle
+                    key={item.id}
+                    cx={cx}
+                    cy={cy}
+                    r={isHovered ? 8 : item.impact === 'HIGH' ? 6.5 : 5.5}
+                    className={`swimlane-node ${impactClass}${isHovered ? ' is-hovered' : ''}`}
+                    onMouseEnter={handleMove}
+                    onMouseMove={handleMove}
+                    onMouseLeave={() => setHoveredItem(null)}
+                  />
+                );
+              })}
+            </svg>
+
+            {hoveredItem && (
+              <div
+                className="swimlane-tooltip"
+                style={{
+                  left: Math.min(
+                    hoveredItem.x + 12,
+                    (wrapperRef.current?.clientWidth || 600) - 230
+                  ),
+                  top: Math.max(hoveredItem.y - 12, 8),
+                }}
+              >
+                <div className="swimlane-tooltip-title">{hoveredItem.item.title}</div>
+                <div className="swimlane-tooltip-meta">
+                  <span className="font-mono">{hoveredItem.item.dateStr}</span>
+                  <span className="swimlane-tooltip-cat">{hoveredItem.item.category}</span>
+                  <span className={`impact-badge impact-${hoveredItem.item.impact.toLowerCase()}`}>
+                    {hoveredItem.item.impact}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ── Upcoming Macro Events Table ────────────────────────────── */}

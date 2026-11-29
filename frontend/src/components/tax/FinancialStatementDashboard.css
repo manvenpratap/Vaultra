@@ -410,7 +410,176 @@
 .waterfall-type-tag.start,
 .waterfall-type-tag.total {
   color: var(--text-primary);
-  background: #F3F4F6;
+  background: var(--bg-surface, #F3F4F6);
+}
+
+/* ── D3 Waterfall SVG & Tooltip ── */
+.waterfall-svg-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+}
+
+.waterfall-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.waterfall-grid-line {
+  stroke: var(--border-color, #E5E7EB);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.waterfall-zero-line {
+  stroke: var(--text-secondary, #6B7280);
+  stroke-width: 1.25;
+}
+
+.waterfall-axis-text {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  fill: var(--text-secondary, #6B7280);
+  font-variant-numeric: tabular-nums;
+}
+
+.waterfall-connector-line {
+  stroke: var(--text-secondary, #9CA3AF);
+  stroke-width: 1.1;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+.waterfall-bar-group {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 150ms ease;
+}
+
+.waterfall-bar-group.is-dimmed {
+  opacity: 0.48;
+}
+
+.waterfall-bar-group.is-hovered .waterfall-svg-bar,
+.waterfall-bar-group:focus-visible .waterfall-svg-bar {
+  stroke: var(--text-primary, #111827);
+  stroke-width: 1.5;
+}
+
+.waterfall-svg-bar {
+  transition: opacity 150ms ease, stroke 150ms ease;
+}
+
+.wf-bar-inflow {
+  fill: var(--profit-green, #059669);
+}
+
+.wf-bar-outflow {
+  fill: var(--loss-red, #DC2626);
+}
+
+.wf-bar-start {
+  fill: var(--color-accent, #2563EB);
+}
+
+.wf-bar-total {
+  fill: var(--text-primary, #1F2937);
+}
+
+.waterfall-bar-value-text {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--text-primary, #1F2937);
+  font-variant-numeric: tabular-nums;
+}
+
+.waterfall-x-label {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-primary, #374151);
+}
+
+.waterfall-x-tag {
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.waterfall-x-tag.wf-bar-inflow {
+  fill: var(--profit-green, #059669);
+}
+
+.waterfall-x-tag.wf-bar-outflow {
+  fill: var(--loss-red, #DC2626);
+}
+
+.waterfall-x-tag.wf-bar-start,
+.waterfall-x-tag.wf-bar-total {
+  fill: var(--text-secondary, #4B5563);
+}
+
+.waterfall-tooltip {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  min-width: 205px;
+  padding: 10px 12px;
+  background: var(--bg-card, #FFFFFF);
+  color: var(--text-primary, #1F2937);
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+  font-size: 12px;
+}
+
+.waterfall-tooltip-title {
+  font-weight: 700;
+  color: var(--text-primary, #1F2937);
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border-color, #E5E7EB);
+}
+
+.waterfall-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--text-secondary, #4B5563);
+  margin-top: 4px;
+}
+
+.waterfall-tooltip-row strong {
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary, #1F2937);
+}
+
+.waterfall-tooltip-row strong.is-pos {
+  color: var(--profit-green, #059669);
+}
+
+.waterfall-tooltip-row strong.is-neg {
+  color: var(--loss-red, #DC2626);
+}
+
+.waterfall-empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  padding: 24px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--text-secondary, #6B7280);
+  background: var(--bg-surface, #F9FAFB);
+  border: 1px dashed var(--border-color, #D1D5DB);
+  border-radius: 4px;
 }
 
 /* Ratios Card */

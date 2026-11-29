@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import * as d3 from 'd3';
 import {
   Calendar,
   AlertCircle,
@@ -15,10 +16,34 @@ import {
   logAdvanceTaxChallan,
   deleteAdvanceTaxChallan,
   getAdvanceTaxCsvUrl,
-  AdvanceTaxComplianceResult
+  AdvanceTaxComplianceResult,
+  AdvanceTaxInstallmentDetail
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './AdvanceTaxComplianceView.css';
+
+type StackKey = 'paidWithinDue' | 'shortfall' | 'excessPaid';
+
+interface QuarterStackRow {
+  quarter: string;
+  statutory_pct: number;
+  deadline_label: string;
+  required_cumulative_amount: number;
+  cumulative_paid_amount: number;
+  paidWithinDue: number;
+  shortfall: number;
+  excessPaid: number;
+  inst: AdvanceTaxInstallmentDetail;
+}
+
+const formatCompactInr = (val: number): string => {
+  const abs = Math.abs(val);
+  const sign = val < 0 ? '-' : '';
+  if (abs >= 1e7) return `${sign}₹${(abs / 1e7).toFixed(2)}Cr`;
+  if (abs >= 1e5) return `${sign}₹${(abs / 1e5).toFixed(1)}L`;
+  if (abs >= 1e3) return `${sign}₹${(abs / 1e3).toFixed(0)}K`;
+  return `${sign}₹${Math.round(abs)}`;
+};
 
 interface AdvanceTaxComplianceViewProps {
   fy: string;
@@ -107,6 +132,250 @@ export const AdvanceTaxComplianceView: React.FC<AdvanceTaxComplianceViewProps> =
   const upcoming = data?.upcoming_installment;
   const compliancePct = summary?.compliance_pct || 0;
   const isCompliant = compliancePct >= 90;
+
+  // ── D3 Quarterly Installment Tracker State & Data ──
+  const trackerWrapRef = useRef<HTMLDivElement | null>(null);
+  const trackerSvgRef = useRef<SVGSVGElement | null>(null);
+  const [hoveredInstallment, setHoveredInstallment] = useState<{
+    inst: AdvanceTaxInstallmentDetail;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const stackRows = useMemo<QuarterStackRow[]>(() => {
+    const installments = data?.installments ?? [];
+    if (installments.length === 0) return [];
+    const hasRealActivity = installments.some(
+      (inst) =>
+        inst.required_cumulative_amount > 0 ||
+        inst.cumulative_paid_amount > 0 ||
+        inst.quarter_paid_amount > 0
+    );
+    if (!hasRealActivity) return [];
+
+    return installments.map((inst) => {
+      const due = Math.max(0, inst.required_cumulative_amount);
+      const paid = Math.max(0, inst.cumulative_paid_amount);
+      const paidWithinDue = Math.min(paid, due);
+      const shortfall = Math.max(0, due - paidWithinDue);
+      const excessPaid = Math.max(0, paid - due);
+      return {
+        quarter: inst.quarter,
+        statutory_pct: inst.statutory_pct,
+        deadline_label: inst.deadline_label,
+        required_cumulative_amount: due,
+        cumulative_paid_amount: paid,
+        paidWithinDue,
+        shortfall,
+        excessPaid,
+        inst,
+      };
+    });
+  }, [data]);
+
+  useEffect(() => {
+    const svgEl = trackerSvgRef.current;
+    if (!svgEl) return;
+
+    const svg = d3.select(svgEl);
+    svg.selectAll('*').remove();
+
+    if (stackRows.length === 0) return;
+
+    const width = 760;
+    const height = 280;
+    const margin = { top: 30, right: 24, bottom: 48, left: 74 };
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+
+    const g = svg
+      .append('g')
+      .attr('transform', `translate(${margin.left},${margin.top})`);
+
+    const xScale = d3
+      .scaleBand<string>()
+      .domain(stackRows.map((d) => d.quarter))
+      .range([0, innerWidth])
+      .padding(0.38);
+
+    const maxAmount =
+      d3.max(stackRows, (d) =>
+        Math.max(d.required_cumulative_amount, d.cumulative_paid_amount)
+      ) ?? 0;
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, maxAmount > 0 ? maxAmount * 1.18 : 1])
+      .nice()
+      .range([innerHeight, 0]);
+
+    // Gridlines
+    const yTicks = yScale.ticks(4);
+    g.append('g')
+      .attr('class', 'adv-d3-grid')
+      .selectAll('line')
+      .data(yTicks)
+      .join('line')
+      .attr('x1', 0)
+      .attr('x2', innerWidth)
+      .attr('y1', (d) => yScale(d))
+      .attr('y2', (d) => yScale(d))
+      .attr('stroke', 'var(--border-subtle, rgba(255, 255, 255, 0.08))')
+      .attr('stroke-dasharray', '3,3');
+
+    // Y Axis
+    const yAxis = d3
+      .axisLeft(yScale)
+      .ticks(4)
+      .tickFormat((d) => formatCompactInr(Number(d)));
+
+    const yAxisG = g.append('g').attr('class', 'adv-d3-axis').call(yAxis);
+    yAxisG.selectAll('path, line').attr('stroke', 'var(--border-subtle, rgba(255, 255, 255, 0.12))');
+    yAxisG
+      .selectAll('text')
+      .attr('fill', 'var(--text-secondary, #a1a1aa)')
+      .attr('font-size', '11px')
+      .attr('font-family', 'var(--font-mono, monospace)');
+
+    // X Axis
+    const xAxis = d3.axisBottom(xScale).tickSizeOuter(0);
+    const xAxisG = g
+      .append('g')
+      .attr('class', 'adv-d3-axis')
+      .attr('transform', `translate(0,${innerHeight})`)
+      .call(xAxis);
+    xAxisG.selectAll('path, line').attr('stroke', 'var(--border-subtle, rgba(255, 255, 255, 0.12))');
+    xAxisG.selectAll('text').remove();
+
+    // Custom X labels (Quarter + Due Date)
+    stackRows.forEach((row) => {
+      const bandX = (xScale(row.quarter) ?? 0) + xScale.bandwidth() / 2;
+      const labelG = xAxisG.append('g').attr('transform', `translate(${bandX}, 16)`);
+      labelG
+        .append('text')
+        .attr('text-anchor', 'middle')
+        .attr('fill', 'var(--text-primary, #f4f4f5)')
+        .attr('font-size', '12px')
+        .attr('font-weight', '700')
+        .text(`${row.quarter} (${row.statutory_pct}%)`);
+      labelG
+        .append('text')
+        .attr('y', 15)
+        .attr('text-anchor', 'middle')
+        .attr('fill', 'var(--text-muted, #71717a)')
+        .attr('font-size', '10.5px')
+        .text(row.deadline_label);
+    });
+
+    // Stack generator
+    const stackGen = d3
+      .stack<QuarterStackRow, StackKey>()
+      .keys(['paidWithinDue', 'shortfall', 'excessPaid']);
+
+    const series = stackGen(stackRows);
+
+    const seriesColors: Record<StackKey, string> = {
+      paidWithinDue: 'var(--profit-green, #10b981)',
+      shortfall: 'var(--accent-amber, #f59e0b)',
+      excessPaid: 'var(--accent-cyan, #38bdf8)',
+    };
+
+    const seriesOpacity: Record<StackKey, number> = {
+      paidWithinDue: 0.9,
+      shortfall: 0.35,
+      excessPaid: 0.85,
+    };
+
+    // Stacked bars
+    const layers = g
+      .selectAll<SVGGElement, d3.Series<QuarterStackRow, StackKey>>('g.adv-stack-layer')
+      .data(series)
+      .join('g')
+      .attr('class', 'adv-stack-layer')
+      .attr('fill', (d) => seriesColors[d.key])
+      .attr('fill-opacity', (d) => seriesOpacity[d.key]);
+
+    layers
+      .selectAll<SVGRectElement, d3.SeriesPoint<QuarterStackRow>>('rect')
+      .data((d) => d)
+      .join('rect')
+      .attr('x', (d) => xScale(d.data.quarter) ?? 0)
+      .attr('width', xScale.bandwidth())
+      .attr('y', (d) => yScale(d[1]))
+      .attr('height', (d) => Math.max(0, yScale(d[0]) - yScale(d[1])))
+      .attr('rx', 3);
+
+    // Statutory milestone cap lines & percentage labels
+    const milestoneG = g.append('g').attr('class', 'adv-d3-milestones');
+    stackRows.forEach((row) => {
+      const bx = xScale(row.quarter) ?? 0;
+      const bw = xScale.bandwidth();
+      const targetY = yScale(row.required_cumulative_amount);
+
+      milestoneG
+        .append('line')
+        .attr('x1', bx - 5)
+        .attr('x2', bx + bw + 5)
+        .attr('y1', targetY)
+        .attr('y2', targetY)
+        .attr('stroke', 'var(--text-primary, #f4f4f5)')
+        .attr('stroke-width', 1.75)
+        .attr('stroke-dasharray', '4,2');
+
+      const labelY = Math.min(
+        targetY,
+        yScale(Math.max(row.required_cumulative_amount, row.cumulative_paid_amount))
+      ) - 8;
+
+      milestoneG
+        .append('text')
+        .attr('x', bx + bw / 2)
+        .attr('y', Math.max(-10, labelY))
+        .attr('text-anchor', 'middle')
+        .attr('fill', 'var(--text-secondary, #a1a1aa)')
+        .attr('font-size', '10.5px')
+        .attr('font-family', 'var(--font-mono, monospace)')
+        .text(`${row.statutory_pct}% · ${formatCompactInr(row.required_cumulative_amount)}`);
+    });
+
+    // Hover highlight & hit targets
+    const highlightRect = g
+      .append('rect')
+      .attr('y', 0)
+      .attr('height', innerHeight)
+      .attr('rx', 6)
+      .attr('fill', 'var(--text-primary, #f4f4f5)')
+      .attr('fill-opacity', 0.05)
+      .style('pointer-events', 'none')
+      .style('opacity', 0);
+
+    g.selectAll<SVGRectElement, QuarterStackRow>('rect.adv-d3-hit')
+      .data(stackRows)
+      .join('rect')
+      .attr('class', 'adv-d3-hit')
+      .attr('x', (d) => (xScale(d.quarter) ?? 0) - 8)
+      .attr('y', 0)
+      .attr('width', xScale.bandwidth() + 16)
+      .attr('height', innerHeight)
+      .attr('fill', 'transparent')
+      .style('cursor', 'pointer')
+      .on('mouseenter', function (_event, d) {
+        highlightRect
+          .attr('x', (xScale(d.quarter) ?? 0) - 6)
+          .attr('width', xScale.bandwidth() + 12)
+          .style('opacity', 1);
+      })
+      .on('mousemove', function (event, d) {
+        const wrap = trackerWrapRef.current;
+        if (!wrap) return;
+        const [px, py] = d3.pointer(event, wrap);
+        setHoveredInstallment({ inst: d.inst, x: px, y: py });
+      })
+      .on('mouseleave', function () {
+        highlightRect.style('opacity', 0);
+        setHoveredInstallment(null);
+      });
+  }, [stackRows]);
 
   return (
     <div className="adv-tax-container">
@@ -239,6 +508,110 @@ export const AdvanceTaxComplianceView: React.FC<AdvanceTaxComplianceViewProps> =
               </div>
             </div>
           )}
+
+          {/* ── Advance Tax Quarterly Installment Tracker (D3) ── */}
+          <div className="adv-table-card">
+            <div className="adv-card-header">
+              <div>
+                <h4>Advance Tax Quarterly Installment Tracker</h4>
+                <span className="adv-card-sub">
+                  Cumulative challans paid vs. statutory 15% / 45% / 75% / 100% milestones
+                </span>
+              </div>
+              {stackRows.length > 0 && (
+                <div className="adv-tracker-legend">
+                  <span className="adv-legend-item">
+                    <span className="adv-legend-swatch swatch-paid" />
+                    Paid
+                  </span>
+                  <span className="adv-legend-item">
+                    <span className="adv-legend-swatch swatch-shortfall" />
+                    Shortfall
+                  </span>
+                  <span className="adv-legend-item">
+                    <span className="adv-legend-swatch swatch-excess" />
+                    Excess Paid
+                  </span>
+                  <span className="adv-legend-item">
+                    <span className="adv-legend-line" />
+                    Statutory Due
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {stackRows.length === 0 ? (
+              <div className="adv-tracker-empty">
+                <Calendar size={22} className="text-zinc-500" />
+                <p>No advance tax installments or challan payments recorded for FY {fy}.</p>
+                <span>Log an ITNS 280 challan or compute tax liability to view quarterly milestones.</span>
+              </div>
+            ) : (
+              <div className="adv-tracker-chart-wrap" ref={trackerWrapRef}>
+                <svg
+                  ref={trackerSvgRef}
+                  viewBox="0 0 760 280"
+                  className="adv-tracker-svg"
+                  role="img"
+                  aria-label="Advance Tax Quarterly Installment Tracker"
+                />
+
+                {hoveredInstallment && (
+                  <div
+                    className="adv-tracker-tooltip"
+                    style={{
+                      left: Math.min(
+                        Math.max(12, hoveredInstallment.x + 14),
+                        (trackerWrapRef.current?.clientWidth ?? 600) - 230
+                      ),
+                      top: Math.max(8, hoveredInstallment.y - 12),
+                    }}
+                  >
+                    <div className="adv-tooltip-header">
+                      <span className="adv-tooltip-quarter">
+                        {hoveredInstallment.inst.quarter} &middot; {hoveredInstallment.inst.deadline_label}
+                      </span>
+                      <span className="adv-tooltip-pct">
+                        {hoveredInstallment.inst.statutory_pct}% Due
+                      </span>
+                    </div>
+                    <div className="adv-tooltip-row">
+                      <span>Statutory Due</span>
+                      <span className="font-mono">
+                        {formatCurrency(hoveredInstallment.inst.required_cumulative_amount)}
+                      </span>
+                    </div>
+                    <div className="adv-tooltip-row">
+                      <span>Paid (Cumulative)</span>
+                      <span className="font-mono text-emerald-400">
+                        {formatCurrency(hoveredInstallment.inst.cumulative_paid_amount)}
+                      </span>
+                    </div>
+                    <div className="adv-tooltip-row">
+                      <span>Shortfall</span>
+                      <span
+                        className={`font-mono ${
+                          hoveredInstallment.inst.shortfall > 0 ? 'text-amber-400' : 'text-zinc-400'
+                        }`}
+                      >
+                        {formatCurrency(hoveredInstallment.inst.shortfall)}
+                      </span>
+                    </div>
+                    <div className="adv-tooltip-row">
+                      <span>Sec 234C Interest</span>
+                      <span
+                        className={`font-mono ${
+                          hoveredInstallment.inst.interest_234c > 0 ? 'text-rose-400' : 'text-emerald-400'
+                        }`}
+                      >
+                        {formatCurrency(hoveredInstallment.inst.interest_234c)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* ── 4-Quarter Statutory Installment Breakdown ── */}
           <div className="adv-table-card">

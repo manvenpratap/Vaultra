@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
+import * as d3 from 'd3';
 import { 
   FileSpreadsheet, 
   TrendingUp, 
@@ -38,6 +39,29 @@ interface StatementRowData {
   drillAccount?: Account;
 }
 
+interface WaterfallStep {
+  id: string;
+  label: string;
+  shortLabel: string;
+  delta: number;
+  startVal: number;
+  endVal: number;
+  type: 'start' | 'inflow' | 'outflow' | 'total';
+}
+
+const WF_WIDTH = 640;
+const WF_HEIGHT = 270;
+const WF_MARGIN = { top: 28, right: 18, bottom: 48, left: 68 };
+
+function formatCompactInr(val: number): string {
+  const abs = Math.abs(val);
+  const sign = val < 0 ? '-' : '';
+  if (abs >= 1e7) return `${sign}₹${(abs / 1e7).toFixed(1)}Cr`;
+  if (abs >= 1e5) return `${sign}₹${(abs / 1e5).toFixed(1)}L`;
+  if (abs >= 1e3) return `${sign}₹${(abs / 1e3).toFixed(0)}K`;
+  return `${sign}₹${Math.round(abs)}`;
+}
+
 export const FinancialStatementDashboard: React.FC<FinancialStatementDashboardProps> = ({
   summary,
   accounts,
@@ -46,6 +70,9 @@ export const FinancialStatementDashboard: React.FC<FinancialStatementDashboardPr
   onOpenDrawer,
 }) => {
   const [activeTab, setActiveTab] = useState<StatementViewTab>('pnl');
+  const [hoveredStepIdx, setHoveredStepIdx] = useState<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
+  const waterfallWrapRef = useRef<HTMLDivElement | null>(null);
 
   // Aggregated figures
   const totalValue = summary?.totalValue || 0;
@@ -283,16 +310,134 @@ export const FinancialStatementDashboard: React.FC<FinancialStatementDashboardPr
 
   const activeRows = activeTab === 'balance' ? balanceRows : pnlRows;
 
-  // Waterfall Chart Steps
-  const waterfallSteps = useMemo(() => {
-    const step1 = { label: 'Invested Capital', value: totalInvested, delta: totalInvested, type: 'start' as const };
-    const step2 = { label: 'Net P&L Return', value: totalPnl, delta: totalPnl, type: totalPnl >= 0 ? 'inflow' as const : 'outflow' as const };
-    const step3 = { label: 'Liquid Reserves', value: totalAvailableCash, delta: totalAvailableCash, type: 'inflow' as const };
-    const step4 = { label: 'Margin Deployed', value: -totalUsedMargin, delta: -totalUsedMargin, type: 'outflow' as const };
-    const step5 = { label: 'Ending Portfolio NAV', value: totalValue, delta: totalValue, type: 'total' as const };
+  // D3 P&L & Cash-Flow Bridge Waterfall (using d3.scaleBand & d3.scaleLinear)
+  const waterfallBridge = useMemo(() => {
+    const statutoryCharges = Number(
+      analyzerData?.statutoryCharges ??
+      analyzerData?.statutory_charges ??
+      analyzerData?.totalTax ??
+      analyzerData?.total_tax ??
+      0
+    );
+    const hasRealFigures =
+      totalInvested !== 0 ||
+      totalPnl !== 0 ||
+      totalAvailableCash !== 0 ||
+      totalUsedMargin !== 0 ||
+      statutoryCharges !== 0;
 
-    return [step1, step2, step3, step4, step5];
-  }, [totalInvested, totalPnl, totalAvailableCash, totalUsedMargin, totalValue]);
+    if (!hasRealFigures) {
+      return null;
+    }
+
+    const steps: WaterfallStep[] = [];
+    let running = totalInvested;
+
+    steps.push({
+      id: 'wf_invested',
+      label: 'Invested Capital Basis',
+      shortLabel: 'Invested',
+      delta: totalInvested,
+      startVal: 0,
+      endVal: running,
+      type: 'start',
+    });
+
+    const afterPnl = running + totalPnl;
+    steps.push({
+      id: 'wf_gains',
+      label: 'Gross Realized & MTM Gains',
+      shortLabel: 'Realized P&L',
+      delta: totalPnl,
+      startVal: running,
+      endVal: afterPnl,
+      type: totalPnl >= 0 ? 'inflow' : 'outflow',
+    });
+    running = afterPnl;
+
+    const afterCash = running + totalAvailableCash;
+    steps.push({
+      id: 'wf_cash',
+      label: 'Liquid Cash Reserves',
+      shortLabel: 'Liquid Cash',
+      delta: totalAvailableCash,
+      startVal: running,
+      endVal: afterCash,
+      type: 'inflow',
+    });
+    running = afterCash;
+
+    if (statutoryCharges > 0) {
+      const afterTax = running - statutoryCharges;
+      steps.push({
+        id: 'wf_taxes',
+        label: 'Statutory Taxes & Charges',
+        shortLabel: 'Taxes & Fees',
+        delta: -statutoryCharges,
+        startVal: running,
+        endVal: afterTax,
+        type: 'outflow',
+      });
+      running = afterTax;
+    }
+
+    const afterMargin = running - totalUsedMargin;
+    steps.push({
+      id: 'wf_margin',
+      label: statutoryCharges > 0 ? 'Margin Deployed' : 'Margin & Statutory Outflows',
+      shortLabel: statutoryCharges > 0 ? 'Margin Used' : 'Margin & Dues',
+      delta: -totalUsedMargin,
+      startVal: running,
+      endVal: afterMargin,
+      type: 'outflow',
+    });
+    running = afterMargin;
+
+    steps.push({
+      id: 'wf_net',
+      label: 'Net Retained Surplus',
+      shortLabel: 'Net Surplus',
+      delta: running,
+      startVal: 0,
+      endVal: running,
+      type: 'total',
+    });
+
+    const innerWidth = WF_WIDTH - WF_MARGIN.left - WF_MARGIN.right;
+    const innerHeight = WF_HEIGHT - WF_MARGIN.top - WF_MARGIN.bottom;
+
+    const xScale = d3
+      .scaleBand<string>()
+      .domain(steps.map(s => s.id))
+      .range([0, innerWidth])
+      .padding(0.32);
+
+    const allPoints = steps.flatMap(s => [s.startVal, s.endVal, 0]);
+    const rawMin = d3.min(allPoints) ?? 0;
+    const rawMax = d3.max(allPoints) ?? 0;
+    const span = Math.max(rawMax - rawMin, 1);
+    const domainMin = rawMin < 0 ? rawMin - span * 0.14 : 0;
+    const domainMax = rawMax + span * 0.14;
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([domainMin, domainMax])
+      .range([innerHeight, 0])
+      .nice();
+
+    const yTicks = yScale.ticks(5);
+    const zeroY = yScale(0);
+
+    return {
+      steps,
+      innerWidth,
+      innerHeight,
+      xScale,
+      yScale,
+      yTicks,
+      zeroY,
+    };
+  }, [totalInvested, totalPnl, totalAvailableCash, totalUsedMargin, analyzerData]);
 
   // Key Ratios
   const returnOnCapital = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
@@ -426,54 +571,216 @@ export const FinancialStatementDashboard: React.FC<FinancialStatementDashboardPr
 
       {/* ── Below the Table: Waterfall Chart & Key Ratios ── */}
       <div className="statement-telemetry-grid">
-        {/* Waterfall Chart */}
+        {/* Statement of P&L & Cash-Flow Bridge Waterfall (D3.js) */}
         <div className="waterfall-card">
           <div className="waterfall-card-header">
             <div className="waterfall-title-flex">
-              <TrendingUp size={16} style={{ color: 'var(--fin-green)' }} />
-              <h3 className="waterfall-title">Consolidated Cash Flow Waterfall</h3>
+              <TrendingUp size={16} style={{ color: 'var(--profit-green, #059669)' }} />
+              <h3 className="waterfall-title">P&amp;L &amp; Cash-Flow Bridge Waterfall</h3>
             </div>
             <span className="waterfall-period-badge">NET RECONCILIATION</span>
           </div>
 
           <p className="waterfall-description">
-            Signed reconciliation of beginning invested capital to ending net asset valuation.
+            Cumulative bridge from invested capital &amp; realized gains through statutory outflows to net retained surplus.
           </p>
 
-          <div className="waterfall-bars-container">
-            {waterfallSteps.map((step, idx) => {
-              const absVal = Math.abs(step.delta);
-              const maxVal = Math.max(totalGrossAssets, totalValue, 1);
-              const barHeightPct = Math.max(12, Math.min(100, Math.round((absVal / maxVal) * 100)));
+          {!waterfallBridge ? (
+            <div className="waterfall-empty-state" role="status">
+              <span>No live statement figures available to render the P&amp;L &amp; Cash-Flow Bridge.</span>
+            </div>
+          ) : (
+            <div
+              className="waterfall-svg-wrap"
+              ref={waterfallWrapRef}
+              onMouseLeave={() => {
+                setHoveredStepIdx(null);
+                setTooltipPos(null);
+              }}
+            >
+              <svg
+                className="waterfall-svg"
+                viewBox={`0 0 ${WF_WIDTH} ${WF_HEIGHT}`}
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
+                aria-label="Statement of P&L and Cash-Flow Bridge Waterfall Chart"
+              >
+                <g transform={`translate(${WF_MARGIN.left},${WF_MARGIN.top})`}>
+                  {/* Horizontal Gridlines & Y-Axis Labels */}
+                  {waterfallBridge.yTicks.map((tick, tIdx) => {
+                    const yPos = waterfallBridge.yScale(tick);
+                    const isZero = Math.abs(tick) < 1e-6;
+                    return (
+                      <g key={`tick-${tIdx}`} className="waterfall-grid-group">
+                        <line
+                          x1={0}
+                          x2={waterfallBridge.innerWidth}
+                          y1={yPos}
+                          y2={yPos}
+                          className={isZero ? 'waterfall-zero-line' : 'waterfall-grid-line'}
+                        />
+                        <text
+                          x={-10}
+                          y={yPos}
+                          dy="0.32em"
+                          textAnchor="end"
+                          className="waterfall-axis-text"
+                        >
+                          {formatCompactInr(tick)}
+                        </text>
+                      </g>
+                    );
+                  })}
 
-              let barColor = 'var(--fin-blue)';
-              if (step.type === 'inflow') barColor = 'var(--fin-green)';
-              if (step.type === 'outflow') barColor = 'var(--fin-red)';
-              if (step.type === 'start' || step.type === 'total') barColor = 'var(--fin-ink)';
+                  {/* Connector Bridges between consecutive steps */}
+                  {waterfallBridge.steps.map((step, idx) => {
+                    if (idx >= waterfallBridge.steps.length - 1) return null;
+                    const nextStep = waterfallBridge.steps[idx + 1];
+                    const x1 = (waterfallBridge.xScale(step.id) ?? 0) + waterfallBridge.xScale.bandwidth();
+                    const x2 = waterfallBridge.xScale(nextStep.id) ?? 0;
+                    const y = waterfallBridge.yScale(step.endVal);
+                    return (
+                      <line
+                        key={`conn-${step.id}`}
+                        x1={x1}
+                        x2={x2}
+                        y1={y}
+                        y2={y}
+                        className="waterfall-connector-line"
+                      />
+                    );
+                  })}
 
-              return (
-                <div key={idx} className="waterfall-column">
-                  <div className="waterfall-value-label">
-                    {formatAccountingCurrency(step.value, 'INR', 0)}
+                  {/* Waterfall Bars */}
+                  {waterfallBridge.steps.map((step, idx) => {
+                    const barX = waterfallBridge.xScale(step.id) ?? 0;
+                    const barW = waterfallBridge.xScale.bandwidth();
+                    const yTop = waterfallBridge.yScale(Math.max(step.startVal, step.endVal));
+                    const yBot = waterfallBridge.yScale(Math.min(step.startVal, step.endVal));
+                    const barH = Math.max(3, yBot - yTop);
+                    const isHovered = hoveredStepIdx === idx;
+                    const isDimmed = hoveredStepIdx !== null && !isHovered;
+
+                    const fillClass =
+                      step.type === 'inflow'
+                        ? 'wf-bar-inflow'
+                        : step.type === 'outflow'
+                        ? 'wf-bar-outflow'
+                        : step.type === 'start'
+                        ? 'wf-bar-start'
+                        : 'wf-bar-total';
+
+                    const valueLabelY = step.delta >= 0 || step.type === 'start' || step.type === 'total'
+                      ? yTop - 6
+                      : yBot + 13;
+
+                    const handlePointer = (clientX: number, clientY: number) => {
+                      setHoveredStepIdx(idx);
+                      const rect = waterfallWrapRef.current?.getBoundingClientRect();
+                      if (rect) {
+                        setTooltipPos({
+                          x: clientX - rect.left,
+                          y: clientY - rect.top,
+                        });
+                      }
+                    };
+
+                    return (
+                      <g
+                        key={step.id}
+                        className={`waterfall-bar-group ${isHovered ? 'is-hovered' : ''} ${isDimmed ? 'is-dimmed' : ''}`}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${step.label}: delta ${formatAccountingCurrency(step.delta, 'INR', 0)}, running total ${formatAccountingCurrency(step.endVal, 'INR', 0)}`}
+                        onMouseEnter={(e) => handlePointer(e.clientX, e.clientY)}
+                        onMouseMove={(e) => handlePointer(e.clientX, e.clientY)}
+                        onFocus={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          handlePointer(rect.left + rect.width / 2, rect.top);
+                        }}
+                        onBlur={() => {
+                          setHoveredStepIdx(null);
+                          setTooltipPos(null);
+                        }}
+                      >
+                        <rect
+                          x={barX}
+                          y={yTop}
+                          width={barW}
+                          height={barH}
+                          rx={3}
+                          className={`waterfall-svg-bar ${fillClass}`}
+                        />
+                        <text
+                          x={barX + barW / 2}
+                          y={valueLabelY}
+                          textAnchor="middle"
+                          className="waterfall-bar-value-text"
+                        >
+                          {step.type === 'inflow' && step.delta > 0 ? `+${formatCompactInr(step.delta)}` : formatCompactInr(step.delta)}
+                        </text>
+                        <text
+                          x={barX + barW / 2}
+                          y={waterfallBridge.innerHeight + 18}
+                          textAnchor="middle"
+                          className="waterfall-x-label"
+                        >
+                          {step.shortLabel}
+                        </text>
+                        <text
+                          x={barX + barW / 2}
+                          y={waterfallBridge.innerHeight + 32}
+                          textAnchor="middle"
+                          className={`waterfall-x-tag ${fillClass}`}
+                        >
+                          {step.type === 'inflow' ? '+INFLOW' : step.type === 'outflow' ? '-OUTFLOW' : step.type.toUpperCase()}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </g>
+              </svg>
+
+              {/* Interactive Hover Tooltip */}
+              {hoveredStepIdx !== null && waterfallBridge.steps[hoveredStepIdx] && tooltipPos && (() => {
+                const activeStep = waterfallBridge.steps[hoveredStepIdx];
+                const wrapW = waterfallWrapRef.current?.clientWidth || 500;
+                const placeLeft = tooltipPos.x > wrapW * 0.62;
+                return (
+                  <div
+                    className="waterfall-tooltip"
+                    style={{
+                      left: placeLeft ? undefined : `${Math.max(8, tooltipPos.x + 12)}px`,
+                      right: placeLeft ? `${Math.max(8, wrapW - tooltipPos.x + 12)}px` : undefined,
+                      top: `${Math.max(8, tooltipPos.y - 14)}px`,
+                    }}
+                    role="tooltip"
+                  >
+                    <div className="waterfall-tooltip-title">{activeStep.label}</div>
+                    <div className="waterfall-tooltip-row">
+                      <span>₹ Delta</span>
+                      <strong
+                        className={
+                          activeStep.type === 'outflow'
+                            ? 'is-neg'
+                            : activeStep.type === 'inflow'
+                            ? 'is-pos'
+                            : ''
+                        }
+                      >
+                        {activeStep.type === 'inflow' && activeStep.delta > 0 ? '+' : ''}
+                        {formatAccountingCurrency(activeStep.delta, 'INR', 0)}
+                      </strong>
+                    </div>
+                    <div className="waterfall-tooltip-row">
+                      <span>Running Net Total</span>
+                      <strong>{formatAccountingCurrency(activeStep.endVal, 'INR', 0)}</strong>
+                    </div>
                   </div>
-                  <div className="waterfall-bar-track">
-                    <div 
-                      className="waterfall-bar-fill"
-                      style={{
-                        height: `${barHeightPct}%`,
-                        backgroundColor: barColor,
-                      }}
-                      title={`${step.label}: ${formatAccountingCurrency(step.value)}`}
-                    />
-                  </div>
-                  <div className="waterfall-step-label">{step.label}</div>
-                  <span className={`waterfall-type-tag ${step.type}`}>
-                    {step.type === 'inflow' ? '+ INFLOW' : step.type === 'outflow' ? '- OUTFLOW' : step.type.toUpperCase()}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })()}
+            </div>
+          )}
         </div>
 
         {/* Key Financial Ratios Grid */}

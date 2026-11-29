@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import * as d3 from 'd3';
 import {
   Activity,
   CheckCircle2,
@@ -36,6 +37,18 @@ export interface SystemDiagnosticsPanelProps {
 
 type DiagTab = 'all' | 'processes' | 'security' | 'feeds' | 'storage';
 
+interface LatencySample {
+  index: number;
+  latencyMs: number;
+  checkedAt: string;
+  status: SystemDiagnosticsReport['status'];
+}
+
+const SPARK_W = 640;
+const SPARK_H = 136;
+const SPARK_PAD = { top: 14, right: 56, bottom: 22, left: 42 };
+const MAX_LATENCY_SAMPLES = 40;
+
 function formatUptime(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -51,6 +64,8 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
   embedded = true,
 }) => {
   const [report, setReport] = useState<SystemDiagnosticsReport | null>(null);
+  const [latencySamples, setLatencySamples] = useState<LatencySample[]>([]);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DiagTab>('all');
@@ -62,6 +77,21 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
     try {
       const res = await fetchSystemDiagnostics();
       setReport(res);
+      if (typeof res.total_probe_ms === 'number' && Number.isFinite(res.total_probe_ms)) {
+        setLatencySamples(prev => {
+          const nextIndex = (prev[prev.length - 1]?.index ?? 0) + 1;
+          const next = [
+            ...prev,
+            {
+              index: nextIndex,
+              latencyMs: res.total_probe_ms,
+              checkedAt: res.checked_at,
+              status: res.status,
+            },
+          ];
+          return next.length > MAX_LATENCY_SAMPLES ? next.slice(next.length - MAX_LATENCY_SAMPLES) : next;
+        });
+      }
     } catch (err: any) {
       setReport(null);
       setError(err?.message || 'Backend unreachable (port 8001)');
@@ -93,6 +123,74 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
   const authBrokers = report ? report.brokers.filter(b => b.status === 'connected').length : 0;
   const okFeeds = report ? report.channels.filter(c => c.status === 'ok').length : 0;
   const maxFeedMs = Math.max(100, ...(report?.channels.map(c => c.latency_ms) || [100]));
+
+  const sparkline = useMemo(() => {
+    if (latencySamples.length < 2) return null;
+
+    const sorted = [...latencySamples.map(s => s.latencyMs)].sort(d3.ascending);
+    const p50 = d3.quantile(sorted, 0.5) ?? 0;
+    const p95 = d3.quantile(sorted, 0.95) ?? p50;
+    const maxVal = Math.max(p95, ...(sorted.length ? sorted : [0]), 10);
+
+    const xScale = d3
+      .scaleLinear()
+      .domain([0, latencySamples.length - 1])
+      .range([SPARK_PAD.left, SPARK_W - SPARK_PAD.right]);
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, maxVal * 1.15])
+      .nice()
+      .range([SPARK_H - SPARK_PAD.bottom, SPARK_PAD.top]);
+
+    const lineGen = d3
+      .line<LatencySample>()
+      .x((_, i) => xScale(i))
+      .y(d => yScale(d.latencyMs))
+      .curve(d3.curveMonotoneX);
+
+    const areaGen = d3
+      .area<LatencySample>()
+      .x((_, i) => xScale(i))
+      .y0(yScale(0))
+      .y1(d => yScale(d.latencyMs))
+      .curve(d3.curveMonotoneX);
+
+    const bandGen = d3
+      .area<number>()
+      .x(x => x)
+      .y0(() => yScale(p95))
+      .y1(() => yScale(p50));
+
+    const yTicks = yScale.ticks(3);
+
+    return {
+      p50,
+      p95,
+      xScale,
+      yScale,
+      yTicks,
+      linePath: lineGen(latencySamples) || '',
+      areaPath: areaGen(latencySamples) || '',
+      bandPath: bandGen([SPARK_PAD.left, SPARK_W - SPARK_PAD.right]) || '',
+    };
+  }, [latencySamples]);
+
+  const handleSparkMouseMove = useCallback(
+    (e: React.MouseEvent<SVGSVGElement>) => {
+      if (!sparkline || latencySamples.length < 2) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const svgX = ((e.clientX - rect.left) / rect.width) * SPARK_W;
+      const clampedX = Math.max(SPARK_PAD.left, Math.min(SPARK_W - SPARK_PAD.right, svgX));
+      const idx = Math.round(sparkline.xScale.invert(clampedX));
+      const safeIdx = Math.max(0, Math.min(latencySamples.length - 1, idx));
+      setHoverIdx(safeIdx);
+    },
+    [sparkline, latencySamples.length]
+  );
+
+  const hoveredSample = hoverIdx !== null ? latencySamples[hoverIdx] ?? null : null;
 
   return (
     <div role="presentation" className={`sysdiag-container ${embedded ? 'sysdiag-embedded' : ''}`} onClick={e => e.stopPropagation()}>
@@ -340,6 +438,172 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
                     </div>
                   ))}
                 </div>
+              </section>
+            )}
+
+            {/* 3b. WebSocket Tick Latency & Health Sparkline */}
+            {(activeTab === 'all' || activeTab === 'feeds') && (
+              <section className="sysdiag-section">
+                <div className="sysdiag-sparkline-header">
+                  <h3 className="sysdiag-section-title" style={{ marginBottom: 0 }}>
+                    <Activity size={14} /> WebSocket Tick Latency &amp; Health Sparkline ({latencySamples.length} sample{latencySamples.length === 1 ? '' : 's'})
+                  </h3>
+                  {sparkline && (
+                    <div className="sysdiag-sparkline-stats mono">
+                      <span className="spark-stat p50">P50 {Math.round(sparkline.p50)} ms</span>
+                      <span className="spark-stat p95">P95 {Math.round(sparkline.p95)} ms</span>
+                    </div>
+                  )}
+                </div>
+
+                {!sparkline ? (
+                  <div className="sysdiag-sparkline-empty">
+                    <Activity size={16} className="icon-muted" />
+                    <div>
+                      <strong>Collecting Live Diagnostic Latency Samples ({latencySamples.length}/2)</strong>
+                      <p>
+                        {latencySamples.length === 1
+                          ? `Latest probe: ${latencySamples[0].latencyMs} ms. Run one more probe or enable auto-poll to render P50/P95 bands.`
+                          : 'Run at least 2 live diagnostic probes to render the latency sparkline and P50/P95 reference bands.'}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="sysdiag-sparkline-wrap">
+                    <svg
+                      className="sysdiag-sparkline-svg"
+                      viewBox={`0 0 ${SPARK_W} ${SPARK_H}`}
+                      role="img"
+                      aria-label="WebSocket Tick Latency and Health Sparkline"
+                      onMouseMove={handleSparkMouseMove}
+                      onMouseLeave={() => setHoverIdx(null)}
+                    >
+                      <defs>
+                        <linearGradient id="sysdiagSparkGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--color-accent, #6366f1)" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="var(--color-accent, #6366f1)" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Horizontal grid & Y-axis labels */}
+                      {sparkline.yTicks.map(t => {
+                        const y = sparkline.yScale(t);
+                        return (
+                          <g key={t}>
+                            <line
+                              x1={SPARK_PAD.left}
+                              x2={SPARK_W - SPARK_PAD.right}
+                              y1={y}
+                              y2={y}
+                              className="sysdiag-spark-grid"
+                            />
+                            <text
+                              x={SPARK_PAD.left - 6}
+                              y={y + 3}
+                              textAnchor="end"
+                              className="sysdiag-spark-axis mono"
+                            >
+                              {Math.round(t)}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* P50–P95 Reference Band (d3.area) */}
+                      {sparkline.bandPath && (
+                        <path d={sparkline.bandPath} className="sysdiag-spark-band" />
+                      )}
+
+                      {/* Sparkline Area & Line */}
+                      {sparkline.areaPath && (
+                        <path d={sparkline.areaPath} fill="url(#sysdiagSparkGrad)" />
+                      )}
+                      {sparkline.linePath && (
+                        <path d={sparkline.linePath} className="sysdiag-spark-line" />
+                      )}
+
+                      {/* P50 & P95 Reference Lines */}
+                      <line
+                        x1={SPARK_PAD.left}
+                        x2={SPARK_W - SPARK_PAD.right}
+                        y1={sparkline.yScale(sparkline.p50)}
+                        y2={sparkline.yScale(sparkline.p50)}
+                        className="sysdiag-spark-ref p50"
+                      />
+                      <text
+                        x={SPARK_W - SPARK_PAD.right + 6}
+                        y={sparkline.yScale(sparkline.p50) + 3}
+                        className="sysdiag-spark-ref-label p50 mono"
+                      >
+                        P50 {Math.round(sparkline.p50)}
+                      </text>
+
+                      <line
+                        x1={SPARK_PAD.left}
+                        x2={SPARK_W - SPARK_PAD.right}
+                        y1={sparkline.yScale(sparkline.p95)}
+                        y2={sparkline.yScale(sparkline.p95)}
+                        className="sysdiag-spark-ref p95"
+                      />
+                      <text
+                        x={SPARK_W - SPARK_PAD.right + 6}
+                        y={sparkline.yScale(sparkline.p95) + 3}
+                        className="sysdiag-spark-ref-label p95 mono"
+                      >
+                        P95 {Math.round(sparkline.p95)}
+                      </text>
+
+                      {/* Sample Points */}
+                      {latencySamples.map((s, i) => (
+                        <circle
+                          key={s.index}
+                          cx={sparkline.xScale(i)}
+                          cy={sparkline.yScale(s.latencyMs)}
+                          r={hoverIdx === i ? 4.5 : 2.2}
+                          className={`sysdiag-spark-dot ${hoverIdx === i ? 'active' : ''}`}
+                        />
+                      ))}
+
+                      {/* Hover Crosshair */}
+                      {hoverIdx !== null && hoveredSample && (
+                        <g className="sysdiag-spark-crosshair">
+                          <line
+                            x1={sparkline.xScale(hoverIdx)}
+                            x2={sparkline.xScale(hoverIdx)}
+                            y1={SPARK_PAD.top}
+                            y2={SPARK_H - SPARK_PAD.bottom}
+                          />
+                          <line
+                            x1={SPARK_PAD.left}
+                            x2={SPARK_W - SPARK_PAD.right}
+                            y1={sparkline.yScale(hoveredSample.latencyMs)}
+                            y2={sparkline.yScale(hoveredSample.latencyMs)}
+                          />
+                        </g>
+                      )}
+                    </svg>
+
+                    {hoverIdx !== null && hoveredSample && (
+                      <div
+                        className="sysdiag-spark-tooltip mono"
+                        style={{
+                          left: `${(sparkline.xScale(hoverIdx) / SPARK_W) * 100}%`,
+                          transform:
+                            sparkline.xScale(hoverIdx) > SPARK_W * 0.7
+                              ? 'translate(-100%, -4px)'
+                              : 'translate(8px, -4px)',
+                        }}
+                      >
+                        <div className="tt-idx">Sample #{hoveredSample.index}</div>
+                        <div className="tt-val">{hoveredSample.latencyMs} ms</div>
+                        <div className="tt-time">
+                          {new Date(hoveredSample.checkedAt).toLocaleTimeString('en-IN')} &bull;{' '}
+                          {isWsConnected ? 'WS Online' : 'WS Offline'}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </section>
             )}
 

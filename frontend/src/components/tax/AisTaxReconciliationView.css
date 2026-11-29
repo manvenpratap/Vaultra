@@ -644,3 +644,265 @@
   padding: 2.5rem 1rem !important;
   color: #71717a;
 }
+
+/* ── AIS vs Broker Turnover Reconciliation Dumbbell Diff Chart ── */
+.ais-dumbbell-card {
+  background: var(--bg-card, rgba(24, 24, 27, 0.6));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ais-dumbbell-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ais-dumbbell-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.ais-dumbbell-title-group h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary, #f4f4f5);
+}
+
+.ais-dumbbell-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary, #a1a1aa);
+}
+
+.ais-dumbbell-legend {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #a1a1aa);
+}
+
+.ais-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ais-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.ais-dot-broker {
+  background: #3b82f6;
+}
+
+.ais-dot-ais {
+  background: var(--accent-amber, #f59e0b);
+}
+
+.ais-legend-line {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text-muted, #71717a);
+  display: inline-block;
+}
+
+.ais-dumbbell-empty {
+  padding: 2.25rem 1rem;
+  text-align: center;
+  border: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  color: var(--text-secondary, #a1a1aa);
+  font-size: 0.85rem;
+}
+
+.ais-dumbbell-empty p {
+  margin: 0;
+}
+
+.ais-dumbbell-chart-wrap {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+}
+
+.ais-dumbbell-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.ais-dumbbell-gridline {
+  stroke: var(--border-subtle, rgba(255, 255, 255, 0.08));
+  stroke-dasharray: 3, 3;
+}
+
+.ais-dumbbell-axis-line {
+  stroke: var(--border-subtle, rgba(255, 255, 255, 0.15));
+}
+
+.ais-dumbbell-axis-label {
+  font-size: 11px;
+  fill: var(--text-muted, #71717a);
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.ais-dumbbell-row {
+  cursor: pointer;
+}
+
+.ais-dumbbell-row-bg {
+  fill: transparent;
+  transition: fill 0.15s ease;
+}
+
+.ais-dumbbell-row.is-hovered .ais-dumbbell-row-bg {
+  fill: var(--bg-hover, rgba(255, 255, 255, 0.04));
+}
+
+.ais-dumbbell-cat-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--text-primary, #f4f4f5);
+}
+
+.ais-dumbbell-track {
+  stroke: var(--border-subtle, rgba(255, 255, 255, 0.06));
+  stroke-width: 1.5;
+}
+
+.ais-dumbbell-connector {
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  transition: stroke-width 0.15s ease;
+}
+
+.ais-dumbbell-row.is-hovered .ais-dumbbell-connector {
+  stroke-width: 6;
+}
+
+.ais-dumbbell-connector.ais-diff-matched {
+  stroke: var(--profit-green, #10b981);
+}
+
+.ais-dumbbell-connector.ais-diff-ais-high {
+  stroke: var(--accent-amber, #f59e0b);
+}
+
+.ais-dumbbell-connector.ais-diff-broker-high {
+  stroke: #60a5fa;
+}
+
+.ais-dumbbell-point {
+  stroke: var(--bg-card, #18181b);
+  stroke-width: 2;
+  transition: r 0.15s ease;
+}
+
+.ais-point-broker {
+  fill: #3b82f6;
+}
+
+.ais-point-ais {
+  fill: var(--accent-amber, #f59e0b);
+}
+
+.ais-point-ais-matched {
+  fill: var(--profit-green, #10b981);
+}
+
+.ais-dumbbell-var-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.ais-dumbbell-var-label.ais-diff-matched {
+  fill: var(--profit-green, #10b981);
+}
+
+.ais-dumbbell-var-label.ais-diff-ais-high {
+  fill: var(--accent-amber, #f59e0b);
+}
+
+.ais-dumbbell-var-label.ais-diff-broker-high {
+  fill: #60a5fa;
+}
+
+.ais-dumbbell-tooltip {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  min-width: 235px;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: var(--bg-elevated, rgba(24, 24, 27, 0.96));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--text-primary, #f4f4f5);
+}
+
+.ais-tooltip-title {
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--text-primary, #f4f4f5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.ais-tooltip-count {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted, #71717a);
+}
+
+.ais-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ais-tooltip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary, #a1a1aa);
+}
+
+.ais-tooltip-val {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 600;
+}
+
+.ais-tooltip-variance {
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  font-weight: 700;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}

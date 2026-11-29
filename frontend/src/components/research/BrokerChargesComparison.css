@@ -265,3 +265,210 @@
   font-weight: 700;
   color: var(--accent-cyan);
 }
+
+/* ── Sensitivity Curve Card (D3.js) ────────────────────────────────── */
+.broker-sensitivity-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 12px);
+  padding: 20px;
+}
+
+.broker-sensitivity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.broker-sensitivity-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.broker-sensitivity-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.broker-sensitivity-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.broker-sensitivity-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.broker-sensitivity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.broker-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.broker-legend-pill:hover {
+  border-color: var(--accent-cyan);
+}
+
+.broker-legend-pill.is-muted {
+  opacity: 0.45;
+}
+
+.broker-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.broker-sensitivity-chart-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.broker-sensitivity-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.broker-curve-gridline {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.broker-curve-gridline-v {
+  opacity: 0.55;
+}
+
+.broker-curve-axis-line {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.broker-curve-axis-text {
+  fill: var(--text-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+}
+
+.broker-curve-current-line {
+  stroke: var(--accent-amber);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+  opacity: 0.85;
+}
+
+.broker-curve-current-label {
+  fill: var(--accent-amber);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.broker-curve-path {
+  transition: opacity 0.15s ease;
+}
+
+.broker-curve-crosshair {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.broker-curve-overlay {
+  cursor: crosshair;
+}
+
+.broker-sensitivity-tooltip {
+  position: absolute;
+  top: 12px;
+  z-index: 10;
+  min-width: 215px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.broker-sensitivity-tooltip.align-right {
+  transform: translateX(12px);
+}
+
+.broker-sensitivity-tooltip.align-left {
+  transform: translateX(calc(-100% - 12px));
+}
+
+.broker-tooltip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-main);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.broker-tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.broker-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.broker-tooltip-row.is-cheapest {
+  color: var(--profit-green);
+  font-weight: 700;
+}
+
+.broker-tooltip-row.is-hidden-series {
+  opacity: 0.45;
+}
+
+.broker-tooltip-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

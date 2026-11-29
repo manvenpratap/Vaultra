@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import * as d3 from 'd3';
 import {
   ShieldCheck,
   Download,
@@ -14,7 +15,8 @@ import {
   TrendingUp,
   Building,
   Archive,
-  Lock
+  Lock,
+  ArrowLeftRight
 } from 'lucide-react';
 import {
   fetchAisTaxReconciliation,
@@ -32,6 +34,24 @@ interface AisTaxReconciliationViewProps {
   accountId?: string;
 }
 
+interface DumbbellCategoryDatum {
+  category: string;
+  brokerValue: number;
+  aisValue: number;
+  variance: number;
+  itemCount: number;
+}
+
+const formatCompactInr = (val: number): string => {
+  if (val === 0) return '₹0';
+  const abs = Math.abs(val);
+  const sign = val < 0 ? '-' : '';
+  if (abs >= 1e7) return `${sign}₹${(abs / 1e7).toFixed(abs % 1e7 === 0 ? 0 : 1)}Cr`;
+  if (abs >= 1e5) return `${sign}₹${(abs / 1e5).toFixed(abs % 1e5 === 0 ? 0 : 1)}L`;
+  if (abs >= 1e3) return `${sign}₹${(abs / 1e3).toFixed(abs % 1e3 === 0 ? 0 : 1)}K`;
+  return `${sign}₹${Math.round(abs)}`;
+};
+
 export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> = ({
   accountId = 'ALL'
 }) => {
@@ -44,8 +64,14 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'DISCREPANCIES' | 'MATCHED'>('ALL');
   const [isVaultOpen, setIsVaultOpen] = useState<boolean>(false);
+  const [hoveredDumbbell, setHoveredDumbbell] = useState<{
+    datum: DumbbellCategoryDatum;
+    x: number;
+    y: number;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const chartWrapRef = useRef<HTMLDivElement>(null);
 
   const loadData = () => {
     setLoading(true);
@@ -93,6 +119,74 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
 
   // Filter matrix items
   const matrixItems: AisDiscrepancyItem[] = data?.discrepancy_matrix || [];
+
+  // Aggregate real reconciliation categories for AIS vs Broker Turnover Dumbbell Diff Chart
+  const dumbbellData: DumbbellCategoryDatum[] = useMemo(() => {
+    if (!matrixItems.length) return [];
+    const byCategory = new Map<string, DumbbellCategoryDatum>();
+    for (const item of matrixItems) {
+      const label = (item.category_label || item.category || 'Uncategorized').trim();
+      const existing = byCategory.get(label);
+      const aisVal = Number(item.ais_value || 0);
+      const brokerVal = Number(item.ledger_value || 0);
+      if (existing) {
+        existing.aisValue += aisVal;
+        existing.brokerValue += brokerVal;
+        existing.variance = existing.aisValue - existing.brokerValue;
+        existing.itemCount += 1;
+      } else {
+        byCategory.set(label, {
+          category: label,
+          brokerValue: brokerVal,
+          aisValue: aisVal,
+          variance: aisVal - brokerVal,
+          itemCount: 1,
+        });
+      }
+    }
+    return Array.from(byCategory.values()).sort(
+      (a, b) => Math.max(b.aisValue, b.brokerValue) - Math.max(a.aisValue, a.brokerValue)
+    );
+  }, [matrixItems]);
+
+  const dumbbellLayout = useMemo(() => {
+    const width = 860;
+    const margin = { top: 20, right: 140, bottom: 38, left: 215 };
+    const rowHeight = 52;
+    const innerHeight = Math.max(110, dumbbellData.length * rowHeight);
+    const height = margin.top + innerHeight + margin.bottom;
+    const innerWidth = width - margin.left - margin.right;
+
+    const yScale = d3
+      .scaleBand<string>()
+      .domain(dumbbellData.map((d) => d.category))
+      .range([0, innerHeight])
+      .padding(0.35);
+
+    const maxVal = d3.max(dumbbellData, (d) => Math.max(d.aisValue, d.brokerValue)) ?? 0;
+    const xScale = d3
+      .scaleLinear()
+      .domain([0, maxVal > 0 ? maxVal * 1.1 : 100])
+      .nice()
+      .range([0, innerWidth]);
+
+    const xTicks = xScale.ticks(5);
+    return { width, height, margin, innerWidth, innerHeight, yScale, xScale, xTicks };
+  }, [dumbbellData]);
+
+  const handleDumbbellMouseMove = (
+    e: React.MouseEvent<SVGGElement>,
+    datum: DumbbellCategoryDatum
+  ) => {
+    const wrap = chartWrapRef.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const relX = e.clientX - rect.left;
+    const relY = e.clientY - rect.top;
+    const clampedX = Math.min(Math.max(relX + 14, 12), Math.max(12, rect.width - 250));
+    const clampedY = Math.max(relY - 12, 8);
+    setHoveredDumbbell({ datum, x: clampedX, y: clampedY });
+  };
   const filteredItems = matrixItems.filter(item => {
     // Status filter
     if (statusFilter === 'DISCREPANCIES' && item.status === 'MATCHED') return false;
@@ -338,6 +432,233 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* ── AIS vs Broker Turnover Reconciliation Dumbbell Diff Chart ── */}
+          <div className="ais-dumbbell-card">
+            <div className="ais-dumbbell-header">
+              <div className="ais-dumbbell-title-group">
+                <ArrowLeftRight size={18} className="text-emerald-400" />
+                <div>
+                  <h4>AIS vs Broker Turnover Reconciliation Dumbbell Diff Chart</h4>
+                  <p className="ais-dumbbell-subtitle">
+                    Exact ₹ discrepancy between Broker Ledger and IT Portal AIS/TIS across statutory categories
+                  </p>
+                </div>
+              </div>
+              <div className="ais-dumbbell-legend">
+                <span className="ais-legend-item">
+                  <span className="ais-legend-dot ais-dot-broker" />
+                  Broker Ledger
+                </span>
+                <span className="ais-legend-item">
+                  <span className="ais-legend-dot ais-dot-ais" />
+                  IT Portal AIS/TIS
+                </span>
+                <span className="ais-legend-item">
+                  <span className="ais-legend-line" />
+                  Variance (Δ ₹)
+                </span>
+              </div>
+            </div>
+
+            {dumbbellData.length === 0 ? (
+              <div className="ais-dumbbell-empty">
+                <p>No category reconciliation data available for FY {fy}. Upload an AIS/TIS JSON export or sync your broker tradebook to view category discrepancies.</p>
+              </div>
+            ) : (
+              <div className="ais-dumbbell-chart-wrap" ref={chartWrapRef}>
+                <svg
+                  className="ais-dumbbell-svg"
+                  viewBox={`0 0 ${dumbbellLayout.width} ${dumbbellLayout.height}`}
+                  preserveAspectRatio="xMidYMid meet"
+                  role="img"
+                  aria-label="AIS vs Broker Turnover Reconciliation Dumbbell Diff Chart"
+                >
+                  <g transform={`translate(${dumbbellLayout.margin.left},${dumbbellLayout.margin.top})`}>
+                    {/* Vertical Gridlines */}
+                    {dumbbellLayout.xTicks.map((tick) => {
+                      const tx = dumbbellLayout.xScale(tick);
+                      return (
+                        <g key={`grid-${tick}`} transform={`translate(${tx}, 0)`}>
+                          <line
+                            y1={0}
+                            y2={dumbbellLayout.innerHeight}
+                            className="ais-dumbbell-gridline"
+                          />
+                          <text
+                            y={dumbbellLayout.innerHeight + 22}
+                            textAnchor="middle"
+                            className="ais-dumbbell-axis-label"
+                          >
+                            {formatCompactInr(tick)}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {/* Baseline X-axis */}
+                    <line
+                      x1={0}
+                      x2={dumbbellLayout.innerWidth}
+                      y1={dumbbellLayout.innerHeight}
+                      y2={dumbbellLayout.innerHeight}
+                      className="ais-dumbbell-axis-line"
+                    />
+
+                    {/* Dumbbell Rows */}
+                    {dumbbellData.map((d) => {
+                      const bandY = dumbbellLayout.yScale(d.category) ?? 0;
+                      const bandH = dumbbellLayout.yScale.bandwidth();
+                      const cy = bandY + bandH / 2;
+                      const xBroker = dumbbellLayout.xScale(d.brokerValue);
+                      const xAis = dumbbellLayout.xScale(d.aisValue);
+                      const xStart = Math.min(xBroker, xAis);
+                      const xEnd = Math.max(xBroker, xAis);
+                      const isMatched = Math.abs(d.variance) < 1;
+                      const isAisHigher = d.variance > 0;
+                      const isHovered = hoveredDumbbell?.datum.category === d.category;
+                      const diffClass = isMatched
+                        ? 'ais-diff-matched'
+                        : isAisHigher
+                          ? 'ais-diff-ais-high'
+                          : 'ais-diff-broker-high';
+                      const labelText =
+                        d.category.length > 27 ? `${d.category.slice(0, 25)}…` : d.category;
+
+                      return (
+                        <g
+                          key={d.category}
+                          className={`ais-dumbbell-row ${isHovered ? 'is-hovered' : ''}`}
+                          onMouseEnter={(e) => handleDumbbellMouseMove(e, d)}
+                          onMouseMove={(e) => handleDumbbellMouseMove(e, d)}
+                          onMouseLeave={() => setHoveredDumbbell(null)}
+                        >
+                          {/* Full-width hit target */}
+                          <rect
+                            x={-dumbbellLayout.margin.left}
+                            y={bandY - 6}
+                            width={dumbbellLayout.width}
+                            height={bandH + 12}
+                            rx={6}
+                            className="ais-dumbbell-row-bg"
+                          />
+
+                          {/* Category Y-axis label */}
+                          <text
+                            x={-14}
+                            y={cy}
+                            dy="0.35em"
+                            textAnchor="end"
+                            className="ais-dumbbell-cat-label"
+                          >
+                            {labelText}
+                          </text>
+
+                          {/* Subtle guide track */}
+                          <line
+                            x1={0}
+                            x2={dumbbellLayout.innerWidth}
+                            y1={cy}
+                            y2={cy}
+                            className="ais-dumbbell-track"
+                          />
+
+                          {/* Connecting discrepancy bar */}
+                          <line
+                            x1={xStart}
+                            x2={xEnd}
+                            y1={cy}
+                            y2={cy}
+                            className={`ais-dumbbell-connector ${diffClass}`}
+                          />
+
+                          {/* Broker Ledger endpoint */}
+                          <circle
+                            cx={xBroker}
+                            cy={cy}
+                            r={isHovered ? 8 : 6.5}
+                            className="ais-dumbbell-point ais-point-broker"
+                          />
+
+                          {/* IT Portal AIS/TIS endpoint */}
+                          <circle
+                            cx={xAis}
+                            cy={cy}
+                            r={isHovered ? 8 : 6.5}
+                            className={`ais-dumbbell-point ${isMatched ? 'ais-point-ais-matched' : 'ais-point-ais'}`}
+                          />
+
+                          {/* Right-hand variance readout */}
+                          <text
+                            x={dumbbellLayout.innerWidth + 14}
+                            y={cy}
+                            dy="0.35em"
+                            textAnchor="start"
+                            className={`ais-dumbbell-var-label ${diffClass}`}
+                          >
+                            {isMatched
+                              ? 'Matched'
+                              : `${d.variance > 0 ? '+' : ''}${formatCompactInr(d.variance)}`}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </g>
+                </svg>
+
+                {hoveredDumbbell && (
+                  <div
+                    className="ais-dumbbell-tooltip"
+                    style={{
+                      left: `${hoveredDumbbell.x}px`,
+                      top: `${hoveredDumbbell.y}px`,
+                    }}
+                  >
+                    <div className="ais-tooltip-title">
+                      {hoveredDumbbell.datum.category}
+                      <span className="ais-tooltip-count">
+                        {hoveredDumbbell.datum.itemCount} {hoveredDumbbell.datum.itemCount === 1 ? 'item' : 'items'}
+                      </span>
+                    </div>
+                    <div className="ais-tooltip-row">
+                      <span className="ais-tooltip-label">
+                        <span className="ais-legend-dot ais-dot-broker" />
+                        Broker Ledger:
+                      </span>
+                      <span className="ais-tooltip-val">
+                        {formatCurrency(hoveredDumbbell.datum.brokerValue)}
+                      </span>
+                    </div>
+                    <div className="ais-tooltip-row">
+                      <span className="ais-tooltip-label">
+                        <span className="ais-legend-dot ais-dot-ais" />
+                        IT Portal AIS/TIS:
+                      </span>
+                      <span className="ais-tooltip-val">
+                        {formatCurrency(hoveredDumbbell.datum.aisValue)}
+                      </span>
+                    </div>
+                    <div className="ais-tooltip-row ais-tooltip-variance">
+                      <span>Variance (AIS − Broker):</span>
+                      <span
+                        className={
+                          Math.abs(hoveredDumbbell.datum.variance) < 1
+                            ? 'text-emerald-400'
+                            : hoveredDumbbell.datum.variance > 0
+                              ? 'text-amber-400'
+                              : 'text-blue-400'
+                        }
+                      >
+                        {hoveredDumbbell.datum.variance > 0
+                          ? `+${formatCurrency(hoveredDumbbell.datum.variance)}`
+                          : formatCurrency(hoveredDumbbell.datum.variance)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* ── ITR Pre-Filing Guidance Checklist ── */}
