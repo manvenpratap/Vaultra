@@ -60,13 +60,13 @@ interface WidgetConfig {
 
 const DEFAULT_WIDGET_DECK: WidgetConfig[] = [
   { id: 'heatmap', label: 'Holdings Heatmap', color: '#f43f5e', visible: true },
-  { id: 'orbit', label: 'Vault Capital Orbit', color: '#06b6d4', visible: true },
-  { id: 'momentum', label: 'Alpha Momentum', color: '#8b5cf6', visible: true },
   { id: 'sunburst', label: 'Alpha Tier Sunburst', color: '#f59e0b', visible: true },
+  { id: 'momentum', label: 'Alpha Momentum', color: '#8b5cf6', visible: true },
+  { id: 'orbit', label: 'Vault Capital Orbit', color: '#06b6d4', visible: true },
   { id: 'vault_matrix', label: 'Vault Margin Matrix', color: '#10b981', visible: true },
 ];
 
-const DECK_STORAGE_KEY = 'vaultra_home_widget_deck_v1';
+const DECK_STORAGE_KEY = 'vaultra_home_widget_deck_v2';
 
 const VAULT_PALETTE = [
   '#6366f1', // Indigo
@@ -974,7 +974,7 @@ export function DashboardAdvancedWidgets({
 
     // vault_matrix
     return (
-      <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+      <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
         {() => (<>
         <div className="dash-widget-head">
           <span className="dash-widget-kicker" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
