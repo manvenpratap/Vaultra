@@ -1624,3 +1624,164 @@
   background: #F9FAFB !important;
   border-top: 1px solid var(--border-color) !important;
 }
+
+/* ── D3.js Rebalance Drift Diverging Bar Chart ── */
+.d3-drift-chart-wrap {
+  position: relative;
+  background: color-mix(in srgb, var(--text-primary) 2%, var(--bg-card));
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 14px 10px;
+  margin-bottom: 6px;
+}
+
+.d3-drift-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.d3-drift-chart-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+
+.d3-drift-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.d3-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.d3-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.d3-legend-swatch.underweight {
+  background: linear-gradient(90deg, var(--profit-green), var(--accent-cyan));
+}
+
+.d3-legend-swatch.overweight {
+  background: linear-gradient(90deg, var(--accent-amber), var(--loss-red));
+}
+
+.d3-drift-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.d3-drift-axis-tick {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.d3-drift-zero-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--text-secondary);
+}
+
+.d3-drift-vault-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.d3-drift-val-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.d3-drift-val-label.overweight {
+  fill: var(--loss-red);
+}
+
+.d3-drift-val-label.underweight {
+  fill: var(--profit-green);
+}
+
+.d3-drift-val-label.balanced {
+  fill: var(--text-muted);
+}
+
+.d3-drift-tooltip {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  min-width: 220px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.d3-tooltip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-primary);
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.d3-tooltip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.d3-tooltip-broker {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.d3-tooltip-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.d3-tooltip-grid strong.overweight {
+  color: var(--loss-red);
+}
+
+.d3-tooltip-grid strong.underweight {
+  color: var(--profit-green);
+}
+
+.d3-tooltip-grid strong.balanced {
+  color: var(--text-muted);
+}

@@ -1,5 +1,6 @@
-import React, { useRef, useEffect, useState, useMemo } from 'react';
-import { GitCommit, RefreshCw } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import * as d3 from 'd3';
+import { GitCommit, Activity } from 'lucide-react';
 import { formatCurrency, formatPercent } from '../../utils/formatters';
 import { playMicroTickSound } from '../../utils/soundService';
 import './CapitalSankeyFlow.css';
@@ -12,7 +13,7 @@ interface CapitalSankeyFlowProps {
 interface SankeyNode {
   id: string;
   label: string;
-  stage: number; // 0 = Origin, 1 = Vaults, 2 = Asset Mandate
+  stage: 0 | 1 | 2;
   value: number;
   color: string;
   x: number;
@@ -22,360 +23,447 @@ interface SankeyNode {
 }
 
 interface SankeyLink {
+  id: string;
   sourceId: string;
   targetId: string;
+  sourceLabel: string;
+  targetLabel: string;
   value: number;
-  color: string;
-  // Computed bezier coordinates
+  sourceColor: string;
+  targetColor: string;
   x0: number;
   y0: number;
   x1: number;
   y1: number;
   thickness: number;
+  pathD: string;
 }
 
-interface KineticParticle {
-  linkIdx: number;
-  t: number; // 0.0 to 1.0 along bezier
-  speed: number;
-  size: number;
-  color: string;
-}
+type HoveredItem =
+  | { type: 'node'; node: SankeyNode }
+  | { type: 'link'; link: SankeyLink }
+  | null;
+
+const SVG_WIDTH = 960;
+const SVG_HEIGHT = 440;
+const NODE_WIDTH = 164;
+const MARGIN_X = 28;
+const MARGIN_TOP = 38;
+const MARGIN_BOTTOM = 42;
+const NODE_GAP = 14;
+
+const PALETTE = [
+  '#38bdf8',
+  '#a855f7',
+  '#10b981',
+  '#f59e0b',
+  '#f43f5e',
+  '#06b6d4',
+  '#818cf8',
+  '#ec4899',
+];
 
 export const CapitalSankeyFlow: React.FC<CapitalSankeyFlowProps> = ({
   analyzerData,
   totalWealth: rawTotal,
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<HoveredItem>(null);
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
   const [isFlowActive, setIsFlowActive] = useState<boolean>(true);
 
-  // Compute total capital
-  const totalCapital = useMemo(() => {
-    if (rawTotal && rawTotal > 0) return rawTotal;
-    const stocks = analyzerData?.stocks?.total_value || 0;
-    const mf = analyzerData?.mf?.total_value || 0;
-    const cash = analyzerData?.cash?.total_value || 0;
-    return stocks + mf + cash || 1850000;
-  }, [rawTotal, analyzerData]);
+  const { nodes, links, totalCapital } = useMemo(() => {
+    if (!analyzerData) {
+      return { nodes: [] as SankeyNode[], links: [] as SankeyLink[], totalCapital: 0 };
+    }
 
-  // Construct Stages & Links
-  const { nodes, links } = useMemo(() => {
-    const W = 960;
-    const H = 400;
+    const colorScale = d3.scaleOrdinal<string, string>().range(PALETTE);
 
-    const stocksVal = analyzerData?.stocks?.total_value || totalCapital * 0.58;
-    const mfVal = analyzerData?.mf?.total_value || totalCapital * 0.32;
-    const cashVal = analyzerData?.cash?.total_value || totalCapital * 0.10;
+    // 1. Stage 0: Family Vaults (real accounts_breakdown)
+    const rawAccounts: any[] =
+      analyzerData.accounts_breakdown ||
+      analyzerData.vaults ||
+      analyzerData.accounts ||
+      [];
 
-    // Accounts
-    const rawAccounts = analyzerData?.vaults || analyzerData?.accounts || [];
-    const accounts = rawAccounts.length > 0
-      ? rawAccounts
-      : [
-          { id: 'zerodha_primary', label: 'Zerodha Self', value: totalCapital * 0.45, color: '#38bdf8' },
-          { id: 'angel_spouse', label: 'Angel Spouse', value: totalCapital * 0.30, color: '#c084fc' },
-          { id: 'upstox_huf', label: 'Upstox HUF', value: totalCapital * 0.25, color: '#34d399' },
-        ];
+    const vaultItems = rawAccounts
+      .map((acc: any, idx: number) => {
+        const id = String(acc.account_id || acc.id || acc.user_id || `vault_${idx}`);
+        const label = String(acc.label || acc.user_id || acc.account_id || `Vault ${idx + 1}`);
+        const stockVal = Number(acc.stock_value || 0);
+        const mfVal = Number(acc.mf_value || 0);
+        const cashVal = Number(acc.cash_balance || 0);
+        const explicitTotal = Number(acc.total_account_value ?? acc.value ?? 0);
+        const computedSum = stockVal + mfVal + cashVal;
+        const value = explicitTotal > 0 ? explicitTotal : computedSum;
+        return {
+          id: `vault_${id}`,
+          rawId: id,
+          label,
+          stockVal,
+          mfVal,
+          cashVal,
+          value,
+          color: acc.color || colorScale(`vault_${id}`),
+        };
+      })
+      .filter((v) => v.value > 0);
 
-    // Stage 0: Capital Origin
-    const stage0 = [
-      { id: 'src_stocks', label: 'Direct Listed Equity', value: stocksVal, color: '#00f2fe' },
-      { id: 'src_mf', label: 'Mutual Funds / ETFs', value: mfVal, color: '#a855f7' },
-      { id: 'src_cash', label: 'Liquid Cash & Collateral', value: cashVal, color: '#10b981' },
+    // 2. Stage 1: Asset Classes (real asset_allocation or summed from vaults)
+    const alloc = analyzerData.asset_allocation || {};
+    const stocksTotal = Number(
+      alloc.stocks ??
+        analyzerData.stocks?.total_value ??
+        vaultItems.reduce((s, v) => s + v.stockVal, 0)
+    );
+    const mfTotal = Number(
+      alloc.mutual_funds ??
+        analyzerData.mf?.total_value ??
+        vaultItems.reduce((s, v) => s + v.mfVal, 0)
+    );
+    const cashTotal = Number(
+      alloc.cash ??
+        analyzerData.cash?.total_value ??
+        vaultItems.reduce((s, v) => s + v.cashVal, 0)
+    );
+
+    const assetItems = [
+      { id: 'asset_stocks', label: 'Direct Equity', value: stocksTotal, color: '#f59e0b' },
+      { id: 'asset_mf', label: 'Mutual Funds & ETFs', value: mfTotal, color: '#a855f7' },
+      { id: 'asset_cash', label: 'Liquid Cash', value: cashTotal, color: '#10b981' },
+    ].filter((a) => a.value > 0);
+
+    const effectiveTotal =
+      rawTotal && rawTotal > 0
+        ? rawTotal
+        : Number(analyzerData.family_total_value || 0) ||
+          assetItems.reduce((s, a) => s + a.value, 0) ||
+          vaultItems.reduce((s, v) => s + v.value, 0);
+
+    if (effectiveTotal <= 0 || (vaultItems.length === 0 && assetItems.length === 0)) {
+      return { nodes: [] as SankeyNode[], links: [] as SankeyLink[], totalCapital: 0 };
+    }
+
+    // 3. Stage 2: Sectors / Buckets (real sector_breakdown + non-equity buckets if present)
+    const rawSectors: any[] = Array.isArray(analyzerData.sector_breakdown)
+      ? analyzerData.sector_breakdown.filter((s: any) => Number(s.value || 0) > 0)
+      : [];
+
+    const sortedSectors = [...rawSectors].sort((a, b) => Number(b.value) - Number(a.value));
+    const maxSectorNodes = 6;
+    const topSectors = sortedSectors.slice(0, maxSectorNodes);
+    const otherSectorsVal = sortedSectors
+      .slice(maxSectorNodes)
+      .reduce((sum, s) => sum + Number(s.value || 0), 0);
+
+    const bucketItems: Array<{ id: string; label: string; value: number; color: string; isSector: boolean }> =
+      topSectors.map((sec: any, idx: number) => ({
+        id: `sec_${idx}_${String(sec.sector || 'Unknown').replace(/\W+/g, '_')}`,
+        label: String(sec.sector || 'Unclassified'),
+        value: Number(sec.value || 0),
+        color: colorScale(`sec_${sec.sector || idx}`),
+        isSector: true,
+      }));
+
+    if (otherSectorsVal > 0) {
+      bucketItems.push({
+        id: 'sec_other',
+        label: 'Other Sectors',
+        value: otherSectorsVal,
+        color: '#64748b',
+        isSector: true,
+      });
+    }
+
+    const totalSectorValue = bucketItems.reduce((s, b) => s + b.value, 0);
+
+    // Include Mutual Funds & Cash buckets in Stage 2 if they are not already covered by sector_breakdown
+    if (mfTotal > 0 && totalSectorValue <= stocksTotal * 1.05) {
+      bucketItems.push({
+        id: 'bucket_mf',
+        label: 'MF & ETF Schemes',
+        value: mfTotal,
+        color: '#a855f7',
+        isSector: false,
+      });
+    }
+    if (cashTotal > 0) {
+      bucketItems.push({
+        id: 'bucket_cash',
+        label: 'Cash & Margin Reserve',
+        value: cashTotal,
+        color: '#10b981',
+        isSector: false,
+      });
+    }
+    if (bucketItems.length === 0) {
+      // Fallback to asset-class buckets if no sector_breakdown was returned
+      assetItems.forEach((a) => {
+        bucketItems.push({
+          id: `bucket_${a.id}`,
+          label: a.label,
+          value: a.value,
+          color: a.color,
+          isSector: false,
+        });
+      });
+    }
+
+    // Compute D3 linear scales for vertical node sizing per stage
+    const stageX = [
+      MARGIN_X,
+      SVG_WIDTH / 2 - NODE_WIDTH / 2,
+      SVG_WIDTH - MARGIN_X - NODE_WIDTH,
+    ];
+    const usableHeight = SVG_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM;
+
+    const stageData: Array<Array<{ id: string; label: string; value: number; color: string }>> = [
+      vaultItems,
+      assetItems,
+      bucketItems,
     ];
 
-    // Stage 1: Brokerage Vaults
-    const stage1 = accounts.map((a: any, i: number) => ({
-      id: a.id || `acc_${i}`,
-      label: a.label || a.id || `Vault ${i + 1}`,
-      value: a.value || (a.holdingsValue ? a.holdingsValue + (a.cashBalance || 0) : totalCapital / accounts.length),
-      color: a.color || (i === 0 ? '#38bdf8' : i === 1 ? '#c084fc' : '#34d399'),
-    }));
-
-    // Stage 2: Strategic Mandates
-    const stage2 = [
-      { id: 'dst_core', label: '60% Core Wealth Anchor', value: totalCapital * 0.60, color: '#f59e0b' },
-      { id: 'dst_alpha', label: '40% Tactical Satellite Alpha', value: totalCapital * 0.32, color: '#00f2fe' },
-      { id: 'dst_sip', label: 'Smart SIP Auto-Sweep', value: totalCapital * 0.08, color: '#10b981' },
-    ];
-
-    const nodeWidth = 140;
-    const stageX = [50, W / 2 - nodeWidth / 2, W - nodeWidth - 50];
-
-    // Position nodes vertically in each stage
     const computedNodes: SankeyNode[] = [];
-    const stages = [stage0, stage1, stage2];
+    const nodeMap = new Map<string, SankeyNode>();
 
-    stages.forEach((stageItems: any[], sIdx) => {
-      const stageTotal = stageItems.reduce((acc: number, it: any) => acc + it.value, 0) || 1;
-      const usableHeight = H - 80;
-      let currY = 40;
+    stageData.forEach((items, sIdx) => {
+      if (items.length === 0) return;
+      const stageTotal = items.reduce((s, it) => s + it.value, 0) || 1;
+      const totalGap = Math.max(0, (items.length - 1) * NODE_GAP);
+      const availH = Math.max(80, usableHeight - totalGap);
 
-      stageItems.forEach((it: any) => {
-        const h = Math.max(32, Math.min(100, (it.value / stageTotal) * usableHeight));
-        computedNodes.push({
+      const heightScale = d3
+        .scaleLinear()
+        .domain([0, stageTotal])
+        .range([0, availH]);
+
+      // Ensure minimum readable height of 26px while keeping total within availH
+      const rawHeights = items.map((it) => Math.max(26, heightScale(it.value)));
+      const rawSum = rawHeights.reduce((s, h) => s + h, 0);
+      const normFactor = rawSum > availH ? availH / rawSum : 1;
+
+      const totalBlockHeight = rawHeights.reduce((s, h) => s + h * normFactor, 0) + totalGap;
+      let currY = MARGIN_TOP + Math.max(0, (usableHeight - totalBlockHeight) / 2);
+
+      items.forEach((it, idx) => {
+        const h = rawHeights[idx] * normFactor;
+        const node: SankeyNode = {
           id: it.id,
           label: it.label,
-          stage: sIdx,
+          stage: sIdx as 0 | 1 | 2,
           value: it.value,
           color: it.color,
           x: stageX[sIdx],
           y: currY,
-          width: nodeWidth,
+          width: NODE_WIDTH,
           height: h,
-        });
-        currY += h + 18;
+        };
+        computedNodes.push(node);
+        nodeMap.set(node.id, node);
+        currY += h + NODE_GAP;
       });
     });
 
-    // Generate Alluvial Links between Stage 0 -> Stage 1 and Stage 1 -> Stage 2
+    // Build raw link pairs (Stage 0 -> Stage 1, and Stage 1 -> Stage 2)
+    interface RawLink {
+      sourceId: string;
+      targetId: string;
+      value: number;
+    }
+    const rawLinks: RawLink[] = [];
+
+    // Stage 0 -> Stage 1: use exact per-vault stock/mf/cash values when available
+    vaultItems.forEach((v) => {
+      const hasBreakdown = v.stockVal > 0 || v.mfVal > 0 || v.cashVal > 0;
+      if (hasBreakdown) {
+        if (v.stockVal > 0 && nodeMap.has('asset_stocks')) {
+          rawLinks.push({ sourceId: v.id, targetId: 'asset_stocks', value: v.stockVal });
+        }
+        if (v.mfVal > 0 && nodeMap.has('asset_mf')) {
+          rawLinks.push({ sourceId: v.id, targetId: 'asset_mf', value: v.mfVal });
+        }
+        if (v.cashVal > 0 && nodeMap.has('asset_cash')) {
+          rawLinks.push({ sourceId: v.id, targetId: 'asset_cash', value: v.cashVal });
+        }
+      } else {
+        const assetSum = assetItems.reduce((s, a) => s + a.value, 0) || 1;
+        assetItems.forEach((a) => {
+          const val = (v.value * a.value) / assetSum;
+          if (val > 0) {
+            rawLinks.push({ sourceId: v.id, targetId: a.id, value: val });
+          }
+        });
+      }
+    });
+
+    // Stage 1 -> Stage 2: link Asset Classes to Sector & Bucket nodes
+    const sectorBuckets = bucketItems.filter((b) => b.isSector);
+    const hasSectorBuckets = sectorBuckets.length > 0;
+
+    if (hasSectorBuckets) {
+      const sectorSum = sectorBuckets.reduce((s, b) => s + b.value, 0) || 1;
+      const mfInSectors = sectorSum > stocksTotal * 1.05 && mfTotal > 0;
+      const equityPool = mfInSectors ? stocksTotal + mfTotal : stocksTotal || sectorSum;
+
+      if (nodeMap.has('asset_stocks')) {
+        const stockShare = mfInSectors ? stocksTotal / equityPool : 1;
+        sectorBuckets.forEach((sec) => {
+          const val = sec.value * stockShare;
+          if (val > 0) {
+            rawLinks.push({ sourceId: 'asset_stocks', targetId: sec.id, value: val });
+          }
+        });
+      }
+
+      if (nodeMap.has('asset_mf')) {
+        if (mfInSectors) {
+          const mfShare = mfTotal / equityPool;
+          sectorBuckets.forEach((sec) => {
+            const val = sec.value * mfShare;
+            if (val > 0) {
+              rawLinks.push({ sourceId: 'asset_mf', targetId: sec.id, value: val });
+            }
+          });
+        } else if (nodeMap.has('bucket_mf')) {
+          rawLinks.push({ sourceId: 'asset_mf', targetId: 'bucket_mf', value: mfTotal });
+        }
+      }
+
+      if (nodeMap.has('asset_cash') && nodeMap.has('bucket_cash')) {
+        rawLinks.push({ sourceId: 'asset_cash', targetId: 'bucket_cash', value: cashTotal });
+      }
+    } else {
+      assetItems.forEach((a) => {
+        const targetId = `bucket_${a.id}`;
+        if (nodeMap.has(targetId)) {
+          rawLinks.push({ sourceId: a.id, targetId, value: a.value });
+        }
+      });
+    }
+
+    // Track outgoing and incoming port offsets so Sankey ribbons stack cleanly on each node
+    const outOffset = new Map<string, number>();
+    const inOffset = new Map<string, number>();
+    computedNodes.forEach((n) => {
+      outOffset.set(n.id, n.y);
+      inOffset.set(n.id, n.y);
+    });
+
+    const outTotalByNode = new Map<string, number>();
+    const inTotalByNode = new Map<string, number>();
+    rawLinks.forEach((l) => {
+      outTotalByNode.set(l.sourceId, (outTotalByNode.get(l.sourceId) || 0) + l.value);
+      inTotalByNode.set(l.targetId, (inTotalByNode.get(l.targetId) || 0) + l.value);
+    });
+
+    // D3 horizontal cubic-bezier path generator
+    const linkGenerator = d3
+      .linkHorizontal<{ x0: number; y0: number; x1: number; y1: number }, [number, number]>()
+      .source((d) => [d.x0, d.y0])
+      .target((d) => [d.x1, d.y1]);
+
     const computedLinks: SankeyLink[] = [];
 
-    // Stage 0 -> Stage 1
-    const s0Nodes = computedNodes.filter((n) => n.stage === 0);
-    const s1Nodes = computedNodes.filter((n) => n.stage === 1);
+    rawLinks.forEach((rl, idx) => {
+      const src = nodeMap.get(rl.sourceId);
+      const dst = nodeMap.get(rl.targetId);
+      if (!src || !dst || rl.value <= 0) return;
 
-    s0Nodes.forEach((src) => {
-      s1Nodes.forEach((dst) => {
-        const linkVal = (src.value * dst.value) / totalCapital;
-        const thickness = Math.max(2, Math.min(26, (linkVal / totalCapital) * 90));
-        computedLinks.push({
-          sourceId: src.id,
-          targetId: dst.id,
-          value: linkVal,
-          color: src.color,
-          x0: src.x + src.width,
-          y0: src.y + src.height / 2,
-          x1: dst.x,
-          y1: dst.y + dst.height / 2,
-          thickness,
-        });
+      const srcOutTotal = outTotalByNode.get(src.id) || src.value || 1;
+      const dstInTotal = inTotalByNode.get(dst.id) || dst.value || 1;
+
+      const srcThickness = (rl.value / srcOutTotal) * src.height;
+      const dstThickness = (rl.value / dstInTotal) * dst.height;
+      const thickness = Math.max(2, Math.min(srcThickness, dstThickness));
+
+      const y0Start = outOffset.get(src.id) ?? src.y;
+      const y1Start = inOffset.get(dst.id) ?? dst.y;
+
+      const y0 = y0Start + srcThickness / 2;
+      const y1 = y1Start + dstThickness / 2;
+
+      outOffset.set(src.id, y0Start + srcThickness);
+      inOffset.set(dst.id, y1Start + dstThickness);
+
+      const x0 = src.x + src.width;
+      const x1 = dst.x;
+
+      const pathD = linkGenerator({ x0, y0, x1, y1 }) || '';
+
+      computedLinks.push({
+        id: `link_${idx}_${src.id}_${dst.id}`,
+        sourceId: src.id,
+        targetId: dst.id,
+        sourceLabel: src.label,
+        targetLabel: dst.label,
+        value: rl.value,
+        sourceColor: src.color,
+        targetColor: dst.color,
+        x0,
+        y0,
+        x1,
+        y1,
+        thickness,
+        pathD,
       });
     });
 
-    // Stage 1 -> Stage 2
-    const s2Nodes = computedNodes.filter((n) => n.stage === 2);
-    s1Nodes.forEach((src) => {
-      s2Nodes.forEach((dst) => {
-        const linkVal = (src.value * dst.value) / totalCapital;
-        const thickness = Math.max(2, Math.min(26, (linkVal / totalCapital) * 90));
-        computedLinks.push({
-          sourceId: src.id,
-          targetId: dst.id,
-          value: linkVal,
-          color: dst.color,
-          x0: src.x + src.width,
-          y0: src.y + src.height / 2,
-          x1: dst.x,
-          y1: dst.y + dst.height / 2,
-          thickness,
-        });
-      });
-    });
+    return {
+      nodes: computedNodes,
+      links: computedLinks,
+      totalCapital: effectiveTotal,
+    };
+  }, [analyzerData, rawTotal]);
 
-    return { nodes: computedNodes, links: computedLinks };
-  }, [analyzerData, totalCapital]);
+  // Determine which nodes and links are highlighted on hover
+  const { activeNodeIds, activeLinkIds } = useMemo(() => {
+    const nIds = new Set<string>();
+    const lIds = new Set<string>();
 
-  // Kinetic Flowing Particles along bezier paths
-  const particlesRef = useRef<KineticParticle[]>([]);
-  useEffect(() => {
-    const parts: KineticParticle[] = [];
-    links.forEach((link, idx) => {
-      const count = Math.max(2, Math.round(link.thickness / 4));
-      for (let p = 0; p < count; p++) {
-        parts.push({
-          linkIdx: idx,
-          t: Math.random(),
-          speed: 0.004 + Math.random() * 0.003,
-          size: Math.max(1.8, Math.min(3.5, link.thickness / 6)),
-          color: link.color,
-        });
-      }
-    });
-    particlesRef.current = parts;
-  }, [links]);
+    if (!hovered) return { activeNodeIds: nIds, activeLinkIds: lIds };
 
-  // Canvas render animation loop
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animId: number;
-
-    const render = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
-
-      const W = rect.width;
-      const H = rect.height;
-      ctx.clearRect(0, 0, W, H);
-
-      // Scale coordinates to actual viewport size
-      const scaleX = W / 960;
-      const scaleY = H / 400;
-
-      // 1. Draw Alluvial Ribbon Streams
+    if (hovered.type === 'link') {
+      lIds.add(hovered.link.id);
+      nIds.add(hovered.link.sourceId);
+      nIds.add(hovered.link.targetId);
+    } else if (hovered.type === 'node') {
+      const targetId = hovered.node.id;
+      nIds.add(targetId);
       links.forEach((l) => {
-        const isConnected = hoveredNodeId
-          ? l.sourceId === hoveredNodeId || l.targetId === hoveredNodeId
-          : false;
-        const isDimmed = hoveredNodeId && !isConnected;
-
-        const x0 = l.x0 * scaleX;
-        const y0 = l.y0 * scaleY;
-        const x1 = l.x1 * scaleX;
-        const y1 = l.y1 * scaleY;
-        const cpX = (x0 + x1) / 2;
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.bezierCurveTo(cpX, y0, cpX, y1, x1, y1);
-
-        ctx.lineWidth = isConnected ? l.thickness * 1.3 : l.thickness;
-        ctx.strokeStyle = isConnected
-          ? l.color
-          : isDimmed
-          ? 'rgba(255, 255, 255, 0.03)'
-          : 'rgba(255, 255, 255, 0.08)';
-        ctx.stroke();
-        ctx.restore();
+        if (l.sourceId === targetId || l.targetId === targetId) {
+          lIds.add(l.id);
+          nIds.add(l.sourceId);
+          nIds.add(l.targetId);
+        }
       });
-
-      // 2. Draw & Advance Kinetic Particles
-      if (isFlowActive) {
-        ctx.save();
-        particlesRef.current.forEach((pt) => {
-          const l = links[pt.linkIdx];
-          if (!l) return;
-
-          const isConnected = hoveredNodeId
-            ? l.sourceId === hoveredNodeId || l.targetId === hoveredNodeId
-            : false;
-
-          pt.t += isConnected ? pt.speed * 2.2 : pt.speed;
-          if (pt.t > 1.0) pt.t = 0;
-
-          const x0 = l.x0 * scaleX;
-          const y0 = l.y0 * scaleY;
-          const x1 = l.x1 * scaleX;
-          const y1 = l.y1 * scaleY;
-          const cpX = (x0 + x1) / 2;
-
-          // Cubic Bezier interpolation at t
-          const t = pt.t;
-          const invT = 1 - t;
-          const px =
-            invT * invT * invT * x0 +
-            3 * invT * invT * t * cpX +
-            3 * invT * t * t * cpX +
-            t * t * t * x1;
-          const py =
-            invT * invT * invT * y0 +
-            3 * invT * invT * t * y0 +
-            3 * invT * t * t * y1 +
-            t * t * t * y1;
-
-          ctx.fillStyle = isConnected ? '#ffffff' : pt.color;
-          ctx.beginPath();
-          ctx.arc(px, py, isConnected ? pt.size * 1.4 : pt.size, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        ctx.restore();
-      }
-
-      // 3. Draw Stage Nodes (Boxes)
-      nodes.forEach((n) => {
-        const nx = n.x * scaleX;
-        const ny = n.y * scaleY;
-        const nw = n.width * scaleX;
-        const nh = n.height * scaleY;
-
-        const isHovered = hoveredNodeId === n.id;
-
-        ctx.save();
-        // Box background
-        ctx.fillStyle = isHovered ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)';
-        ctx.beginPath();
-        ctx.roundRect(nx, ny, nw, nh, 6);
-        ctx.fill();
-
-        // Accent indicator bar on left
-        ctx.fillStyle = n.color;
-        ctx.beginPath();
-        ctx.roundRect(nx, ny, 4, nh, [4, 0, 0, 4]);
-        ctx.fill();
-
-        ctx.strokeStyle = isHovered ? n.color : 'rgba(255, 255, 255, 0.1)';
-        ctx.lineWidth = isHovered ? 1.5 : 1;
-        ctx.stroke();
-
-        // Labels inside node
-        ctx.fillStyle = isHovered ? '#ffffff' : 'rgba(255, 255, 255, 0.85)';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(n.label, nx + 10, ny + 16, nw - 16);
-
-        ctx.fillStyle = n.color;
-        ctx.font = 'bold 10px monospace';
-        const pct = ((n.value / totalCapital) * 100).toFixed(1);
-        ctx.fillText(`${formatCurrency(n.value)} (${pct}%)`, nx + 10, ny + 30);
-
-        ctx.restore();
-      });
-
-      animId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      if (animId) cancelAnimationFrame(animId);
-    };
-  }, [nodes, links, hoveredNodeId, isFlowActive, totalCapital]);
-
-  // Pointer interactions
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-
-    const scaleX = rect.width / 960;
-    const scaleY = rect.height / 400;
-
-    let hitId: string | null = null;
-    nodes.forEach((n) => {
-      const nx = n.x * scaleX;
-      const ny = n.y * scaleY;
-      const nw = n.width * scaleX;
-      const nh = n.height * scaleY;
-
-      if (mouseX >= nx && mouseX <= nx + nw && mouseY >= ny && mouseY <= ny + nh) {
-        hitId = n.id;
-      }
-    });
-
-    if (hitId !== hoveredNodeId) {
-      setHoveredNodeId(hitId);
-      if (hitId) playMicroTickSound();
     }
+
+    return { activeNodeIds: nIds, activeLinkIds: lIds };
+  }, [hovered, links]);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltipPos({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    });
   };
 
-  const handlePointerLeave = () => {
-    setHoveredNodeId(null);
+  const handleHoverNode = (node: SankeyNode) => {
+    if (hovered?.type !== 'node' || hovered.node.id !== node.id) {
+      playMicroTickSound();
+    }
+    setHovered({ type: 'node', node });
   };
 
-  const inspectedNode = nodes.find((n) => n.id === hoveredNodeId);
+  const handleHoverLink = (link: SankeyLink) => {
+    if (hovered?.type !== 'link' || hovered.link.id !== link.id) {
+      playMicroTickSound();
+    }
+    setHovered({ type: 'link', link });
+  };
+
+  const stageLabel = (stage: 0 | 1 | 2) =>
+    stage === 0 ? 'Family Vault' : stage === 1 ? 'Asset Class' : 'Sector / Bucket';
 
   return (
     <div className="sankey-flow-container">
@@ -384,66 +472,209 @@ export const CapitalSankeyFlow: React.FC<CapitalSankeyFlowProps> = ({
         <div className="sankey-flow-title-group">
           <GitCommit size={18} color="var(--accent-cyan)" />
           <div>
-            <h4 className="sankey-flow-title">
-              Kinetic Capital Sankey Alluvial Flow
-            </h4>
+            <h4 className="sankey-flow-title">Capital Sankey Allocation Flow</h4>
             <span className="sankey-flow-subtitle">
-              Capital Origin (Assets) → Brokerage Vaults → Rebalancing Strategy Mandates
+              Family Vaults → Asset Classes → Sectors &amp; Buckets
             </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button
-            type="button"
-            className="spectra-preset-chip"
-            onClick={() => setIsFlowActive(!isFlowActive)}
-            style={{ fontSize: '11px', padding: '4px 10px' }}
-          >
-            <RefreshCw size={11} style={{ marginRight: '4px' }} />
-            Particle Flow: {isFlowActive ? 'ACTIVE' : 'PAUSED'}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="spectra-preset-chip"
+          onClick={() => setIsFlowActive((prev) => !prev)}
+          style={{ fontSize: '11px', padding: '4px 10px' }}
+          data-tooltip="Toggle animated capital flow stream along Sankey ribbons"
+        >
+          <Activity size={11} style={{ marginRight: '4px' }} />
+          Stream: {isFlowActive ? 'ACTIVE' : 'STATIC'}
+        </button>
       </div>
 
       {/* Viewport */}
       <div
-        ref={containerRef}
         className="sankey-flow-viewport"
         onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
+        onPointerLeave={() => {
+          setHovered(null);
+          setTooltipPos(null);
+        }}
       >
-        <canvas ref={canvasRef} className="sankey-flow-canvas" />
-
-        {/* Telemetry HUD */}
-        {inspectedNode && (
-          <div className="sankey-flow-hud">
-            <div className="sankey-flow-hud-title">{inspectedNode.label}</div>
-            <div className="sankey-flow-hud-grid mono">
-              <span className="sankey-flow-hud-lbl">Capital Volume:</span>
-              <span className="sankey-flow-hud-val">{formatCurrency(inspectedNode.value)}</span>
-
-              <span className="sankey-flow-hud-lbl">Share of Total:</span>
-              <span className="sankey-flow-hud-val" style={{ color: 'var(--accent-cyan)' }}>
-                {formatPercent((inspectedNode.value / totalCapital) * 100)}
-              </span>
-
-              <span className="sankey-flow-hud-lbl">Flow Stage:</span>
-              <span className="sankey-flow-hud-val">
-                {inspectedNode.stage === 0 ? 'Origin Asset' : inspectedNode.stage === 1 ? 'Brokerage Vault' : 'Strategic Mandate'}
-              </span>
-            </div>
+        {nodes.length === 0 || totalCapital <= 0 ? (
+          <div className="sankey-flow-empty">
+            No live vault or asset allocation data available for Sankey flow mapping.
           </div>
+        ) : (
+          <svg
+            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+            preserveAspectRatio="xMidYMid meet"
+            className="sankey-flow-svg"
+            role="img"
+            aria-label="Family Vaults to Asset Classes to Sectors Sankey Flow"
+          >
+            <defs>
+              {links.map((l) => (
+                <linearGradient
+                  key={`grad_${l.id}`}
+                  id={`grad_${l.id}`}
+                  gradientUnits="userSpaceOnUse"
+                  x1={l.x0}
+                  y1={l.y0}
+                  x2={l.x1}
+                  y2={l.y1}
+                >
+                  <stop offset="0%" stopColor={l.sourceColor} />
+                  <stop offset="100%" stopColor={l.targetColor} />
+                </linearGradient>
+              ))}
+            </defs>
+
+            {/* Stage Column Headers */}
+            <g className="sankey-stage-headers">
+              <text x={MARGIN_X} y={20} className="sankey-stage-label">
+                FAMILY VAULTS
+              </text>
+              <text x={SVG_WIDTH / 2} y={20} textAnchor="middle" className="sankey-stage-label">
+                ASSET CLASSES
+              </text>
+              <text
+                x={SVG_WIDTH - MARGIN_X}
+                y={20}
+                textAnchor="end"
+                className="sankey-stage-label"
+              >
+                SECTORS &amp; BUCKETS
+              </text>
+            </g>
+
+            {/* D3 Cubic-Bezier Sankey Ribbons */}
+            <g className="sankey-links-layer">
+              {links.map((l) => {
+                const isHighlighted = hovered ? activeLinkIds.has(l.id) : false;
+                const isDimmed = hovered ? !isHighlighted : false;
+
+                return (
+                  <g key={l.id}>
+                    <path
+                      d={l.pathD}
+                      fill="none"
+                      stroke={`url(#grad_${l.id})`}
+                      strokeWidth={isHighlighted ? l.thickness * 1.12 : l.thickness}
+                      strokeOpacity={isHighlighted ? 0.78 : isDimmed ? 0.06 : 0.34}
+                      className={`sankey-ribbon ${isFlowActive ? 'is-flowing' : ''}`}
+                      onMouseEnter={() => handleHoverLink(l)}
+                      onMouseLeave={() => setHovered(null)}
+                    />
+                  </g>
+                );
+              })}
+            </g>
+
+            {/* Stage Nodes */}
+            <g className="sankey-nodes-layer">
+              {nodes.map((n) => {
+                const isHighlighted = hovered ? activeNodeIds.has(n.id) : false;
+                const isDimmed = hovered ? !isHighlighted : false;
+                const pct = ((n.value / totalCapital) * 100).toFixed(1);
+                const truncatedLabel =
+                  n.label.length > 20 ? `${n.label.slice(0, 18)}…` : n.label;
+
+                return (
+                  <g
+                    key={n.id}
+                    className="sankey-node-group"
+                    style={{ opacity: isDimmed ? 0.32 : 1 }}
+                    onMouseEnter={() => handleHoverNode(n)}
+                    onMouseLeave={() => setHovered(null)}
+                  >
+                    <rect
+                      x={n.x}
+                      y={n.y}
+                      width={n.width}
+                      height={n.height}
+                      rx={6}
+                      className={`sankey-node-rect ${isHighlighted ? 'is-active' : ''}`}
+                      style={{
+                        stroke: isHighlighted ? n.color : undefined,
+                        strokeWidth: isHighlighted ? 1.75 : 1,
+                      }}
+                    />
+                    <rect
+                      x={n.x}
+                      y={n.y}
+                      width={4}
+                      height={n.height}
+                      rx={2}
+                      fill={n.color}
+                    />
+                    <text
+                      x={n.x + 11}
+                      y={n.y + (n.height < 36 ? n.height / 2 + 3 : 16)}
+                      className="sankey-node-title"
+                    >
+                      {truncatedLabel}
+                    </text>
+                    {n.height >= 36 && (
+                      <text
+                        x={n.x + 11}
+                        y={n.y + 30}
+                        className="sankey-node-meta"
+                        fill={n.color}
+                      >
+                        {formatCurrency(n.value)} ({pct}%)
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
         )}
 
-        {/* Legend */}
-        <div className="sankey-flow-legend mono">
-          <span>Stage 1: Assets</span>
-          <span>→</span>
-          <span>Stage 2: Vaults</span>
-          <span>→</span>
-          <span>Stage 3: Strategy Mandates</span>
-        </div>
+        {/* Interactive Hover Tooltip */}
+        {hovered && tooltipPos && (
+          <div
+            className="sankey-flow-hud"
+            style={{
+              left: `${Math.min(Math.max(tooltipPos.x + 14, 12), 620)}px`,
+              top: `${Math.min(Math.max(tooltipPos.y - 16, 12), 310)}px`,
+            }}
+          >
+            {hovered.type === 'node' ? (
+              <>
+                <div className="sankey-flow-hud-title">{hovered.node.label}</div>
+                <div className="sankey-flow-hud-grid mono">
+                  <span className="sankey-flow-hud-lbl">Capital Value:</span>
+                  <span className="sankey-flow-hud-val">
+                    {formatCurrency(hovered.node.value)}
+                  </span>
+                  <span className="sankey-flow-hud-lbl">Share of Wealth:</span>
+                  <span className="sankey-flow-hud-val" style={{ color: 'var(--accent-cyan)' }}>
+                    {formatPercent((hovered.node.value / totalCapital) * 100)}
+                  </span>
+                  <span className="sankey-flow-hud-lbl">Stage:</span>
+                  <span className="sankey-flow-hud-val">{stageLabel(hovered.node.stage)}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="sankey-flow-hud-title">
+                  {hovered.link.sourceLabel} → {hovered.link.targetLabel}
+                </div>
+                <div className="sankey-flow-hud-grid mono">
+                  <span className="sankey-flow-hud-lbl">Flow Value:</span>
+                  <span className="sankey-flow-hud-val">
+                    {formatCurrency(hovered.link.value)}
+                  </span>
+                  <span className="sankey-flow-hud-lbl">Share of Wealth:</span>
+                  <span className="sankey-flow-hud-val" style={{ color: 'var(--accent-cyan)' }}>
+                    {formatPercent((hovered.link.value / totalCapital) * 100)}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

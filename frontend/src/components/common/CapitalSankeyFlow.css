@@ -1,4 +1,4 @@
-/* ── Kinetic Capital Sankey Flow Styles ── */
+/* ── D3 Capital Sankey Flow Styles ── */
 .sankey-flow-container {
   display: flex;
   flex-direction: column;
@@ -42,37 +42,96 @@
 .sankey-flow-viewport {
   position: relative;
   width: 100%;
-  height: 420px;
-  background: linear-gradient(180deg, rgba(6, 12, 24, 0.7) 0%, rgba(3, 8, 16, 0.9) 100%);
+  min-height: 360px;
+  background: var(--bg-section, var(--bg-card));
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
 }
 
-.sankey-flow-canvas {
+.sankey-flow-svg {
   width: 100%;
-  height: 100%;
+  height: auto;
   display: block;
-  animation: sankeyFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sankeyFadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes sankeyFadeIn {
-  0% { opacity: 0; transform: scaleX(0.98); }
+  0% { opacity: 0; transform: scaleX(0.985); }
   100% { opacity: 1; transform: scaleX(1); }
+}
+
+.sankey-stage-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: var(--text-muted);
+}
+
+.sankey-ribbon {
+  cursor: pointer;
+  transition: stroke-opacity 0.2s ease, stroke-width 0.2s ease;
+}
+
+.sankey-ribbon.is-flowing {
+  stroke-dasharray: 10 4;
+  animation: sankeyFlowDash 2.4s linear infinite;
+}
+
+@keyframes sankeyFlowDash {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+.sankey-node-group {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.sankey-node-rect {
+  fill: var(--bg-card);
+  stroke: var(--border-subtle);
+  transition: stroke 0.2s ease, fill 0.2s ease;
+}
+
+.sankey-node-rect.is-active {
+  fill: var(--bg-section, var(--bg-card));
+}
+
+.sankey-node-title {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.sankey-node-meta {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono, monospace);
+}
+
+.sankey-flow-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  padding: 24px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .sankey-flow-hud {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  background: rgba(10, 16, 28, 0.94);
-  border: 1px solid rgba(0, 242, 254, 0.35);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 10px 14px;
   backdrop-filter: blur(12px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   pointer-events: none;
   z-index: 20;
+  min-width: 210px;
 }
 
 .sankey-flow-hud-title {
@@ -80,8 +139,8 @@
   font-weight: 700;
   color: var(--accent-cyan);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 4px;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
 }
 
 .sankey-flow-hud-grid {
@@ -99,22 +158,4 @@
   font-weight: 700;
   color: var(--text-primary);
   text-align: right;
-}
-
-.sankey-flow-legend {
-  position: absolute;
-  bottom: 12px;
-  right: 14px;
-  display: flex;
-  gap: 12px;
-  font-size: 10px;
-  background: rgba(0, 0, 0, 0.5);
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  pointer-events: none;
-}
-
-[data-theme="light"] .sankey-flow-viewport {
-  background: var(--bg-section);
 }

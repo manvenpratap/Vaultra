@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import { 
   Layers, 
   PieChart, 
@@ -30,6 +31,30 @@ interface FamilyWealthAnalyzerProps {
   onSwitchToAllocationEditor?: (accountId?: string) => void;
 }
 
+interface TreemapDatum {
+  name: string;
+  symbol?: string;
+  vaultLabel?: string;
+  value?: number;
+  pnlPct?: number | null;
+  pnl?: number | null;
+  isCash?: boolean;
+  children?: TreemapDatum[];
+}
+
+interface TreemapTooltipState {
+  name: string;
+  subtitle?: string;
+  value: number;
+  weightPct: number;
+  pnlPct: number | null;
+  xPct: number;
+  yPct: number;
+}
+
+const TREEMAP_WIDTH = 920;
+const TREEMAP_HEIGHT = 380;
+
 export function FamilyWealthAnalyzer({
   analyzerData,
   onSelectAccountScope,
@@ -39,6 +64,8 @@ export function FamilyWealthAnalyzer({
   const [activeSection, setActiveSection] = useState<'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey'>('overview');
   const [donutViewMode, setDonutViewMode] = useState<'orbit' | 'matrix'>('orbit');
   const [hoveredSlice, setHoveredSlice] = useState<'stocks' | 'mf' | 'cash' | null>(null);
+  const [treemapMode, setTreemapMode] = useState<'vaults' | 'holdings'>('vaults');
+  const [hoveredTile, setHoveredTile] = useState<TreemapTooltipState | null>(null);
   const [wealthDashboardData, setWealthDashboardData] = useState<any>(null);
 
   // Load complementary wealth dashboard data (wealth score & drift) in background
@@ -83,6 +110,108 @@ export function FamilyWealthAnalyzer({
       })).filter((v: any) => v.val > 0)
     };
   }, [accounts, stocksVal, mfVal, cashVal]);
+
+  const pnlColorScale = useMemo(() => {
+    return d3
+      .scaleDiverging<string>()
+      .domain([-25, 0, 25])
+      .interpolator(d3.interpolateRgbBasis(['#b91c1c', '#334155', '#047857']))
+      .clamp(true);
+  }, []);
+
+  const treemapRootData = useMemo<TreemapDatum | null>(() => {
+    if (!analyzerData) return null;
+
+    if (treemapMode === 'holdings') {
+      const holdingsChildren: TreemapDatum[] = (analyzerData.top_holdings || [])
+        .filter((h: any) => Number(h?.value || 0) > 0)
+        .map((h: any) => ({
+          name: h.symbol || 'Unknown',
+          symbol: h.symbol || 'Unknown',
+          vaultLabel: 'Consolidated Equity Holding',
+          value: Number(h.value),
+          pnlPct: typeof h.return_pct === 'number' ? h.return_pct : null,
+          pnl: typeof h.pnl === 'number' ? h.pnl : null,
+        }));
+
+      if (holdingsChildren.length === 0) return null;
+      return { name: 'Top Holdings', children: holdingsChildren };
+    }
+
+    const vaultNodes: TreemapDatum[] = accounts
+      .map((acc: any) => {
+        const vaultName = acc.label || acc.user_id || 'Vault';
+        const accPnlPct = typeof acc.total_account_pnl_pct === 'number' ? acc.total_account_pnl_pct : null;
+        const accPnl = typeof acc.total_account_pnl === 'number' ? acc.total_account_pnl : null;
+        const assetChildren: TreemapDatum[] = [];
+
+        if (Number(acc.stock_value || 0) > 0) {
+          assetChildren.push({
+            name: 'Direct Equities',
+            symbol: `${vaultName} · Equities`,
+            vaultLabel: vaultName,
+            value: Number(acc.stock_value),
+            pnlPct: accPnlPct,
+            pnl: accPnl,
+          });
+        }
+        if (Number(acc.mf_value || 0) > 0) {
+          assetChildren.push({
+            name: 'Mutual Funds',
+            symbol: `${vaultName} · MFs`,
+            vaultLabel: vaultName,
+            value: Number(acc.mf_value),
+            pnlPct: accPnlPct,
+            pnl: accPnl,
+          });
+        }
+        if (Number(acc.cash_balance || 0) > 0) {
+          assetChildren.push({
+            name: 'Cash Reserves',
+            symbol: `${vaultName} · Cash`,
+            vaultLabel: vaultName,
+            value: Number(acc.cash_balance),
+            pnlPct: null,
+            pnl: null,
+            isCash: true,
+          });
+        }
+
+        return {
+          name: vaultName,
+          children: assetChildren,
+        };
+      })
+      .filter((v: TreemapDatum) => Boolean(v.children && v.children.length > 0));
+
+    if (vaultNodes.length === 0) return null;
+    return { name: 'Family Vaults', children: vaultNodes };
+  }, [analyzerData, accounts, treemapMode]);
+
+  const treemapLayout = useMemo(() => {
+    if (!treemapRootData || !treemapRootData.children || treemapRootData.children.length === 0) {
+      return null;
+    }
+
+    const root = d3
+      .hierarchy<TreemapDatum>(treemapRootData)
+      .sum((d) => (d.children ? 0 : Math.max(0, d.value || 0)))
+      .sort((a, b) => (b.value || 0) - (a.value || 0));
+
+    if (!root.value || root.value <= 0) {
+      return null;
+    }
+
+    const treemapGenerator = d3
+      .treemap<TreemapDatum>()
+      .size([TREEMAP_WIDTH, TREEMAP_HEIGHT])
+      .paddingOuter(6)
+      .paddingInner(4)
+      .paddingTop((node) => (node.depth === 1 && treemapMode === 'vaults' ? 24 : 4))
+      .round(true);
+
+    return treemapGenerator(root);
+  }, [treemapRootData, treemapMode]);
 
   if (!analyzerData) {
     return (
@@ -790,6 +919,301 @@ export function FamilyWealthAnalyzer({
                 )}
               </div>
             </div>
+          </div>
+
+          {/* ── Family Vault Allocation Treemap (D3) ── */}
+          <div className="glass-card" style={{ padding: '24px', width: '100%' }}>
+            <div className="fa-card-header-flex" style={{ marginBottom: '16px' }}>
+              <div>
+                <h3 className="section-title">Family Vault Allocation Treemap</h3>
+                <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Tiles sized by market value and shaded by unrealized P&amp;L% across connected family vaults.
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <div className="fa-view-toggle">
+                  <button
+                    type="button"
+                    className={`fa-view-toggle-btn ${treemapMode === 'vaults' ? 'active' : ''}`}
+                    onClick={() => {
+                      setTreemapMode('vaults');
+                      setHoveredTile(null);
+                    }}
+                  >
+                    <ShieldCheck size={12} />
+                    Vaults &amp; Assets
+                  </button>
+                  <button
+                    type="button"
+                    className={`fa-view-toggle-btn ${treemapMode === 'holdings' ? 'active' : ''}`}
+                    onClick={() => {
+                      setTreemapMode('holdings');
+                      setHoveredTile(null);
+                    }}
+                  >
+                    <TrendingUp size={12} />
+                    Top Holdings
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Color Scale Legend */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px', fontSize: '11px', color: 'var(--text-secondary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--loss-red, #ef4444)', display: 'inline-block' }} />
+                  Loss (&le; -25%)
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#334155', display: 'inline-block' }} />
+                  Flat (0%)
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--profit-green, #10b981)', display: 'inline-block' }} />
+                  Profit (&ge; +25%)
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--color-accent, #6366f1)', display: 'inline-block' }} />
+                  Cash Reserve
+                </span>
+              </div>
+              <span className="mono" style={{ color: 'var(--text-muted)' }}>
+                Hover or focus any tile for details
+              </span>
+            </div>
+
+            {!treemapLayout ? (
+              <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--text-muted)', border: '1px dashed var(--border-subtle)', borderRadius: '10px', fontSize: '13px' }}>
+                No {treemapMode === 'vaults' ? 'vault asset allocation' : 'equity holding'} data available to render the treemap.
+              </div>
+            ) : (
+              <div style={{ position: 'relative', width: '100%' }}>
+                <svg
+                  viewBox={`0 0 ${TREEMAP_WIDTH} ${TREEMAP_HEIGHT}`}
+                  role="img"
+                  aria-label="Family Vault Allocation Treemap"
+                  style={{
+                    width: '100%',
+                    height: 'auto',
+                    display: 'block',
+                    borderRadius: '10px',
+                    background: 'rgba(15, 23, 42, 0.45)',
+                    border: '1px solid var(--border-subtle)'
+                  }}
+                >
+                  <defs>
+                    {treemapLayout.leaves().map((leaf, idx) => {
+                      const tileW = Math.max(0, leaf.x1 - leaf.x0);
+                      const tileH = Math.max(0, leaf.y1 - leaf.y0);
+                      return (
+                        <clipPath key={`clip-${idx}`} id={`fa-treemap-clip-${idx}`}>
+                          <rect x={leaf.x0 + 4} y={leaf.y0 + 4} width={Math.max(0, tileW - 8)} height={Math.max(0, tileH - 8)} rx={4} />
+                        </clipPath>
+                      );
+                    })}
+                  </defs>
+
+                  {/* Parent Vault Group Frames (when grouped by vault) */}
+                  {treemapMode === 'vaults' &&
+                    (treemapLayout.children || []).map((group, gIdx) => {
+                      const gw = Math.max(0, group.x1 - group.x0);
+                      const gh = Math.max(0, group.y1 - group.y0);
+                      const groupVal = group.value || 0;
+                      const groupWeight = totalValue > 0 ? (groupVal / totalValue) * 100 : 0;
+                      return (
+                        <g key={`vault-group-${gIdx}`}>
+                          <rect
+                            x={group.x0}
+                            y={group.y0}
+                            width={gw}
+                            height={gh}
+                            rx={8}
+                            fill="rgba(255, 255, 255, 0.03)"
+                            stroke="rgba(255, 255, 255, 0.14)"
+                            strokeWidth={1}
+                          />
+                          {gw >= 90 && (
+                            <text
+                              x={group.x0 + 8}
+                              y={group.y0 + 16}
+                              fill="#e2e8f0"
+                              fontSize="11"
+                              fontWeight="700"
+                              style={{ pointerEvents: 'none', letterSpacing: '0.02em' }}
+                            >
+                              {group.data.name} ({groupWeight.toFixed(1)}%)
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })}
+
+                  {/* Leaf Tiles */}
+                  {treemapLayout.leaves().map((leaf, idx) => {
+                    const tileW = Math.max(0, leaf.x1 - leaf.x0);
+                    const tileH = Math.max(0, leaf.y1 - leaf.y0);
+                    const tileVal = leaf.value || 0;
+                    const weightPct = totalValue > 0 ? (tileVal / totalValue) * 100 : 0;
+                    const pnlPct = typeof leaf.data.pnlPct === 'number' ? leaf.data.pnlPct : null;
+
+                    const fillColor = leaf.data.isCash
+                      ? 'color-mix(in srgb, var(--color-accent, #6366f1) 48%, #0f172a)'
+                      : pnlPct !== null
+                        ? pnlColorScale(pnlPct)
+                        : '#334155';
+
+                    const strokeColor = leaf.data.isCash
+                      ? 'var(--color-accent, #818cf8)'
+                      : pnlPct !== null
+                        ? pnlPct >= 0
+                          ? 'var(--profit-green, #10b981)'
+                          : 'var(--loss-red, #ef4444)'
+                        : 'rgba(255, 255, 255, 0.2)';
+
+                    const isHovered =
+                      hoveredTile?.name === (leaf.data.symbol || leaf.data.name) &&
+                      hoveredTile?.value === tileVal;
+
+                    const centerXPct = Math.min(82, Math.max(18, (((leaf.x0 + leaf.x1) / 2) / TREEMAP_WIDTH) * 100));
+                    const topYPct = Math.min(72, Math.max(6, (leaf.y0 / TREEMAP_HEIGHT) * 100));
+
+                    const handleActivate = () => {
+                      setHoveredTile({
+                        name: leaf.data.symbol || leaf.data.name,
+                        subtitle: leaf.data.vaultLabel && treemapMode === 'vaults' ? leaf.data.name : leaf.data.vaultLabel,
+                        value: tileVal,
+                        weightPct,
+                        pnlPct,
+                        xPct: centerXPct,
+                        yPct: topYPct,
+                      });
+                    };
+
+                    return (
+                      <g
+                        key={`tile-${idx}-${leaf.data.symbol || leaf.data.name}`}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${leaf.data.symbol || leaf.data.name}: ${formatCurrency(tileVal)}, ${weightPct.toFixed(1)}% weight${pnlPct !== null ? `, P&L ${formatPercent(pnlPct)}` : ''}`}
+                        style={{ cursor: 'pointer', outline: 'none' }}
+                        onMouseEnter={handleActivate}
+                        onMouseLeave={() => setHoveredTile(null)}
+                        onFocus={handleActivate}
+                        onBlur={() => setHoveredTile(null)}
+                      >
+                        <rect
+                          x={leaf.x0}
+                          y={leaf.y0}
+                          width={tileW}
+                          height={tileH}
+                          rx={6}
+                          fill={fillColor}
+                          fillOpacity={isHovered ? 1 : 0.9}
+                          stroke={isHovered ? '#f8fafc' : strokeColor}
+                          strokeWidth={isHovered ? 2 : 1}
+                          style={{ transition: 'fill-opacity 0.15s ease, stroke 0.15s ease' }}
+                        />
+
+                        <g clipPath={`url(#fa-treemap-clip-${idx})`} style={{ pointerEvents: 'none' }}>
+                          {tileW >= 54 && tileH >= 28 && (
+                            <text
+                              x={leaf.x0 + 8}
+                              y={leaf.y0 + 20}
+                              fill="#f8fafc"
+                              fontSize={tileW >= 140 ? '13' : '11.5'}
+                              fontWeight="800"
+                              style={{ textShadow: '0 1px 3px rgba(0, 0, 0, 0.85)' }}
+                            >
+                              {treemapMode === 'vaults' ? leaf.data.name : (leaf.data.symbol || leaf.data.name)}
+                            </text>
+                          )}
+                          {tileW >= 82 && tileH >= 48 && (
+                            <text
+                              x={leaf.x0 + 8}
+                              y={leaf.y0 + 37}
+                              fill="#f1f5f9"
+                              fontSize="11"
+                              fontWeight="600"
+                              className="mono"
+                              style={{ textShadow: '0 1px 3px rgba(0, 0, 0, 0.85)' }}
+                            >
+                              {formatCurrency(tileVal)} · {weightPct.toFixed(1)}%
+                            </text>
+                          )}
+                          {tileW >= 90 && tileH >= 66 && pnlPct !== null && (
+                            <text
+                              x={leaf.x0 + 8}
+                              y={leaf.y0 + 54}
+                              fill="#ffffff"
+                              fontSize="11"
+                              fontWeight="700"
+                              className="mono"
+                              style={{ textShadow: '0 1px 3px rgba(0, 0, 0, 0.85)' }}
+                            >
+                              P&amp;L {formatPercent(pnlPct)}
+                            </text>
+                          )}
+                        </g>
+                      </g>
+                    );
+                  })}
+                </svg>
+
+                {/* Interactive Hover Tooltip */}
+                {hoveredTile && (
+                  <div
+                    role="tooltip"
+                    style={{
+                      position: 'absolute',
+                      left: `${hoveredTile.xPct}%`,
+                      top: `${hoveredTile.yPct}%`,
+                      transform: 'translate(-50%, -8px)',
+                      pointerEvents: 'none',
+                      zIndex: 20,
+                      minWidth: '205px',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      background: 'rgba(15, 23, 42, 0.96)',
+                      border: '1px solid var(--glass-border-bright, rgba(255,255,255,0.2))',
+                      boxShadow: '0 10px 25px rgba(0, 0, 0, 0.45)',
+                      color: '#f8fafc',
+                      fontSize: '12px'
+                    }}
+                  >
+                    <div style={{ fontWeight: 800, marginBottom: '2px', color: '#ffffff' }}>
+                      {hoveredTile.name}
+                    </div>
+                    {hoveredTile.subtitle && (
+                      <div style={{ fontSize: '11px', color: '#cbd5e1', marginBottom: '6px' }}>
+                        {hoveredTile.subtitle}
+                      </div>
+                    )}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '4px 12px', fontSize: '11.5px' }}>
+                      <span style={{ color: '#94a3b8' }}>Market Value</span>
+                      <span className="mono" style={{ fontWeight: 700, color: '#f8fafc' }}>{formatCurrency(hoveredTile.value)}</span>
+                      <span style={{ color: '#94a3b8' }}>Weight</span>
+                      <span className="mono" style={{ fontWeight: 700, color: '#f8fafc' }}>{hoveredTile.weightPct.toFixed(2)}%</span>
+                      <span style={{ color: '#94a3b8' }}>P&amp;L %</span>
+                      <span
+                        className="mono"
+                        style={{
+                          fontWeight: 700,
+                          color:
+                            hoveredTile.pnlPct === null
+                              ? 'var(--color-accent, #9ba1ff)'
+                              : hoveredTile.pnlPct >= 0
+                                ? 'var(--profit-green, #10b981)'
+                                : 'var(--loss-red, #ef4444)'
+                        }}
+                      >
+                        {hoveredTile.pnlPct !== null ? formatPercent(hoveredTile.pnlPct) : 'N/A (Cash)'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

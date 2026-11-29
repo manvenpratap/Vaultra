@@ -1,4 +1,5 @@
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import * as d3 from 'd3';
 import { formatCurrency, formatPercent } from '../../utils/formatters';
 import { playMicroTickSound } from '../../utils/soundService';
 
@@ -24,310 +25,253 @@ interface MonteCarloFiberRibbonProps {
   initialCapital?: number;
 }
 
+interface QuantilePoint {
+  step: number;
+  p5: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p95: number;
+  lossProb: number;
+}
+
+const SVG_W = 760;
+const SVG_H = 280;
+const PAD = { t: 20, r: 22, b: 32, l: 78 };
+
 export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
   data,
   initialCapital = 1000000,
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const [viewMode, setViewMode] = useState<'ribbon' | 'quantiles'>('ribbon');
   const [hoverStep, setHoverStep] = useState<number | null>(null);
-  const [animProgress, setAnimProgress] = useState<number>(0);
-  const [hoverStats, setHoverStats] = useState<{
-    step: number;
-    p95Val: number;
-    medianVal: number;
-    p5Val: number;
-    p95Ret: number;
-    medianRet: number;
-    p5Ret: number;
-    lossProb: number;
-  } | null>(null);
 
-  const stepsCount = 48; // 48 weekly or trading periods
-  const totalSims = data.simulations_count || 1000;
+  const hasSamplePaths = Array.isArray(data?.sample_paths) && data.sample_paths.length > 0;
+  const ci = data?.confidence_intervals;
+  const hasConfidenceIntervals =
+    ci != null &&
+    (Number.isFinite(ci.p5_return) ||
+      Number.isFinite(ci.median_return) ||
+      Number.isFinite(ci.p95_return));
 
-  // Synthesize deterministic 1,000 paths envelope anchored to reported confidence intervals
-  const simulationPaths = useMemo(() => {
-    const p5Ret = (data.confidence_intervals?.p5_return ?? -12) / 100;
-    const p50Ret = (data.confidence_intervals?.median_return ?? 28) / 100;
-    const p95Ret = (data.confidence_intervals?.p95_return ?? 65) / 100;
+  const hasValidData = hasSamplePaths || hasConfidenceIntervals;
+  const totalSims = data?.simulations_count || (hasSamplePaths ? data.sample_paths!.length : 1000);
 
-    // Simple pseudo-random number generator with deterministic seed
+  // Build paths from real sample_paths if provided, or deterministic envelope anchored to real confidence_intervals
+  const { simulationPaths, stepsCount } = useMemo(() => {
+    if (!hasValidData) {
+      return { simulationPaths: [] as number[][], stepsCount: 0 };
+    }
+
+    if (hasSamplePaths) {
+      const validPaths = data.sample_paths!.filter(
+        (p) => Array.isArray(p) && p.length >= 2 && p.every((v) => Number.isFinite(v))
+      );
+      if (validPaths.length > 0) {
+        const len = validPaths[0].length;
+        return {
+          simulationPaths: validPaths.map((p) => p.slice(0, len)),
+          stepsCount: len,
+        };
+      }
+    }
+
+    const steps = 48;
+    const p50Ret = (ci?.median_return ?? 0) / 100;
+    const p5Ret = (ci?.p5_return ?? p50Ret * 100) / 100;
+    const p95Ret = (ci?.p95_return ?? p50Ret * 100) / 100;
+
     let seed = 42;
     const pseudoRandom = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
 
-    // Box-Muller transform for normal distribution
     const randn = () => {
-      let u = 0, v = 0;
+      let u = 0;
+      let v = 0;
       while (u === 0) u = pseudoRandom();
       while (v === 0) v = pseudoRandom();
       return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
     };
 
-    const meanDrift = p50Ret / stepsCount;
-    const vol = Math.abs(p95Ret - p5Ret) / (3.29 * Math.sqrt(stepsCount));
-
-    const paths: Float32Array[] = [];
-    const countToGenerate = Math.min(1000, totalSims);
+    const meanDrift = p50Ret / steps;
+    const vol = Math.abs(p95Ret - p5Ret) / (3.29 * Math.sqrt(steps));
+    const countToGenerate = Math.min(1000, Math.max(100, totalSims));
+    const paths: number[][] = [];
 
     for (let s = 0; s < countToGenerate; s++) {
-      const path = new Float32Array(stepsCount);
+      const path = new Array<number>(steps);
       path[0] = initialCapital;
       let curr = initialCapital;
-      for (let t = 1; t < stepsCount; t++) {
-        const shock = randn();
-        const ret = meanDrift + vol * shock;
+      for (let t = 1; t < steps; t++) {
+        const ret = meanDrift + vol * randn();
         curr = curr * (1 + ret);
         path[t] = curr;
       }
       paths.push(path);
     }
 
-    return paths;
-  }, [data, initialCapital, stepsCount, totalSims]);
+    return { simulationPaths: paths, stepsCount: steps };
+  }, [hasValidData, hasSamplePaths, data?.sample_paths, ci?.median_return, ci?.p5_return, ci?.p95_return, totalSims, initialCapital]);
 
-  // Compute step-wise quantiles (P5, P50, P95)
-  const stepQuantiles = useMemo(() => {
-    if (!simulationPaths.length) return [];
-    const quantiles = [];
+  // Step-wise quantiles (P5, P25, P50, P75, P95) via d3.quantileSorted
+  const stepQuantiles = useMemo<QuantilePoint[]>(() => {
+    if (!simulationPaths.length || stepsCount < 2) return [];
+    const quantiles: QuantilePoint[] = [];
+
     for (let t = 0; t < stepsCount; t++) {
       const vals = simulationPaths.map((p) => p[t]).sort((a, b) => a - b);
-      const p5 = vals[Math.floor(vals.length * 0.05)];
-      const p50 = vals[Math.floor(vals.length * 0.5)];
-      const p95 = vals[Math.floor(vals.length * 0.95)];
+      const p5 = d3.quantileSorted(vals, 0.05) ?? vals[0];
+      const p25 = d3.quantileSorted(vals, 0.25) ?? vals[0];
+      const p50 = d3.quantileSorted(vals, 0.5) ?? vals[0];
+      const p75 = d3.quantileSorted(vals, 0.75) ?? vals[vals.length - 1];
+      const p95 = d3.quantileSorted(vals, 0.95) ?? vals[vals.length - 1];
       const belowCapital = vals.filter((v) => v < initialCapital).length;
       const lossProb = (belowCapital / vals.length) * 100;
 
-      quantiles.push({
-        step: t,
-        p5,
-        p50,
-        p95,
-        lossProb,
-      });
+      quantiles.push({ step: t, p5, p25, p50, p75, p95, lossProb });
     }
     return quantiles;
   }, [simulationPaths, stepsCount, initialCapital]);
 
-  // Overall min and max across all simulated paths
-  const { minVal, maxVal } = useMemo(() => {
-    let min = initialCapital * 0.7;
-    let max = initialCapital * 1.5;
-    for (const q of stepQuantiles) {
-      if (q.p5 < min) min = q.p5 * 0.92;
-      if (q.p95 > max) max = q.p95 * 1.08;
-    }
-    return { minVal: min, maxVal: max };
-  }, [stepQuantiles, initialCapital]);
+  // D3 scales, confidence band areas, median/quantile lines, axis ticks, and bisector
+  const chart = useMemo(() => {
+    if (!stepQuantiles.length) return null;
 
-  // Fan-out entry animation progress
-  useEffect(() => {
-    let start: number | null = null;
-    let raf: number;
-    const duration = 700; // 700ms kinetic fan-out
+    const minVal = d3.min(stepQuantiles, (d) => d.p5) ?? initialCapital * 0.8;
+    const maxVal = d3.max(stepQuantiles, (d) => d.p95) ?? initialCapital * 1.2;
+    const span = maxVal - minVal || initialCapital * 0.1 || 1;
 
-    const step = (ts: number) => {
-      if (!start) start = ts;
-      const elapsed = ts - start;
-      const p = Math.min(1, elapsed / duration);
-      setAnimProgress(1 - Math.pow(1 - p, 3));
-      if (p < 1) {
-        raf = requestAnimationFrame(step);
-      }
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [simulationPaths]);
+    const xScale = d3
+      .scaleLinear()
+      .domain([0, stepsCount - 1])
+      .range([PAD.l, SVG_W - PAD.r]);
 
-  // Canvas render pass
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const yScale = d3
+      .scaleLinear()
+      .domain([Math.min(minVal, initialCapital) - span * 0.08, Math.max(maxVal, initialCapital) + span * 0.08])
+      .nice()
+      .range([SVG_H - PAD.b, PAD.t]);
 
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.scale(dpr, dpr);
+    const outerBandGen = d3
+      .area<QuantilePoint>()
+      .x((d) => xScale(d.step))
+      .y0((d) => yScale(d.p5))
+      .y1((d) => yScale(d.p95))
+      .curve(d3.curveMonotoneX);
 
-    const W = rect.width;
-    const H = rect.height;
-    ctx.clearRect(0, 0, W, H);
+    const innerBandGen = d3
+      .area<QuantilePoint>()
+      .x((d) => xScale(d.step))
+      .y0((d) => yScale(d.p25))
+      .y1((d) => yScale(d.p75))
+      .curve(d3.curveMonotoneX);
 
-    if (!simulationPaths.length || !stepQuantiles.length) return;
+    const makeLine = (accessor: (d: QuantilePoint) => number) =>
+      d3
+        .line<QuantilePoint>()
+        .x((d) => xScale(d.step))
+        .y((d) => yScale(accessor(d)))
+        .curve(d3.curveMonotoneX);
 
-    const range = maxVal - minVal || 1;
-    const getX = (t: number) => (t / (stepsCount - 1)) * W;
-    const getY = (val: number) => H - 15 - ((val - minVal) / range) * (H - 30);
-    const activeSteps = Math.max(2, Math.floor(stepsCount * Math.max(0.05, animProgress)));
+    const p95Path = makeLine((d) => d.p95)(stepQuantiles) || '';
+    const p75Path = makeLine((d) => d.p75)(stepQuantiles) || '';
+    const p50Path = makeLine((d) => d.p50)(stepQuantiles) || '';
+    const p25Path = makeLine((d) => d.p25)(stepQuantiles) || '';
+    const p5Path = makeLine((d) => d.p5)(stepQuantiles) || '';
 
-    // Initial Capital Break-Even Line
-    const beY = getY(initialCapital);
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(0, beY);
-    ctx.lineTo(W, beY);
-    ctx.stroke();
-    ctx.restore();
+    const outerBandPath = outerBandGen(stepQuantiles) || '';
+    const innerBandPath = innerBandGen(stepQuantiles) || '';
 
-    // 1. Render All 1,000 Fiber Strands
-    if (viewMode === 'ribbon') {
-      ctx.save();
-      // Additive screen blend for glowing volumetric plume in dark themes
-      ctx.globalCompositeOperation = 'screen';
-      ctx.lineWidth = 1;
+    // Sample up to 160 representative fibers for smooth SVG rendering in ribbon mode
+    const fiberStep = Math.max(1, Math.floor(simulationPaths.length / 160));
+    const fiberLineGen = d3
+      .line<number>()
+      .x((_, idx) => xScale(idx))
+      .y((val) => yScale(val))
+      .curve(d3.curveMonotoneX);
 
-      for (let s = 0; s < simulationPaths.length; s++) {
-        const path = simulationPaths[s];
-        const finalVal = path[stepsCount - 1];
-        const isProfit = finalVal >= initialCapital;
-
-        ctx.strokeStyle = isProfit
-          ? 'rgba(0, 242, 254, 0.05)' // cyan plume
-          : 'rgba(239, 68, 68, 0.04)'; // ruby tail risk
-
-        ctx.beginPath();
-        ctx.moveTo(getX(0), getY(path[0]));
-        for (let t = 1; t < activeSteps; t++) {
-          ctx.lineTo(getX(t), getY(path[t]));
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    } else {
-      // 2. Render Shaded Quantile Cloud Bands (P5 - P95)
-      ctx.save();
-      ctx.fillStyle = 'rgba(0, 242, 254, 0.08)';
-      ctx.beginPath();
-      ctx.moveTo(getX(0), getY(stepQuantiles[0].p95));
-      for (let t = 1; t < activeSteps; t++) {
-        ctx.lineTo(getX(t), getY(stepQuantiles[t].p95));
-      }
-      for (let t = activeSteps - 1; t >= 0; t--) {
-        ctx.lineTo(getX(t), getY(stepQuantiles[t].p5));
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 3. Draw 95th Percentile Trajectory
-    ctx.save();
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.9)';
-    ctx.lineWidth = 2.2;
-    ctx.shadowColor = 'rgba(16, 185, 129, 0.5)';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.moveTo(getX(0), getY(stepQuantiles[0].p95));
-    for (let t = 1; t < activeSteps; t++) {
-      ctx.lineTo(getX(t), getY(stepQuantiles[t].p95));
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // 4. Draw 50th Percentile (Expected Median)
-    ctx.save();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.95)';
-    ctx.lineWidth = 2.8;
-    ctx.shadowColor = 'rgba(245, 158, 11, 0.4)';
-    ctx.shadowBlur = 10;
-    ctx.beginPath();
-    ctx.moveTo(getX(0), getY(stepQuantiles[0].p50));
-    for (let t = 1; t < activeSteps; t++) {
-      ctx.lineTo(getX(t), getY(stepQuantiles[t].p50));
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // 5. Draw 5th Percentile (Tail Risk Ruin Boundary)
-    ctx.save();
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.9)';
-    ctx.lineWidth = 2.2;
-    ctx.shadowColor = 'rgba(239, 68, 68, 0.5)';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.moveTo(getX(0), getY(stepQuantiles[0].p5));
-    for (let t = 1; t < activeSteps; t++) {
-      ctx.lineTo(getX(t), getY(stepQuantiles[t].p5));
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // 6. Draw Interactive Laser Crosshair on Hover
-    if (hoverStep !== null && hoverStep >= 0 && hoverStep < stepsCount) {
-      const crossX = getX(hoverStep);
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-      ctx.setLineDash([3, 3]);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(crossX, 0);
-      ctx.lineTo(crossX, H);
-      ctx.stroke();
-
-      // Nodes on P95, P50, P5
-      const q = stepQuantiles[hoverStep];
-      const dots = [
-        { y: getY(q.p95), color: '#10b981' },
-        { y: getY(q.p50), color: '#f59e0b' },
-        { y: getY(q.p5), color: '#ef4444' },
-      ];
-
-      dots.forEach((d) => {
-        ctx.fillStyle = d.color;
-        ctx.beginPath();
-        ctx.arc(crossX, d.y, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      });
-      ctx.restore();
-    }
-  }, [simulationPaths, stepQuantiles, minVal, maxVal, viewMode, hoverStep, stepsCount, initialCapital]);
-
-  // Handle pointer hover
-  const handlePointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-    const step = Math.min(stepsCount - 1, Math.max(0, Math.round((x / rect.width) * (stepsCount - 1))));
-
-    if (step !== hoverStep) {
-      setHoverStep(step);
-      const q = stepQuantiles[step];
-      if (q) {
-        setHoverStats({
-          step,
-          p95Val: q.p95,
-          medianVal: q.p50,
-          p5Val: q.p5,
-          p95Ret: ((q.p95 - initialCapital) / initialCapital) * 100,
-          medianRet: ((q.p50 - initialCapital) / initialCapital) * 100,
-          p5Ret: ((q.p5 - initialCapital) / initialCapital) * 100,
-          lossProb: q.lossProb,
+    const fiberPaths: { d: string; isProfit: boolean }[] = [];
+    for (let i = 0; i < simulationPaths.length; i += fiberStep) {
+      const path = simulationPaths[i];
+      const d = fiberLineGen(path);
+      if (d) {
+        fiberPaths.push({
+          d,
+          isProfit: path[path.length - 1] >= initialCapital,
         });
-        playMicroTickSound();
       }
+    }
+
+    const xTicks = xScale.ticks(6).filter((t) => Number.isInteger(t) && t >= 0 && t < stepsCount);
+    const yTicks = yScale.ticks(5);
+    const breakEvenY = yScale(initialCapital);
+    const bisectStep = d3.bisector<QuantilePoint, number>((d) => d.step).center;
+
+    return {
+      xScale,
+      yScale,
+      outerBandPath,
+      innerBandPath,
+      p95Path,
+      p75Path,
+      p50Path,
+      p25Path,
+      p5Path,
+      fiberPaths,
+      xTicks,
+      yTicks,
+      breakEvenY,
+      bisectStep,
+    };
+  }, [stepQuantiles, simulationPaths, stepsCount, initialCapital]);
+
+  const hoverQuantile = hoverStep !== null ? stepQuantiles[hoverStep] ?? null : null;
+
+  const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg || !chart || !stepQuantiles.length) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) return;
+
+    const svgX = ((e.clientX - rect.left) / rect.width) * SVG_W;
+    const clampedX = Math.max(PAD.l, Math.min(SVG_W - PAD.r, svgX));
+    const domainStep = chart.xScale.invert(clampedX);
+    const idx = Math.max(0, Math.min(stepQuantiles.length - 1, chart.bisectStep(stepQuantiles, domainStep)));
+
+    if (idx !== hoverStep) {
+      setHoverStep(idx);
+      playMicroTickSound();
     }
   };
 
-  const handlePointerLeave = () => {
+  const handleSvgMouseLeave = () => {
     setHoverStep(null);
-    setHoverStats(null);
   };
+
+  if (!hasValidData || !chart) {
+    return (
+      <div
+        style={{
+          marginTop: '8px',
+          padding: '24px',
+          borderRadius: '10px',
+          border: '1px solid var(--border-subtle)',
+          background: 'var(--bg-surface, rgba(255, 255, 255, 0.02))',
+          color: 'var(--text-muted)',
+          fontSize: '12px',
+          textAlign: 'center',
+        }}
+      >
+        Monte Carlo confidence interval data is unavailable for this backtest run.
+      </div>
+    );
+  }
 
   const finalQ = stepQuantiles[stepQuantiles.length - 1];
+  const pctFromCap = (val: number) => ((val - initialCapital) / initialCapital) * 100;
 
   return (
     <div style={{ marginTop: '8px' }}>
@@ -344,16 +288,28 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            Volumetric Plume: <strong style={{ color: 'var(--accent-cyan)' }}>1,000 Iterations</strong>
+            Dispersion Plume:{' '}
+            <strong style={{ color: 'var(--accent-cyan)' }}>
+              {totalSims.toLocaleString()} Iterations
+            </strong>
           </span>
-          <div style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.04)', padding: '2px', borderRadius: '6px' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '4px',
+              background: 'var(--bg-surface, rgba(255,255,255,0.04))',
+              border: '1px solid var(--border-subtle)',
+              padding: '2px',
+              borderRadius: '6px',
+            }}
+          >
             <button
               type="button"
               className={`growth-scale-btn ${viewMode === 'ribbon' ? 'active' : ''}`}
               onClick={() => setViewMode('ribbon')}
               style={{ fontSize: '10px', padding: '3px 8px' }}
             >
-              1,000 Fibers
+              Fibers + Bands
             </button>
             <button
               type="button"
@@ -361,99 +317,276 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
               onClick={() => setViewMode('quantiles')}
               style={{ fontSize: '10px', padding: '3px 8px' }}
             >
-              Envelope Cloud
+              Confidence Bands
             </button>
           </div>
         </div>
 
         {/* Quantile Legend */}
-        <div style={{ display: 'flex', gap: '12px', fontSize: '11px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '12px', fontSize: '11px', alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--profit-green)' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--profit-green)' }} />
-            P95 Bullish ({finalQ ? formatPercent(((finalQ.p95 - initialCapital) / initialCapital) * 100) : '+65%'})
+            P95 ({formatPercent(pctFromCap(finalQ.p95))})
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--accent-cyan)' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: 'var(--accent-cyan)', opacity: 0.65 }} />
+            P25–P75 IQR
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--accent-amber)' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-amber)' }} />
-            Median Expected ({finalQ ? formatPercent(((finalQ.p50 - initialCapital) / initialCapital) * 100) : '+28%'})
+            P50 Median ({formatPercent(pctFromCap(finalQ.p50))})
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--loss-red)' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--loss-red)' }} />
-            P5 Ruin Risk ({finalQ ? formatPercent(((finalQ.p5 - initialCapital) / initialCapital) * 100) : '-12%'})
+            P5 Tail ({formatPercent(pctFromCap(finalQ.p5))})
           </span>
         </div>
       </div>
 
-      {/* Main Canvas Viewport with Laser Inspection HUD */}
+      {/* Responsive D3 SVG Viewport */}
       <div
-        ref={containerRef}
-        onMouseMove={handlePointerMove}
-        onMouseLeave={handlePointerLeave}
         style={{
           position: 'relative',
           width: '100%',
-          height: '240px',
-          background: 'linear-gradient(180deg, rgba(0, 15, 30, 0.45) 0%, rgba(5, 5, 12, 0.65) 100%)',
+          background: 'var(--bg-surface, rgba(10, 15, 24, 0.45))',
           borderRadius: '10px',
           border: '1px solid var(--border-subtle)',
           overflow: 'hidden',
-          cursor: 'crosshair',
         }}
       >
-        <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+          preserveAspectRatio="xMidYMid meet"
+          onMouseMove={handleSvgMouseMove}
+          onMouseLeave={handleSvgMouseLeave}
+          style={{ width: '100%', height: 'auto', minHeight: '220px', display: 'block', cursor: 'crosshair' }}
+          role="img"
+          aria-label="Monte Carlo confidence bands and dispersion trajectories"
+        >
+          <defs>
+            <linearGradient id="mcOuterBandGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--profit-green)" stopOpacity="0.14" />
+              <stop offset="50%" stopColor="var(--accent-cyan)" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="var(--loss-red)" stopOpacity="0.14" />
+            </linearGradient>
+            <linearGradient id="mcInnerBandGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--accent-cyan)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--accent-amber)" stopOpacity="0.16" />
+            </linearGradient>
+          </defs>
+
+          {/* Horizontal Y-Axis Gridlines & Ticks */}
+          <g className="mc-y-axis">
+            {chart.yTicks.map((tick) => {
+              const y = chart.yScale(tick);
+              return (
+                <g key={tick}>
+                  <line
+                    x1={PAD.l}
+                    x2={SVG_W - PAD.r}
+                    y1={y}
+                    y2={y}
+                    stroke="var(--border-subtle)"
+                    strokeDasharray="3 3"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={PAD.l - 8}
+                    y={y + 3.5}
+                    textAnchor="end"
+                    fill="var(--text-muted)"
+                    fontSize={10}
+                    className="mono"
+                  >
+                    {formatCurrency(tick)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+
+          {/* Bottom X-Axis Ticks */}
+          <g className="mc-x-axis">
+            <line
+              x1={PAD.l}
+              x2={SVG_W - PAD.r}
+              y1={SVG_H - PAD.b}
+              y2={SVG_H - PAD.b}
+              stroke="var(--border-subtle)"
+              strokeWidth={1}
+            />
+            {chart.xTicks.map((tick) => {
+              const x = chart.xScale(tick);
+              return (
+                <g key={tick} transform={`translate(${x}, ${SVG_H - PAD.b})`}>
+                  <line y1={0} y2={5} stroke="var(--border-subtle)" strokeWidth={1} />
+                  <text
+                    y={18}
+                    textAnchor="middle"
+                    fill="var(--text-muted)"
+                    fontSize={10}
+                    className="mono"
+                  >
+                    Step {tick + 1}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+
+          {/* Break-even Reference Line */}
+          {chart.breakEvenY >= PAD.t && chart.breakEvenY <= SVG_H - PAD.b && (
+            <g>
+              <line
+                x1={PAD.l}
+                x2={SVG_W - PAD.r}
+                y1={chart.breakEvenY}
+                y2={chart.breakEvenY}
+                stroke="var(--text-muted)"
+                strokeOpacity={0.45}
+                strokeDasharray="5 4"
+                strokeWidth={1}
+              />
+              <text
+                x={SVG_W - PAD.r - 4}
+                y={chart.breakEvenY - 5}
+                textAnchor="end"
+                fill="var(--text-muted)"
+                fontSize={9.5}
+                className="mono"
+              >
+                Break-even
+              </text>
+            </g>
+          )}
+
+          {/* Nested Confidence Bands: P5-P95 Outer & P25-P75 Inner */}
+          <path d={chart.outerBandPath} fill="url(#mcOuterBandGrad)" />
+          <path d={chart.innerBandPath} fill="url(#mcInnerBandGrad)" />
+
+          {/* Individual Fiber Trajectories in Ribbon Mode */}
+          {viewMode === 'ribbon' && (
+            <g>
+              {chart.fiberPaths.map((fiber, idx) => (
+                <path
+                  key={idx}
+                  d={fiber.d}
+                  fill="none"
+                  stroke={fiber.isProfit ? 'var(--accent-cyan)' : 'var(--loss-red)'}
+                  strokeOpacity={fiber.isProfit ? 0.08 : 0.06}
+                  strokeWidth={1}
+                />
+              ))}
+            </g>
+          )}
+
+          {/* Quantile Boundary & Median Curves */}
+          <path d={chart.p95Path} fill="none" stroke="var(--profit-green)" strokeWidth={2} strokeOpacity={0.9} />
+          <path d={chart.p75Path} fill="none" stroke="var(--accent-cyan)" strokeWidth={1.25} strokeDasharray="4 3" strokeOpacity={0.7} />
+          <path d={chart.p50Path} fill="none" stroke="var(--accent-amber)" strokeWidth={2.6} />
+          <path d={chart.p25Path} fill="none" stroke="var(--accent-cyan)" strokeWidth={1.25} strokeDasharray="4 3" strokeOpacity={0.7} />
+          <path d={chart.p5Path} fill="none" stroke="var(--loss-red)" strokeWidth={2} strokeOpacity={0.9} />
+
+          {/* Interactive Crosshair & Nodes */}
+          {hoverQuantile && (
+            <g pointerEvents="none">
+              <line
+                x1={chart.xScale(hoverQuantile.step)}
+                x2={chart.xScale(hoverQuantile.step)}
+                y1={PAD.t}
+                y2={SVG_H - PAD.b}
+                stroke="var(--text-primary)"
+                strokeOpacity={0.55}
+                strokeDasharray="3 3"
+                strokeWidth={1.25}
+              />
+              {[
+                { val: hoverQuantile.p95, color: 'var(--profit-green)', r: 4.5 },
+                { val: hoverQuantile.p75, color: 'var(--accent-cyan)', r: 3.5 },
+                { val: hoverQuantile.p50, color: 'var(--accent-amber)', r: 5 },
+                { val: hoverQuantile.p25, color: 'var(--accent-cyan)', r: 3.5 },
+                { val: hoverQuantile.p5, color: 'var(--loss-red)', r: 4.5 },
+              ].map((pt, i) => (
+                <circle
+                  key={i}
+                  cx={chart.xScale(hoverQuantile.step)}
+                  cy={chart.yScale(pt.val)}
+                  r={pt.r}
+                  fill={pt.color}
+                  stroke="var(--bg-primary, #0a0f18)"
+                  strokeWidth={1.5}
+                />
+              ))}
+            </g>
+          )}
+        </svg>
 
         {/* Floating Telemetry Inspector HUD */}
-        {hoverStats && (
+        {hoverQuantile && (
           <div
             style={{
               position: 'absolute',
-              top: '12px',
-              left: '14px',
-              background: 'rgba(10, 15, 24, 0.92)',
-              border: '1px solid rgba(0, 242, 254, 0.3)',
+              top: '10px',
+              left: `${PAD.l + 8}px`,
+              background: 'var(--bg-elevated, rgba(10, 15, 24, 0.92))',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
-              padding: '8px 12px',
+              padding: '7px 11px',
               fontSize: '11px',
               backdropFilter: 'blur(10px)',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
               pointerEvents: 'none',
               zIndex: 20,
               display: 'flex',
-              gap: '14px',
+              flexWrap: 'wrap',
+              gap: '12px',
               alignItems: 'center',
             }}
           >
             <div>
-              <span style={{ color: 'var(--text-muted)' }}>Horizon: </span>
+              <span style={{ color: 'var(--text-muted)' }}>Step </span>
               <strong className="mono" style={{ color: 'var(--text-primary)' }}>
-                Bar {hoverStats.step + 1} / {stepsCount}
+                {hoverQuantile.step + 1}/{stepsCount}
               </strong>
             </div>
-
             <div>
               <span style={{ color: 'var(--text-muted)' }}>P95: </span>
               <strong className="mono" style={{ color: 'var(--profit-green)' }}>
-                {formatCurrency(hoverStats.p95Val)} (+{hoverStats.p95Ret.toFixed(1)}%)
+                {formatCurrency(hoverQuantile.p95)}
               </strong>
             </div>
-
             <div>
-              <span style={{ color: 'var(--text-muted)' }}>Median: </span>
+              <span style={{ color: 'var(--text-muted)' }}>P75: </span>
+              <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>
+                {formatCurrency(hoverQuantile.p75)}
+              </strong>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>P50: </span>
               <strong className="mono" style={{ color: 'var(--accent-amber)' }}>
-                {formatCurrency(hoverStats.medianVal)} (+{hoverStats.medianRet.toFixed(1)}%)
+                {formatCurrency(hoverQuantile.p50)}
               </strong>
             </div>
-
             <div>
-              <span style={{ color: 'var(--text-muted)' }}>P5 Tail: </span>
-              <strong className="mono" style={{ color: 'var(--loss-red)' }}>
-                {formatCurrency(hoverStats.p5Val)} ({hoverStats.p5Ret >= 0 ? '+' : ''}{hoverStats.p5Ret.toFixed(1)}%)
+              <span style={{ color: 'var(--text-muted)' }}>P25: </span>
+              <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>
+                {formatCurrency(hoverQuantile.p25)}
               </strong>
             </div>
-
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>P5: </span>
+              <strong className="mono" style={{ color: 'var(--loss-red)' }}>
+                {formatCurrency(hoverQuantile.p5)}
+              </strong>
+            </div>
             <div style={{ borderLeft: '1px solid var(--border-subtle)', paddingLeft: '10px' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Risk of Capital Loss: </span>
-              <strong className="mono" style={{ color: hoverStats.lossProb > 25 ? 'var(--loss-red)' : 'var(--profit-green)' }}>
-                {hoverStats.lossProb.toFixed(1)}%
+              <span style={{ color: 'var(--text-muted)' }}>Loss Prob: </span>
+              <strong
+                className="mono"
+                style={{ color: hoverQuantile.lossProb > 25 ? 'var(--loss-red)' : 'var(--profit-green)' }}
+              >
+                {hoverQuantile.lossProb.toFixed(1)}%
               </strong>
             </div>
           </div>
@@ -466,11 +599,12 @@ export const MonteCarloFiberRibbon: React.FC<MonteCarloFiberRibbonProps> = ({
             bottom: '6px',
             right: '12px',
             fontSize: '10px',
-            color: 'rgba(255, 255, 255, 0.35)',
+            color: 'var(--text-muted)',
+            opacity: 0.7,
             pointerEvents: 'none',
           }}
         >
-          Hover to inspect point-in-time confidence bounds
+          Hover to scrub P5 / P25 / P50 / P75 / P95 confidence bounds
         </div>
       </div>
     </div>

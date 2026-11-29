@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
+import * as d3 from 'd3';
 import { 
   PieChart, 
   RotateCcw, 
@@ -91,6 +92,19 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
   const [rebalancePlan, setRebalancePlan] = useState<any | null>(null);
   const [isRebalanceModalOpen, setIsRebalanceModalOpen] = useState(false);
+  const d3ChartWrapRef = useRef<HTMLDivElement | null>(null);
+  const [d3Tooltip, setD3Tooltip] = useState<{
+    accountId: string;
+    label: string;
+    broker?: string;
+    color: string;
+    currentPct: number;
+    targetPct: number;
+    overweightDrift: number;
+    capitalDelta: number;
+    x: number;
+    y: number;
+  } | null>(null);
 
   // Defensive normalization: if target weights are passed as 0.0 to 1.0 fraction scale (sum <= 1.5), convert to percentage points (0 to 100)
   const effectiveTargetWeights = useMemo(() => {
@@ -212,6 +226,50 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
 
     return { slices: computed, maxAbsDrift: Math.max(maxAbsDrift, 8) };
   }, [accounts, effectiveTargetWeights, totalHoldingsValue, totalTargetSum]);
+
+  // D3.js Diverging Bar Chart layout (scaleLinear centered at 0% + scaleBand)
+  const d3DriftLayout = useMemo(() => {
+    const width = 760;
+    const margin = { top: 26, right: 56, bottom: 28, left: 148 };
+    const rowHeight = 36;
+    const height = Math.max(150, margin.top + margin.bottom + spectraSlices.slices.length * rowHeight);
+
+    const rows = spectraSlices.slices.map(slice => ({
+      slice,
+      // Overweight (+) when currentPct > targetPct; Underweight (-) when currentPct < targetPct
+      overweightDrift: Number((slice.currentPct - slice.targetPct).toFixed(1)),
+    }));
+
+    const maxAbs = Math.max(
+      5,
+      Math.ceil(d3.max(rows, r => Math.abs(r.overweightDrift)) ?? 8)
+    );
+
+    const xScale = d3
+      .scaleLinear()
+      .domain([-maxAbs, maxAbs])
+      .range([margin.left, width - margin.right]);
+
+    const yScale = d3
+      .scaleBand<string>()
+      .domain(rows.map(r => r.slice.account.id))
+      .range([margin.top, height - margin.bottom])
+      .padding(0.28);
+
+    const zeroX = xScale(0);
+    const ticks = xScale.ticks(6);
+
+    return {
+      width,
+      height,
+      margin,
+      rows,
+      xScale,
+      yScale,
+      zeroX,
+      ticks,
+    };
+  }, [spectraSlices]);
 
   // Micro-nudge stepper (+/- 0.5% or 1%)
   const handleNudge = (accId: string, delta: number) => {
@@ -553,6 +611,262 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
         {/* ── View 2: Drift Divergence Waterfall Spectrum ── */}
         {spectraView === 'divergence' && (
           <div className="spectra-divergence-canvas">
+            {/* D3.js Rebalance Drift Diverging Bar Chart */}
+            <div className="d3-drift-chart-wrap" ref={d3ChartWrapRef}>
+              <div className="d3-drift-chart-header">
+                <span className="d3-drift-chart-title">
+                  Rebalance Drift Diverging Bar Chart
+                </span>
+                <div className="d3-drift-legend">
+                  <span className="d3-legend-item underweight">
+                    <span className="d3-legend-swatch underweight" /> Underweight (-) · Buy
+                  </span>
+                  <span className="d3-legend-item overweight">
+                    <span className="d3-legend-swatch overweight" /> Overweight (+) · Trim / Sell
+                  </span>
+                </div>
+              </div>
+
+              <svg
+                className="d3-drift-svg"
+                viewBox={`0 0 ${d3DriftLayout.width} ${d3DriftLayout.height}`}
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
+                aria-label="D3 Rebalance Drift Diverging Bar Chart"
+                onMouseLeave={() => {
+                  setD3Tooltip(null);
+                  setHoveredAccountId(null);
+                }}
+              >
+                <defs>
+                  <linearGradient id="d3-drift-overweight-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="var(--accent-amber)" stopOpacity="0.88" />
+                    <stop offset="100%" stopColor="var(--loss-red)" stopOpacity="0.95" />
+                  </linearGradient>
+                  <linearGradient id="d3-drift-underweight-grad" x1="100%" y1="0%" x2="0%" y2="0%">
+                    <stop offset="0%" stopColor="var(--accent-cyan)" stopOpacity="0.88" />
+                    <stop offset="100%" stopColor="var(--profit-green)" stopOpacity="0.95" />
+                  </linearGradient>
+                </defs>
+
+                {/* Vertical Gridlines */}
+                {d3DriftLayout.ticks.map(tick => {
+                  const tx = d3DriftLayout.xScale(tick);
+                  const isZero = Math.abs(tick) < 1e-6;
+                  return (
+                    <g key={`tick-${tick}`}>
+                      <line
+                        x1={tx}
+                        x2={tx}
+                        y1={d3DriftLayout.margin.top - 4}
+                        y2={d3DriftLayout.height - d3DriftLayout.margin.bottom}
+                        stroke={isZero ? 'var(--text-muted)' : 'var(--border-subtle)'}
+                        strokeWidth={isZero ? 1.5 : 1}
+                        strokeDasharray={isZero ? undefined : '3 3'}
+                        strokeOpacity={isZero ? 0.7 : 0.85}
+                      />
+                      <text
+                        x={tx}
+                        y={d3DriftLayout.height - 8}
+                        textAnchor="middle"
+                        className="d3-drift-axis-tick"
+                      >
+                        {tick > 0 ? `+${tick}%` : `${tick}%`}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Top Center 0% Marker */}
+                <text
+                  x={d3DriftLayout.zeroX}
+                  y={14}
+                  textAnchor="middle"
+                  className="d3-drift-zero-label"
+                >
+                  0% Balanced
+                </text>
+
+                {/* Diverging Bars per Vault */}
+                {d3DriftLayout.rows.map(({ slice, overweightDrift }) => {
+                  const y = d3DriftLayout.yScale(slice.account.id) ?? 0;
+                  const bandH = d3DriftLayout.yScale.bandwidth();
+                  const isOver = overweightDrift > 0.05;
+                  const isUnder = overweightDrift < -0.05;
+                  const isHovered = hoveredAccountId === slice.account.id;
+                  const isPinned = pinnedAccountId === slice.account.id;
+
+                  const barX = isOver
+                    ? d3DriftLayout.zeroX
+                    : isUnder
+                      ? d3DriftLayout.xScale(overweightDrift)
+                      : d3DriftLayout.zeroX;
+                  const barW = isOver
+                    ? Math.max(2, d3DriftLayout.xScale(overweightDrift) - d3DriftLayout.zeroX)
+                    : isUnder
+                      ? Math.max(2, d3DriftLayout.zeroX - d3DriftLayout.xScale(overweightDrift))
+                      : 0;
+
+                  const valueLabelX = isOver
+                    ? barX + barW + 6
+                    : isUnder
+                      ? barX - 6
+                      : d3DriftLayout.zeroX + 8;
+                  const valueAnchor = isUnder ? 'end' : 'start';
+
+                  const updateTooltip = (e: React.MouseEvent<SVGGElement>) => {
+                    const rect = d3ChartWrapRef.current?.getBoundingClientRect();
+                    if (!rect) return;
+                    setD3Tooltip({
+                      accountId: slice.account.id,
+                      label: slice.account.label,
+                      broker: slice.account.broker,
+                      color: slice.color,
+                      currentPct: slice.currentPct,
+                      targetPct: slice.targetPct,
+                      overweightDrift,
+                      capitalDelta: slice.capitalDelta,
+                      x: e.clientX - rect.left,
+                      y: e.clientY - rect.top,
+                    });
+                  };
+
+                  return (
+                    <g
+                      key={`d3-bar-${slice.account.id}`}
+                      className={`d3-drift-row ${isHovered || isPinned ? 'active' : ''}`}
+                      onMouseEnter={(e) => {
+                        setHoveredAccountId(slice.account.id);
+                        updateTooltip(e);
+                      }}
+                      onMouseMove={updateTooltip}
+                      onMouseLeave={() => {
+                        setHoveredAccountId(null);
+                        setD3Tooltip(null);
+                      }}
+                      onClick={() => setPinnedAccountId(pinnedAccountId === slice.account.id ? null : slice.account.id)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {/* Full-row hit target */}
+                      <rect
+                        x={0}
+                        y={y - 2}
+                        width={d3DriftLayout.width}
+                        height={bandH + 4}
+                        rx={4}
+                        fill={isHovered || isPinned ? 'var(--rebal-row-highlight)' : 'transparent'}
+                      />
+
+                      {/* Vault color dot & label on left */}
+                      <circle
+                        cx={12}
+                        cy={y + bandH / 2}
+                        r={4}
+                        fill={slice.color}
+                      />
+                      <text
+                        x={22}
+                        y={y + bandH / 2 + 4}
+                        className="d3-drift-vault-label"
+                      >
+                        {slice.account.label.length > 16
+                          ? `${slice.account.label.slice(0, 15)}…`
+                          : slice.account.label}
+                      </text>
+
+                      {/* Diverging Bar */}
+                      {barW > 0 ? (
+                        <rect
+                          x={barX}
+                          y={y}
+                          width={barW}
+                          height={bandH}
+                          rx={4}
+                          fill={isOver ? 'url(#d3-drift-overweight-grad)' : 'url(#d3-drift-underweight-grad)'}
+                          stroke={isHovered || isPinned ? 'var(--text-primary)' : 'none'}
+                          strokeWidth={isHovered || isPinned ? 1.2 : 0}
+                        />
+                      ) : (
+                        <circle
+                          cx={d3DriftLayout.zeroX}
+                          cy={y + bandH / 2}
+                          r={4}
+                          fill="var(--profit-green)"
+                        />
+                      )}
+
+                      {/* Drift % value label */}
+                      <text
+                        x={valueLabelX}
+                        y={y + bandH / 2 + 4}
+                        textAnchor={valueAnchor}
+                        className={`d3-drift-val-label ${isOver ? 'overweight' : isUnder ? 'underweight' : 'balanced'}`}
+                      >
+                        {overweightDrift > 0 ? `+${overweightDrift.toFixed(1)}%` : `${overweightDrift.toFixed(1)}%`}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {/* Hover Tooltip */}
+              {d3Tooltip && (
+                <div
+                  className="d3-drift-tooltip"
+                  style={{
+                    left: `${Math.min(Math.max(12, d3Tooltip.x + 14), 520)}px`,
+                    top: `${Math.max(8, d3Tooltip.y - 16)}px`,
+                  }}
+                >
+                  <div className="d3-tooltip-head">
+                    <span className="d3-tooltip-dot" style={{ backgroundColor: d3Tooltip.color }} />
+                    <strong>{d3Tooltip.label}</strong>
+                    {d3Tooltip.broker && (
+                      <span className="d3-tooltip-broker">{d3Tooltip.broker.toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="d3-tooltip-grid">
+                    <span>Current Weight</span>
+                    <strong className="mono">{d3Tooltip.currentPct.toFixed(1)}%</strong>
+                    <span>Target Weight</span>
+                    <strong className="mono">{d3Tooltip.targetPct.toFixed(1)}%</strong>
+                    <span>Net Drift</span>
+                    <strong
+                      className={`mono ${
+                        d3Tooltip.overweightDrift > 0.05
+                          ? 'overweight'
+                          : d3Tooltip.overweightDrift < -0.05
+                            ? 'underweight'
+                            : 'balanced'
+                      }`}
+                    >
+                      {d3Tooltip.overweightDrift > 0
+                        ? `+${d3Tooltip.overweightDrift.toFixed(1)}% (Overweight)`
+                        : d3Tooltip.overweightDrift < 0
+                          ? `${d3Tooltip.overweightDrift.toFixed(1)}% (Underweight)`
+                          : '0.0% (Balanced)'}
+                    </strong>
+                    <span>Buy / Sell Delta</span>
+                    <strong
+                      className={`mono ${
+                        d3Tooltip.capitalDelta > 0
+                          ? 'underweight'
+                          : d3Tooltip.capitalDelta < 0
+                            ? 'overweight'
+                            : 'balanced'
+                      }`}
+                    >
+                      {d3Tooltip.capitalDelta > 0
+                        ? `Buy +${formatCurrency(d3Tooltip.capitalDelta)}`
+                        : d3Tooltip.capitalDelta < 0
+                          ? `Sell ${formatCurrency(Math.abs(d3Tooltip.capitalDelta))}`
+                          : '₹0.00 (Aligned)'}
+                    </strong>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="divergence-axis-header">
               <span className="axis-label trim-label">
                 <TrendingDown size={12} /> Trim / Harvest Target

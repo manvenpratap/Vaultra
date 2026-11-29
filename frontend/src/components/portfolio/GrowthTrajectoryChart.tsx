@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import * as d3 from 'd3';
 import {
   TrendingUp,
   Sparkles,
@@ -6,7 +7,8 @@ import {
   Zap,
   Activity,
   Calendar,
-  Clock
+  Clock,
+  RotateCcw
 } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -86,6 +88,14 @@ type ScenarioMode = 'all' | 'bull' | 'base' | 'bear';
 type TimeframeHorizon = '1Y' | '3Y' | '5Y' | '10Y' | '15Y' | '20Y';
 type HistoryWindow = '1Y' | '2Y' | '3Y' | 'ALL';
 
+interface OverviewPoint {
+  index: number;
+  date: Date;
+  dateStr: string;
+  value: number;
+  isFuture: boolean;
+}
+
 const TIMEFRAME_MONTHS: Record<TimeframeHorizon, number> = {
   '1Y': 12,
   '3Y': 36,
@@ -100,6 +110,10 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   onOpenDrawer
 }) => {
   const chartRef = useRef<ChartJS<'line'>>(null);
+  const brushWrapperRef = useRef<HTMLDivElement>(null);
+  const brushSvgRef = useRef<SVGSVGElement>(null);
+  const brushBehaviorRef = useRef<d3.BrushBehavior<unknown> | null>(null);
+  const brushGroupRef = useRef<SVGGElement | null>(null);
   const { theme } = useTheme();
   const isLight = theme === 'light';
   const isZen = theme === 'zen';
@@ -110,6 +124,8 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   const [horizon, setHorizon] = useState<TimeframeHorizon>('5Y');
   const [historyRange, setHistoryRange] = useState<HistoryWindow>('3Y');
   const [extraSip, setExtraSip] = useState<number>(0);
+  const [brushWidth, setBrushWidth] = useState<number>(720);
+  const [brushRange, setBrushRange] = useState<[number, number] | null>(null);
 
   // Format Helpers consolidated to central formatters
   const formatINR = (val: number | undefined) => formatCurrency(val, 0);
@@ -281,6 +297,254 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
     const sampledFuture = futurePoints.filter((_, idx) => (idx + 1) % stride === 0 || idx === totalFutureMonths - 1);
     return { sampledFuture, isLongHorizon };
   }, [futurePoints]);
+
+  // Unified real series for the D3 Brushable Overview Context Strip
+  const overviewSeries = useMemo<OverviewPoint[]>(() => {
+    const pts: OverviewPoint[] = [];
+    let idx = 0;
+    for (const h of historyPoints) {
+      const d = new Date(h.date);
+      if (!Number.isNaN(d.getTime())) {
+        pts.push({
+          index: idx++,
+          date: d,
+          dateStr: h.date,
+          value: h.total ?? 0,
+          isFuture: false
+        });
+      }
+    }
+    for (const f of sampledData.sampledFuture) {
+      const d = new Date(f.date);
+      if (!Number.isNaN(d.getTime())) {
+        const val =
+          viewMode === 'consolidated' && scenarioMode === 'bull'
+            ? f.bull_case
+            : viewMode === 'consolidated' && scenarioMode === 'bear'
+            ? f.bear_case
+            : f.base_case;
+        pts.push({
+          index: idx++,
+          date: d,
+          dateStr: f.date,
+          value: val ?? 0,
+          isFuture: true
+        });
+      }
+    }
+    return pts;
+  }, [historyPoints, sampledData.sampledFuture, viewMode, scenarioMode]);
+
+  // Reset brush window when underlying horizon/history/SIP parameters change
+  useEffect(() => {
+    setBrushRange(null);
+  }, [historyRange, horizon, extraSip, rawHistory.length]);
+
+  // Measure overview container width for responsive D3 SVG rendering
+  useEffect(() => {
+    const el = brushWrapperRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      const w = el.clientWidth;
+      if (w > 0) setBrushWidth(w);
+    };
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateWidth);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
+
+  const handleResetBrush = useCallback(() => {
+    setBrushRange(null);
+    if (brushGroupRef.current && brushBehaviorRef.current) {
+      d3.select(brushGroupRef.current).call(brushBehaviorRef.current.move, null);
+    }
+  }, []);
+
+  // Render D3.js Brushable Overview Context Strip (d3.scaleTime + d3.scaleLinear + d3.area + d3.brushX)
+  useEffect(() => {
+    const svgEl = brushSvgRef.current;
+    if (!svgEl || overviewSeries.length < 2) return;
+
+    const width = Math.max(brushWidth, 240);
+    const height = 68;
+    const margin = { top: 6, right: 10, bottom: 18, left: 10 };
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+
+    const svg = d3.select(svgEl);
+    svg.selectAll('*').remove();
+    svg.attr('viewBox', `0 0 ${width} ${height}`).attr('width', width).attr('height', height);
+
+    const minDate = overviewSeries[0].date;
+    const maxDate = overviewSeries[overviewSeries.length - 1].date;
+    const xScale = d3
+      .scaleTime()
+      .domain([minDate, maxDate])
+      .range([margin.left, width - margin.right]);
+
+    const vals = overviewSeries.map(d => d.value);
+    const minVal = d3.min(vals) ?? 0;
+    const maxVal = d3.max(vals) ?? 1;
+    const yDomainMin = minVal === maxVal ? 0 : Math.max(0, minVal * 0.88);
+    const yDomainMax = maxVal > 0 ? maxVal * 1.06 : 1;
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([yDomainMin, yDomainMax])
+      .nice()
+      .range([height - margin.bottom, margin.top]);
+
+    const accentColor = getThemeToken('--color-accent', isLight ? '#2563eb' : '#0a84ff');
+    const cyanColor = getThemeToken('--accent-cyan', isLight ? '#2563eb' : '#00f5d4');
+    const mutedColor = getThemeToken('--text-muted', isLight ? '#64748b' : '#94a3b8');
+    const borderColor = getThemeToken('--border-subtle', isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.1)');
+
+    const defs = svg.append('defs');
+    const gradId = `trajectory-overview-grad-${isLight ? 'light' : 'dark'}`;
+    const grad = defs
+      .append('linearGradient')
+      .attr('id', gradId)
+      .attr('x1', '0%')
+      .attr('y1', '0%')
+      .attr('x2', '0%')
+      .attr('y2', '100%');
+    grad.append('stop').attr('offset', '0%').attr('stop-color', cyanColor).attr('stop-opacity', isLight ? 0.28 : 0.34);
+    grad.append('stop').attr('offset', '100%').attr('stop-color', accentColor).attr('stop-opacity', 0.02);
+
+    const areaGenerator = d3
+      .area<OverviewPoint>()
+      .x(d => xScale(d.date))
+      .y0(height - margin.bottom)
+      .y1(d => yScale(d.value))
+      .curve(d3.curveMonotoneX);
+
+    const lineGenerator = d3
+      .line<OverviewPoint>()
+      .x(d => xScale(d.date))
+      .y(d => yScale(d.value))
+      .curve(d3.curveMonotoneX);
+
+    svg
+      .append('path')
+      .datum(overviewSeries)
+      .attr('fill', `url(#${gradId})`)
+      .attr('d', areaGenerator);
+
+    svg
+      .append('path')
+      .datum(overviewSeries)
+      .attr('fill', 'none')
+      .attr('stroke', cyanColor)
+      .attr('stroke-width', 1.5)
+      .attr('stroke-opacity', 0.85)
+      .attr('d', lineGenerator);
+
+    // Subtle divider between realized history and forward projection
+    const lastHistPt = overviewSeries.filter(d => !d.isFuture).pop();
+    const hasFuturePt = overviewSeries.some(d => d.isFuture);
+    if (lastHistPt && hasFuturePt) {
+      const todayX = xScale(lastHistPt.date);
+      svg
+        .append('line')
+        .attr('x1', todayX)
+        .attr('x2', todayX)
+        .attr('y1', margin.top)
+        .attr('y2', height - margin.bottom)
+        .attr('stroke', accentColor)
+        .attr('stroke-width', 1)
+        .attr('stroke-dasharray', '3,3')
+        .attr('stroke-opacity', 0.65);
+    }
+
+    // Bottom time axis
+    const tickCount = Math.max(3, Math.min(8, Math.floor(innerWidth / 95)));
+    const xAxis = d3
+      .axisBottom<Date>(xScale)
+      .ticks(tickCount)
+      .tickSize(3)
+      .tickPadding(4)
+      .tickFormat(d => d3.timeFormat('%b %y')(d));
+
+    const axisG = svg
+      .append('g')
+      .attr('class', 'trajectory-brush-axis')
+      .attr('transform', `translate(0, ${height - margin.bottom})`)
+      .call(xAxis);
+
+    axisG.select('.domain').attr('stroke', borderColor);
+    axisG.selectAll('line').attr('stroke', borderColor);
+    axisG
+      .selectAll('text')
+      .attr('fill', mutedColor)
+      .style('font-size', '10px')
+      .style('font-family', 'var(--font-mono, monospace)');
+
+    // Interactive D3 BrushX
+    const bisectDate = d3.bisector<OverviewPoint, Date>(d => d.date).left;
+    const brush = d3
+      .brushX()
+      .extent([
+        [margin.left, margin.top],
+        [width - margin.right, margin.top + innerHeight]
+      ])
+      .on('brush end', (event: d3.D3BrushEvent<unknown>) => {
+        if (!event.sourceEvent) return;
+        if (!event.selection) {
+          setBrushRange(null);
+          return;
+        }
+        const [x0, x1] = event.selection as [number, number];
+        if (Math.abs(x1 - x0) < 4) {
+          return;
+        }
+        const d0 = xScale.invert(x0);
+        const d1 = xScale.invert(x1);
+        let startIdx = Math.max(0, bisectDate(overviewSeries, d0) - 1);
+        let endIdx = Math.min(overviewSeries.length - 1, bisectDate(overviewSeries, d1));
+        if (endIdx <= startIdx) {
+          endIdx = Math.min(overviewSeries.length - 1, startIdx + 1);
+          if (endIdx <= startIdx) {
+            startIdx = Math.max(0, endIdx - 1);
+          }
+        }
+        setBrushRange(prev => {
+          if (prev && prev[0] === startIdx && prev[1] === endIdx) return prev;
+          return [startIdx, endIdx];
+        });
+      });
+
+    const brushG = svg.append('g').attr('class', 'trajectory-brush-overlay').call(brush);
+    brushBehaviorRef.current = brush;
+    brushGroupRef.current = brushG.node();
+
+    // Restore visual selection if brushRange is active (e.g. on theme switch or resize)
+    if (brushRange) {
+      const sIdx = Math.max(0, Math.min(brushRange[0], overviewSeries.length - 2));
+      const eIdx = Math.min(overviewSeries.length - 1, Math.max(brushRange[1], sIdx + 1));
+      const x0 = xScale(overviewSeries[sIdx].date);
+      const x1 = xScale(overviewSeries[eIdx].date);
+      if (x1 > x0) {
+        brushG.call(brush.move, [x0, x1]);
+      }
+    }
+  }, [overviewSeries, brushWidth, isLight, isZen, brushRange === null]);
+
+  const totalCombinedLen = historyPoints.length + sampledData.sampledFuture.length;
+  const activeBrushStart = brushRange && totalCombinedLen >= 2
+    ? Math.max(0, Math.min(brushRange[0], totalCombinedLen - 2))
+    : 0;
+  const activeBrushEnd = brushRange && totalCombinedLen >= 2
+    ? Math.min(totalCombinedLen - 1, Math.max(brushRange[1], activeBrushStart + 1))
+    : Math.max(0, totalCombinedLen - 1);
+  const isBrushed =
+    brushRange !== null &&
+    totalCombinedLen >= 2 &&
+    (activeBrushStart > 0 || activeBrushEnd < totalCombinedLen - 1);
 
   const { labels, datasets } = useMemo(() => {
     const histLabels = historyPoints.map(h => formatMonthYear(h.date, sampledData.isLongHorizon));
@@ -534,8 +798,19 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       });
     }
 
+    if (isBrushed) {
+      const slicedLabels = combinedLabels.slice(activeBrushStart, activeBrushEnd + 1);
+      const slicedDatasets = ds.map(dataset => ({
+        ...dataset,
+        data: Array.isArray(dataset.data)
+          ? dataset.data.slice(activeBrushStart, activeBrushEnd + 1)
+          : dataset.data
+      }));
+      return { labels: slicedLabels, datasets: slicedDatasets };
+    }
+
     return { labels: combinedLabels, datasets: ds };
-  }, [viewMode, scenarioMode, historyPoints, sampledData, currentAssets, isLight]);
+  }, [viewMode, scenarioMode, historyPoints, sampledData, currentAssets, isLight, isBrushed, activeBrushStart, activeBrushEnd]);
 
   const chartOptions: any = useMemo(() => {
     const gridColor = isLight ? 'rgba(15, 23, 42, 0.07)' : isZen ? 'rgba(10, 132, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)';
@@ -545,7 +820,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
     return {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 800, easing: 'easeInOutQuart' },
+      animation: { duration: isBrushed ? 0 : 800, easing: 'easeInOutQuart' },
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
@@ -556,12 +831,14 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           callbacks: {
             title: (items: any) => {
               if (!items.length) return '';
-              const isFuture = items[0].dataIndex >= historyPoints.length;
+              const originalIdx = activeBrushStart + items[0].dataIndex;
+              const isFuture = originalIdx >= historyPoints.length;
               return `${items[0].label}  ${isFuture ? '[FORWARD PROJECTION]' : '[REALIZED VALUATION]'}`;
             },
             afterBody: (items: any) => {
               const primaryVal = items[0].parsed.y;
-              if (items[0].dataIndex >= historyPoints.length && primaryVal) {
+              const originalIdx = activeBrushStart + items[0].dataIndex;
+              if (originalIdx >= historyPoints.length && primaryVal) {
                 const delta = primaryVal - currentAssets;
                 const deltaPct = ((delta / currentAssets) * 100).toFixed(1);
                 return [`───────────────────────────`, `Gain vs Today: ${delta >= 0 ? '+' : ''}₹${Math.abs(Math.round(delta)).toLocaleString('en-IN')} (${delta >= 0 ? '+' : ''}${deltaPct}%)`];
@@ -576,7 +853,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         y: { grid: { color: gridColor, drawTicks: false }, ticks: { color: tickColor, callback: (val: any) => formatShortINR(Number(val)) } }
       }
     };
-  }, [historyPoints.length, sampledData.isLongHorizon, currentAssets, isLight, isZen]);
+  }, [historyPoints.length, sampledData.isLongHorizon, currentAssets, isLight, isZen, isBrushed, activeBrushStart]);
 
   const monthlySipAmt = summary.monthly_sip_amount ?? summary.monthly_sip_total ?? 0;
   const activeEndVal = futurePoints[futurePoints.length - 1]?.base_case || currentAssets;
@@ -713,6 +990,39 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       <div className="chart-canvas-stage">
         <Line ref={chartRef} data={{ labels, datasets }} options={chartOptions} />
       </div>
+
+      {/* 3b. D3.js Brushable Overview Context Strip */}
+      {overviewSeries.length >= 2 && (
+        <div
+          role="presentation"
+          className="trajectory-brush-strip"
+          onClick={e => e.stopPropagation()}
+        >
+          <div className="trajectory-brush-header">
+            <div className="trajectory-brush-title-group">
+              <span className="trajectory-brush-label">OVERVIEW &amp; HORIZON BRUSH</span>
+              <span className="trajectory-brush-range mono">
+                {formatMonthYear(overviewSeries[activeBrushStart]?.dateStr, true)} –{' '}
+                {formatMonthYear(overviewSeries[activeBrushEnd]?.dateStr, true)}
+                {isBrushed ? ` (${activeBrushEnd - activeBrushStart + 1} pts zoomed)` : ' (Drag to zoom)'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className={`trajectory-brush-reset-btn ${isBrushed ? 'active' : ''}`}
+              onClick={handleResetBrush}
+              disabled={!isBrushed}
+              title="Reset brush zoom to full timeline"
+              data-tooltip="Reset timeline brush zoom to full horizon"
+            >
+              <RotateCcw size={11} /> Reset Brush
+            </button>
+          </div>
+          <div ref={brushWrapperRef} className="trajectory-brush-canvas">
+            <svg ref={brushSvgRef} className="trajectory-brush-svg" />
+          </div>
+        </div>
+      )}
 
       {/* 4. Interactive Legend & Milestone Projection Summary */}
       <div role="presentation" className="trajectory-footer" onClick={e => e.stopPropagation()}>
