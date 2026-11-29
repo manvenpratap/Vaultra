@@ -1430,7 +1430,11 @@ async def get_strategy_builder_chain(
     from market_data.symbols import get_lot_size
     from orchestrator.quant_analytics import bs_option_metrics
 
-    sym = clean_symbol(underlying) or underlying.upper().strip()
+    sym = underlying.upper().strip().replace("NSE:", "").replace("NFO:", "")
+    if sym in ("^NSEI", "NIFTY 50", "NIFTY50"):
+        sym = "NIFTY"
+    elif sym in ("^NSEBANK", "NIFTY BANK"):
+        sym = "BANKNIFTY"
     oc_raw = await asyncio.to_thread(get_nse_client().get_option_chain, sym)
     records = (oc_raw or {}).get("records") or {}
     raw_rows = records.get("data") or []
