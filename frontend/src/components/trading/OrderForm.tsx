@@ -1136,6 +1136,34 @@ export function OrderForm({
           </div>
         )}
 
+        {/* Derivatives (NRML) Advisory Banner */}
+        {product === 'NRML' && (() => {
+          const upperSym = symbol.trim().toUpperCase();
+          const isFnoContract =
+            upperSym.startsWith('NFO:') ||
+            upperSym.startsWith('BFO:') ||
+            upperSym.endsWith('FUT') ||
+            upperSym.endsWith('CE') ||
+            upperSym.endsWith('PE');
+          return (
+            <div
+              className="intraday-advisory-pill"
+              style={isFnoContract ? {
+                background: 'color-mix(in srgb, var(--accent-cyan) 10%, transparent)',
+                borderColor: 'color-mix(in srgb, var(--accent-cyan) 32%, transparent)',
+                color: 'var(--accent-cyan)',
+              } : undefined}
+            >
+              <AlertTriangle size={13} style={{ flexShrink: 0 }} />
+              <span>
+                {isFnoContract
+                  ? 'NRML Overnight F&O Carry · Exchange SPAN + Exposure margin applies. Lot-sized execution enabled.'
+                  : `Derivatives (NRML) is for Futures & Options contracts. Search an F&O contract (e.g. NIFTY26DECFUT) above or switch to Delivery (CNC) / Intraday (MIS) for ${upperSym || 'equity'}.`}
+              </span>
+            </div>
+          );
+        })()}
+
         {/* Stop Loss Trigger Price */}
         {(orderType === 'SL' || orderType === 'SL-M') && (
           <div className="form-group sl-trigger-row">
