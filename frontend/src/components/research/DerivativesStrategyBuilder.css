@@ -443,7 +443,8 @@
   padding: 10px 16px;
   border-radius: 8px;
   border: none;
-  background: var(--btn-primary-bg);
+  background-color: var(--color-accent-deep);
+  background-image: var(--btn-primary-bg);
   color: var(--color-accent-ink);
   font-size: 13px;
   font-weight: 700;
@@ -452,6 +453,60 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), filter 0.15s ease;
+}
+
+.dsb-execute-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.dsb-legs-head {
+  display: grid;
+  grid-template-columns: 22px 58px 66px 96px 86px 92px 54px;
+  gap: 6px;
+  padding: 0 10px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 680px) {
+  .dsb-legs-head {
+    display: none;
+  }
+}
+
+.dsb-pill-btn:focus-visible,
+.dsb-template-chip:focus-visible,
+.dsb-side-btn:focus-visible,
+.dsb-icon-btn:focus-visible,
+.dsb-chain-btn:focus-visible,
+.dsb-execute-btn:focus-visible,
+.dsb-mini-input:focus-visible,
+.dsb-mini-select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .dsb-select,
+  .dsb-input,
+  .dsb-pill-btn,
+  .dsb-template-chip,
+  .dsb-side-btn,
+  .dsb-mini-input,
+  .dsb-mini-select,
+  .dsb-execute-btn {
+    min-height: 44px;
+  }
+  .dsb-icon-btn,
+  .dsb-chain-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .dsb-execute-btn:disabled {

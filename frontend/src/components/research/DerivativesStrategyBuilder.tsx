@@ -576,6 +576,17 @@ export function DerivativesStrategyBuilder() {
           </div>
 
           <div className="dsb-legs-list">
+            {legs.length > 0 && (
+              <div className="dsb-legs-head" aria-hidden="true">
+                <span>On</span>
+                <span>Side</span>
+                <span>Type</span>
+                <span>Strike</span>
+                <span>Lots</span>
+                <span>Entry ₹</span>
+                <span style={{ textAlign: 'right' }}>Act</span>
+              </div>
+            )}
             {legs.length === 0 ? (
               <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
                 Select a ready-made strategy above or click &ldquo;Add Leg&rdquo; / pick strikes from the Option Chain.
@@ -705,7 +716,7 @@ export function DerivativesStrategyBuilder() {
 
         {/* Right: Payoff Summary, Interactive Chart, Sliders, P&L Matrix & Option Chain */}
         <div className="dsb-panel">
-          <div className="dsb-metrics-grid">
+          <div className="dsb-metrics-grid" aria-live="polite">
             <div className="dsb-metric-box">
               <span className="dsb-metric-label">Max Profit</span>
               <span className="dsb-metric-value profit mono">
