@@ -126,7 +126,9 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
               {activeStress?.var_metrics ? formatCurrency(activeStress.var_metrics.monthly_var_95_rupee) : '₹0'}
             </div>
             <div className="sk-sub mono">
-              {activeStress?.var_metrics?.monthly_var_95_pct}% · Tail CVaR: {activeStress?.var_metrics?.monthly_cvar_95_pct}%
+              {activeStress?.var_metrics
+                ? `${activeStress.var_metrics.monthly_var_95_pct}% · Tail CVaR: ${activeStress.var_metrics.monthly_cvar_95_pct}%`
+                : 'Calculating VaR & Tail CVaR…'}
             </div>
           </div>
 

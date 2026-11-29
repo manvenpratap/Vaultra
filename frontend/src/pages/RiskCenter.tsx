@@ -317,12 +317,12 @@ function VennOverlapPreview() {
           <stop offset="100%" stopColor="rgba(0, 245, 212, 0.08)" />
         </radialGradient>
       </defs>
-      <circle cx="80" cy="27" r="22" fill="url(#vennGradA)" stroke="rgba(59, 130, 246, 0.7)" strokeWidth="1.5" />
-      <circle cx="140" cy="27" r="22" fill="url(#vennGradB)" stroke="rgba(0, 245, 212, 0.7)" strokeWidth="1.5" />
-      <ellipse cx="110" cy="27" rx="10" ry="16" fill="rgba(245, 158, 11, 0.25)" stroke="var(--accent-amber)" strokeWidth="1.5" />
-      <text x="110" y="30" textAnchor="middle" fill="var(--text-primary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="800">42%</text>
-      <text x="40" y="30" textAnchor="middle" fill="var(--text-secondary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="600">UTI 500</text>
-      <text x="180" y="30" textAnchor="middle" fill="var(--text-secondary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="600">NIPPON 50</text>
+      <circle cx="96" cy="27" r="20" fill="url(#vennGradA)" stroke="rgba(59, 130, 246, 0.7)" strokeWidth="1.5" />
+      <circle cx="144" cy="27" r="20" fill="url(#vennGradB)" stroke="rgba(0, 245, 212, 0.7)" strokeWidth="1.5" />
+      <ellipse cx="120" cy="27" rx="9" ry="15" fill="rgba(245, 158, 11, 0.25)" stroke="var(--accent-amber)" strokeWidth="1.5" />
+      <text x="120" y="30" textAnchor="middle" fill="var(--text-primary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="800">42%</text>
+      <text x="70" y="30" textAnchor="end" fill="var(--text-secondary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="600">UTI 500</text>
+      <text x="170" y="30" textAnchor="start" fill="var(--text-secondary)" fontSize="8.5" fontFamily="var(--font-mono, monospace)" fontWeight="600">NIPPON 50</text>
     </svg>
   );
 }
@@ -332,24 +332,24 @@ function BetaSensitivityMeter({ beta = 1.08 }: { beta?: number }) {
   const pct = ((normalized - 0.5) / 1.0) * 100;
   return (
     <div style={{ width: '100%' }}>
-      <div style={{ position: 'relative', height: '8px', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', margin: '8px 0 6px' }}>
-        <div style={{ position: 'absolute', left: '40%', width: '20%', height: '100%', background: 'rgba(16, 185, 129, 0.2)', borderRadius: '2px' }} />
-        <div style={{ position: 'absolute', left: '50%', width: '2px', height: '12px', top: '-2px', background: 'rgba(255,255,255,0.4)' }} />
+      <div style={{ position: 'relative', height: '8px', borderRadius: '4px', background: 'var(--bg-subtle, rgba(148,163,184,0.18))', border: '1px solid var(--border-subtle)', margin: '8px 0 6px' }}>
+        <div style={{ position: 'absolute', left: '40%', width: '20%', height: '100%', background: 'rgba(16, 185, 129, 0.22)', borderRadius: '2px' }} />
+        <div style={{ position: 'absolute', left: '50%', width: '2px', height: '12px', top: '-3px', background: 'var(--border-strong, rgba(148,163,184,0.55))' }} />
         <div
           style={{
             position: 'absolute',
             left: `${pct}%`,
-            top: '-4px',
+            top: '-5px',
             transform: 'translateX(-50%)',
             width: '10px',
             height: '16px',
             background: 'var(--accent-amber)',
             borderRadius: '3px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.4)'
+            boxShadow: '0 2px 4px rgba(0,0,0,0.3)'
           }}
         />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px', fontSize: '10.5px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
         <span>0.5 Defensive</span>
         <span style={{ color: 'var(--profit-green)' }}>1.0 Market</span>
         <span style={{ color: 'var(--accent-amber)', fontWeight: 700 }}>{beta.toFixed(2)} Active</span>
@@ -1173,19 +1173,8 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
         </section>
       )}
 
-      {/* Sub-Page Navigation Tabs (Splits Risk & Hedging into 4 focused views) */}
-      <nav
-        aria-label="Risk & Hedging sections"
-        style={{
-          maxWidth: '1400px',
-          margin: '0 auto 18px auto',
-          padding: '0 20px',
-          width: '100%',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '8px',
-        }}
-      >
+      {/* Sub-Page Navigation Tabs (Splits Risk & Hedging into 3 focused views) */}
+      <nav aria-label="Risk & Hedging sections" className="risk-subnav">
         {(
           [
             { id: 'overview', label: 'Exposure & Attribution', path: '/vaults/risk' },
@@ -1198,23 +1187,10 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
             <button
               key={tab.id}
               type="button"
+              className={`risk-subnav-btn${isActive ? ' active' : ''}`}
               onClick={() => {
                 setActiveSection(tab.id);
                 if (embedded) navigate(tab.path);
-              }}
-              style={{
-                padding: '8px 14px',
-                borderRadius: '8px',
-                border: isActive
-                  ? '1px solid rgba(0, 245, 212, 0.45)'
-                  : '1px solid rgba(255, 255, 255, 0.1)',
-                background: isActive
-                  ? 'rgba(0, 245, 212, 0.12)'
-                  : 'rgba(255, 255, 255, 0.03)',
-                color: isActive ? 'var(--accent-cyan, #00f5d4)' : 'var(--text-secondary)',
-                fontSize: '12.5px',
-                fontWeight: isActive ? 700 : 600,
-                cursor: 'pointer',
               }}
             >
               {tab.label}
@@ -1227,7 +1203,7 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
       {activeSection === 'overview' && (
         <>
           {/* Dynamic Exposure Coach & 5-Vault Circuit Sentinel */}
-          <section style={{ maxWidth: '1400px', margin: '0 auto 24px auto', padding: '0 20px', width: '100%' }}>
+          <section className="risk-coach-wrap">
             <ExposureCoachWidget
               onOpenTrading={(sym, qty) => navigate(`/trading?symbol=${encodeURIComponent(sym)}${qty ? `&qty=${qty}` : ''}`)}
             />
@@ -1398,7 +1374,10 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
                       <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Worst Loss Asset</span>
                       <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--loss-red)' }}>
-                        {riskProfile.worstSymbol || 'None'} <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({riskProfile.worstLoss}%)</span>
+                        {riskProfile.worstSymbol || 'None'}{' '}
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          ({riskProfile.worstLoss < 0 ? `-₹${Math.abs(Math.round(riskProfile.worstLoss)).toLocaleString('en-IN')}` : `₹${Math.round(riskProfile.worstLoss || 0).toLocaleString('en-IN')}`})
+                        </span>
                       </span>
                     </div>
 
