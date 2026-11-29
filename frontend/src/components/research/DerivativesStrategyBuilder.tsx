@@ -97,6 +97,9 @@ export function DerivativesStrategyBuilder() {
   const [marginData, setMarginData] = useState<any>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [spotRangeZoom, setSpotRangeZoom] = useState<'full' | '5pct' | '3pct'>('full');
+  const [showPopBell, setShowPopBell] = useState<boolean>(false);
+  const [greeksHoverIdx, setGreeksHoverIdx] = useState<number | null>(null);
+  const [oiHoverStrike, setOiHoverStrike] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const expiryPathRef = useRef<SVGPathElement | null>(null);
 
@@ -401,13 +404,211 @@ export function DerivativesStrategyBuilder() {
     const xTicks = xScale.ticks(5);
     const bisectSpot = d3.bisector<any, number>(d => d.spot).left;
 
+    // #22: Log-normal probability density & POP shaded area (strictly from spotPrice, atm_iv, dteDays)
+    const atmIv = Number(chainResp?.atm_iv || 0);
+    let popBell: { bellPath: string; profitBellPath: string } | null = null;
+    if (spotPrice > 0 && atmIv > 0 && dteDays > 0) {
+      const sigmaAnn = atmIv / 100;
+      const tYears = dteDays / 365;
+      const sigmaT = sigmaAnn * Math.sqrt(tYears);
+      const mu = (0.065 - 0.5 * sigmaAnn * sigmaAnn) * tYears;
+      const dense: Array<{ spot: number; expiry_pnl: number; pdf: number }> = [];
+      for (let i = 0; i < curve.length; i++) {
+        const p = curve[i];
+        if (p.spot > 0) {
+          const z = (Math.log(p.spot / spotPrice) - mu) / sigmaT;
+          const pdf = Math.exp(-0.5 * z * z) / (p.spot * sigmaT * Math.sqrt(2 * Math.PI));
+          dense.push({ spot: p.spot, expiry_pnl: p.expiry_pnl, pdf });
+        }
+        if (i < curve.length - 1) {
+          const n = curve[i + 1];
+          if ((p.expiry_pnl > 0 && n.expiry_pnl < 0) || (p.expiry_pnl < 0 && n.expiry_pnl > 0)) {
+            const frac = Math.abs(p.expiry_pnl) / (Math.abs(p.expiry_pnl) + Math.abs(n.expiry_pnl));
+            const sCross = p.spot + frac * (n.spot - p.spot);
+            if (sCross > 0) {
+              const zc = (Math.log(sCross / spotPrice) - mu) / sigmaT;
+              const pdfC = Math.exp(-0.5 * zc * zc) / (sCross * sigmaT * Math.sqrt(2 * Math.PI));
+              dense.push({ spot: sCross, expiry_pnl: 0, pdf: pdfC });
+            }
+          }
+        }
+      }
+      const maxPdf = Math.max(0, ...dense.map(d => d.pdf));
+      if (maxPdf > 0 && dense.length >= 2) {
+        const baseY = H - PAD.b;
+        const maxBellH = ih * 0.42;
+        const bellArea = d3
+          .area<{ spot: number; expiry_pnl: number; pdf: number }>()
+          .x(d => xScale(d.spot))
+          .y0(baseY)
+          .y1(d => baseY - (d.pdf / maxPdf) * maxBellH)
+          .curve(d3.curveMonotoneX);
+        const profitBellArea = d3
+          .area<{ spot: number; expiry_pnl: number; pdf: number }>()
+          .defined(d => d.expiry_pnl >= 0)
+          .x(d => xScale(d.spot))
+          .y0(baseY)
+          .y1(d => baseY - (d.pdf / maxPdf) * maxBellH)
+          .curve(d3.curveMonotoneX);
+        popBell = {
+          bellPath: bellArea(dense) || '',
+          profitBellPath: profitBellArea(dense) || '',
+        };
+      }
+    }
+
     return {
       W, H, PAD, iw, ih, minX, maxX,
       minY: yScale.domain()[0],
       maxY: yScale.domain()[1],
-      zeroY, xOf, yOf, expPath, tgtPath, areaPath, yTicks, xTicks, bisectSpot, curve,
+      zeroY, xOf, yOf, expPath, tgtPath, areaPath, yTicks, xTicks, bisectSpot, curve, popBell,
     };
-  }, [analysis, spotRangeZoom, chainResp]);
+  }, [analysis, spotRangeZoom, chainResp, spotPrice, dteDays]);
+
+  // #20: Greeks Sensitivity Surface across payoff_curve Spot range
+  const greeksGeom = useMemo(() => {
+    const rawCurve: any[] = analysis?.payoff_curve || [];
+    const activeLegs = legs.filter(l => l.active);
+    if (rawCurve.length < 2 || activeLegs.length === 0) return null;
+
+    const tYears = Math.max(0, targetDte) / 365;
+    const sqrtT = Math.sqrt(tYears);
+    const fallbackIv = Number(chainResp?.atm_iv || 0);
+    const r = 0.065;
+
+    const points = rawCurve.map(p => {
+      const s = Number(p.spot);
+      let gamma = 0;
+      let theta = 0;
+      let vega = 0;
+
+      if (s > 0 && tYears > 1e-6) {
+        for (const leg of activeLegs) {
+          if (leg.option_type === 'FUT') continue;
+          const baseIv = leg.iv > 0 ? leg.iv : fallbackIv;
+          if (baseIv <= 0) continue;
+          const sigma = Math.max(0.01, (baseIv + ivShift) / 100);
+          const strike = Number(leg.strike || s);
+          if (strike <= 0) continue;
+          const sign = leg.side === 'BUY' ? 1 : -1;
+          const qty = Math.max(1, leg.lots) * lotSize;
+
+          const d1 = (Math.log(s / strike) + (r + 0.5 * sigma * sigma) * tYears) / (sigma * sqrtT);
+          const d2 = d1 - sigma * sqrtT;
+          const pdfD1 = Math.exp(-0.5 * d1 * d1) / Math.sqrt(2 * Math.PI);
+          const disc = Math.exp(-r * tYears);
+
+          // Standard normal CDF approximation
+          const cdf = (x: number) => {
+            const t = 1 / (1 + 0.2316419 * Math.abs(x));
+            const poly = t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+            const res = 1 - (Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)) * poly;
+            return x >= 0 ? res : 1 - res;
+          };
+
+          const legGamma = pdfD1 / (s * sigma * sqrtT);
+          const legVega1Pct = (s * pdfD1 * sqrtT) / 100;
+          const thetaAnnual =
+            leg.option_type === 'CE'
+              ? -(s * pdfD1 * sigma) / (2 * sqrtT) - r * strike * disc * cdf(d2)
+              : -(s * pdfD1 * sigma) / (2 * sqrtT) + r * strike * disc * cdf(-d2);
+          const legThetaDaily = thetaAnnual / 365;
+
+          gamma += sign * legGamma * qty;
+          theta += sign * legThetaDaily * qty;
+          vega += sign * legVega1Pct * qty;
+        }
+      }
+
+      return {
+        spot: s,
+        delta: Number(p.net_delta ?? 0),
+        gamma: Number(gamma.toFixed(4)),
+        theta: Number(theta.toFixed(2)),
+        vega: Number(vega.toFixed(2)),
+      };
+    });
+
+    const W = 680;
+    const H = 220;
+    const PAD = { l: 48, r: 18, t: 18, b: 28 };
+    const iw = W - PAD.l - PAD.r;
+    const ih = H - PAD.t - PAD.b;
+
+    const minX = points[0].spot;
+    const maxX = points[points.length - 1].spot;
+    const xScale = d3.scaleLinear().domain([minX, maxX]).range([PAD.l, W - PAD.r]);
+    const yScale = d3.scaleLinear().domain([-1.08, 1.08]).range([H - PAD.b, PAD.t]);
+
+    const maxDelta = Math.max(1e-6, ...points.map(p => Math.abs(p.delta)));
+    const maxGamma = Math.max(1e-6, ...points.map(p => Math.abs(p.gamma)));
+    const maxTheta = Math.max(1e-6, ...points.map(p => Math.abs(p.theta)));
+    const maxVega = Math.max(1e-6, ...points.map(p => Math.abs(p.vega)));
+
+    const mkLine = (pick: (d: (typeof points)[number]) => number, norm: number) =>
+      d3
+        .line<(typeof points)[number]>()
+        .x(d => xScale(d.spot))
+        .y(d => yScale(pick(d) / norm))
+        .curve(d3.curveMonotoneX)(points) || '';
+
+    return {
+      W, H, PAD, iw, ih, minX, maxX,
+      zeroY: yScale(0),
+      xOf: (s: number) => xScale(s),
+      yOfNorm: (v: number) => yScale(v),
+      xTicks: xScale.ticks(6),
+      bisectSpot: d3.bisector<(typeof points)[number], number>(d => d.spot).left,
+      deltaPath: mkLine(d => d.delta, maxDelta),
+      gammaPath: mkLine(d => d.gamma, maxGamma),
+      thetaPath: mkLine(d => d.theta, maxTheta),
+      vegaPath: mkLine(d => d.vega, maxVega),
+      points,
+    };
+  }, [analysis, legs, targetDte, ivShift, lotSize, chainResp]);
+
+  // #21: OI & OI-Change Butterfly Histogram centered around ATM strike
+  const chainButterflyGeom = useMemo(() => {
+    const rows: any[] = chainResp?.chain || [];
+    if (rows.length === 0) return null;
+
+    let atmIdx = rows.findIndex(r => Boolean(r.is_atm));
+    if (atmIdx < 0 && spotPrice > 0) {
+      let bestDist = Infinity;
+      rows.forEach((r, i) => {
+        const d = Math.abs(Number(r.strike) - spotPrice);
+        if (d < bestDist) {
+          bestDist = d;
+          atmIdx = i;
+        }
+      });
+    }
+    if (atmIdx < 0) atmIdx = Math.floor(rows.length / 2);
+
+    const start = Math.max(0, atmIdx - 7);
+    const end = Math.min(rows.length, atmIdx + 8);
+    const slice = rows.slice(start, end);
+    const maxOi = Math.max(0, ...slice.flatMap(r => [Number(r.ce?.oi || 0), Number(r.pe?.oi || 0)]));
+    if (slice.length === 0 || maxOi <= 0) return null;
+
+    const W = 680;
+    const H = Math.max(190, slice.length * 17 + 34);
+    const PAD = { l: 44, r: 44, t: 18, b: 18 };
+    const centerX = W / 2;
+    const strikeColHalf = 36;
+    const halfBarW = centerX - strikeColHalf - PAD.l;
+
+    const yScale = d3
+      .scaleBand<number>()
+      .domain(slice.map(r => Number(r.strike)))
+      .range([PAD.t, H - PAD.b])
+      .padding(0.24);
+    const xLen = d3.scaleLinear().domain([0, maxOi]).range([0, halfBarW]);
+
+    return {
+      W, H, PAD, centerX, strikeColHalf, maxOi, yScale, xLen, slice,
+    };
+  }, [chainResp, spotPrice]);
 
   // Anime.js Entrance & Payoff Path Draw Choreography
   useEffect(() => {
@@ -918,6 +1119,17 @@ export function DerivativesStrategyBuilder() {
                       <span className="dsb-legend-chip"><span className="dsb-legend-line target" />T+{Math.max(0, dteDays - targetDte)}d Target</span>
                       <span className="dsb-legend-chip"><span className="dsb-legend-dot be" />Breakeven</span>
                       <span className="dsb-legend-chip"><span className="dsb-legend-swatch sd" />1σ Move</span>
+                      {chartGeom.popBell && (
+                        <button
+                          type="button"
+                          className={`dsb-legend-chip dsb-legend-toggle${showPopBell ? ' active' : ''}`}
+                          aria-pressed={showPopBell}
+                          onClick={() => setShowPopBell(v => !v)}
+                        >
+                          <span className="dsb-legend-swatch pop" />
+                          POP Bell{summary?.pop_pct !== undefined ? ` (${summary.pop_pct}%)` : ''}
+                        </button>
+                      )}
                       <div className="dsb-zoom-group" role="group" aria-label="Payoff Spot Range">
                         {(
                           [
@@ -1014,6 +1226,28 @@ export function DerivativesStrategyBuilder() {
                           fill="url(#dsb-sd-grad)"
                           rx="3"
                         />
+                      )}
+
+                      {/* #22: Log-normal Probability Density & POP Shaded Region */}
+                      {showPopBell && chartGeom.popBell && (
+                        <g className="dsb-area-anim">
+                          <path
+                            d={chartGeom.popBell.bellPath}
+                            fill="var(--color-accent)"
+                            fillOpacity="0.08"
+                            stroke="var(--color-accent)"
+                            strokeOpacity="0.38"
+                            strokeWidth="1"
+                            strokeDasharray="3 2"
+                          />
+                          {chartGeom.popBell.profitBellPath && (
+                            <path
+                              d={chartGeom.popBell.profitBellPath}
+                              fill="var(--profit-green)"
+                              fillOpacity="0.18"
+                            />
+                          )}
+                        </g>
                       )}
 
                       {/* Zero P&L Baseline */}
@@ -1245,33 +1479,276 @@ export function DerivativesStrategyBuilder() {
           )}
 
           {analyticsTab === 'greeks' && (
-            <div className="dsb-greeks-row">
-              <div className="dsb-metric-box">
-                <span className="dsb-metric-label">Net Delta</span>
-                <span className="dsb-metric-value mono">{greeks?.delta ?? '—'}</span>
+            <>
+              <div className="dsb-greeks-row">
+                <div className="dsb-metric-box">
+                  <span className="dsb-metric-label">Net Delta</span>
+                  <span className="dsb-metric-value mono">{greeks?.delta ?? '—'}</span>
+                </div>
+                <div className="dsb-metric-box">
+                  <span className="dsb-metric-label">Net Gamma</span>
+                  <span className="dsb-metric-value mono">{greeks?.gamma ?? '—'}</span>
+                </div>
+                <div className="dsb-metric-box">
+                  <span className="dsb-metric-label">Theta (₹ / Day)</span>
+                  <span className={`dsb-metric-value mono ${(greeks?.theta || 0) >= 0 ? 'profit' : 'loss'}`}>
+                    {greeks ? formatCurrency(greeks.theta) : '—'}
+                  </span>
+                </div>
+                <div className="dsb-metric-box">
+                  <span className="dsb-metric-label">Vega (₹ / 1% IV)</span>
+                  <span className="dsb-metric-value mono">{greeks ? formatCurrency(greeks.vega) : '—'}</span>
+                </div>
               </div>
-              <div className="dsb-metric-box">
-                <span className="dsb-metric-label">Net Gamma</span>
-                <span className="dsb-metric-value mono">{greeks?.gamma ?? '—'}</span>
+
+              <div className="dsb-chart-wrap" style={{ marginTop: '10px' }}>
+                {greeksGeom ? (() => {
+                  const activePt =
+                    greeksHoverIdx !== null && greeksGeom.points[greeksHoverIdx]
+                      ? greeksGeom.points[greeksHoverIdx]
+                      : null;
+                  return (
+                    <>
+                      <div className="dsb-chart-legend">
+                        <span className="dsb-legend-chip"><span className="dsb-legend-line delta" />Delta</span>
+                        <span className="dsb-legend-chip"><span className="dsb-legend-line gamma" />Gamma</span>
+                        <span className="dsb-legend-chip"><span className="dsb-legend-line theta" />Theta</span>
+                        <span className="dsb-legend-chip"><span className="dsb-legend-line vega" />Vega</span>
+                        <span className="dsb-legend-note">Normalized ±100% peak across Spot (T+{Math.max(0, dteDays - targetDte)}d)</span>
+                      </div>
+                      <svg
+                        viewBox={`0 0 ${greeksGeom.W} ${greeksGeom.H}`}
+                        className="dsb-chart-svg"
+                        onMouseLeave={() => setGreeksHoverIdx(null)}
+                        onMouseMove={e => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const relX = ((e.clientX - rect.left) / rect.width) * greeksGeom.W;
+                          const spotGuess = greeksGeom.minX + ((relX - greeksGeom.PAD.l) / greeksGeom.iw) * (greeksGeom.maxX - greeksGeom.minX);
+                          const idx = greeksGeom.bisectSpot(greeksGeom.points, spotGuess, 1);
+                          const d0 = greeksGeom.points[idx - 1];
+                          const d1 = greeksGeom.points[idx];
+                          const best = !d1 ? idx - 1 : !d0 ? idx : spotGuess - d0.spot > d1.spot - spotGuess ? idx : idx - 1;
+                          setGreeksHoverIdx(Math.max(0, Math.min(greeksGeom.points.length - 1, best)));
+                        }}
+                      >
+                        {[-1, -0.5, 0, 0.5, 1].map(v => {
+                          const y = greeksGeom.yOfNorm(v);
+                          return (
+                            <g key={v}>
+                              <line
+                                x1={greeksGeom.PAD.l}
+                                y1={y}
+                                x2={greeksGeom.W - greeksGeom.PAD.r}
+                                y2={y}
+                                stroke={v === 0 ? 'var(--border-strong)' : 'var(--border-subtle)'}
+                                strokeDasharray={v === 0 ? undefined : '2 3'}
+                                strokeWidth={v === 0 ? '1.1' : '0.85'}
+                              />
+                              <text x={greeksGeom.PAD.l - 6} y={y + 3} textAnchor="end" fill="var(--text-muted)" fontSize="9">
+                                {v === 0 ? '0' : `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`}
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {spotPrice >= greeksGeom.minX && spotPrice <= greeksGeom.maxX && (
+                          <line
+                            x1={greeksGeom.xOf(spotPrice)}
+                            y1={greeksGeom.PAD.t}
+                            x2={greeksGeom.xOf(spotPrice)}
+                            y2={greeksGeom.H - greeksGeom.PAD.b}
+                            stroke="var(--accent-cyan)"
+                            strokeDasharray="4 4"
+                            strokeWidth="1.1"
+                          />
+                        )}
+
+                        <path d={greeksGeom.gammaPath} fill="none" stroke="var(--accent-amber)" strokeWidth="1.8" strokeLinejoin="round" />
+                        <path d={greeksGeom.thetaPath} fill="none" stroke="var(--profit-green)" strokeWidth="1.8" strokeLinejoin="round" />
+                        <path d={greeksGeom.vegaPath} fill="none" stroke="var(--color-accent)" strokeWidth="1.8" strokeLinejoin="round" />
+                        <path d={greeksGeom.deltaPath} fill="none" stroke="var(--accent-cyan)" strokeWidth="2.2" strokeLinejoin="round" />
+
+                        {greeksGeom.xTicks.map(t => (
+                          <text key={t} x={greeksGeom.xOf(t)} y={greeksGeom.H - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
+                            {formatNumber(Math.round(t))}
+                          </text>
+                        ))}
+
+                        {activePt && (
+                          <g>
+                            <line
+                              x1={greeksGeom.xOf(activePt.spot)}
+                              y1={greeksGeom.PAD.t}
+                              x2={greeksGeom.xOf(activePt.spot)}
+                              y2={greeksGeom.H - greeksGeom.PAD.b}
+                              stroke="var(--text-muted)"
+                              strokeDasharray="2 2"
+                              strokeWidth="1"
+                            />
+                          </g>
+                        )}
+                      </svg>
+                      <div className="dsb-hover-strip">
+                        <span>
+                          Spot: <strong className="mono">{formatNumber(Math.round(activePt ? activePt.spot : spotPrice))}</strong>
+                        </span>
+                        <span>
+                          Delta: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{activePt ? activePt.delta : (greeks?.delta ?? '—')}</strong>
+                        </span>
+                        <span>
+                          Gamma: <strong className="mono" style={{ color: 'var(--accent-amber)' }}>{activePt ? activePt.gamma : (greeks?.gamma ?? '—')}</strong>
+                        </span>
+                        <span>
+                          Theta: <strong className="mono" style={{ color: 'var(--profit-green)' }}>{activePt ? formatCurrency(activePt.theta) : (greeks ? formatCurrency(greeks.theta) : '—')}</strong>
+                        </span>
+                        <span>
+                          Vega: <strong className="mono" style={{ color: 'var(--color-accent)' }}>{activePt ? formatCurrency(activePt.vega) : (greeks ? formatCurrency(greeks.vega) : '—')}</strong>
+                        </span>
+                      </div>
+                    </>
+                  );
+                })() : (
+                  <div className="dsb-empty-chart">
+                    Add active strategy legs to inspect Greeks sensitivity across Spot.
+                  </div>
+                )}
               </div>
-              <div className="dsb-metric-box">
-                <span className="dsb-metric-label">Theta (₹ / Day)</span>
-                <span className={`dsb-metric-value mono ${(greeks?.theta || 0) >= 0 ? 'profit' : 'loss'}`}>
-                  {greeks ? formatCurrency(greeks.theta) : '—'}
-                </span>
-              </div>
-              <div className="dsb-metric-box">
-                <span className="dsb-metric-label">Vega (₹ / 1% IV)</span>
-                <span className="dsb-metric-value mono">{greeks ? formatCurrency(greeks.vega) : '—'}</span>
-              </div>
-            </div>
+            </>
           )}
 
           {analyticsTab === 'chain' && (() => {
             const rows = chainResp?.chain || [];
             const maxOi = Math.max(1, ...rows.flatMap((r: any) => [Number(r.ce?.oi || 0), Number(r.pe?.oi || 0)]));
+            const hoveredChainRow =
+              oiHoverStrike !== null
+                ? chainButterflyGeom?.slice.find((r: any) => Number(r.strike) === oiHoverStrike)
+                : chainButterflyGeom?.slice.find((r: any) => Boolean(r.is_atm)) || chainButterflyGeom?.slice[0];
             return (
-              <div ref={chainWrapRef} className="dsb-table-wrap" style={{ maxHeight: '390px' }}>
+              <>
+                <div className="dsb-chart-wrap" style={{ marginBottom: '10px' }}>
+                  {chainButterflyGeom ? (
+                    <>
+                      <div className="dsb-chart-legend">
+                        <span className="dsb-legend-chip"><span className="dsb-legend-swatch ce-oi" />Call OI (Resistance)</span>
+                        <span className="dsb-legend-chip"><span className="dsb-legend-swatch pe-oi" />Put OI (Support)</span>
+                        {hoveredChainRow && (
+                          <span className="dsb-legend-note">
+                            Strike <strong className="mono">{hoveredChainRow.strike}</strong>: CE {(Number(hoveredChainRow.ce?.oi || 0) / 1000).toFixed(1)}k
+                            {hoveredChainRow.ce?.oi_change_pct !== undefined ? ` (${hoveredChainRow.ce.oi_change_pct >= 0 ? '+' : ''}${hoveredChainRow.ce.oi_change_pct}%)` : ''}
+                            {' · '}PE {(Number(hoveredChainRow.pe?.oi || 0) / 1000).toFixed(1)}k
+                            {hoveredChainRow.pe?.oi_change_pct !== undefined ? ` (${hoveredChainRow.pe.oi_change_pct >= 0 ? '+' : ''}${hoveredChainRow.pe.oi_change_pct}%)` : ''}
+                            {Number(hoveredChainRow.ce?.oi || 0) > 0
+                              ? ` · PCR ${(Number(hoveredChainRow.pe?.oi || 0) / Number(hoveredChainRow.ce.oi)).toFixed(2)}`
+                              : ''}
+                          </span>
+                        )}
+                      </div>
+                      <svg
+                        viewBox={`0 0 ${chainButterflyGeom.W} ${chainButterflyGeom.H}`}
+                        className="dsb-chart-svg"
+                        onMouseLeave={() => setOiHoverStrike(null)}
+                      >
+                        <line
+                          x1={chainButterflyGeom.centerX}
+                          y1={chainButterflyGeom.PAD.t}
+                          x2={chainButterflyGeom.centerX}
+                          y2={chainButterflyGeom.H - chainButterflyGeom.PAD.b}
+                          stroke="var(--border-subtle)"
+                          strokeWidth="1"
+                        />
+                        {chainButterflyGeom.slice.map((r: any) => {
+                          const strike = Number(r.strike);
+                          const y = chainButterflyGeom.yScale(strike);
+                          if (y === undefined) return null;
+                          const bh = chainButterflyGeom.yScale.bandwidth();
+                          const ceOi = Number(r.ce?.oi || 0);
+                          const peOi = Number(r.pe?.oi || 0);
+                          const ceW = chainButterflyGeom.xLen(ceOi);
+                          const peW = chainButterflyGeom.xLen(peOi);
+                          const leftEdge = chainButterflyGeom.centerX - chainButterflyGeom.strikeColHalf;
+                          const rightEdge = chainButterflyGeom.centerX + chainButterflyGeom.strikeColHalf;
+                          const isHovered = oiHoverStrike === strike;
+
+                          return (
+                            <g
+                              key={strike}
+                              onMouseEnter={() => setOiHoverStrike(strike)}
+                              style={{ cursor: 'pointer' }}
+                            >
+                              {(r.is_atm || isHovered) && (
+                                <rect
+                                  x={chainButterflyGeom.PAD.l}
+                                  y={y - 1.5}
+                                  width={chainButterflyGeom.W - chainButterflyGeom.PAD.l - chainButterflyGeom.PAD.r}
+                                  height={bh + 3}
+                                  rx="3"
+                                  fill={r.is_atm ? 'var(--color-accent)' : 'var(--text-primary)'}
+                                  fillOpacity={r.is_atm ? '0.1' : '0.05'}
+                                />
+                              )}
+                              <rect
+                                x={leftEdge - ceW}
+                                y={y}
+                                width={ceW}
+                                height={bh}
+                                rx="2"
+                                fill="var(--loss-red)"
+                                fillOpacity={isHovered ? 0.92 : 0.72}
+                              />
+                              <rect
+                                x={rightEdge}
+                                y={y}
+                                width={peW}
+                                height={bh}
+                                rx="2"
+                                fill="var(--profit-green)"
+                                fillOpacity={isHovered ? 0.92 : 0.72}
+                              />
+                              <text
+                                x={chainButterflyGeom.centerX}
+                                y={y + bh / 2 + 3.2}
+                                textAnchor="middle"
+                                fill={r.is_atm ? 'var(--color-accent)' : 'var(--text-primary)'}
+                                fontSize="9.5"
+                                fontWeight={r.is_atm ? '800' : '600'}
+                              >
+                                {strike}
+                              </text>
+                              {ceOi > 0 && (
+                                <text
+                                  x={leftEdge - ceW - 4}
+                                  y={y + bh / 2 + 3}
+                                  textAnchor="end"
+                                  fill="var(--text-muted)"
+                                  fontSize="8.5"
+                                >
+                                  {(ceOi / 1000).toFixed(0)}k
+                                </text>
+                              )}
+                              {peOi > 0 && (
+                                <text
+                                  x={rightEdge + peW + 4}
+                                  y={y + bh / 2 + 3}
+                                  textAnchor="start"
+                                  fill="var(--text-muted)"
+                                  fontSize="8.5"
+                                >
+                                  {(peOi / 1000).toFixed(0)}k
+                                </text>
+                              )}
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </>
+                  ) : (
+                    <div className="dsb-empty-chart">
+                      Option chain Open Interest data is unavailable for this expiry.
+                    </div>
+                  )}
+                </div>
+
+                <div ref={chainWrapRef} className="dsb-table-wrap" style={{ maxHeight: '390px' }}>
                 <table className="dsb-table">
                   <thead>
                     <tr>
@@ -1333,6 +1810,7 @@ export function DerivativesStrategyBuilder() {
                   </tbody>
                 </table>
               </div>
+              </>
             );
           })()}
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import * as d3 from 'd3';
 import { 
   Clock, Activity, Layers, TrendingUp,
   RefreshCw, AlertCircle, Zap, Gauge, Rotate3d
@@ -25,16 +26,6 @@ function polarToCartesian(centerX: number, centerY: number, radius: number, angl
     x: centerX + radius * Math.cos(angleInRadians),
     y: centerY + radius * Math.sin(angleInRadians),
   };
-}
-
-function describeArc(x: number, y: number, radius: number, startAngle: number, endAngle: number) {
-  const start = polarToCartesian(x, y, radius, endAngle);
-  const end = polarToCartesian(x, y, radius, startAngle);
-  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
-  return [
-    'M', start.x, start.y,
-    'A', radius, radius, 0, largeArcFlag, 0, end.x, end.y
-  ].join(' ');
 }
 
 interface OptionsMatrixProps {
@@ -78,6 +69,26 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
 
   // Selected strike for Apex breakdown
   const [selectedApexStrike, setSelectedApexStrike] = useState<number | undefined>(undefined);
+
+  // Interactive hover states for D3 charts (#23, #24, #25)
+  const [hoveredClockWindowId, setHoveredClockWindowId] = useState<string | null>(null);
+  const [hoveredPainPoint, setHoveredPainPoint] = useState<{
+    strike: number;
+    totalPayout: number;
+    callPayout: number;
+    putPayout: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [hoveredRsiCell, setHoveredRsiCell] = useState<{
+    symbol: string;
+    timeframe: string;
+    rsi: number;
+    ltp: number;
+    bias: string;
+    xPct: number;
+    yPct: number;
+  } | null>(null);
 
   const { openQuickTrade } = useQuickTrade();
 
@@ -150,6 +161,124 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
     });
     return { callWall, putWall };
   }, [chainData]);
+
+  // #24: Max Pain & Strike Gravity Curve (real option-writer payout across strikes)
+  const maxPainCurve = useMemo(() => {
+    const rows = Array.isArray(chainData?.chain) ? [...chainData.chain] : [];
+    if (rows.length < 2) return null;
+
+    const sorted = rows
+      .map((r: any) => ({
+        strike: Number(r.strike),
+        ceOi: Number(r?.ce?.oi ?? 0),
+        peOi: Number(r?.pe?.oi ?? 0),
+      }))
+      .filter((r) => Number.isFinite(r.strike))
+      .sort((a, b) => a.strike - b.strike);
+
+    if (sorted.length < 2) return null;
+
+    const points = sorted.map((candidate) => {
+      let callPayout = 0;
+      let putPayout = 0;
+      for (const leg of sorted) {
+        if (candidate.strike > leg.strike) {
+          callPayout += (candidate.strike - leg.strike) * leg.ceOi;
+        } else if (candidate.strike < leg.strike) {
+          putPayout += (leg.strike - candidate.strike) * leg.peOi;
+        }
+      }
+      return {
+        strike: candidate.strike,
+        callPayout,
+        putPayout,
+        totalPayout: callPayout + putPayout,
+      };
+    });
+
+    const width = 760;
+    const height = 220;
+    const margin = { top: 24, right: 24, bottom: 32, left: 62 };
+
+    const minStrike = points[0].strike;
+    const maxStrike = points[points.length - 1].strike;
+    const maxPayout = d3.max(points, (d) => d.totalPayout) || 1;
+
+    const xScale = d3.scaleLinear()
+      .domain([minStrike, maxStrike])
+      .range([margin.left, width - margin.right]);
+
+    const yScale = d3.scaleLinear()
+      .domain([0, maxPayout * 1.08])
+      .range([height - margin.bottom, margin.top]);
+
+    const totalArea = d3.area<typeof points[number]>()
+      .x((d) => xScale(d.strike))
+      .y0(height - margin.bottom)
+      .y1((d) => yScale(d.totalPayout))
+      .curve(d3.curveMonotoneX);
+
+    const totalLine = d3.line<typeof points[number]>()
+      .x((d) => xScale(d.strike))
+      .y((d) => yScale(d.totalPayout))
+      .curve(d3.curveMonotoneX);
+
+    const callLine = d3.line<typeof points[number]>()
+      .x((d) => xScale(d.strike))
+      .y((d) => yScale(d.callPayout))
+      .curve(d3.curveMonotoneX);
+
+    const putLine = d3.line<typeof points[number]>()
+      .x((d) => xScale(d.strike))
+      .y((d) => yScale(d.putPayout))
+      .curve(d3.curveMonotoneX);
+
+    const liveMaxPainStrike = Number(chainData?.max_pain_strike);
+    const minPainPoint = points.reduce((best, cur) =>
+      cur.totalPayout < best.totalPayout ? cur : best, points[0]
+    );
+    const maxPainPoint = points.find((p) => p.strike === liveMaxPainStrike) || minPainPoint;
+
+    return {
+      width,
+      height,
+      margin,
+      points: points.map((p) => ({
+        ...p,
+        x: xScale(p.strike),
+        y: yScale(p.totalPayout),
+      })),
+      areaPath: totalArea(points) || '',
+      totalLinePath: totalLine(points) || '',
+      callLinePath: callLine(points) || '',
+      putLinePath: putLine(points) || '',
+      xTicks: xScale.ticks(Math.min(9, points.length)).map((t) => ({
+        value: t,
+        x: xScale(t),
+      })),
+      yTicks: yScale.ticks(4).map((t) => ({
+        value: t,
+        y: yScale(t),
+      })),
+      maxPainPoint: {
+        ...maxPainPoint,
+        x: xScale(maxPainPoint.strike),
+        y: yScale(maxPainPoint.totalPayout),
+      },
+      callWallX: chainWalls.callWall >= minStrike && chainWalls.callWall <= maxStrike
+        ? xScale(chainWalls.callWall)
+        : null,
+      putWallX: chainWalls.putWall >= minStrike && chainWalls.putWall <= maxStrike
+        ? xScale(chainWalls.putWall)
+        : null,
+    };
+  }, [chainData, chainWalls]);
+
+  // #25: Diverging D3 color scale for Multi-Timeframe RSI Heatmap
+  const rsiColorScale = useMemo(
+    () => d3.scaleDiverging<string>(d3.interpolateRdYlGn).domain([20, 50, 80]).clamp(true),
+    []
+  );
 
   const isCurrentViewLoading = loading && (
     (activeView === 'clock' && !clockData) ||
@@ -364,6 +493,40 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
           w5: { start: 212.4, end: 270, labelTime: '14:30 - 15:30' },
         };
 
+        const degToRad = (deg: number) => (deg * Math.PI) / 180;
+        const maxOiDelta = d3.max(
+          clockData.windows as any[],
+          (w: any) => Math.abs(Number(w.call_delta_oi ?? 0)) + Math.abs(Number(w.put_delta_oi ?? 0))
+        ) || 1;
+        const maxPcrVelocity = d3.max(
+          clockData.windows as any[],
+          (w: any) => Math.abs(Number(w.pcr_velocity ?? 0))
+        ) || 1;
+
+        const sectorRadiusScale = d3.scaleLinear()
+          .domain([0, maxOiDelta])
+          .range([92, 132])
+          .clamp(true);
+
+        const sectorOpacityScale = d3.scaleLinear()
+          .domain([0, maxPcrVelocity])
+          .range([0.24, 0.72])
+          .clamp(true);
+
+        const pcrRimThicknessScale = d3.scaleLinear()
+          .domain([0, maxPcrVelocity])
+          .range([2.5, 6.5])
+          .clamp(true);
+
+        const d3ArcGen = d3.arc<{
+          innerRadius: number;
+          outerRadius: number;
+          startAngle: number;
+          endAngle: number;
+        }>()
+          .padAngle(0.035)
+          .cornerRadius(4);
+
         return (
           <div className="om-view-content anim-slide-up">
             {/* Top Telemetry Strip */}
@@ -410,32 +573,72 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                   <circle cx="170" cy="170" r="130" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" strokeDasharray="3 3" />
                   <circle cx="170" cy="170" r="85" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
 
-                  {/* Phase Arcs */}
-                  {clockData.windows.map((w: any) => {
-                    const angles = arcAngles[w.window_id?.toLowerCase()] || { start: 0, end: 72 };
-                    const isSelected = selectedClockWindowId?.toUpperCase() === w.window_id?.toUpperCase();
-                    const isBull = w.sentiment?.includes('BULLISH');
-                    const arcColor = isBull ? 'var(--accent-emerald, #10b981)' : 'var(--accent-rose, #f43f5e)';
+                  {/* Phase Polar Histogram Sectors (D3.js d3.arc + d3.scaleLinear) */}
+                  <g transform="translate(170, 170)">
+                    {clockData.windows.map((w: any) => {
+                      const angles = arcAngles[w.window_id?.toLowerCase()] || { start: 0, end: 72, labelTime: '' };
+                      const startAngle = degToRad(angles.start);
+                      const endAngle = degToRad(angles.end);
+                      const isSelected = selectedClockWindowId?.toUpperCase() === w.window_id?.toUpperCase();
+                      const isHovered = hoveredClockWindowId?.toUpperCase() === w.window_id?.toUpperCase();
+                      const isBull = w.sentiment?.includes('BULLISH');
+                      const arcColor = isBull ? 'var(--accent-emerald, #10b981)' : 'var(--accent-rose, #f43f5e)';
 
-                    return (
-                      <g 
-                        key={w.window_id} 
-                        onClick={() => setSelectedClockWindowId(w.window_id)}
-                        style={{ cursor: 'pointer' }}
-                        className="clock-phase-arc"
-                      >
-                        <path
-                          d={describeArc(170, 170, 120, angles.start, angles.end)}
-                          fill="none"
-                          stroke={arcColor}
-                          strokeWidth={isSelected ? 10 : 6}
-                          strokeOpacity={isSelected ? 1 : 0.45}
-                          filter={isSelected ? 'url(#dialGlow)' : undefined}
-                          strokeLinecap="round"
-                        />
-                      </g>
-                    );
-                  })}
+                      const callDelta = Math.abs(Number(w.call_delta_oi ?? 0));
+                      const putDelta = Math.abs(Number(w.put_delta_oi ?? 0));
+                      const totalDelta = callDelta + putDelta;
+                      const pcrVel = Math.abs(Number(w.pcr_velocity ?? 0));
+
+                      const outerR = sectorRadiusScale(totalDelta);
+                      const rimThick = pcrRimThicknessScale(pcrVel);
+                      const fillOpacity = isSelected || isHovered
+                        ? Math.min(0.92, sectorOpacityScale(pcrVel) + 0.25)
+                        : sectorOpacityScale(pcrVel);
+
+                      const sectorPath = d3ArcGen({
+                        innerRadius: 74,
+                        outerRadius: outerR,
+                        startAngle,
+                        endAngle,
+                      }) || '';
+
+                      const rimPath = d3ArcGen({
+                        innerRadius: outerR - rimThick,
+                        outerRadius: outerR,
+                        startAngle,
+                        endAngle,
+                      }) || '';
+
+                      return (
+                        <g
+                          key={w.window_id}
+                          onClick={() => setSelectedClockWindowId(w.window_id)}
+                          onMouseEnter={() => setHoveredClockWindowId(w.window_id)}
+                          onMouseLeave={() => setHoveredClockWindowId(null)}
+                          style={{ cursor: 'pointer' }}
+                          className="clock-phase-arc"
+                        >
+                          <title>
+                            {`${w.window_name} (${w.time_range}) | Call Δ: ${formatNumber(w.call_delta_oi ?? 0)} | Put Δ: ${formatNumber(w.put_delta_oi ?? 0)} | PCR Vel: ${w.pcr_velocity ?? 0}`}
+                          </title>
+                          <path
+                            d={sectorPath}
+                            fill={arcColor}
+                            fillOpacity={fillOpacity}
+                            stroke={arcColor}
+                            strokeWidth={isSelected ? 1.5 : 0.8}
+                            strokeOpacity={isSelected || isHovered ? 0.95 : 0.4}
+                            filter={isSelected ? 'url(#dialGlow)' : undefined}
+                          />
+                          <path
+                            d={rimPath}
+                            fill={arcColor}
+                            fillOpacity={isSelected || isHovered ? 1 : 0.7}
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
 
                   {/* Radar Sweeping Hand */}
                   <g className="anim-radar-spin" style={{ transformOrigin: '170px 170px' }}>
@@ -823,6 +1026,249 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
             )}
           </div>
 
+          {/* #24: Max Pain & Strike Gravity Curve (D3 line + area) */}
+          {maxPainCurve && (
+            <div className="om-d3-card">
+              <div className="om-d3-card-header">
+                <div>
+                  <span className="om-badge">STRIKE GRAVITY PROFILE</span>
+                  <h4 className="om-d3-card-title">Max Pain &amp; Option-Writer Payout Curve</h4>
+                </div>
+                <div className="om-d3-legend">
+                  <span className="om-d3-legend-item">
+                    <span className="om-d3-dot" style={{ background: 'var(--accent-cyan, #06b6d4)' }} />
+                    Total Writer Payout
+                  </span>
+                  <span className="om-d3-legend-item">
+                    <span className="om-d3-dot" style={{ background: 'var(--accent-rose, #f43f5e)' }} />
+                    Call Payout
+                  </span>
+                  <span className="om-d3-legend-item">
+                    <span className="om-d3-dot" style={{ background: 'var(--accent-emerald, #10b981)' }} />
+                    Put Payout
+                  </span>
+                  <span className="om-d3-legend-item font-mono">
+                    Pin: <strong style={{ color: 'var(--accent-amber, #f59e0b)' }}>{maxPainCurve.maxPainPoint.strike}</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div className="om-d3-svg-wrap">
+                <svg
+                  viewBox={`0 0 ${maxPainCurve.width} ${maxPainCurve.height}`}
+                  className="om-d3-svg"
+                  onMouseLeave={() => setHoveredPainPoint(null)}
+                >
+                  <defs>
+                    <linearGradient id="maxPainAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--accent-cyan, #06b6d4)" stopOpacity="0.35" />
+                      <stop offset="100%" stopColor="var(--accent-cyan, #06b6d4)" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Horizontal Gridlines & Y-Axis Labels */}
+                  {maxPainCurve.yTicks.map((tick, idx) => (
+                    <g key={`yt-${idx}`}>
+                      <line
+                        x1={maxPainCurve.margin.left}
+                        x2={maxPainCurve.width - maxPainCurve.margin.right}
+                        y1={tick.y}
+                        y2={tick.y}
+                        stroke="var(--border-subtle, #242b3d)"
+                        strokeDasharray="3 3"
+                        strokeWidth="1"
+                      />
+                      <text
+                        x={maxPainCurve.margin.left - 8}
+                        y={tick.y + 3}
+                        textAnchor="end"
+                        fill="var(--text-muted, #64748b)"
+                        fontSize="10"
+                        fontFamily="monospace"
+                      >
+                        {formatNumber(Math.round(tick.value / 1e5))}L
+                      </text>
+                    </g>
+                  ))}
+
+                  {/* X-Axis Strike Labels */}
+                  {maxPainCurve.xTicks.map((tick, idx) => (
+                    <text
+                      key={`xt-${idx}`}
+                      x={tick.x}
+                      y={maxPainCurve.height - 10}
+                      textAnchor="middle"
+                      fill="var(--text-muted, #64748b)"
+                      fontSize="10"
+                      fontFamily="monospace"
+                    >
+                      {tick.value}
+                    </text>
+                  ))}
+
+                  {/* Put & Call Wall Markers */}
+                  {maxPainCurve.putWallX !== null && (
+                    <line
+                      x1={maxPainCurve.putWallX}
+                      x2={maxPainCurve.putWallX}
+                      y1={maxPainCurve.margin.top}
+                      y2={maxPainCurve.height - maxPainCurve.margin.bottom}
+                      stroke="var(--accent-emerald, #10b981)"
+                      strokeOpacity="0.35"
+                      strokeDasharray="4 4"
+                      strokeWidth="1"
+                    />
+                  )}
+                  {maxPainCurve.callWallX !== null && (
+                    <line
+                      x1={maxPainCurve.callWallX}
+                      x2={maxPainCurve.callWallX}
+                      y1={maxPainCurve.margin.top}
+                      y2={maxPainCurve.height - maxPainCurve.margin.bottom}
+                      stroke="var(--accent-rose, #f43f5e)"
+                      strokeOpacity="0.35"
+                      strokeDasharray="4 4"
+                      strokeWidth="1"
+                    />
+                  )}
+
+                  {/* Area & Lines */}
+                  <path d={maxPainCurve.areaPath} fill="url(#maxPainAreaGrad)" />
+                  <path
+                    d={maxPainCurve.callLinePath}
+                    fill="none"
+                    stroke="var(--accent-rose, #f43f5e)"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.55"
+                    strokeDasharray="4 3"
+                  />
+                  <path
+                    d={maxPainCurve.putLinePath}
+                    fill="none"
+                    stroke="var(--accent-emerald, #10b981)"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.55"
+                    strokeDasharray="4 3"
+                  />
+                  <path
+                    d={maxPainCurve.totalLinePath}
+                    fill="none"
+                    stroke="var(--accent-cyan, #06b6d4)"
+                    strokeWidth="2.5"
+                  />
+
+                  {/* Live Max Pain Pin */}
+                  <line
+                    x1={maxPainCurve.maxPainPoint.x}
+                    x2={maxPainCurve.maxPainPoint.x}
+                    y1={maxPainCurve.margin.top}
+                    y2={maxPainCurve.height - maxPainCurve.margin.bottom}
+                    stroke="var(--accent-amber, #f59e0b)"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 3"
+                  />
+                  <circle
+                    cx={maxPainCurve.maxPainPoint.x}
+                    cy={maxPainCurve.maxPainPoint.y}
+                    r="5.5"
+                    fill="var(--accent-amber, #f59e0b)"
+                    stroke="var(--bg-card, #131722)"
+                    strokeWidth="2"
+                  />
+                  <g transform={`translate(${Math.min(maxPainCurve.width - 130, Math.max(maxPainCurve.margin.left + 8, maxPainCurve.maxPainPoint.x - 46))}, ${maxPainCurve.margin.top - 16})`}>
+                    <rect
+                      width="94"
+                      height="18"
+                      rx="4"
+                      fill="color-mix(in srgb, var(--accent-amber, #f59e0b) 20%, var(--bg-card, #131722))"
+                      stroke="var(--accent-amber, #f59e0b)"
+                      strokeWidth="1"
+                    />
+                    <text
+                      x="47"
+                      y="12.5"
+                      textAnchor="middle"
+                      fill="var(--accent-amber, #f59e0b)"
+                      fontSize="9.5"
+                      fontFamily="monospace"
+                      fontWeight="700"
+                    >
+                      PIN: {maxPainCurve.maxPainPoint.strike}
+                    </text>
+                  </g>
+
+                  {/* Hover Crosshair */}
+                  {hoveredPainPoint && (
+                    <g>
+                      <line
+                        x1={hoveredPainPoint.x}
+                        x2={hoveredPainPoint.x}
+                        y1={maxPainCurve.margin.top}
+                        y2={maxPainCurve.height - maxPainCurve.margin.bottom}
+                        stroke="var(--text-secondary, #94a3b8)"
+                        strokeWidth="1"
+                        strokeOpacity="0.5"
+                      />
+                      <circle
+                        cx={hoveredPainPoint.x}
+                        cy={hoveredPainPoint.y}
+                        r="4.5"
+                        fill="var(--accent-cyan, #06b6d4)"
+                        stroke="var(--bg-card, #131722)"
+                        strokeWidth="1.5"
+                      />
+                    </g>
+                  )}
+
+                  {/* Interactive Hover Columns */}
+                  {maxPainCurve.points.map((pt, idx) => {
+                    const prevX = idx > 0 ? maxPainCurve.points[idx - 1].x : maxPainCurve.margin.left;
+                    const nextX = idx < maxPainCurve.points.length - 1
+                      ? maxPainCurve.points[idx + 1].x
+                      : maxPainCurve.width - maxPainCurve.margin.right;
+                    const leftEdge = idx === 0 ? prevX : (prevX + pt.x) / 2;
+                    const rightEdge = idx === maxPainCurve.points.length - 1 ? nextX : (pt.x + nextX) / 2;
+                    return (
+                      <rect
+                        key={`pain-hit-${pt.strike}`}
+                        x={leftEdge}
+                        y={maxPainCurve.margin.top}
+                        width={Math.max(4, rightEdge - leftEdge)}
+                        height={maxPainCurve.height - maxPainCurve.margin.top - maxPainCurve.margin.bottom}
+                        fill="transparent"
+                        style={{ cursor: 'crosshair' }}
+                        onMouseEnter={() => setHoveredPainPoint(pt)}
+                      />
+                    );
+                  })}
+                </svg>
+
+                {hoveredPainPoint && (
+                  <div
+                    className="om-d3-tooltip"
+                    style={{
+                      left: `${Math.min(82, Math.max(12, (hoveredPainPoint.x / maxPainCurve.width) * 100))}%`,
+                    }}
+                  >
+                    <div className="om-d3-tooltip-title font-mono">Strike {hoveredPainPoint.strike}</div>
+                    <div className="om-d3-tooltip-row">
+                      <span>Total Payout</span>
+                      <strong className="font-mono">{formatNumber(Math.round(hoveredPainPoint.totalPayout / 1e5))}L</strong>
+                    </div>
+                    <div className="om-d3-tooltip-row text-rose">
+                      <span>Call Writers</span>
+                      <span className="font-mono">{formatNumber(Math.round(hoveredPainPoint.callPayout / 1e5))}L</span>
+                    </div>
+                    <div className="om-d3-tooltip-row text-emerald">
+                      <span>Put Writers</span>
+                      <span className="font-mono">{formatNumber(Math.round(hoveredPainPoint.putPayout / 1e5))}L</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="om-table-container">
             <table className="om-data-table">
               <thead>
@@ -1043,6 +1489,215 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               </span>
             </div>
           </div>
+
+          {/* #25: Multi-Timeframe RSI Heatmap Grid (D3 diverging color scale + hover tooltip) */}
+          {rsiPagination.paginatedItems.length > 0 && (() => {
+            const timeframes = [
+              { key: 'rsi_5m', label: '5m' },
+              { key: 'rsi_15m', label: '15m' },
+              { key: 'rsi_1h', label: '1h' },
+              { key: 'rsi_1d', label: '1D' },
+            ] as const;
+            const items = rsiPagination.paginatedItems;
+            const svgW = 760;
+            const labelColW = 148;
+            const avgColW = 76;
+            const rightPad = 16;
+            const topPad = 32;
+            const rowH = 28;
+            const bottomPad = 14;
+            const svgH = topPad + items.length * rowH + bottomPad;
+            const cellW = (svgW - labelColW - avgColW - rightPad) / timeframes.length;
+
+            return (
+              <div className="om-d3-card">
+                <div className="om-d3-card-header">
+                  <div>
+                    <span className="om-badge">D3 DIVERGING HEATMAP MATRIX</span>
+                    <h4 className="om-d3-card-title">Multi-Timeframe RSI Confluence Zones (5m / 15m / 1h / 1D)</h4>
+                  </div>
+                  <div className="om-d3-legend">
+                    <span className="om-d3-legend-item">
+                      <span className="om-d3-dot" style={{ background: rsiColorScale(20) }} />
+                      Oversold (&le;30)
+                    </span>
+                    <span className="om-d3-legend-item">
+                      <span className="om-d3-dot" style={{ background: rsiColorScale(50) }} />
+                      Neutral (50)
+                    </span>
+                    <span className="om-d3-legend-item">
+                      <span className="om-d3-dot" style={{ background: rsiColorScale(80) }} />
+                      Overbought (&ge;70)
+                    </span>
+                  </div>
+                </div>
+
+                <div className="om-d3-svg-wrap">
+                  <svg
+                    viewBox={`0 0 ${svgW} ${svgH}`}
+                    className="om-d3-svg"
+                    onMouseLeave={() => setHoveredRsiCell(null)}
+                  >
+                    {/* Column Headers */}
+                    <text
+                      x={12}
+                      y={20}
+                      fill="var(--text-muted, #64748b)"
+                      fontSize="10"
+                      fontWeight="700"
+                    >
+                      SYMBOL
+                    </text>
+                    {timeframes.map((tf, colIdx) => (
+                      <text
+                        key={tf.key}
+                        x={labelColW + colIdx * cellW + cellW / 2}
+                        y={20}
+                        textAnchor="middle"
+                        fill="var(--text-secondary, #94a3b8)"
+                        fontSize="10.5"
+                        fontFamily="monospace"
+                        fontWeight="700"
+                      >
+                        {tf.label}
+                      </text>
+                    ))}
+                    <text
+                      x={labelColW + timeframes.length * cellW + avgColW / 2}
+                      y={20}
+                      textAnchor="middle"
+                      fill="var(--text-muted, #64748b)"
+                      fontSize="10"
+                      fontWeight="700"
+                    >
+                      AVG
+                    </text>
+
+                    {/* Rows */}
+                    {items.map((item: any, rowIdx: number) => {
+                      const y = topPad + rowIdx * rowH;
+                      const vals = timeframes.map((tf) => Number(item?.[tf.key] ?? 50));
+                      const avgRsi = Number(
+                        item?.avg_rsi ?? vals.reduce((acc, v) => acc + v, 0) / timeframes.length
+                      );
+                      const bias = item?.confluence_bias || 'NEUTRAL_MIXED';
+
+                      return (
+                        <g key={`hm-row-${item.symbol}`}>
+                          <text
+                            x={12}
+                            y={y + rowH / 2 + 4}
+                            fill="var(--text-primary, #f8fafc)"
+                            fontSize="11"
+                            fontWeight="700"
+                          >
+                            {item.symbol}
+                          </text>
+
+                          {timeframes.map((tf, colIdx) => {
+                            const val = vals[colIdx];
+                            const x = labelColW + colIdx * cellW;
+                            const isExtreme = val >= 70 || val <= 30;
+                            const cellColor = rsiColorScale(val);
+
+                            return (
+                              <g
+                                key={`hm-cell-${item.symbol}-${tf.key}`}
+                                style={{ cursor: 'pointer' }}
+                                onMouseEnter={() =>
+                                  setHoveredRsiCell({
+                                    symbol: item.symbol,
+                                    timeframe: tf.label,
+                                    rsi: val,
+                                    ltp: Number(item.ltp ?? 0),
+                                    bias,
+                                    xPct: ((x + cellW / 2) / svgW) * 100,
+                                    yPct: (y / svgH) * 100,
+                                  })
+                                }
+                              >
+                                <rect
+                                  x={x + 2}
+                                  y={y + 2}
+                                  width={cellW - 4}
+                                  height={rowH - 4}
+                                  rx={4}
+                                  fill={cellColor}
+                                  fillOpacity={isExtreme ? 0.88 : 0.42}
+                                  stroke={isExtreme ? 'var(--text-primary, #f8fafc)' : 'var(--border-subtle, #242b3d)'}
+                                  strokeWidth={isExtreme ? 1.25 : 0.75}
+                                  strokeOpacity={isExtreme ? 0.7 : 0.6}
+                                />
+                                <text
+                                  x={x + cellW / 2}
+                                  y={y + rowH / 2 + 4}
+                                  textAnchor="middle"
+                                  fill={isExtreme ? '#020617' : 'var(--text-primary, #f8fafc)'}
+                                  fontSize="10.5"
+                                  fontFamily="monospace"
+                                  fontWeight={isExtreme ? '800' : '600'}
+                                >
+                                  {val.toFixed(1)}
+                                </text>
+                              </g>
+                            );
+                          })}
+
+                          <text
+                            x={labelColW + timeframes.length * cellW + avgColW / 2}
+                            y={y + rowH / 2 + 4}
+                            textAnchor="middle"
+                            fill="var(--text-secondary, #94a3b8)"
+                            fontSize="10.5"
+                            fontFamily="monospace"
+                            fontWeight="700"
+                          >
+                            {avgRsi.toFixed(1)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+
+                  {hoveredRsiCell && (
+                    <div
+                      className="om-d3-tooltip"
+                      style={{
+                        left: `${Math.min(82, Math.max(12, hoveredRsiCell.xPct))}%`,
+                        top: `${Math.max(8, hoveredRsiCell.yPct)}%`,
+                      }}
+                    >
+                      <div className="om-d3-tooltip-title font-mono">
+                        {hoveredRsiCell.symbol} &middot; {hoveredRsiCell.timeframe}
+                      </div>
+                      <div className="om-d3-tooltip-row">
+                        <span>RSI</span>
+                        <strong className="font-mono">{hoveredRsiCell.rsi.toFixed(1)}</strong>
+                      </div>
+                      <div className="om-d3-tooltip-row">
+                        <span>Zone</span>
+                        <span>
+                          {hoveredRsiCell.rsi >= 70
+                            ? 'Overbought'
+                            : hoveredRsiCell.rsi <= 30
+                              ? 'Oversold'
+                              : hoveredRsiCell.rsi >= 60
+                                ? 'Bullish'
+                                : hoveredRsiCell.rsi <= 40
+                                  ? 'Bearish'
+                                  : 'Neutral'}
+                        </span>
+                      </div>
+                      <div className="om-d3-tooltip-row">
+                        <span>LTP</span>
+                        <span className="font-mono">{formatCurrency(hoveredRsiCell.ltp)}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="om-table-container">
             <table className="om-data-table rsi-matrix-table">

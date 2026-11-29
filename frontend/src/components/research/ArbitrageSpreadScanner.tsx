@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { ArrowLeftRight, RefreshCw, ShieldCheck, Zap, X, CheckCircle2 } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
+import { ArrowLeftRight, RefreshCw, ShieldCheck, Zap, X, CheckCircle2, TrendingUp } from 'lucide-react';
 import { fetchCrossVaultArbitrage, executeCrossVaultArbitrage } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
@@ -11,12 +12,30 @@ interface ArbitrageSpreadScannerProps {
   accountId?: string;
 }
 
+interface BasisScatterPoint {
+  id: string;
+  symbol: string;
+  basisPoints: number;
+  netYieldPct: number;
+  grossYieldPct: number;
+  interBrokerSpreadPct: number;
+  status: string;
+  isCoveredDemat: boolean;
+  daysToExpiry: number | null;
+}
+
+const SCATTER_WIDTH = 760;
+const SCATTER_HEIGHT = 240;
+const SCATTER_MARGIN = { top: 22, right: 28, bottom: 38, left: 54 };
+const COST_OF_CARRY_THRESHOLD_PCT = 6.0;
+
 export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSpreadScannerProps) {
   const { selectedAccountId } = usePortfolioScope();
   const effectiveAccountId = propAccountId ?? selectedAccountId;
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [filterMode, setFilterMode] = useState<string>('ALL');
+  const [hoveredScatterId, setHoveredScatterId] = useState<string | null>(null);
 
   // Execution Modal state
   const [selectedOpp, setSelectedOpp] = useState<any>(null);
@@ -89,6 +108,81 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
 
   const arbPagination = useTablePagination(filtered, 10);
   const summary = data?.summary || {};
+
+  const scatterPlot = useMemo(() => {
+    const daysToExpiry =
+      typeof summary.days_to_monthly_expiry === 'number' && Number.isFinite(summary.days_to_monthly_expiry)
+        ? summary.days_to_monthly_expiry
+        : null;
+
+    const points: BasisScatterPoint[] = filtered
+      .filter(
+        (opp) =>
+          typeof opp.basis_points === 'number' &&
+          Number.isFinite(opp.basis_points) &&
+          typeof opp.net_annualized_yield_pct === 'number' &&
+          Number.isFinite(opp.net_annualized_yield_pct)
+      )
+      .map((opp, idx) => ({
+        id: `${opp.symbol || 'SCRIP'}-${idx}`,
+        symbol: String(opp.symbol || 'UNKNOWN'),
+        basisPoints: opp.basis_points,
+        netYieldPct: opp.net_annualized_yield_pct,
+        grossYieldPct:
+          typeof opp.gross_annualized_yield_pct === 'number' && Number.isFinite(opp.gross_annualized_yield_pct)
+            ? opp.gross_annualized_yield_pct
+            : opp.net_annualized_yield_pct,
+        interBrokerSpreadPct:
+          typeof opp.inter_broker_spread_pct === 'number' && Number.isFinite(opp.inter_broker_spread_pct)
+            ? opp.inter_broker_spread_pct
+            : 0,
+        status: String(opp.status || 'WATCHLIST'),
+        isCoveredDemat: Boolean(opp.is_covered_demat),
+        daysToExpiry,
+      }));
+
+    if (points.length === 0) return null;
+
+    const rawXMin = d3.min(points, (d) => d.basisPoints) ?? 0;
+    const rawXMax = d3.max(points, (d) => d.basisPoints) ?? 10;
+    const xSpan = Math.max(rawXMax - rawXMin, 4);
+    const xLower = rawXMin < 0 ? rawXMin - xSpan * 0.12 : Math.max(0, rawXMin - xSpan * 0.12);
+    const xUpper = rawXMax + xSpan * 0.12;
+
+    const rawYMin = d3.min(points, (d) => d.netYieldPct) ?? 0;
+    const rawYMax = d3.max(points, (d) => d.netYieldPct) ?? COST_OF_CARRY_THRESHOLD_PCT;
+    const yLower = rawYMin < 0 ? rawYMin * 1.15 : 0;
+    const yUpper = Math.max(COST_OF_CARRY_THRESHOLD_PCT * 1.25, rawYMax * 1.15, 8);
+
+    const xScale = d3
+      .scaleLinear()
+      .domain([xLower, xUpper])
+      .nice(6)
+      .range([SCATTER_MARGIN.left, SCATTER_WIDTH - SCATTER_MARGIN.right]);
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([yLower, yUpper])
+      .nice(5)
+      .range([SCATTER_HEIGHT - SCATTER_MARGIN.bottom, SCATTER_MARGIN.top]);
+
+    return {
+      points,
+      xScale,
+      yScale,
+      xTicks: xScale.ticks(6),
+      yTicks: yScale.ticks(5),
+      daysToExpiry,
+    };
+  }, [filtered, summary.days_to_monthly_expiry]);
+
+  const hoveredScatterPoint = useMemo(
+    () =>
+      hoveredScatterId && scatterPlot
+        ? scatterPlot.points.find((p) => p.id === hoveredScatterId) ?? null
+        : null,
+    [hoveredScatterId, scatterPlot]
+  );
 
   return (
     <div className="arbitrage-scanner-card">
@@ -184,6 +278,289 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
         >
           Inter-Broker Tick Spreads
         </button>
+      </div>
+
+      {/* Inter-Broker Basis & Carry Scatter Plot (D3.js) */}
+      <div className="arb-scatter-panel">
+        <div className="arb-scatter-header">
+          <div className="arb-scatter-title-group">
+            <TrendingUp size={14} color="var(--accent-cyan, #06b6d4)" />
+            <span className="arb-scatter-title">Inter-Broker Basis &amp; Carry Scatter</span>
+            <span className="arb-scatter-badge mono">D3 · scaleLinear</span>
+          </div>
+          <div className="arb-scatter-legend">
+            <span className="arb-legend-item">
+              <span className="arb-legend-dot" style={{ background: 'var(--profit-green, #10b981)' }} />
+              Actionable
+            </span>
+            <span className="arb-legend-item">
+              <span className="arb-legend-dot" style={{ background: 'var(--accent-cyan, #06b6d4)' }} />
+              Covered Demat
+            </span>
+            <span className="arb-legend-item">
+              <span className="arb-legend-dot" style={{ background: 'var(--accent-amber, #f59e0b)' }} />
+              Watchlist
+            </span>
+            {scatterPlot && (
+              <span className="arb-scatter-meta mono">
+                {scatterPlot.points.length} {scatterPlot.points.length === 1 ? 'scrip' : 'scrips'}
+                {scatterPlot.daysToExpiry !== null ? ` · ${scatterPlot.daysToExpiry}d to expiry` : ''}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {!scatterPlot ? (
+          <div className="arb-scatter-empty">
+            <span className="arb-scatter-empty-title">
+              {loading ? 'Scanning Live Broker Basis & Carry Yields…' : 'No Scanned Scrips Available'}
+            </span>
+            <span className="arb-scatter-empty-sub">
+              Spot-futures basis points vs. annualized net carry yield will plot automatically when scanned scrips are available.
+            </span>
+          </div>
+        ) : (
+          <div className="arb-scatter-svg-wrap" onMouseLeave={() => setHoveredScatterId(null)}>
+            <svg
+              className="arb-scatter-svg"
+              viewBox={`0 0 ${SCATTER_WIDTH} ${SCATTER_HEIGHT}`}
+              role="img"
+              aria-label="Inter-Broker Basis vs Annualized Net Carry Yield Scatter Plot"
+            >
+              {/* Horizontal Gridlines & Y-Axis Ticks */}
+              {scatterPlot.yTicks.map((tick) => {
+                const y = scatterPlot.yScale(tick);
+                return (
+                  <g key={`y-${tick}`}>
+                    <line
+                      x1={SCATTER_MARGIN.left}
+                      x2={SCATTER_WIDTH - SCATTER_MARGIN.right}
+                      y1={y}
+                      y2={y}
+                      stroke="var(--border-subtle)"
+                      strokeDasharray={tick === 0 ? undefined : '3 3'}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={SCATTER_MARGIN.left - 8}
+                      y={y + 3.5}
+                      textAnchor="end"
+                      className="arb-scatter-axis-label mono"
+                    >
+                      {tick.toFixed(1)}%
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Vertical Gridlines & X-Axis Ticks */}
+              {scatterPlot.xTicks.map((tick) => {
+                const x = scatterPlot.xScale(tick);
+                return (
+                  <g key={`x-${tick}`}>
+                    <line
+                      x1={x}
+                      x2={x}
+                      y1={SCATTER_MARGIN.top}
+                      y2={SCATTER_HEIGHT - SCATTER_MARGIN.bottom}
+                      stroke="var(--border-subtle)"
+                      strokeDasharray={tick === 0 ? undefined : '3 3'}
+                      strokeWidth={1}
+                      opacity={0.7}
+                    />
+                    <text
+                      x={x}
+                      y={SCATTER_HEIGHT - SCATTER_MARGIN.bottom + 15}
+                      textAnchor="middle"
+                      className="arb-scatter-axis-label mono"
+                    >
+                      {tick.toFixed(0)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Axis Titles */}
+              <text
+                x={(SCATTER_MARGIN.left + SCATTER_WIDTH - SCATTER_MARGIN.right) / 2}
+                y={SCATTER_HEIGHT - 5}
+                textAnchor="middle"
+                className="arb-scatter-axis-title"
+              >
+                Spot-Futures Basis (Pts)
+              </text>
+              <text
+                x={14}
+                y={(SCATTER_MARGIN.top + SCATTER_HEIGHT - SCATTER_MARGIN.bottom) / 2}
+                textAnchor="middle"
+                transform={`rotate(-90, 14, ${(SCATTER_MARGIN.top + SCATTER_HEIGHT - SCATTER_MARGIN.bottom) / 2})`}
+                className="arb-scatter-axis-title"
+              >
+                Net Carry Yield (%)
+              </text>
+
+              {/* Dashed Cost-of-Carry Threshold Line */}
+              {(() => {
+                const thresholdY = scatterPlot.yScale(COST_OF_CARRY_THRESHOLD_PCT);
+                return (
+                  <g>
+                    <line
+                      x1={SCATTER_MARGIN.left}
+                      x2={SCATTER_WIDTH - SCATTER_MARGIN.right}
+                      y1={thresholdY}
+                      y2={thresholdY}
+                      stroke="var(--accent-amber, #f59e0b)"
+                      strokeDasharray="5 4"
+                      strokeWidth={1.5}
+                      opacity={0.9}
+                    />
+                    <text
+                      x={SCATTER_WIDTH - SCATTER_MARGIN.right - 4}
+                      y={thresholdY - 6}
+                      textAnchor="end"
+                      className="arb-scatter-threshold-label mono"
+                    >
+                      Cost-of-Carry Threshold ({COST_OF_CARRY_THRESHOLD_PCT.toFixed(1)}% p.a.)
+                    </text>
+                  </g>
+                );
+              })()}
+
+              {/* Hover Crosshair */}
+              {hoveredScatterPoint && (() => {
+                const hx = scatterPlot.xScale(hoveredScatterPoint.basisPoints);
+                const hy = scatterPlot.yScale(hoveredScatterPoint.netYieldPct);
+                return (
+                  <g pointerEvents="none">
+                    <line
+                      x1={hx}
+                      x2={hx}
+                      y1={SCATTER_MARGIN.top}
+                      y2={SCATTER_HEIGHT - SCATTER_MARGIN.bottom}
+                      stroke="var(--accent-cyan, #06b6d4)"
+                      strokeDasharray="3 3"
+                      strokeWidth={1}
+                      opacity={0.65}
+                    />
+                    <line
+                      x1={SCATTER_MARGIN.left}
+                      x2={SCATTER_WIDTH - SCATTER_MARGIN.right}
+                      y1={hy}
+                      y2={hy}
+                      stroke="var(--accent-cyan, #06b6d4)"
+                      strokeDasharray="3 3"
+                      strokeWidth={1}
+                      opacity={0.65}
+                    />
+                  </g>
+                );
+              })()}
+
+              {/* Scatter Points */}
+              {scatterPlot.points.map((pt) => {
+                const cx = scatterPlot.xScale(pt.basisPoints);
+                const cy = scatterPlot.yScale(pt.netYieldPct);
+                const isHovered = hoveredScatterId === pt.id;
+                const fill =
+                  pt.status === 'ACTIONABLE'
+                    ? 'var(--profit-green, #10b981)'
+                    : pt.isCoveredDemat
+                      ? 'var(--accent-cyan, #06b6d4)'
+                      : 'var(--accent-amber, #f59e0b)';
+
+                return (
+                  <g key={pt.id}>
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={14}
+                      fill="transparent"
+                      style={{ cursor: 'pointer' }}
+                      onMouseEnter={() => setHoveredScatterId(pt.id)}
+                      onFocus={() => setHoveredScatterId(pt.id)}
+                      onBlur={() => setHoveredScatterId(null)}
+                      tabIndex={0}
+                      aria-label={`${pt.symbol}, basis ${pt.basisPoints.toFixed(2)} pts, net yield ${pt.netYieldPct.toFixed(2)}%`}
+                    />
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={isHovered ? 7.5 : 5.5}
+                      fill={fill}
+                      fillOpacity={isHovered ? 1 : 0.88}
+                      stroke="var(--bg-card)"
+                      strokeWidth={2}
+                      pointerEvents="none"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+
+            {hoveredScatterPoint && (() => {
+              const hx = scatterPlot.xScale(hoveredScatterPoint.basisPoints);
+              const hy = scatterPlot.yScale(hoveredScatterPoint.netYieldPct);
+              const leftPct = (hx / SCATTER_WIDTH) * 100;
+              const topPct = (hy / SCATTER_HEIGHT) * 100;
+              const alignRight = leftPct > 68;
+              return (
+                <div
+                  className="arb-scatter-tooltip"
+                  style={{
+                    left: `${leftPct}%`,
+                    top: `${Math.min(82, Math.max(14, topPct))}%`,
+                    transform: alignRight ? 'translate(-106%, -50%)' : 'translate(12px, -50%)',
+                  }}
+                >
+                  <div className="arb-tooltip-head">
+                    <strong className="mono">{hoveredScatterPoint.symbol}</strong>
+                    <span
+                      className={
+                        hoveredScatterPoint.status === 'ACTIONABLE'
+                          ? 'arb-badge-actionable'
+                          : 'arb-badge-watchlist'
+                      }
+                    >
+                      {hoveredScatterPoint.status}
+                    </span>
+                  </div>
+                  <div className="arb-tooltip-row">
+                    <span>Basis</span>
+                    <span className="mono" style={{ fontWeight: 700 }}>
+                      {hoveredScatterPoint.basisPoints >= 0 ? '+' : ''}
+                      {hoveredScatterPoint.basisPoints.toFixed(2)} pts
+                    </span>
+                  </div>
+                  <div className="arb-tooltip-row">
+                    <span>Net Carry Yield</span>
+                    <span
+                      className="mono"
+                      style={{
+                        color:
+                          hoveredScatterPoint.netYieldPct >= COST_OF_CARRY_THRESHOLD_PCT
+                            ? 'var(--profit-green, #10b981)'
+                            : 'var(--text-primary)',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {hoveredScatterPoint.netYieldPct.toFixed(2)}% p.a.
+                    </span>
+                  </div>
+                  <div className="arb-tooltip-row">
+                    <span>Inter-Broker Spread</span>
+                    <span className="mono">{hoveredScatterPoint.interBrokerSpreadPct.toFixed(2)}%</span>
+                  </div>
+                  {hoveredScatterPoint.daysToExpiry !== null && (
+                    <div className="arb-tooltip-row">
+                      <span>Days to Expiry</span>
+                      <span className="mono">{hoveredScatterPoint.daysToExpiry}d</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        )}
       </div>
 
       {/* Opportunities Table */}

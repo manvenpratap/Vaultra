@@ -895,9 +895,7 @@
 }
 
 .clock-phase-arc:hover path {
-  stroke-opacity: 1 !important;
-  stroke-width: 11px !important;
-  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.35));
 }
 
 .om-clock-active-detail-card {
@@ -1051,4 +1049,99 @@
     align-items: flex-start;
   }
 }
+
+/* D3.js Visualization Cards (#24 Max Pain Curve & #25 RSI Heatmap) */
+.om-d3-card {
+  background: var(--bg-card, #131722);
+  border: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.om-d3-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.om-d3-card-title {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary, #f8fafc);
+}
+
+.om-d3-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.om-d3-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.om-d3-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.om-d3-svg-wrap {
+  position: relative;
+  width: 100%;
+  background: var(--bg-surface, #1a202c);
+  border: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 10px;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.om-d3-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.om-d3-tooltip {
+  position: absolute;
+  top: 12px;
+  transform: translateX(-50%);
+  background: var(--bg-card, #131722);
+  border: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-width: 155px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 10;
+  font-size: 11px;
+  color: var(--text-primary, #f8fafc);
+}
+
+.om-d3-tooltip-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle, #242b3d);
+}
+
+.om-d3-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.5;
+}
+
 

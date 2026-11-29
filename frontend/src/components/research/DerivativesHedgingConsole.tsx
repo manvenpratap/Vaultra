@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import { 
   ShieldCheck, ShieldAlert, TrendingUp, RefreshCw, CheckCircle2,
   Layers, Search, Coins, BarChart2, AlertTriangle, ArrowUpRight
@@ -40,6 +41,8 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
   // Position Matrix filters
   const [matrixFilter, setMatrixFilter] = useState<'ALL' | 'EQUITY' | 'DERIVATIVE'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedHedgeStrategyId, setSelectedHedgeStrategyId] = useState<string | null>(null);
+  const [payoffHoverIdx, setPayoffHoverIdx] = useState<number | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -179,7 +182,150 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
   const positionsPagination = useTablePagination(filteredPositions, 10);
   const oiChainPagination = useTablePagination<any>(oiData?.chain || [], 15);
 
-  const protectionCount = hedgeData?.capital_protection_strategies?.length || 0;
+  const protectionStrategies: any[] = hedgeData?.capital_protection_strategies || [];
+  const selectedHedgeStrategy = useMemo(() => {
+    if (!protectionStrategies.length) return null;
+    if (selectedHedgeStrategyId) {
+      const found = protectionStrategies.find((s: any) => s.id === selectedHedgeStrategyId);
+      if (found) return found;
+    }
+    return protectionStrategies[0];
+  }, [protectionStrategies, selectedHedgeStrategyId]);
+
+  const portfolioExposure = Number(hedgeData?.portfolio_telemetry?.total_equity_value ?? 0);
+  const portfolioBeta = Number(hedgeData?.portfolio_telemetry?.portfolio_beta ?? 0);
+  const liveSpotPrice = Number(oiData?.spot_price ?? 0);
+
+  const payoffChartGeom = useMemo(() => {
+    if (!Number.isFinite(portfolioExposure) || portfolioExposure <= 0 || !Number.isFinite(portfolioBeta) || portfolioBeta <= 0) {
+      return null;
+    }
+
+    interface PayoffOverlayPoint {
+      movePct: number;
+      unhedgedPnl: number;
+      hedgedPnl: number;
+      protectionDelta: number;
+    }
+
+    const legs: any[] = selectedHedgeStrategy?.legs || [];
+    const hasIndexOptionLegs = liveSpotPrice > 0 && legs.some((l: any) => {
+      const c = String(l.contract || '').toUpperCase();
+      return (c.startsWith('NIFTY') || c.startsWith('BANKNIFTY')) && Number(l.strike) > 0 && Number(l.total_shares) > 0;
+    });
+
+    const netCost = Number(selectedHedgeStrategy?.metrics?.net_cost_inr ?? 0);
+    const netOutlay = selectedHedgeStrategy?.metrics?.net_premium_type === 'CREDIT' ? netCost : -netCost;
+    const maxDownsidePct = Number(selectedHedgeStrategy?.metrics?.max_downside_risk_pct ?? 0);
+    const hasShortCall = legs.some((l: any) =>
+      String(l.action || '').toUpperCase() === 'SELL' && String(l.contract || '').toUpperCase().includes('CE')
+    );
+    const hedgeRatio = Math.max(0, Math.min(2, hedgeTargetPct / 100));
+
+    const points: PayoffOverlayPoint[] = [];
+    for (let movePct = -20; movePct <= 20; movePct += 1) {
+      const m = movePct / 100;
+      const unhedgedPnl = portfolioExposure * portfolioBeta * m;
+      let hedgedPnl = unhedgedPnl;
+
+      if (selectedHedgeStrategy && hasIndexOptionLegs) {
+        const simSpot = liveSpotPrice * (1 + m);
+        const legsPnl = legs.reduce((acc: number, leg: any) => {
+          const c = String(leg.contract || '').toUpperCase();
+          if (!c.startsWith('NIFTY') && !c.startsWith('BANKNIFTY')) return acc;
+          const strike = Number(leg.strike || 0);
+          const prem = Number(leg.premium || 0);
+          const shares = Number(leg.total_shares || 0);
+          if (strike <= 0 || shares <= 0) return acc;
+          const isPut = c.includes('PE');
+          const isCall = c.includes('CE');
+          const intrinsic = isPut ? Math.max(0, strike - simSpot) : isCall ? Math.max(0, simSpot - strike) : 0;
+          const sign = String(leg.action || '').toUpperCase() === 'BUY' ? 1 : -1;
+          return acc + sign * (intrinsic - prem) * shares;
+        }, 0);
+        hedgedPnl = unhedgedPnl + legsPnl;
+      } else if (selectedHedgeStrategy) {
+        const floorPnl = -portfolioExposure * (maxDownsidePct / 100);
+        const floored = unhedgedPnl < floorPnl ? unhedgedPnl + (floorPnl - unhedgedPnl) * Math.min(1, hedgeRatio) : unhedgedPnl;
+        const capped = hasShortCall && maxDownsidePct > 0
+          ? Math.min(portfolioExposure * (maxDownsidePct / 100), floored)
+          : floored;
+        hedgedPnl = capped + netOutlay;
+      } else {
+        hedgedPnl = m < 0 ? unhedgedPnl * (1 - Math.min(1, hedgeRatio)) : unhedgedPnl;
+      }
+
+      points.push({
+        movePct,
+        unhedgedPnl,
+        hedgedPnl,
+        protectionDelta: hedgedPnl - unhedgedPnl,
+      });
+    }
+
+    const W = 760;
+    const H = 264;
+    const PAD = { t: 22, r: 22, b: 34, l: 68 };
+    const iw = W - PAD.l - PAD.r;
+    const ih = H - PAD.t - PAD.b;
+
+    const allY = points.flatMap(p => [p.unhedgedPnl, p.hedgedPnl, 0]);
+    let minY = d3.min(allY) ?? 0;
+    let maxY = d3.max(allY) ?? 0;
+    if (maxY - minY < 100) {
+      maxY += 1000;
+      minY -= 1000;
+    }
+    const padY = (maxY - minY) * 0.1;
+
+    const xScale = d3.scaleLinear().domain([-20, 20]).range([PAD.l, W - PAD.r]);
+    const yScale = d3.scaleLinear().domain([minY - padY, maxY + padY]).nice().range([H - PAD.b, PAD.t]);
+
+    const xOf = (mv: number) => xScale(mv);
+    const yOf = (v: number) => yScale(v);
+    const zeroY = yScale(0);
+
+    const unhedgedLine = d3.line<PayoffOverlayPoint>()
+      .x(d => xScale(d.movePct))
+      .y(d => yScale(d.unhedgedPnl))
+      .curve(d3.curveMonotoneX);
+
+    const hedgedLine = d3.line<PayoffOverlayPoint>()
+      .x(d => xScale(d.movePct))
+      .y(d => yScale(d.hedgedPnl))
+      .curve(d3.curveLinear);
+
+    const shieldArea = d3.area<PayoffOverlayPoint>()
+      .x(d => xScale(d.movePct))
+      .y0(d => yScale(d.unhedgedPnl))
+      .y1(d => yScale(d.hedgedPnl))
+      .curve(d3.curveLinear);
+
+    const hedgedFillArea = d3.area<PayoffOverlayPoint>()
+      .x(d => xScale(d.movePct))
+      .y0(zeroY)
+      .y1(d => yScale(d.hedgedPnl))
+      .curve(d3.curveLinear);
+
+    const downsidePoints = points.filter(p => p.movePct <= 0);
+
+    return {
+      W, H, PAD, iw, ih,
+      zeroY,
+      xOf,
+      yOf,
+      xTicks: [-20, -15, -10, -5, 0, 5, 10, 15, 20],
+      yTicks: yScale.ticks(5),
+      unhedgedPath: unhedgedLine(points) || '',
+      hedgedPath: hedgedLine(points) || '',
+      shieldAreaPath: shieldArea(downsidePoints) || '',
+      hedgedFillPath: hedgedFillArea(points) || '',
+      bisectMove: d3.bisector<PayoffOverlayPoint, number>(d => d.movePct).left,
+      points,
+    };
+  }, [portfolioExposure, portfolioBeta, liveSpotPrice, selectedHedgeStrategy, hedgeTargetPct]);
+
+  const protectionCount = protectionStrategies.length;
   const gainCount = hedgeData?.gain_maximization_strategies?.length || 0;
   const matrixCount = hedgeData?.position_recommendations?.length || 0;
 
@@ -367,6 +513,280 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
             <span className="mono dc-coverage-note">
               Target Systematic Hedged Value: {formatCurrency(hedgeData?.hedging_strategy?.target_hedged_value ?? 0)}
             </span>
+          </div>
+
+          {/* ── Portfolio Beta & Put-Protection Payoff Overlay (D3.js) ── */}
+          <div className="dc-payoff-panel">
+            <div className="dc-payoff-header">
+              <div>
+                <h4 className="dc-payoff-title">Portfolio Beta &amp; Put-Protection Payoff Overlay</h4>
+                <span className="dc-payoff-sub mono">
+                  {payoffChartGeom
+                    ? `Exposure: ${formatCurrency(portfolioExposure)} · Beta: ${portfolioBeta.toFixed(2)} · Scope: ${hedgeTargetPct}% (${selectedHedgeStrategy?.title || 'Delta Hedge'})`
+                    : 'Market Move Stress Curve (-20% to +20%)'}
+                </span>
+              </div>
+
+              {protectionStrategies.length > 0 && payoffChartGeom && (
+                <div className="dc-pill-switcher dc-payoff-strat-pills" role="tablist" aria-label="Overlay Hedge Strategy">
+                  {protectionStrategies.map((strat: any) => {
+                    const isSelected = selectedHedgeStrategy?.id === strat.id;
+                    return (
+                      <button
+                        key={strat.id}
+                        type="button"
+                        className={`dc-pill-btn ${isSelected ? 'active' : ''}`}
+                        onClick={() => setSelectedHedgeStrategyId(strat.id)}
+                        title={strat.title}
+                      >
+                        {strat.target === 'PORTFOLIO SYSTEMIC'
+                          ? 'Delta-Neutral Put'
+                          : strat.target === 'PORTFOLIO MACRO'
+                            ? 'Tail-Risk Put'
+                            : `Collar (${strat.target})`}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {!payoffChartGeom ? (
+              <div className="dc-payoff-empty">
+                <ShieldAlert size={20} color="var(--text-muted)" />
+                <div>
+                  <strong>No active equity exposure detected</strong>
+                  <p>
+                    Hold equity positions or select an active vault to model beta-adjusted drawdown vs. put-protection payoff across -20% to +20% market moves.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="dc-payoff-legend mono">
+                  <span className="dc-legend-item">
+                    <span className="dc-legend-swatch unhedged" />
+                    Unhedged Equity Drawdown ({portfolioBeta.toFixed(2)}x Beta)
+                  </span>
+                  <span className="dc-legend-item">
+                    <span className="dc-legend-swatch hedged" />
+                    Hedged Portfolio Payoff
+                  </span>
+                  <span className="dc-legend-item">
+                    <span className="dc-legend-swatch shield" />
+                    Downside Protection Shield
+                  </span>
+                </div>
+
+                <div className="dc-payoff-svg-wrap">
+                  <svg
+                    viewBox={`0 0 ${payoffChartGeom.W} ${payoffChartGeom.H}`}
+                    className="dc-payoff-svg"
+                    role="img"
+                    aria-label="Portfolio Beta and Put-Protection Payoff Overlay Chart"
+                    onMouseLeave={() => setPayoffHoverIdx(null)}
+                    onMouseMove={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const relX = ((e.clientX - rect.left) / rect.width) * payoffChartGeom.W;
+                      const moveGuess = -20 + ((relX - payoffChartGeom.PAD.l) / payoffChartGeom.iw) * 40;
+                      const idx = payoffChartGeom.bisectMove(payoffChartGeom.points, moveGuess, 1);
+                      const d0 = payoffChartGeom.points[idx - 1];
+                      const d1 = payoffChartGeom.points[idx];
+                      const best = !d1 ? idx - 1 : !d0 ? idx : moveGuess - d0.movePct > d1.movePct - moveGuess ? idx : idx - 1;
+                      setPayoffHoverIdx(Math.max(0, Math.min(payoffChartGeom.points.length - 1, best)));
+                    }}
+                  >
+                    <defs>
+                      <linearGradient id="dc-shield-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--accent-cyan, #00f5d4)" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="var(--accent-cyan, #00f5d4)" stopOpacity="0.04" />
+                      </linearGradient>
+                      <linearGradient id="dc-hedged-pos-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--profit-green, #10b981)" stopOpacity="0.20" />
+                        <stop offset="100%" stopColor="var(--profit-green, #10b981)" stopOpacity="0.02" />
+                      </linearGradient>
+                      <linearGradient id="dc-hedged-neg-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--loss-red, #ef4444)" stopOpacity="0.03" />
+                        <stop offset="100%" stopColor="var(--loss-red, #ef4444)" stopOpacity="0.22" />
+                      </linearGradient>
+                      <clipPath id="dc-payoff-above-zero">
+                        <rect
+                          x={payoffChartGeom.PAD.l}
+                          y={payoffChartGeom.PAD.t}
+                          width={payoffChartGeom.iw}
+                          height={Math.max(0, payoffChartGeom.zeroY - payoffChartGeom.PAD.t)}
+                        />
+                      </clipPath>
+                      <clipPath id="dc-payoff-below-zero">
+                        <rect
+                          x={payoffChartGeom.PAD.l}
+                          y={payoffChartGeom.zeroY}
+                          width={payoffChartGeom.iw}
+                          height={Math.max(0, payoffChartGeom.H - payoffChartGeom.PAD.b - payoffChartGeom.zeroY)}
+                        />
+                      </clipPath>
+                    </defs>
+
+                    {/* Horizontal Y-Axis Gridlines & Labels */}
+                    {payoffChartGeom.yTicks.map((val) => {
+                      const y = payoffChartGeom.yOf(val);
+                      const absV = Math.abs(val);
+                      const sign = val > 0 ? '+' : val < 0 ? '-' : '';
+                      const label = absV >= 100000
+                        ? `${sign}₹${(absV / 100000).toFixed(1)}L`
+                        : absV >= 1000
+                          ? `${sign}₹${(absV / 1000).toFixed(0)}k`
+                          : `${sign}₹${Math.round(absV)}`;
+                      return (
+                        <g key={val}>
+                          <line
+                            x1={payoffChartGeom.PAD.l}
+                            y1={y}
+                            x2={payoffChartGeom.W - payoffChartGeom.PAD.r}
+                            y2={y}
+                            stroke="var(--border-subtle, rgba(255,255,255,0.08))"
+                            strokeDasharray="2 3"
+                            strokeWidth="0.9"
+                          />
+                          <text
+                            x={payoffChartGeom.PAD.l - 8}
+                            y={y + 3.5}
+                            textAnchor="end"
+                            fill="var(--text-muted)"
+                            fontSize="9.5"
+                            className="mono"
+                          >
+                            {label}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {/* Vertical X-Axis Ticks (-20% .. +20%) */}
+                    {payoffChartGeom.xTicks.map((mv) => {
+                      const x = payoffChartGeom.xOf(mv);
+                      return (
+                        <g key={mv}>
+                          <line
+                            x1={x}
+                            y1={payoffChartGeom.PAD.t}
+                            x2={x}
+                            y2={payoffChartGeom.H - payoffChartGeom.PAD.b}
+                            stroke={mv === 0 ? 'var(--border-strong, rgba(255,255,255,0.2))' : 'var(--border-subtle, rgba(255,255,255,0.06))'}
+                            strokeDasharray={mv === 0 ? '4 3' : '2 4'}
+                            strokeWidth={mv === 0 ? '1.1' : '0.8'}
+                          />
+                          <text
+                            x={x}
+                            y={payoffChartGeom.H - payoffChartGeom.PAD.b + 16}
+                            textAnchor="middle"
+                            fill={mv === 0 ? 'var(--text-primary)' : 'var(--text-muted)'}
+                            fontSize="9.5"
+                            fontWeight={mv === 0 ? 700 : 500}
+                            className="mono"
+                          >
+                            {mv > 0 ? `+${mv}%` : `${mv}%`}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {/* Zero P&L Baseline */}
+                    <line
+                      x1={payoffChartGeom.PAD.l}
+                      y1={payoffChartGeom.zeroY}
+                      x2={payoffChartGeom.W - payoffChartGeom.PAD.r}
+                      y2={payoffChartGeom.zeroY}
+                      stroke="var(--border-strong, rgba(255,255,255,0.22))"
+                      strokeWidth="1.2"
+                    />
+
+                    {/* Hedged P&L Positive / Negative Area Fills */}
+                    <path d={payoffChartGeom.hedgedFillPath} fill="url(#dc-hedged-pos-grad)" clipPath="url(#dc-payoff-above-zero)" />
+                    <path d={payoffChartGeom.hedgedFillPath} fill="url(#dc-hedged-neg-grad)" clipPath="url(#dc-payoff-below-zero)" />
+
+                    {/* Downside Protection Shield Area (between Unhedged and Hedged on <= 0% moves) */}
+                    <path d={payoffChartGeom.shieldAreaPath} fill="url(#dc-shield-grad)" />
+
+                    {/* Unhedged Equity Drawdown Line */}
+                    <path
+                      d={payoffChartGeom.unhedgedPath}
+                      fill="none"
+                      stroke="var(--loss-red, #ef4444)"
+                      strokeWidth="1.8"
+                      strokeDasharray="5 4"
+                      opacity="0.88"
+                    />
+
+                    {/* Hedged Portfolio Payoff Line */}
+                    <path
+                      d={payoffChartGeom.hedgedPath}
+                      fill="none"
+                      stroke="var(--accent-cyan, #00f5d4)"
+                      strokeWidth="2.4"
+                    />
+
+                    {/* Hover Crosshair */}
+                    {payoffHoverIdx !== null && payoffChartGeom.points[payoffHoverIdx] && (() => {
+                      const pt = payoffChartGeom.points[payoffHoverIdx];
+                      const cx = payoffChartGeom.xOf(pt.movePct);
+                      const cyUnhedged = payoffChartGeom.yOf(pt.unhedgedPnl);
+                      const cyHedged = payoffChartGeom.yOf(pt.hedgedPnl);
+                      return (
+                        <g className="dc-payoff-crosshair">
+                          <line
+                            x1={cx}
+                            y1={payoffChartGeom.PAD.t}
+                            x2={cx}
+                            y2={payoffChartGeom.H - payoffChartGeom.PAD.b}
+                            stroke="var(--text-secondary)"
+                            strokeDasharray="3 3"
+                            strokeWidth="1"
+                          />
+                          <circle cx={cx} cy={cyUnhedged} r="4" fill="var(--loss-red, #ef4444)" stroke="var(--bg-primary, #0b111e)" strokeWidth="1.5" />
+                          <circle cx={cx} cy={cyHedged} r="4.5" fill="var(--accent-cyan, #00f5d4)" stroke="var(--bg-primary, #0b111e)" strokeWidth="1.5" />
+                        </g>
+                      );
+                    })()}
+                  </svg>
+
+                  {/* Hover Crosshair Tooltip */}
+                  {payoffHoverIdx !== null && payoffChartGeom.points[payoffHoverIdx] && (() => {
+                    const pt = payoffChartGeom.points[payoffHoverIdx];
+                    const leftPct = (payoffChartGeom.xOf(pt.movePct) / payoffChartGeom.W) * 100;
+                    const alignRight = leftPct > 65;
+                    return (
+                      <div
+                        className={`dc-payoff-tooltip ${alignRight ? 'align-right' : ''}`}
+                        style={{ left: `${leftPct}%` }}
+                      >
+                        <div className="dc-pt-header mono">
+                          Market Move: <strong>{pt.movePct > 0 ? `+${pt.movePct}%` : `${pt.movePct}%`}</strong>
+                        </div>
+                        <div className="dc-pt-row">
+                          <span className="dc-pt-label">Unhedged Equity</span>
+                          <span className={`mono bold ${getPnlClass(pt.unhedgedPnl)}`}>
+                            {pt.unhedgedPnl >= 0 ? '+' : ''}{formatCurrency(pt.unhedgedPnl)}
+                          </span>
+                        </div>
+                        <div className="dc-pt-row">
+                          <span className="dc-pt-label">Hedged Payoff</span>
+                          <span className={`mono bold ${getPnlClass(pt.hedgedPnl)}`}>
+                            {pt.hedgedPnl >= 0 ? '+' : ''}{formatCurrency(pt.hedgedPnl)}
+                          </span>
+                        </div>
+                        <div className="dc-pt-row dc-pt-delta">
+                          <span className="dc-pt-label">Protection Buffer</span>
+                          <span className={`mono bold ${pt.protectionDelta >= 0 ? 'cyan' : 'amber'}`}>
+                            {pt.protectionDelta >= 0 ? '+' : ''}{formatCurrency(pt.protectionDelta)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Strategy Cards Grid */}
