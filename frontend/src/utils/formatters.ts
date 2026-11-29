@@ -1,14 +1,40 @@
+const numberFormatter = new Intl.NumberFormat('en-IN');
+const currencyFormatCache = new Map<string, Intl.NumberFormat>();
+const timeFormatter = new Intl.DateTimeFormat('en-IN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+function getCachedNumberFormat(key: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  let fmt = currencyFormatCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat('en-IN', options);
+    currencyFormatCache.set(key, fmt);
+  }
+  return fmt;
+}
+
 export const formatCurrency = (value: number | string | undefined | null, maximumFractionDigits: number = 2): string => {
   const num = typeof value === 'number' && !isNaN(value)
     ? value
     : (typeof value === 'string' ? parseFloat(value.replace(/[^0-9.-]/g, '')) || 0 : 0);
   const sign = num < 0 ? '-' : '';
-  const formattedNumber = new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
+  const minFrac = maximumFractionDigits === 0 ? 0 : 2;
+  const formattedNumber = getCachedNumberFormat(`num:${minFrac}:${maximumFractionDigits}`, {
+    minimumFractionDigits: minFrac,
     maximumFractionDigits,
   }).format(Math.abs(num));
   return (`${sign}₹${formattedNumber}`).replace(/₹\s*₹+/g, '₹');
 };
+
+export const formatInrZero = (val: number): string =>
+  getCachedNumberFormat('inr:0', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(val);
 
 export const formatCompactCurrency = (value: number | undefined | null): string => {
   const num = typeof value === 'number' && !isNaN(value) ? value : 0;
@@ -28,7 +54,7 @@ export const formatPercent = (value: number | undefined | null): string => {
 
 export const formatNumber = (value: number | undefined | null): string => {
   const num = typeof value === 'number' && !isNaN(value) ? value : 0;
-  return new Intl.NumberFormat('en-IN').format(num);
+  return numberFormatter.format(num);
 };
 
 export const formatTime = (dateString: string | Date | undefined | null): string => {
@@ -36,12 +62,7 @@ export const formatTime = (dateString: string | Date | undefined | null): string
   try {
     const date = new Date(dateString);
     if (isNaN(date.getTime())) return '--:--:--';
-    return date.toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
+    return timeFormatter.format(date);
   } catch {
     return '--:--:--';
   }
@@ -164,19 +185,20 @@ export const formatAccountingCurrency = (
     ? value
     : (typeof value === 'string' ? parseFloat(value.replace(/[^0-9.-]/g, '')) || 0 : 0);
 
+  const minFrac = maximumFractionDigits === 0 ? 0 : 2;
   try {
-    return new Intl.NumberFormat('en-IN', {
+    return getCachedNumberFormat(`acct:${currency}:${minFrac}:${maximumFractionDigits}`, {
       style: 'currency',
       currency,
       currencySign: 'accounting',
-      minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
+      minimumFractionDigits: minFrac,
       maximumFractionDigits,
     }).format(num);
   } catch {
     const isNeg = num < 0;
     const abs = Math.abs(num);
-    const formatted = new Intl.NumberFormat('en-IN', {
-      minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
+    const formatted = getCachedNumberFormat(`num:${minFrac}:${maximumFractionDigits}`, {
+      minimumFractionDigits: minFrac,
       maximumFractionDigits,
     }).format(abs);
     return isNeg ? `(₹${formatted})` : `₹${formatted}`;
@@ -191,15 +213,16 @@ export const formatAccountingNumber = (
   maximumFractionDigits: number = 2
 ): string => {
   const num = typeof value === 'number' && !isNaN(value) ? value : 0;
+  const minFrac = maximumFractionDigits === 0 ? 0 : 2;
   try {
-    return new Intl.NumberFormat('en-IN', {
+    return getCachedNumberFormat(`acct-dec:${minFrac}:${maximumFractionDigits}`, {
       style: 'decimal',
       currencySign: 'accounting',
-      minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
+      minimumFractionDigits: minFrac,
       maximumFractionDigits,
     }).format(num);
   } catch {
-    return num < 0 ? `(${Math.abs(num).toLocaleString('en-IN')})` : num.toLocaleString('en-IN');
+    return num < 0 ? `(${numberFormatter.format(Math.abs(num))})` : numberFormatter.format(num);
   }
 };
 

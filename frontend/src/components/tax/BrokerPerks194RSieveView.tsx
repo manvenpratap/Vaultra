@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatInrZero as formatINR } from '../../utils/formatters';
 import {
   Gift,
   FileCheck2,
@@ -181,14 +182,6 @@ export const BrokerPerks194RSieveView: React.FC = () => {
     const matchesRisk = riskFilter === 'ALL' || p.risk_level === riskFilter;
     return matchesSearch && matchesCategory && matchesRisk;
   });
-
-  const formatINR = (val: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
 
   return (
     <div className="perks-container">

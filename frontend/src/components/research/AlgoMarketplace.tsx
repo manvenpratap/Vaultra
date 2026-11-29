@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import * as d3 from 'd3';
+import { formatInrZero } from '../../utils/formatters';
 import { 
   Shield, 
   TrendingUp, 
@@ -1290,13 +1291,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     return `${sign}₹${abs.toFixed(0)}`;
   };
 
-  const formatFullInr = (val: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(val);
-  };
+  const formatFullInr = formatInrZero;
 
   // Filtered strategies
   const filteredStrategies = useMemo(() => {

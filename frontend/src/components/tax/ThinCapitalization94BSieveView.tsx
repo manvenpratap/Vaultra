@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatInrZero as formatINR } from '../../utils/formatters';
 import {
   Percent,
   Download,
@@ -205,14 +206,6 @@ export const ThinCapitalization94BSieveView: React.FC = () => {
       setCopiedMemo(true);
       setTimeout(() => setCopiedMemo(false), 2500);
     }
-  };
-
-  const formatINR = (val: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(val);
   };
 
   if (loading && !summary) {

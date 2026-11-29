@@ -20,21 +20,21 @@ export interface ClientAmoStatus {
   windowEnd: string;
 }
 
+const IST_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Kolkata',
+  hour12: false,
+  weekday: 'short',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
 export function getAmoWindowClientStatus(segment: string = 'EQUITY'): ClientAmoStatus {
   const now = new Date();
-  const istFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Kolkata',
-    hour12: false,
-    weekday: 'short',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  });
-
-  const parts = istFormatter.formatToParts(now);
+  const parts = IST_FORMATTER.formatToParts(now);
   const map: Record<string, string> = {};
   for (const part of parts) {
     map[part.type] = part.value;

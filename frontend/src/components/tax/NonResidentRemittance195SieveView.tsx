@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatInrZero as formatINR } from '../../utils/formatters';
 import {
   Send,
   FileCheck2,
@@ -215,14 +216,6 @@ export const NonResidentRemittance195SieveView: React.FC = () => {
     const matchesRisk = riskFilter === 'ALL' || r.risk_level === riskFilter;
     return matchesSearch && matchesPart && matchesRisk;
   });
-
-  const formatINR = (val: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
 
   return (
     <div className="remittance-container">

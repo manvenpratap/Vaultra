@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatInrZero as formatINR } from '../../utils/formatters';
 import {
   ArrowLeftRight,
   ShieldAlert,
@@ -187,14 +188,6 @@ export const TcsTds206C194QSieveView: React.FC = () => {
     const matchesStatus = statusFilter === 'ALL' || t.status === statusFilter;
     return matchesSearch && matchesType && matchesStatus;
   });
-
-  const formatINR = (val: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
 
   if (loading && !summary) {
     return (
