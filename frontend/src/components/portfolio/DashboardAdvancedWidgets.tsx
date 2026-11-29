@@ -432,16 +432,16 @@ export function DashboardAdvancedWidgets({
   const sunburstNodes = useMemo(() => {
     if (normalizedHoldings.length === 0) return [];
     const TIER_META: Record<string, { color: string }> = {
-      'Strong Alpha (≥10%)': { color: '#10b981' },
-      'Compounders (0–10%)': { color: '#06b6d4' },
-      'Mild Dip (-5–0%)': { color: '#f59e0b' },
-      'Drawdown (< -5%)': { color: '#f43f5e' },
+      'Alpha ≥10%': { color: '#10b981' },
+      'Compound 0–10%': { color: '#06b6d4' },
+      'Mild Dip -5–0%': { color: '#f59e0b' },
+      'Drawdown <-5%': { color: '#f43f5e' },
     };
     const getTier = (pct: number) => {
-      if (pct >= 10) return 'Strong Alpha (≥10%)';
-      if (pct >= 0) return 'Compounders (0–10%)';
-      if (pct >= -5) return 'Mild Dip (-5–0%)';
-      return 'Drawdown (< -5%)';
+      if (pct >= 10) return 'Alpha ≥10%';
+      if (pct >= 0) return 'Compound 0–10%';
+      if (pct >= -5) return 'Mild Dip -5–0%';
+      return 'Drawdown <-5%';
     };
 
     const grouped = new Map<string, typeof normalizedHoldings>();
@@ -470,8 +470,8 @@ export function DashboardAdvancedWidgets({
       .startAngle((d) => d.x0)
       .endAngle((d) => d.x1)
       .padAngle((d) => Math.min((d.x1 - d.x0) / 2, 0.02))
-      .innerRadius((d) => (d.depth === 1 ? 26 : 47))
-      .outerRadius((d) => (d.depth === 1 ? 45 : 68))
+      .innerRadius((d) => (d.depth === 1 ? 30 : 49))
+      .outerRadius((d) => (d.depth === 1 ? 47 : 68))
       .cornerRadius(3);
 
     const rootVal = root.value || 1;
@@ -942,11 +942,13 @@ export function DashboardAdvancedWidgets({
                   y="9"
                   textAnchor="middle"
                   fill="var(--text-muted)"
-                  fontSize="8"
+                  fontSize="7"
                   fontWeight="700"
                   fontFamily="var(--font-mono, monospace)"
                 >
-                  {hoveredArc ? formatCurrency(hoveredArc.val) : formatCurrency(totalHoldingsValue)}
+                  {hoveredArc
+                    ? `₹${Math.round(hoveredArc.val).toLocaleString('en-IN')}`
+                    : `₹${Math.round(totalHoldingsValue).toLocaleString('en-IN')}`}
                 </text>
               </svg>
 
@@ -955,10 +957,26 @@ export function DashboardAdvancedWidgets({
                   .filter((n) => n.depth === 1)
                   .slice(0, 4)
                   .map((b) => (
-                    <div key={b.name} className="dash-orbit-legend-row">
-                      <span className="dash-legend-dot" style={{ background: b.color }} />
-                      <span className="dash-orbit-name">{b.name}</span>
-                      <span className="mono dash-orbit-pct">{b.pct.toFixed(0)}%</span>
+                    <div
+                      key={b.name}
+                      className={`dash-orbit-legend-row ${hoveredArc?.name === b.name ? 'active' : ''}`}
+                      onMouseEnter={() => setHoveredArc(b)}
+                      onMouseLeave={() => setHoveredArc(null)}
+                    >
+                      <div className="dash-orbit-legend-top">
+                        <span className="dash-legend-dot" style={{ background: b.color }} />
+                        <span className="dash-orbit-name">{b.name}</span>
+                        <span className="mono dash-orbit-pct">{b.pct.toFixed(0)}%</span>
+                      </div>
+                      <div className="dash-orbit-bar-bg">
+                        <div
+                          className="dash-orbit-bar-fill"
+                          style={{
+                            width: `${Math.max(4, b.pct)}%`,
+                            background: b.color,
+                          }}
+                        />
+                      </div>
                     </div>
                   ))}
                 <div className="dash-adv-foot-note" style={{ fontSize: '10.5px', paddingLeft: '6px' }}>
