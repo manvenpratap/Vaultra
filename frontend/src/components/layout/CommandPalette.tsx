@@ -3,10 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Search, 
   ShieldAlert, 
-  Users, 
   FileText, 
   Activity, 
-  Settings, 
   Zap, 
   Globe, 
   User, 
@@ -16,10 +14,16 @@ import {
   Landmark,
   Receipt,
   CheckCircle2,
-  AlertOctagon
+  AlertOctagon,
+  Palette,
+  Layers,
+  LineChart,
+  ListOrdered,
+  ShieldCheck
 } from 'lucide-react';
 import { useCommandPalette } from '../../context/CommandPaletteContext';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
+import { useTheme } from '../../context/ThemeContext';
 import { NAV_SECTIONS } from '../../navigation/navRoutes';
 import './CommandPalette.css';
 
@@ -184,6 +188,11 @@ const SUB_ITEM_METADATA: Record<string, { subtitle: string; badge?: string; keyw
     badge: 'OPTIONS',
     keywords: ['options', 'oi', 'open interest', 'max pain', 'radial clock', 'iv', 'greeks'],
   },
+  'strategy_builder': {
+    subtitle: 'Sensibull-grade multi-leg payoff simulator, T+N Greeks, POP, 1SD/2SD bands & margin',
+    badge: 'STRATEGY',
+    keywords: ['sensibull', 'strategy builder', 'payoff', 'straddle', 'strangle', 'iron condor', 'greeks', 'pop'],
+  },
   'backtest': {
     subtitle: '13 institutional quantitative models, Monte Carlo bootstrap & Walk-Forward analysis',
     badge: 'BACKTEST',
@@ -254,6 +263,7 @@ function resolveSubItemUrl(path: string, tabKey: string): string {
 export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
   const { isOpen, closePalette } = useCommandPalette();
   const { accounts, setConsolidatedScope, setIndividualScope } = usePortfolioScope();
+  const { setTheme } = useTheme();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -385,39 +395,99 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         perform: () => navigate('/vaults/accounting?tab=ledger'),
       },
       {
-        id: 'nav-extra-accounts',
+        id: 'nav-extra-stress',
         category: 'Navigation',
-        title: 'Account Vaults & Session Manager',
-        subtitle: 'Vaults · Manage connected broker vaults, API tokens & authentication health',
-        badge: 'VAULTS',
-        keywords: ['accounts', 'broker credentials', 'session health', 'tokens', 'zerodha', 'upstox'],
-        icon: Users,
-        perform: () => navigate('/accounts'),
-      },
-      {
-        id: 'nav-extra-risk',
-        category: 'Navigation',
-        title: 'Risk Center & Hedging Console',
-        subtitle: 'Risk · Institutional risk monitoring, margin headroom & portfolio beta exposure',
-        badge: 'RISK',
-        keywords: ['risk', 'margin', 'beta', 'exposure coach', 'hedging console'],
+        title: 'Crisis Stress Simulator',
+        subtitle: 'Risk · Replay 2008 GFC, 2020 COVID & historical tail shocks against live portfolio',
+        badge: 'STRESS TEST',
+        keywords: ['stress', 'crisis', '2008', 'covid', 'crash', 'drawdown', 'shock'],
         icon: ShieldAlert,
-        perform: () => navigate('/risk'),
+        perform: () => navigate('/vaults/stress'),
       },
       {
-        id: 'nav-extra-settings',
+        id: 'nav-extra-sectors',
         category: 'Navigation',
-        title: 'Platform Execution Guardrails',
-        subtitle: 'Settings · Global trading parameters, risk threshold overrides & execution safety limits',
-        badge: 'SETTINGS',
-        keywords: ['settings', 'preferences', 'parameters', 'thresholds', 'safety'],
-        icon: Settings,
-        perform: () => navigate('/settings'),
+        title: 'Sector Exposure & Trajectory',
+        subtitle: 'Risk · Sector concentration limits & long-term wealth growth curves',
+        badge: 'SECTORS',
+        keywords: ['sectors', 'exposure', 'concentration', 'trajectory'],
+        icon: TrendingUp,
+        perform: () => navigate('/vaults/sectors'),
+      },
+      {
+        id: 'nav-extra-diagnostics',
+        category: 'Navigation',
+        title: 'System Diagnostics & API Telemetry',
+        subtitle: 'Vaults · Live WebSocket health, broker API latency & backend diagnostics',
+        badge: 'DIAGNOSTICS',
+        keywords: ['diagnostics', 'health', 'websocket', 'latency', 'telemetry', 'api'],
+        icon: Activity,
+        perform: () => navigate('/vaults/diagnostics'),
+      },
+      {
+        id: 'nav-extra-pnl-report',
+        category: 'Navigation',
+        title: 'P&L & Realized Capital Gains Report',
+        subtitle: 'Tax Ledger · Consolidated realized P&L, STCG/LTCG breakdown & turnover',
+        badge: 'P&L',
+        keywords: ['pnl', 'realized', 'capital gains', 'stcg', 'ltcg', 'turnover'],
+        icon: FileText,
+        perform: () => navigate('/vaults/accounting?tab=pnl'),
+      },
+      {
+        id: 'nav-extra-fo-tax',
+        category: 'Navigation',
+        title: 'F&O Tax Audit & Section 44AB Turnover',
+        subtitle: 'Tax Ledger · Speculative vs non-speculative F&O turnover & tax audit threshold check',
+        badge: 'F&O AUDIT',
+        keywords: ['fo tax', '44ab', 'turnover', 'audit', 'futures', 'options tax'],
+        icon: ShieldCheck,
+        perform: () => navigate('/vaults/accounting?tab=schedule112a'),
       }
     );
 
-    // 4. Tactical Actions
+    // 4. Tactical Actions & Theme Switchers
     items.push(
+      {
+        id: 'action-theme-dusk',
+        category: 'Tactical Actions',
+        title: 'Switch Theme: Linear Dusk',
+        subtitle: 'Apply dark Linear Geist engineering workspace theme',
+        badge: 'THEME',
+        keywords: ['theme', 'dark', 'dusk', 'linear', 'appearance'],
+        icon: Palette,
+        perform: () => setTheme('dusk'),
+      },
+      {
+        id: 'action-theme-zen',
+        category: 'Tactical Actions',
+        title: 'Switch Theme: Apple HIG (Zen)',
+        subtitle: 'Apply OLED pure-black Apple Cupertino Vault theme',
+        badge: 'THEME',
+        keywords: ['theme', 'zen', 'apple', 'oled', 'black', 'appearance'],
+        icon: Palette,
+        perform: () => setTheme('zen'),
+      },
+      {
+        id: 'action-theme-light',
+        category: 'Tactical Actions',
+        title: 'Switch Theme: Stripe Daylight',
+        subtitle: 'Apply crisp light editorial workspace theme',
+        badge: 'THEME',
+        keywords: ['theme', 'light', 'daylight', 'stripe', 'white', 'appearance'],
+        icon: Palette,
+        perform: () => setTheme('light'),
+      },
+      {
+        id: 'action-strategy-builder',
+        category: 'Tactical Actions',
+        title: 'Open Derivatives Strategy Builder',
+        subtitle: 'Build multi-leg options payoffs, inspect Greeks, POP & live basket margin',
+        badge: 'F&O',
+        keywords: ['strategy builder', 'sensibull', 'payoff', 'iron condor', 'straddle'],
+        icon: Layers,
+        perform: () => navigate('/lab/strategy-builder'),
+      },
       {
         id: 'action-quicktrade',
         category: 'Tactical Actions',
@@ -502,6 +572,26 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
           perform: () => navigate('/trading', { state: { symbol: trimmed } }),
         },
         {
+          id: `symbol-charts-${trimmed}`,
+          category: 'Asset Lookup',
+          title: `Open ${trimmed} in Live Charts`,
+          subtitle: `Multi-timeframe candlestick chart & technical overlays for ${trimmed}`,
+          badge: 'CHARTS',
+          keywords: [trimmed.toLowerCase(), 'chart', 'candlestick', 'tradingview'],
+          icon: LineChart,
+          perform: () => navigate('/trading/charts', { state: { symbol: trimmed } }),
+        },
+        {
+          id: `symbol-depth-${trimmed}`,
+          category: 'Asset Lookup',
+          title: `Inspect ${trimmed} Market Depth (L2)`,
+          subtitle: `Live bid/ask order book depth and liquidity imbalance for ${trimmed}`,
+          badge: 'DEPTH',
+          keywords: [trimmed.toLowerCase(), 'depth', 'l2', 'orderbook'],
+          icon: ListOrdered,
+          perform: () => navigate('/trading/market_depth', { state: { symbol: trimmed } }),
+        },
+        {
           id: `symbol-ai-${trimmed}`,
           category: 'Asset Lookup',
           title: `Analyze ${trimmed} with AI Engine`,
@@ -525,7 +615,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
     }
 
     return items;
-  }, [accounts, navigate, onQuickTrade, query, setConsolidatedScope, setIndividualScope]);
+  }, [accounts, navigate, onQuickTrade, query, setConsolidatedScope, setIndividualScope, setTheme]);
 
   // Multi-token intelligent filtering matching all typed tokens
   const filteredItems = useMemo(() => {
