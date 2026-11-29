@@ -627,39 +627,48 @@ export function DerivativesStrategyBuilder() {
                     <option value="PE">PE</option>
                     <option value="FUT">FUT</option>
                   </select>
-                  <select
-                    aria-label="Leg Strike"
-                    className="dsb-mini-select mono"
-                    disabled={leg.option_type === 'FUT'}
-                    value={leg.strike}
-                    onChange={e => updateLeg(leg.id, { strike: Number(e.target.value) })}
-                  >
-                    {(chainResp?.chain || []).length > 0 ? (
-                      chainResp.chain.map((r: any) => (
-                        <option key={r.strike} value={r.strike}>{r.strike}</option>
-                      ))
-                    ) : (
-                      <option value={leg.strike}>{leg.strike}</option>
-                    )}
-                  </select>
-                  <input
-                    type="number"
-                    min={1}
-                    max={500}
-                    aria-label="Lots"
-                    className="dsb-mini-input mono"
-                    title={`${leg.lots * lotSize} units`}
-                    value={leg.lots}
-                    onChange={e => updateLeg(leg.id, { lots: Math.max(1, Number(e.target.value)) })}
-                  />
-                  <input
-                    type="number"
-                    step="0.05"
-                    aria-label="Entry Price"
-                    className="dsb-mini-input mono"
-                    value={leg.entry_price}
-                    onChange={e => updateLeg(leg.id, { entry_price: Math.max(0, Number(e.target.value)) })}
-                  />
+                  <label className="dsb-leg-field">
+                    <span className="dsb-leg-field-label">Strike</span>
+                    <select
+                      aria-label="Leg Strike"
+                      className="dsb-mini-select mono"
+                      disabled={leg.option_type === 'FUT'}
+                      value={leg.strike}
+                      onChange={e => updateLeg(leg.id, { strike: Number(e.target.value) })}
+                    >
+                      {(chainResp?.chain || []).length > 0 ? (
+                        chainResp.chain.map((r: any) => (
+                          <option key={r.strike} value={r.strike}>{r.strike}</option>
+                        ))
+                      ) : (
+                        <option value={leg.strike}>{leg.strike}</option>
+                      )}
+                    </select>
+                  </label>
+                  <label className="dsb-leg-field">
+                    <span className="dsb-leg-field-label">Lots</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      aria-label="Lots"
+                      className="dsb-mini-input mono"
+                      title={`${leg.lots * lotSize} units`}
+                      value={leg.lots}
+                      onChange={e => updateLeg(leg.id, { lots: Math.max(1, Number(e.target.value)) })}
+                    />
+                  </label>
+                  <label className="dsb-leg-field">
+                    <span className="dsb-leg-field-label">Entry ₹</span>
+                    <input
+                      type="number"
+                      step="0.05"
+                      aria-label="Entry Price"
+                      className="dsb-mini-input mono"
+                      value={leg.entry_price}
+                      onChange={e => updateLeg(leg.id, { entry_price: Math.max(0, Number(e.target.value)) })}
+                    />
+                  </label>
                   <div className="dsb-icon-actions">
                     <button
                       type="button"
@@ -908,9 +917,22 @@ export function DerivativesStrategyBuilder() {
                       <line x1={chartGeom.xOf(spotPrice)} y1={chartGeom.PAD.t} x2={chartGeom.xOf(spotPrice)} y2={chartGeom.H - chartGeom.PAD.b} stroke="var(--accent-cyan)" strokeDasharray="4 4" strokeWidth="1.2" />
                       <circle className="dsb-spot-pulse" cx={chartGeom.xOf(spotPrice)} cy={chartGeom.zeroY} r="7" fill="var(--accent-cyan)" opacity="0.25" />
                       <circle cx={chartGeom.xOf(spotPrice)} cy={chartGeom.zeroY} r="3.5" fill="var(--accent-cyan)" />
-                      <text x={chartGeom.xOf(spotPrice)} y={chartGeom.PAD.t - 5} textAnchor="middle" fill="var(--accent-cyan)" fontSize="10" fontWeight="700">
-                        Spot {formatNumber(Math.round(spotPrice))}
-                      </text>
+                      <g>
+                        <rect
+                          x={chartGeom.xOf(spotPrice) - 38}
+                          y={chartGeom.PAD.t - 18}
+                          width="76"
+                          height="16"
+                          rx="4"
+                          fill="var(--bg-card)"
+                          stroke="var(--accent-cyan)"
+                          strokeOpacity="0.45"
+                          strokeWidth="1"
+                        />
+                        <text x={chartGeom.xOf(spotPrice)} y={chartGeom.PAD.t - 6.5} textAnchor="middle" fill="var(--accent-cyan)" fontSize="9.5" fontWeight="700">
+                          Spot {formatNumber(Math.round(spotPrice))}
+                        </text>
+                      </g>
 
                       {/* Target Spot Marker (when moved from live Spot) */}
                       {targetSpot > 0 && Math.abs(targetSpot - spotPrice) > 1 && targetSpot >= chartGeom.minX && targetSpot <= chartGeom.maxX && (
@@ -932,11 +954,25 @@ export function DerivativesStrategyBuilder() {
                       {(summary?.breakevens || []).map((b: any, i: number, arr: any[]) => {
                         const bx = chartGeom.xOf(b.spot);
                         const prevX = i > 0 ? chartGeom.xOf(arr[i - 1].spot) : -999;
-                        const yOff = Math.abs(bx - prevX) < 52 ? 14 : -9;
+                        const staggerDown = Math.abs(bx - prevX) < 58;
+                        const pillY = staggerDown ? chartGeom.zeroY + 8 : chartGeom.zeroY - 23;
+                        const textY = pillY + 11;
                         return (
                           <g key={i}>
                             <circle cx={bx} cy={chartGeom.zeroY} r="4.5" fill="var(--accent-amber)" stroke="var(--bg-card)" strokeWidth="1.5" />
-                            <text x={bx} y={chartGeom.zeroY + yOff} textAnchor="middle" fill="var(--accent-amber)" fontSize="9.5" fontWeight="700">
+                            <rect
+                              x={bx - 24}
+                              y={pillY}
+                              width="48"
+                              height="15"
+                              rx="4"
+                              fill="var(--bg-card)"
+                              fillOpacity="0.94"
+                              stroke="var(--accent-amber)"
+                              strokeOpacity="0.65"
+                              strokeWidth="1"
+                            />
+                            <text x={bx} y={textY} textAnchor="middle" fill="var(--accent-amber)" fontSize="9.5" fontWeight="700">
                               {formatNumber(Math.round(b.spot))}
                             </text>
                           </g>
@@ -971,12 +1007,35 @@ export function DerivativesStrategyBuilder() {
                     </svg>
 
                     {hoveredPoint && (
-                      <div className="dsb-hover-strip">
-                        <span>Spot: <strong className="mono">{formatNumber(Number(hoveredPoint.spot.toFixed(1)))} ({hoveredPoint.pct_move > 0 ? '+' : ''}{hoveredPoint.pct_move}%)</strong></span>
-                        <span>Expiry P&amp;L: <strong className={`mono ${hoveredPoint.expiry_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(hoveredPoint.expiry_pnl)}</strong></span>
-                        <span>Target P&amp;L: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(hoveredPoint.target_pnl)}</strong></span>
-                        <span>Delta: <strong className="mono">{hoveredPoint.net_delta}</strong></span>
-                      </div>
+                      <>
+                        <div
+                          className="dsb-floating-tooltip"
+                          style={{
+                            left: `clamp(8px, calc(${(chartGeom.xOf(hoveredPoint.spot) / chartGeom.W) * 100}% - 84px), calc(100% - 178px))`,
+                          }}
+                        >
+                          <div className="dsb-ft-head">
+                            <span className="mono">{formatNumber(Number(hoveredPoint.spot.toFixed(1)))}</span>
+                            <span className={`mono ${hoveredPoint.pct_move >= 0 ? 'profit' : 'loss'}`}>
+                              {hoveredPoint.pct_move > 0 ? '+' : ''}{hoveredPoint.pct_move}%
+                            </span>
+                          </div>
+                          <div className="dsb-ft-row">
+                            <span>Expiry</span>
+                            <strong className={`mono ${hoveredPoint.expiry_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(hoveredPoint.expiry_pnl)}</strong>
+                          </div>
+                          <div className="dsb-ft-row">
+                            <span>Target</span>
+                            <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(hoveredPoint.target_pnl)}</strong>
+                          </div>
+                        </div>
+                        <div className="dsb-hover-strip">
+                          <span>Spot: <strong className="mono">{formatNumber(Number(hoveredPoint.spot.toFixed(1)))} ({hoveredPoint.pct_move > 0 ? '+' : ''}{hoveredPoint.pct_move}%)</strong></span>
+                          <span>Expiry P&amp;L: <strong className={`mono ${hoveredPoint.expiry_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(hoveredPoint.expiry_pnl)}</strong></span>
+                          <span>Target P&amp;L: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(hoveredPoint.target_pnl)}</strong></span>
+                          <span>Delta: <strong className="mono">{hoveredPoint.net_delta}</strong></span>
+                        </div>
+                      </>
                     )}
                   </>
                 ) : (
@@ -1052,14 +1111,31 @@ export function DerivativesStrategyBuilder() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(analysis?.pnl_matrix || []).map((row: any) => (
-                    <tr key={row.pct} className={row.pct === 0 ? 'atm-row' : ''}>
-                      <td className="mono">{row.pct > 0 ? `+${row.pct}%` : `${row.pct}%`}</td>
-                      <td className="mono">{formatCurrency(row.spot)}</td>
-                      <td className={`mono ${row.expiry_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(row.expiry_pnl)}</td>
-                      <td className={`mono ${row.target_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(row.target_pnl)}</td>
-                    </tr>
-                  ))}
+                  {(() => {
+                    const rows = analysis?.pnl_matrix || [];
+                    const maxAbs = Math.max(1, ...rows.map((r: any) => Math.abs(r.expiry_pnl || 0)));
+                    return rows.map((row: any) => {
+                      const pctWidth = Math.min(100, Math.round((Math.abs(row.expiry_pnl || 0) / maxAbs) * 100));
+                      return (
+                        <tr key={row.pct} className={row.pct === 0 ? 'atm-row' : ''}>
+                          <td className="mono">{row.pct > 0 ? `+${row.pct}%` : `${row.pct}%`}</td>
+                          <td className="mono">{formatCurrency(row.spot)}</td>
+                          <td className={`mono dsb-pnl-cell ${row.expiry_pnl >= 0 ? 'profit' : 'loss'}`}>
+                            <div className="dsb-pnl-cell-inner">
+                              <span className="dsb-pnl-bar" aria-hidden="true">
+                                <span
+                                  className={`dsb-pnl-bar-fill ${row.expiry_pnl >= 0 ? 'profit' : 'loss'}`}
+                                  style={{ width: `${pctWidth}%` }}
+                                />
+                              </span>
+                              <span>{formatCurrency(row.expiry_pnl)}</span>
+                            </div>
+                          </td>
+                          <td className={`mono ${row.target_pnl >= 0 ? 'profit' : 'loss'}`}>{formatCurrency(row.target_pnl)}</td>
+                        </tr>
+                      );
+                    });
+                  })()}
                 </tbody>
               </table>
             </div>
