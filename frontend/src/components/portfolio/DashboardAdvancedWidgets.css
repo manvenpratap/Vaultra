@@ -1,0 +1,226 @@
+/* Advanced Animated & Colourful D3 + Anime.js Homepage Widgets */
+
+.dash-advanced-widgets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 1180px) {
+  .dash-advanced-widgets-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dash-adv-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dash-adv-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong, var(--border-color));
+}
+
+/* Treemap */
+.dash-treemap-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-treemap-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dash-treemap-tile rect {
+  transition: fill-opacity 0.16s ease, stroke-width 0.16s ease;
+}
+
+.dash-treemap-tile:hover rect {
+  fill-opacity: 1;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.dash-adv-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.dash-adv-foot-note {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-adv-foot-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+/* Vault Capital Orbit */
+.dash-orbit-layout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dash-orbit-svg {
+  width: 138px;
+  height: 138px;
+  flex-shrink: 0;
+}
+
+.dash-orbit-legend {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dash-orbit-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.dash-orbit-legend-row:hover {
+  background: var(--bg-surface);
+}
+
+.dash-orbit-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.dash-orbit-pct {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+/* Alpha Momentum Pulse */
+.dash-momentum-toggle {
+  display: inline-flex;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.dash-momentum-toggle button {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dash-momentum-toggle button.active {
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+.dash-momentum-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dash-momentum-row {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 3px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.dash-momentum-row:hover {
+  background: var(--bg-surface);
+}
+
+.dash-momentum-sym {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-momentum-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.dash-momentum-fill {
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+.dash-momentum-fill.pos {
+  background: linear-gradient(90deg, #10b981 0%, #06b6d4 100%);
+}
+
+.dash-momentum-fill.neg {
+  background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 100%);
+}
+
+.dash-momentum-val {
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 58px;
+  text-align: right;
+}
+
+.dash-momentum-val.profit {
+  color: var(--profit-green);
+}
+
+.dash-momentum-val.loss {
+  color: var(--loss-red);
+}

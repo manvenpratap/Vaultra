@@ -22,6 +22,7 @@ import { ReturnBreakdownModal } from '../components/portfolio/ReturnBreakdownMod
 import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/DashboardDetailDrawer';
 import { MarketMoodWidget } from '../components/research/MarketMoodWidget';
 import { SectorPulseWidget } from '../components/research/SectorPulseWidget';
+import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 
 import { useAccounts } from '../hooks/useAccounts';
@@ -841,6 +842,12 @@ export function Dashboard() {
           </section>
         );
       })()}
+
+      <DashboardAdvancedWidgets
+        holdings={liveHoldings}
+        accounts={accounts}
+        margins={margins}
+      />
 
       {/* ──────────────────────────────────────────────────────────────────
           INSTITUTIONAL MARKET MOOD & SECTOR SCOPE RADAR
