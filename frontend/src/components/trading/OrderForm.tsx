@@ -993,9 +993,6 @@ export function OrderForm({
               <div className="market-fill-card">
                 <div className="form-group-label">
                   <span>Execution Type</span>
-                  <span className="label-val mono text-profit">
-                    LTP: {formatCurrency(effectivePrice)}
-                  </span>
                 </div>
                 <div className="market-fill-inner">
                   <div className="mfi-top">
@@ -1136,13 +1133,7 @@ export function OrderForm({
           {/* Execution Window / AMO Control (Advanced or active AMO) */}
           {(showAdvanced || isAmo) && (
           <div className="form-group">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <label className="form-group-label" style={{ marginBottom: 0 }}>Window</label>
-              <span className={`amo-status-badge ${amoStatus.isAmoOpen ? 'open' : 'closed'}`} style={{ fontSize: '10.5px', padding: '2px 7px' }} title={amoStatus.timingDescription}>
-                <span className="amo-pulse-dot" />
-                {amoStatus.isAmoOpen ? (amoStatus.isWeekend ? 'Weekend AMO' : 'AMO Active') : 'Live Market'}
-              </span>
-            </div>
+            <label className="form-group-label">Window</label>
             <div className="segmented-pill-group" role="radiogroup" aria-label="Order Window">
               <button
                 type="button"
@@ -1168,9 +1159,15 @@ export function OrderForm({
         </div>
 
         {isAmo && (
-          <div className="amo-timing-banner" style={{ marginTop: '8px' }}>
-            <Clock size={13} style={{ flexShrink: 0 }} />
-            <span>{amoStatus.timingDescription}</span>
+          <div className="amo-timing-banner" style={{ marginTop: '4px', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Clock size={13} style={{ flexShrink: 0 }} />
+              <span>{amoStatus.timingDescription}</span>
+            </div>
+            <span className={`amo-status-badge ${amoStatus.isAmoOpen ? 'open' : 'closed'}`} style={{ fontSize: '10.5px', padding: '2px 7px', flexShrink: 0 }}>
+              <span className="amo-pulse-dot" />
+              {amoStatus.isAmoOpen ? (amoStatus.isWeekend ? 'Weekend AMO' : 'AMO Active') : 'Live Market'}
+            </span>
           </div>
         )}
 
