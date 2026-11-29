@@ -4,11 +4,9 @@ import {
 } from 'lucide-react';
 import { fetchSectorScope } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
-import { CopyWidgetImageButton } from '../common/CopyWidgetImageButton';
 import './SectorPulseWidget.css';
 
 export function SectorPulseWidget() {
-  const cardRef = useRef<HTMLDivElement | null>(null);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,14 +60,13 @@ export function SectorPulseWidget() {
   }
 
   return (
-    <div className="sector-pulse-card" ref={cardRef}>
+    <div className="sector-pulse-card" data-widget-copy="sector-scope-matrix" data-widget-label="Sector Scope Matrix">
       <div className="sector-pulse-header">
         <div className="sector-pulse-title-group">
           <span className="sector-pulse-badge">SECTOR ROTATION &amp; R-FACTOR</span>
           <h3 className="sector-pulse-title">Sector Scope Matrix</h3>
         </div>
         <div className="sector-pulse-actions">
-          <CopyWidgetImageButton targetRef={cardRef} fileName="sector-scope-matrix" />
           <span className="sector-leader-tag">
             Leading: <strong>{data.leading_sector}</strong>
           </span>

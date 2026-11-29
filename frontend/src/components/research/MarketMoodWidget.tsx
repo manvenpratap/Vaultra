@@ -5,11 +5,9 @@ import {
 import { fetchMarketMood, fetchDeliveryAccumulation, fetchFIIDIIFlow } from '../../utils/api';
 import { useAnimatedCounter } from '../../hooks/useAnimatedCounter';
 import { formatCurrency } from '../../utils/formatters';
-import { CopyWidgetImageButton } from '../common/CopyWidgetImageButton';
 import './MarketMoodWidget.css';
 
 export function MarketMoodWidget() {
-  const cardRef = useRef<HTMLDivElement | null>(null);
   const [moodData, setMoodData] = useState<any>(null);
   const [deliveryData, setDeliveryData] = useState<any>(null);
   const [fiiDiiData, setFiiDiiData] = useState<any>(null);
@@ -79,14 +77,13 @@ export function MarketMoodWidget() {
   const sentiment = (moodData.sentiment || 'NEUTRAL').replace(/_/g, ' ');
 
   return (
-    <div className="market-mood-card" ref={cardRef}>
+    <div className="market-mood-card" data-widget-copy="market-mood-radar" data-widget-label="Market Mood & Breadth">
       <div className="market-mood-header">
         <div className="market-mood-title-group">
           <span className="market-mood-badge">MACRO RISK RADAR</span>
           <h3 className="market-mood-title">Market Mood &amp; Breadth</h3>
         </div>
         <div className="market-mood-actions">
-          <CopyWidgetImageButton targetRef={cardRef} fileName="market-mood-radar" />
           <button 
             className="market-delivery-btn"
             onClick={() => setShowDeliveryModal(true)}

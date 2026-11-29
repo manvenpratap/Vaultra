@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Wallet,
@@ -23,7 +23,7 @@ import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/Dashb
 import { MarketMoodWidget } from '../components/research/MarketMoodWidget';
 import { SectorPulseWidget } from '../components/research/SectorPulseWidget';
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
-import { CopyWidgetImageButton } from '../components/common/CopyWidgetImageButton';
+import { WidgetContextMenu } from '../components/common/WidgetContextMenu';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 
 import { useAccounts } from '../hooks/useAccounts';
@@ -216,9 +216,6 @@ export function Dashboard() {
   const [drawerType, setDrawerType] = useState<DrawerType | null>(null);
   const [drawerAccount, setDrawerAccount] = useState<Account | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const spectrumRef = useRef<HTMLDivElement | null>(null);
-  const moversRef = useRef<HTMLDivElement | null>(null);
-  const flowRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -710,13 +707,10 @@ export function Dashboard() {
         return (
           <section className="dash-colorful-bento" aria-label="Portfolio Spectrum and Market Movers">
             {/* Widget 1: Capital Spectrum Donut */}
-            <div className="dash-widget-card" ref={spectrumRef}>
+            <div className="dash-widget-card" data-widget-copy="capital-spectrum" data-widget-label="Capital Spectrum">
               <div className="dash-widget-head">
                 <span className="dash-widget-kicker" style={{ color: 'var(--color-accent)' }}>CAPITAL SPECTRUM</span>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="dash-widget-pill">{formatCurrency(eqVal + mfVal + totalAvailableCash)}</span>
-                  <CopyWidgetImageButton targetRef={spectrumRef} fileName="capital-spectrum" />
-                </div>
+                <span className="dash-widget-pill">{formatCurrency(eqVal + mfVal + totalAvailableCash)}</span>
               </div>
               <div className="dash-donut-row">
                 <svg viewBox="0 0 110 110" className="dash-donut-svg" aria-label="Asset Mix Donut">
@@ -764,13 +758,10 @@ export function Dashboard() {
             </div>
 
             {/* Widget 2: Portfolio Top Movers */}
-            <div className="dash-widget-card" ref={moversRef}>
+            <div className="dash-widget-card" data-widget-copy="portfolio-movers" data-widget-label="Portfolio Movers">
               <div className="dash-widget-head">
                 <span className="dash-widget-kicker" style={{ color: 'var(--profit-green)' }}>PORTFOLIO MOVERS</span>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <Link to="/portfolio/holdings" className="dash-widget-link">All Holdings →</Link>
-                  <CopyWidgetImageButton targetRef={moversRef} fileName="portfolio-movers" />
-                </div>
+                <Link to="/portfolio/holdings" className="dash-widget-link">All Holdings →</Link>
               </div>
               {sortedMovers.length === 0 ? (
                 <div className="dash-widget-empty">Connect a vault with live equity holdings to track top gainers and laggards.</div>
@@ -815,13 +806,10 @@ export function Dashboard() {
             </div>
 
             {/* Widget 3: FII / DII Flow & Quick Launchpad */}
-            <div className="dash-widget-card" ref={flowRef}>
+            <div className="dash-widget-card" data-widget-copy="institutional-flow" data-widget-label="Institutional Flow & Launchpad">
               <div className="dash-widget-head">
                 <span className="dash-widget-kicker" style={{ color: 'var(--accent-amber)' }}>INSTITUTIONAL FLOW &amp; LAUNCHPAD</span>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="dash-widget-pill">{hasFiiDii ? (fiiDiiData?.date || 'Latest') : 'Offline'}</span>
-                  <CopyWidgetImageButton targetRef={flowRef} fileName="institutional-flow" />
-                </div>
+                <span className="dash-widget-pill">{hasFiiDii ? (fiiDiiData?.date || 'Latest') : 'Offline'}</span>
               </div>
 
               {hasFiiDii ? (
@@ -861,6 +849,7 @@ export function Dashboard() {
         accounts={accounts}
         margins={margins}
       />
+      <WidgetContextMenu />
 
       {/* ──────────────────────────────────────────────────────────────────
           INSTITUTIONAL MARKET MOOD & SECTOR SCOPE RADAR
