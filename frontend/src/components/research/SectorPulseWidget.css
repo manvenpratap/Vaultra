@@ -276,6 +276,31 @@
   font-size: 12px;
 }
 
+.sector-d3-strip {
+  width: 100%;
+  margin: 4px 0 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--bg-surface, rgba(15, 23, 42, 0.35));
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.14));
+}
+
+.sector-d3-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.r-factor-item.clickable {
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.r-factor-item.clickable:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-accent, #6366f1);
+}
+
 @media (max-width: 768px) {
   .r-factor-section {
     grid-template-columns: 1fr;

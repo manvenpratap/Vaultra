@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import anime from 'animejs';
 import { 
   RefreshCw, AlertCircle, BarChart2
 } from 'lucide-react';
@@ -8,6 +9,7 @@ import { formatCurrency } from '../../utils/formatters';
 import './MarketMoodWidget.css';
 
 export function MarketMoodWidget() {
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const [moodData, setMoodData] = useState<any>(null);
   const [deliveryData, setDeliveryData] = useState<any>(null);
   const [fiiDiiData, setFiiDiiData] = useState<any>(null);
@@ -48,6 +50,21 @@ export function MarketMoodWidget() {
     return () => clearInterval(interval);
   }, [loadData]);
 
+  useEffect(() => {
+    if (!cardRef.current || !moodData) return;
+    const targets = cardRef.current.querySelectorAll('.benchmark-chip, .fii-metric-item, .fii-visual-fill');
+    if (targets.length === 0) return;
+    anime.remove(targets);
+    anime({
+      targets,
+      translateY: [8, 0],
+      opacity: [0, 1],
+      delay: anime.stagger(30),
+      duration: 420,
+      easing: 'easeOutCubic',
+    });
+  }, [moodData, fiiDiiData]);
+
   const score = Number(moodData?.market_mood_score ?? 50);
   const animScore = useAnimatedCounter(score, 750);
 
@@ -77,7 +94,7 @@ export function MarketMoodWidget() {
   const sentiment = (moodData.sentiment || 'NEUTRAL').replace(/_/g, ' ');
 
   return (
-    <div className="market-mood-card" data-widget-copy="market-mood-radar" data-widget-label="Market Mood & Breadth">
+    <div ref={cardRef} className="market-mood-card" data-widget-copy="market-mood-radar" data-widget-label="Market Mood & Breadth">
       <div className="market-mood-header">
         <div className="market-mood-title-group">
           <span className="market-mood-badge">MACRO RISK RADAR</span>
@@ -133,6 +150,26 @@ export function MarketMoodWidget() {
                 strokeLinecap="round"
                 style={{ transition: 'stroke-dashoffset 0.1s linear' }}
               />
+              {/* Gauge Scale Ticks */}
+              {[0, 25, 50, 75, 100].map((tick) => {
+                const rad = Math.PI * (1 - tick / 100);
+                const x1 = 60 + 36 * Math.cos(rad);
+                const y1 = 62 - 36 * Math.sin(rad);
+                const x2 = 60 + 39 * Math.cos(rad);
+                const y2 = 62 - 39 * Math.sin(rad);
+                return (
+                  <line
+                    key={tick}
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke="var(--text-muted, #64748b)"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.55"
+                  />
+                );
+              })}
               {/* Needle */}
               {(() => {
                 const rad = Math.PI * (1 - animScore / 100);
@@ -270,6 +307,34 @@ export function MarketMoodWidget() {
               </span>
             </div>
           </div>
+
+          {(() => {
+            const fiiAbs = Math.abs(Number(fiiDiiData.today_fii_net_cr || 0));
+            const diiAbs = Math.abs(Number(fiiDiiData.today_dii_net_cr || 0));
+            const maxAbs = Math.max(1, fiiAbs, diiAbs);
+            return (
+              <div className="fii-dii-visual-bars">
+                <div className="fii-visual-row">
+                  <span className="fii-visual-tag">FII</span>
+                  <div className="fii-visual-track">
+                    <div
+                      className={`fii-visual-fill ${fiiDiiData.today_fii_net_cr >= 0 ? 'pos' : 'neg'}`}
+                      style={{ width: `${Math.min(100, Math.max(8, (fiiAbs / maxAbs) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="fii-visual-row">
+                  <span className="fii-visual-tag">DII</span>
+                  <div className="fii-visual-track">
+                    <div
+                      className={`fii-visual-fill ${fiiDiiData.today_dii_net_cr >= 0 ? 'pos' : 'neg'}`}
+                      style={{ width: `${Math.min(100, Math.max(8, (diiAbs / maxAbs) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 

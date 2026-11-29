@@ -481,8 +481,53 @@
   color: var(--text-secondary, #94a3b8);
 }
 
+.fii-dii-visual-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.14));
+}
+
+.fii-visual-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fii-visual-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-muted, #94a3b8);
+  min-width: 24px;
+}
+
+.fii-visual-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-surface, rgba(15, 23, 42, 0.4));
+  overflow: hidden;
+}
+
+.fii-visual-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fii-visual-fill.pos {
+  background: linear-gradient(90deg, #10b981 0%, #06b6d4 100%);
+}
+
+.fii-visual-fill.neg {
+  background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 100%);
+}
+
 @media (max-width: 768px) {
-  .market-mood-body {
+  .market-mood-body,
+  .fii-dii-visual-bars {
     grid-template-columns: 1fr;
   }
 }
