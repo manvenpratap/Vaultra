@@ -49,12 +49,10 @@ export interface OrderFormProps {
   onOrderExecuted?: (orderRecord: any) => void;
 }
 
-const DEFAULT_POPULAR_CHIPS = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'SBIN'];
-
 export function OrderForm({ 
   initialSymbol, 
   initialPrice,
-  availableSymbols = DEFAULT_POPULAR_CHIPS,
+  availableSymbols: _availableSymbols,
   initialSide,
   initialTriggerPrice,
   initialStopLoss,
@@ -819,47 +817,6 @@ export function OrderForm({
             )}
           </div>
         </div>
-      )}
-
-      {/* ── Quick Symbol Suggestion Chips (Advanced Mode Only) ── */}
-      {showAdvanced && (
-      <div className="symbol-chips-strip">
-        <span className="chips-label">{product === 'NRML' ? 'F&O Hot:' : 'Popular:'}</span>
-        <div className="chips-scroll">
-          {(product === 'NRML'
-            ? availableSymbols.filter(s => {
-                const u = s.toUpperCase();
-                return u.endsWith('FUT') || u.endsWith('CE') || u.endsWith('PE');
-              })
-            : Array.from(new Set(
-                availableSymbols.filter(s => {
-                  const u = s.toUpperCase();
-                  return !u.startsWith('NIFTY') && !u.startsWith('BANKNIFTY') && !u.startsWith('FINNIFTY') && !u.startsWith('SENSEX') && !u.startsWith('MIDCP') && !u.endsWith('FUT') && !u.endsWith('CE') && !u.endsWith('PE');
-                })
-              ))
-          )
-            .slice(0, 6)
-            .map(sym => (
-            <button
-              key={sym}
-              type="button"
-              className={`symbol-chip mono ${sym.toUpperCase() === symbol.toUpperCase() ? 'active' : ''}`}
-              onClick={() => {
-                const clean = sym.toUpperCase();
-                setSymbol(clean);
-                if (clean.endsWith('FUT') || clean.endsWith('CE') || clean.endsWith('PE')) {
-                  setProduct('NRML');
-                  if (clean.startsWith('NIFTY')) setQty(65);
-                  else if (clean.startsWith('BANKNIFTY')) setQty(30);
-                  else if (clean.startsWith('FINNIFTY')) setQty(60);
-                }
-              }}
-            >
-              {sym}
-            </button>
-          ))}
-        </div>
-      </div>
       )}
 
       {/* ── Spot Index Non-Tradable Warning & Smart Conversion ── */}
