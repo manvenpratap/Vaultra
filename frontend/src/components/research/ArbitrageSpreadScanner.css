@@ -139,7 +139,7 @@
 .arb-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 12px;
   text-align: left;
   background: var(--bg-card);
 }
@@ -148,7 +148,7 @@
   background: var(--bg-section);
   color: var(--text-muted);
   font-weight: 700;
-  padding: 10px 14px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
@@ -163,7 +163,7 @@
 }
 
 .arb-table td {
-  padding: 12px 14px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
   color: var(--text-primary);

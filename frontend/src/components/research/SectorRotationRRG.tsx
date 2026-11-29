@@ -1,4 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import * as d3 from 'd3';
+import anime from 'animejs';
 import { 
   Compass, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, 
   Activity, ShieldAlert, BarChart2
@@ -132,20 +134,58 @@ export function SectorRotationRRG() {
     return rotationData.sectors.filter(s => s.group.toUpperCase() === activeGroup);
   }, [rotationData, activeGroup]);
 
-  // Chart Coordinate Mapping:
-  // X: 94 to 106 mapped to 40..660 (SVG width 700)
-  // Y: 94 to 106 mapped to 460..40 (SVG height 500, inverted)
-  const mapX = (ratio: number) => {
-    const minR = 94.0, maxR = 106.0;
-    const clamped = Math.max(minR, Math.min(maxR, ratio));
-    return 40 + ((clamped - minR) / (maxR - minR)) * 620;
-  };
+  const rrgSvgRef = useRef<SVGSVGElement | null>(null);
 
-  const mapY = (mom: number) => {
-    const minM = 94.0, maxM = 106.0;
-    const clamped = Math.max(minM, Math.min(maxM, mom));
-    return 460 - ((clamped - minM) / (maxM - minM)) * 420;
-  };
+  // D3.js Coordinate Scales:
+  // X: 94..106 -> 40..660, Y: 94..106 -> 460..40
+  const { mapX, mapY } = useMemo(() => {
+    const xScale = d3.scaleLinear().domain([94, 106]).range([40, 660]).clamp(true);
+    const yScale = d3.scaleLinear().domain([94, 106]).range([460, 40]).clamp(true);
+    return {
+      mapX: (ratio: number) => xScale(ratio),
+      mapY: (mom: number) => yScale(mom),
+    };
+  }, []);
+
+  // Deterministic label collision-avoidance offsets so nearby sectors (e.g. BANK & FINSERV) never overlap
+  const labelOffsets = useMemo(() => {
+    const placed: Array<{ x: number; y: number }> = [];
+    const offsets: Record<string, { dx: number; dy: number }> = {};
+    filteredSectors.forEach(sec => {
+      const cx = mapX(sec.rs_ratio);
+      const cy = mapY(sec.rs_momentum);
+      let dx = 8;
+      let dy = 4;
+      for (const p of placed) {
+        if (Math.abs((cx + dx) - p.x) < 56 && Math.abs((cy + dy) - p.y) < 15) {
+          dy = dy <= 4 ? -11 : dy + 14;
+        }
+      }
+      placed.push({ x: cx + dx, y: cy + dy });
+      offsets[sec.key] = { dx, dy };
+    });
+    return offsets;
+  }, [filteredSectors, mapX, mapY]);
+
+  // Anime.js staggered entrance on RRG sector nodes
+  useEffect(() => {
+    if (!rrgSvgRef.current || filteredSectors.length === 0) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const nodes = rrgSvgRef.current.querySelectorAll('.rrg-node-group');
+    if (!nodes.length) return;
+    const anim = anime({
+      targets: nodes,
+      opacity: [0, 1],
+      scale: [0.85, 1],
+      delay: anime.stagger(35),
+      duration: 420,
+      easing: 'spring(1, 80, 12, 0)',
+    });
+    return () => {
+      anime.remove(nodes);
+      anim.pause();
+    };
+  }, [filteredSectors]);
 
   const getQuadrantColor = (quad: string) => {
     switch (quad) {
@@ -301,7 +341,7 @@ export function SectorRotationRRG() {
             </div>
           </div>
 
-          <svg className="rrg-svg-canvas" viewBox="0 0 700 500">
+          <svg ref={rrgSvgRef} className="rrg-svg-canvas" viewBox="0 0 700 500">
             {/* 4 Quadrants Background Fills */}
             {/* Top-Right: Leading */}
             <rect x="350" y="40" width="310" height="210" fill="rgba(16, 185, 129, 0.05)" />
@@ -350,14 +390,15 @@ export function SectorRotationRRG() {
               const pointsStr = tailCoords.map(p => `${p.x},${p.y}`).join(' ');
 
               return (
-                <g 
-                  key={sec.key} 
+                <g
+                  key={sec.key}
+                  className="rrg-node-group"
                   onMouseEnter={() => {
                     setHoveredSector(sec);
                     playMicroTickSound();
                   }}
                   onMouseLeave={() => setHoveredSector(null)}
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: 'pointer', transformOrigin: `${curX}px ${curY}px` }}
                 >
                   {/* Trail Polyline with Kinetic Comet Styling */}
                   {tailCoords.length > 1 && (
@@ -420,11 +461,11 @@ export function SectorRotationRRG() {
                     strokeWidth={isHovered ? 2.5 : 1.5}
                   />
 
-                  {/* Label */}
+                  {/* Label with collision-avoidance offset */}
                   <text
-                    x={curX + 8}
-                    y={curY + 4}
-                    fill={isHovered ? '#ffffff' : color}
+                    x={curX + (labelOffsets[sec.key]?.dx ?? 8)}
+                    y={curY + (labelOffsets[sec.key]?.dy ?? 4)}
+                    fill={isHovered ? 'var(--text-primary)' : color}
                     fontSize={isHovered ? '12' : '10'}
                     fontWeight={isHovered ? '800' : '600'}
                   >

@@ -1318,9 +1318,16 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   font-family: var(--font-mono, monospace);
   font-size: 10.5px;
   color: var(--text-muted, #64748b);
+}
+
+.tactical-footer-meta > span,
+.tactical-footer-meta strong {
+  white-space: nowrap;
 }
 
 /* 3. Bento Metric Cards Visual Strips & Telemetry */
