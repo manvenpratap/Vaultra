@@ -1,10 +1,103 @@
 /* Advanced Animated & Colourful D3 + Anime.js Homepage Widgets */
 
+.dash-widget-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.dash-widget-studio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dash-studio-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dash-studio-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.14);
+  color: var(--color-accent);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+.dash-studio-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dash-studio-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dash-studio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.dash-studio-btn:hover,
+.dash-studio-btn.active {
+  background: var(--color-accent);
+  color: #ffffff;
+  border-color: var(--color-accent);
+}
+
+.dash-studio-drawer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border-color);
+}
+
+.dash-studio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.dash-studio-chip.off {
+  opacity: 0.45;
+}
+
 .dash-advanced-widgets-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 24px;
 }
 
 @media (max-width: 1180px) {
@@ -22,6 +115,46 @@
 .dash-adv-card:hover {
   transform: translateY(-2px);
   border-color: var(--border-strong, var(--border-color));
+}
+
+.dash-adv-card.customizing {
+  border-style: dashed;
+  cursor: grab;
+}
+
+.dash-adv-reorder-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dash-adv-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dash-adv-reorder-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dash-adv-reorder-btns button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 
 /* Treemap */
@@ -73,7 +206,7 @@
   flex-shrink: 0;
 }
 
-/* Vault Capital Orbit */
+/* Vault Capital Orbit & Sunburst */
 .dash-orbit-layout {
   display: flex;
   align-items: center;
@@ -223,4 +356,64 @@
 
 .dash-momentum-val.loss {
   color: var(--loss-red);
+}
+
+/* Vault Margin Matrix */
+.dash-matrix-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dash-matrix-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 3px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dash-matrix-row:hover {
+  background: var(--bg-surface);
+}
+
+.dash-matrix-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.dash-matrix-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.dash-matrix-cash {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dash-matrix-bar-bg {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.dash-matrix-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
 }

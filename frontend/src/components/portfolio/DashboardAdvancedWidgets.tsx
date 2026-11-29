@@ -2,7 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as d3 from 'd3';
 import anime from 'animejs';
-import { Flame, Orbit, BarChart3, ArrowUpRight } from 'lucide-react';
+import {
+  Flame,
+  Orbit,
+  BarChart3,
+  Sun,
+  Layers,
+  ArrowUpRight,
+  SlidersHorizontal,
+  Eye,
+  EyeOff,
+  RotateCcw,
+  GripVertical,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { Account, MarginInfo } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import './DashboardAdvancedWidgets.css';
@@ -13,13 +27,20 @@ interface HoldingItem {
   current_value?: number;
   currentValue?: number;
   quantity?: number;
+  qty?: number;
   last_price?: number;
   ltp?: number;
+  currentPrice?: number;
+  current_price?: number;
   pnl?: number;
   unrealized_pnl?: number;
   pnl_pct?: number;
   pnlPercentage?: number;
+  pnlPct?: number;
   day_change_pct?: number;
+  broker?: string;
+  accountId?: string;
+  account_id?: string;
 }
 
 interface DashboardAdvancedWidgetsProps {
@@ -27,6 +48,25 @@ interface DashboardAdvancedWidgetsProps {
   accounts: Account[];
   margins: Record<string, MarginInfo>;
 }
+
+type WidgetId = 'heatmap' | 'orbit' | 'momentum' | 'sunburst' | 'vault_matrix';
+
+interface WidgetConfig {
+  id: WidgetId;
+  label: string;
+  color: string;
+  visible: boolean;
+}
+
+const DEFAULT_WIDGET_DECK: WidgetConfig[] = [
+  { id: 'heatmap', label: 'Holdings Heatmap', color: '#f43f5e', visible: true },
+  { id: 'orbit', label: 'Vault Capital Orbit', color: '#06b6d4', visible: true },
+  { id: 'momentum', label: 'Alpha Momentum', color: '#8b5cf6', visible: true },
+  { id: 'sunburst', label: 'Broker Sunburst', color: '#f59e0b', visible: true },
+  { id: 'vault_matrix', label: 'Vault Margin Matrix', color: '#10b981', visible: true },
+];
+
+const DECK_STORAGE_KEY = 'vaultra_home_widget_deck_v1';
 
 const VAULT_PALETTE = [
   '#6366f1', // Indigo
@@ -47,6 +87,30 @@ function getHeatColor(pct: number): string {
   return '#e11d48';
 }
 
+function loadSavedDeck(): WidgetConfig[] {
+  try {
+    const raw = localStorage.getItem(DECK_STORAGE_KEY);
+    if (!raw) return DEFAULT_WIDGET_DECK;
+    const parsed = JSON.parse(raw) as Array<{ id: WidgetId; visible: boolean }>;
+    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_WIDGET_DECK;
+    const map = new Map(DEFAULT_WIDGET_DECK.map((w) => [w.id, w]));
+    const restored: WidgetConfig[] = [];
+    for (const item of parsed) {
+      const def = map.get(item.id);
+      if (def) {
+        restored.push({ ...def, visible: Boolean(item.visible) });
+        map.delete(item.id);
+      }
+    }
+    for (const rem of map.values()) {
+      restored.push(rem);
+    }
+    return restored;
+  } catch {
+    return DEFAULT_WIDGET_DECK;
+  }
+}
+
 export function DashboardAdvancedWidgets({
   holdings,
   accounts,
@@ -54,20 +118,65 @@ export function DashboardAdvancedWidgets({
 }: DashboardAdvancedWidgetsProps) {
   const navigate = useNavigate();
 
-  // ── 1. Normalized Holdings for Treemap & Momentum ───────────────────────
+  // ── Notion-Style Customizable Deck State ────────────────────────────────
+  const [deck, setDeck] = useState<WidgetConfig[]>(loadSavedDeck);
+  const [customizing, setCustomizing] = useState(false);
+  const [draggedId, setDraggedId] = useState<WidgetId | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        DECK_STORAGE_KEY,
+        JSON.stringify(deck.map((w) => ({ id: w.id, visible: w.visible })))
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [deck]);
+
+  const toggleWidget = (id: WidgetId) => {
+    setDeck((prev) => prev.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w)));
+  };
+
+  const moveWidget = (id: WidgetId, dir: -1 | 1) => {
+    setDeck((prev) => {
+      const idx = prev.findIndex((w) => w.id === id);
+      const target = idx + dir;
+      if (idx < 0 || target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(target, 0, item);
+      return copy;
+    });
+  };
+
+  const handleDrop = (targetId: WidgetId) => {
+    if (!draggedId || draggedId === targetId) return;
+    setDeck((prev) => {
+      const fromIdx = prev.findIndex((w) => w.id === draggedId);
+      const toIdx = prev.findIndex((w) => w.id === targetId);
+      if (fromIdx < 0 || toIdx < 0) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(fromIdx, 1);
+      copy.splice(toIdx, 0, item);
+      return copy;
+    });
+    setDraggedId(null);
+  };
+
+  // ── 1. Normalized Holdings ──────────────────────────────────────────────
   const normalizedHoldings = useMemo(() => {
     return holdings
       .map((h) => {
         const sym = String(h.symbol || h.tradingsymbol || '').trim();
-        const val = Number(
-          h.current_value ??
-            h.currentValue ??
-            Number(h.quantity || 0) * Number(h.last_price ?? h.ltp ?? 0)
-        );
-        const pct = Number(h.pnl_pct ?? h.pnlPercentage ?? h.day_change_pct ?? 0);
-        const dayPct = Number(h.day_change_pct ?? h.pnl_pct ?? h.pnlPercentage ?? 0);
+        const qty = Number(h.quantity ?? h.qty ?? 0);
+        const ltp = Number(h.last_price ?? h.ltp ?? h.currentPrice ?? h.current_price ?? 0);
+        const val = Number(h.current_value ?? h.currentValue ?? qty * ltp);
+        const pct = Number(h.pnl_pct ?? h.pnlPercentage ?? h.pnlPct ?? h.day_change_pct ?? 0);
+        const dayPct = Number(h.day_change_pct ?? h.pnl_pct ?? h.pnlPercentage ?? h.pnlPct ?? 0);
         const pnl = Number(h.pnl ?? h.unrealized_pnl ?? 0);
-        return { sym, val, pct, dayPct, pnl };
+        const broker = String(h.broker || h.accountId || h.account_id || 'VAULT').toUpperCase();
+        return { sym, val, pct, dayPct, pnl, broker };
       })
       .filter((x) => x.sym && Number.isFinite(x.val) && x.val > 0)
       .sort((a, b) => b.val - a.val);
@@ -78,7 +187,7 @@ export function DashboardAdvancedWidgets({
     [normalizedHoldings]
   );
 
-  // ── Widget A: D3 Holdings Heat-Treemap ──────────────────────────────────
+  // ── Widget 1: D3 Holdings Heat-Treemap ──────────────────────────────────
   const treemapRef = useRef<HTMLDivElement | null>(null);
   const [hoveredTile, setHoveredTile] = useState<{
     sym: string;
@@ -127,9 +236,9 @@ export function DashboardAdvancedWidgets({
       duration: 480,
       easing: 'easeOutCubic',
     });
-  }, [treemapRects]);
+  }, [treemapRects, deck]);
 
-  // ── Widget B: D3 Multi-Vault Radial Capital Orbit ───────────────────────
+  // ── Widget 2: D3 Multi-Vault Radial Capital Orbit ───────────────────────
   const orbitRef = useRef<SVGSVGElement | null>(null);
   const [hoveredVault, setHoveredVault] = useState<{
     label: string;
@@ -152,6 +261,8 @@ export function DashboardAdvancedWidgets({
           broker: acc.broker,
           capital,
           freeMargin: free,
+          usedMargin: Number(m?.usedMargin ?? 0),
+          holdingsValue: hold,
           connected: acc.status === 'connected',
           color: VAULT_PALETTE[idx % VAULT_PALETTE.length],
         };
@@ -201,9 +312,9 @@ export function DashboardAdvancedWidgets({
       duration: 600,
       easing: 'easeOutElastic(1, 0.8)',
     });
-  }, [vaultSlices]);
+  }, [vaultSlices, deck]);
 
-  // ── Widget C: D3 Diverging Momentum & P&L Spectrum ──────────────────────
+  // ── Widget 3: D3 Diverging Momentum & P&L Pulse ─────────────────────────
   const [momentumMode, setMomentumMode] = useState<'pct' | 'pnl'>('pnl');
   const momentumRef = useRef<HTMLDivElement | null>(null);
 
@@ -246,244 +357,563 @@ export function DashboardAdvancedWidgets({
       duration: 520,
       easing: 'easeOutQuart',
     });
-  }, [momentumBars]);
+  }, [momentumBars, deck]);
+
+  // ── Widget 4: D3 Broker & Holdings Sunburst ─────────────────────────────
+  const sunburstRef = useRef<SVGSVGElement | null>(null);
+  const [hoveredArc, setHoveredArc] = useState<{
+    name: string;
+    val: number;
+    pct: number;
+    isLeaf: boolean;
+  } | null>(null);
+
+  const sunburstNodes = useMemo(() => {
+    if (normalizedHoldings.length === 0) return [];
+    const grouped = new Map<string, typeof normalizedHoldings>();
+    for (const h of normalizedHoldings.slice(0, 14)) {
+      const list = grouped.get(h.broker) || [];
+      list.push(h);
+      grouped.set(h.broker, list);
+    }
+
+    const children = Array.from(grouped.entries()).map(([broker, items]) => ({
+      name: broker,
+      children: items.map((i) => ({ name: i.sym, value: i.val })),
+    }));
+
+    const root = d3
+      .hierarchy<any>({ name: 'Portfolio', children })
+      .sum((d: any) => d.value || 0)
+      .sort((a, b) => (b.value || 0) - (a.value || 0));
+
+    const partition = d3.partition<any>().size([2 * Math.PI, 68]);
+    partition(root);
+
+    const arcGen = d3
+      .arc<d3.HierarchyRectangularNode<any>>()
+      .startAngle((d) => d.x0)
+      .endAngle((d) => d.x1)
+      .padAngle((d) => Math.min((d.x1 - d.x0) / 2, 0.02))
+      .innerRadius((d) => Math.max(18, d.y0))
+      .outerRadius((d) => Math.max(20, d.y1 - 2))
+      .cornerRadius(3);
+
+    const rootVal = root.value || 1;
+    const brokerColorMap = new Map<string, string>();
+    Array.from(grouped.keys()).forEach((b, i) => {
+      brokerColorMap.set(b, VAULT_PALETTE[i % VAULT_PALETTE.length]);
+    });
+
+    return root
+      .descendants()
+      .filter((d) => d.depth > 0)
+      .map((d: any) => {
+        const topParent = d.depth === 1 ? d.data.name : d.parent?.data?.name;
+        const baseColor = brokerColorMap.get(topParent) || '#6366f1';
+        return {
+          name: String(d.data.name),
+          val: Number(d.value || 0),
+          pct: (Number(d.value || 0) / rootVal) * 100,
+          depth: d.depth as number,
+          isLeaf: d.depth === 2,
+          color: baseColor,
+          opacity: d.depth === 1 ? 0.92 : 0.68,
+          path: arcGen(d) || '',
+        };
+      });
+  }, [normalizedHoldings]);
+
+  useEffect(() => {
+    if (!sunburstRef.current || sunburstNodes.length === 0) return;
+    const arcs = sunburstRef.current.querySelectorAll('.dash-sunburst-arc');
+    anime.remove(arcs);
+    anime({
+      targets: arcs,
+      opacity: [0, 1],
+      scale: [0.9, 1],
+      delay: anime.stagger(18),
+      duration: 460,
+      easing: 'easeOutCubic',
+    });
+  }, [sunburstNodes, deck]);
+
+  // ── Widget 5: Vault Margin Matrix Animation ─────────────────────────────
+  const matrixRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!matrixRef.current || vaultSlices.arcs.length === 0) return;
+    const bars = matrixRef.current.querySelectorAll('.dash-matrix-bar-fill');
+    anime.remove(bars);
+    anime({
+      targets: bars,
+      scaleX: [0, 1],
+      delay: anime.stagger(45),
+      duration: 500,
+      easing: 'easeOutQuart',
+    });
+  }, [vaultSlices, deck]);
 
   const activeVaultDisplay = hoveredVault || vaultSlices.arcs[0] || null;
+  const visibleDeck = deck.filter((w) => w.visible);
 
-  return (
-    <section
-      className="dash-advanced-widgets-grid"
-      aria-label="Advanced Portfolio Telemetry Widgets"
-    >
-      {/* 1. D3 Holdings Heat-Treemap */}
-      <div className="dash-widget-card dash-adv-card">
-        <div className="dash-widget-head">
-          <span className="dash-widget-kicker" style={{ color: '#f43f5e', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Flame size={13} />
-            HOLDINGS HEATMAP
-          </span>
-          <span className="dash-widget-pill mono">
-            {hoveredTile
-              ? `${hoveredTile.sym} · ${hoveredTile.pct >= 0 ? '+' : ''}${hoveredTile.pct.toFixed(1)}%`
-              : `${treemapRects.length} Top Positions`}
-          </span>
+  const renderWidget = (w: WidgetConfig) => {
+    const dragProps = customizing
+      ? {
+          draggable: true,
+          onDragStart: () => setDraggedId(w.id),
+          onDragOver: (e: React.DragEvent) => e.preventDefault(),
+          onDrop: () => handleDrop(w.id),
+        }
+      : {};
+
+    const reorderBar = customizing ? (
+      <div className="dash-adv-reorder-strip">
+        <span className="dash-adv-drag-handle">
+          <GripVertical size={12} /> Drag or move
+        </span>
+        <div className="dash-adv-reorder-btns">
+          <button type="button" onClick={() => moveWidget(w.id, -1)} aria-label={`Move ${w.label} left`}>
+            <ChevronLeft size={13} />
+          </button>
+          <button type="button" onClick={() => moveWidget(w.id, 1)} aria-label={`Move ${w.label} right`}>
+            <ChevronRight size={13} />
+          </button>
         </div>
+      </div>
+    ) : null;
 
-        {treemapRects.length === 0 ? (
-          <div className="dash-widget-empty">
-            Live holdings required to render interactive position heatmap.
+    if (w.id === 'heatmap') {
+      return (
+        <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
+          {reorderBar}
+          <div className="dash-widget-head">
+            <span className="dash-widget-kicker" style={{ color: '#f43f5e', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Flame size={13} />
+              HOLDINGS HEATMAP
+            </span>
+            <span className="dash-widget-pill mono">
+              {hoveredTile
+                ? `${hoveredTile.sym} · ${hoveredTile.pct >= 0 ? '+' : ''}${hoveredTile.pct.toFixed(1)}%`
+                : `${treemapRects.length} Top Positions`}
+            </span>
           </div>
-        ) : (
-          <div className="dash-treemap-wrap" ref={treemapRef}>
-            <svg viewBox="0 0 320 176" className="dash-treemap-svg" role="img" aria-label="Holdings Value and P&L Heatmap">
-              {treemapRects.map((tile) => {
-                const bg = getHeatColor(tile.pct);
-                const showLabel = tile.w >= 44 && tile.h >= 28;
-                const showPct = tile.w >= 54 && tile.h >= 40;
-                return (
+
+          {treemapRects.length === 0 ? (
+            <div className="dash-widget-empty">
+              Live holdings required to render interactive position heatmap.
+            </div>
+          ) : (
+            <div className="dash-treemap-wrap" ref={treemapRef}>
+              <svg viewBox="0 0 320 176" className="dash-treemap-svg" role="img" aria-label="Holdings Value and P&L Heatmap">
+                {treemapRects.map((tile) => {
+                  const bg = getHeatColor(tile.pct);
+                  const showLabel = tile.w >= 44 && tile.h >= 28;
+                  const showPct = tile.w >= 54 && tile.h >= 40;
+                  return (
+                    <g
+                      key={tile.sym}
+                      className="dash-treemap-tile"
+                      style={{ transformOrigin: `${tile.x0 + tile.w / 2}px ${tile.y0 + tile.h / 2}px`, cursor: 'pointer' }}
+                      onMouseEnter={() => setHoveredTile(tile)}
+                      onMouseLeave={() => setHoveredTile(null)}
+                      onClick={() => navigate('/trading/terminal', { state: { symbol: tile.sym } })}
+                    >
+                      <rect
+                        x={tile.x0}
+                        y={tile.y0}
+                        width={tile.w}
+                        height={tile.h}
+                        rx={5}
+                        fill={bg}
+                        fillOpacity={0.86}
+                        stroke="rgba(255,255,255,0.2)"
+                        strokeWidth={1}
+                      />
+                      {showLabel && (
+                        <text
+                          x={tile.x0 + 6}
+                          y={tile.y0 + 15}
+                          fill="#ffffff"
+                          fontSize={tile.w > 78 ? '10.5' : '9'}
+                          fontWeight="800"
+                          fontFamily="var(--font-mono, monospace)"
+                        >
+                          {tile.sym.slice(0, tile.w > 78 ? 10 : 6)}
+                        </text>
+                      )}
+                      {showPct && (
+                        <text
+                          x={tile.x0 + 6}
+                          y={tile.y0 + 28}
+                          fill="rgba(255,255,255,0.9)"
+                          fontSize="8.5"
+                          fontWeight="700"
+                          fontFamily="var(--font-mono, monospace)"
+                        >
+                          {tile.pct >= 0 ? '+' : ''}{tile.pct.toFixed(1)}%
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+              <div className="dash-adv-foot">
+                <span className="dash-adv-foot-note">
+                  {hoveredTile
+                    ? `${hoveredTile.sym}: ${formatCurrency(hoveredTile.val)} (${hoveredTile.weight.toFixed(1)}% wt)`
+                    : 'Area = Position Value · Colour = Return %'}
+                </span>
+                <span className="dash-adv-foot-action">
+                  Trade <ArrowUpRight size={11} />
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (w.id === 'orbit') {
+      return (
+        <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
+          {reorderBar}
+          <div className="dash-widget-head">
+            <span className="dash-widget-kicker" style={{ color: '#06b6d4', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Orbit size={13} />
+              VAULT CAPITAL ORBIT
+            </span>
+            <span className="dash-widget-pill mono">{accounts.length} Vaults</span>
+          </div>
+
+          {vaultSlices.arcs.length === 0 ? (
+            <div className="dash-widget-empty">
+              Connect family broker accounts to inspect capital &amp; margin orbit.
+            </div>
+          ) : (
+            <div className="dash-orbit-layout">
+              <svg
+                ref={orbitRef}
+                viewBox="-72 -72 144 144"
+                className="dash-orbit-svg"
+                role="img"
+                aria-label="Family Vault Capital Orbit"
+              >
+                {vaultSlices.arcs.map((arc) => (
                   <g
-                    key={tile.sym}
-                    className="dash-treemap-tile"
-                    style={{ transformOrigin: `${tile.x0 + tile.w / 2}px ${tile.y0 + tile.h / 2}px`, cursor: 'pointer' }}
-                    onMouseEnter={() => setHoveredTile(tile)}
-                    onMouseLeave={() => setHoveredTile(null)}
-                    onClick={() => navigate('/trading/terminal', { state: { symbol: tile.sym } })}
+                    key={arc.id}
+                    className="dash-orbit-arc"
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={() => setHoveredVault(arc)}
+                    onMouseLeave={() => setHoveredVault(null)}
                   >
-                    <rect
-                      x={tile.x0}
-                      y={tile.y0}
-                      width={tile.w}
-                      height={tile.h}
-                      rx={5}
-                      fill={bg}
-                      fillOpacity={0.86}
-                      stroke="rgba(255,255,255,0.2)"
-                      strokeWidth={1}
+                    <path
+                      d={arc.path}
+                      fill={arc.color}
+                      fillOpacity={hoveredVault && hoveredVault.label !== arc.label ? 0.35 : 0.92}
                     />
-                    {showLabel && (
-                      <text
-                        x={tile.x0 + 6}
-                        y={tile.y0 + 15}
-                        fill="#ffffff"
-                        fontSize={tile.w > 78 ? '10.5' : '9'}
-                        fontWeight="800"
-                        fontFamily="var(--font-mono, monospace)"
-                      >
-                        {tile.sym.slice(0, tile.w > 78 ? 10 : 6)}
-                      </text>
-                    )}
-                    {showPct && (
-                      <text
-                        x={tile.x0 + 6}
-                        y={tile.y0 + 28}
-                        fill="rgba(255,255,255,0.9)"
-                        fontSize="8.5"
-                        fontWeight="700"
-                        fontFamily="var(--font-mono, monospace)"
-                      >
-                        {tile.pct >= 0 ? '+' : ''}{tile.pct.toFixed(1)}%
-                      </text>
-                    )}
+                    <path
+                      d={arc.innerPath}
+                      fill={arc.connected ? '#10b981' : '#f59e0b'}
+                      fillOpacity={0.75}
+                    />
                   </g>
-                );
-              })}
-            </svg>
-            <div className="dash-adv-foot">
-              <span className="dash-adv-foot-note">
-                {hoveredTile
-                  ? `${hoveredTile.sym}: ${formatCurrency(hoveredTile.val)} (${hoveredTile.weight.toFixed(1)}% wt)`
-                  : 'Area = Position Value · Colour = Return %'}
-              </span>
-              <span className="dash-adv-foot-action">
-                Trade <ArrowUpRight size={11} />
-              </span>
+                ))}
+                <text
+                  x="0"
+                  y="-4"
+                  textAnchor="middle"
+                  fill="var(--text-primary)"
+                  fontSize="10.5"
+                  fontWeight="800"
+                  fontFamily="var(--font-mono, monospace)"
+                >
+                  {activeVaultDisplay ? activeVaultDisplay.label.slice(0, 8) : 'FAMILY'}
+                </text>
+                <text
+                  x="0"
+                  y="10"
+                  textAnchor="middle"
+                  fill="var(--text-muted)"
+                  fontSize="8.5"
+                  fontWeight="700"
+                  fontFamily="var(--font-mono, monospace)"
+                >
+                  {activeVaultDisplay ? formatCurrency(activeVaultDisplay.capital) : ''}
+                </text>
+              </svg>
+
+              <div className="dash-orbit-legend">
+                {vaultSlices.arcs.slice(0, 5).map((arc) => (
+                  <div
+                    key={arc.id}
+                    className="dash-orbit-legend-row"
+                    onMouseEnter={() => setHoveredVault(arc)}
+                    onMouseLeave={() => setHoveredVault(null)}
+                  >
+                    <span className="dash-legend-dot" style={{ background: arc.color }} />
+                    <span className="dash-orbit-name">{arc.label}</span>
+                    <span className="mono dash-orbit-pct">{arc.pct.toFixed(0)}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (w.id === 'momentum') {
+      return (
+        <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
+          {reorderBar}
+          <div className="dash-widget-head">
+            <span className="dash-widget-kicker" style={{ color: '#8b5cf6', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <BarChart3 size={13} />
+              ALPHA MOMENTUM PULSE
+            </span>
+            <div className="dash-momentum-toggle" role="group" aria-label="Momentum metric">
+              <button
+                type="button"
+                className={momentumMode === 'pnl' ? 'active' : ''}
+                onClick={() => setMomentumMode('pnl')}
+              >
+                ₹ P&amp;L
+              </button>
+              <button
+                type="button"
+                className={momentumMode === 'pct' ? 'active' : ''}
+                onClick={() => setMomentumMode('pct')}
+              >
+                Day %
+              </button>
             </div>
           </div>
-        )}
-      </div>
 
-      {/* 2. D3 Radial Multi-Vault Capital Orbit */}
-      <div className="dash-widget-card dash-adv-card">
+          {momentumBars.length === 0 ? (
+            <div className="dash-widget-empty">No live equity P&amp;L bars available yet.</div>
+          ) : (
+            <div className="dash-momentum-list" ref={momentumRef}>
+              {momentumBars.map((item) => (
+                <button
+                  key={item.sym}
+                  type="button"
+                  className="dash-momentum-row"
+                  onClick={() => navigate('/trading/terminal', { state: { symbol: item.sym } })}
+                >
+                  <span className="dash-momentum-sym">{item.sym}</span>
+                  <span className="dash-momentum-track">
+                    <span
+                      className={`dash-momentum-fill ${item.isPos ? 'pos' : 'neg'}`}
+                      style={{ width: `${item.widthPct}%` }}
+                    />
+                  </span>
+                  <span className={`mono dash-momentum-val ${item.isPos ? 'profit' : 'loss'}`}>
+                    {momentumMode === 'pnl'
+                      ? `${item.metric >= 0 ? '+' : '-'}${formatCurrency(Math.abs(item.metric))}`
+                      : `${item.metric >= 0 ? '+' : ''}${item.metric.toFixed(1)}%`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (w.id === 'sunburst') {
+      return (
+        <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
+          {reorderBar}
+          <div className="dash-widget-head">
+            <span className="dash-widget-kicker" style={{ color: '#f59e0b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Sun size={13} />
+              BROKER SUNBURST
+            </span>
+            <span className="dash-widget-pill mono">
+              {hoveredArc ? `${hoveredArc.name} · ${hoveredArc.pct.toFixed(1)}%` : '2-Ring Hierarchy'}
+            </span>
+          </div>
+
+          {sunburstNodes.length === 0 ? (
+            <div className="dash-widget-empty">Live holdings needed to render broker sunburst.</div>
+          ) : (
+            <div className="dash-orbit-layout">
+              <svg
+                ref={sunburstRef}
+                viewBox="-72 -72 144 144"
+                className="dash-orbit-svg"
+                role="img"
+                aria-label="Broker and Holdings Sunburst"
+              >
+                {sunburstNodes.map((node, i) => (
+                  <path
+                    key={`${node.depth}-${node.name}-${i}`}
+                    d={node.path}
+                    className="dash-sunburst-arc"
+                    fill={node.color}
+                    fillOpacity={node.opacity}
+                    stroke="var(--bg-card)"
+                    strokeWidth={0.8}
+                    style={{ cursor: node.isLeaf ? 'pointer' : 'default' }}
+                    onMouseEnter={() => setHoveredArc(node)}
+                    onMouseLeave={() => setHoveredArc(null)}
+                    onClick={() => {
+                      if (node.isLeaf) navigate('/trading/terminal', { state: { symbol: node.name } });
+                    }}
+                  />
+                ))}
+                <text
+                  x="0"
+                  y="-3"
+                  textAnchor="middle"
+                  fill="var(--text-primary)"
+                  fontSize="9.5"
+                  fontWeight="800"
+                  fontFamily="var(--font-mono, monospace)"
+                >
+                  {hoveredArc ? hoveredArc.name.slice(0, 8) : 'MIX'}
+                </text>
+                <text
+                  x="0"
+                  y="9"
+                  textAnchor="middle"
+                  fill="var(--text-muted)"
+                  fontSize="8"
+                  fontWeight="700"
+                  fontFamily="var(--font-mono, monospace)"
+                >
+                  {hoveredArc ? formatCurrency(hoveredArc.val) : formatCurrency(totalHoldingsValue)}
+                </text>
+              </svg>
+
+              <div className="dash-orbit-legend">
+                {sunburstNodes
+                  .filter((n) => n.depth === 1)
+                  .slice(0, 4)
+                  .map((b) => (
+                    <div key={b.name} className="dash-orbit-legend-row">
+                      <span className="dash-legend-dot" style={{ background: b.color }} />
+                      <span className="dash-orbit-name">{b.name}</span>
+                      <span className="mono dash-orbit-pct">{b.pct.toFixed(0)}%</span>
+                    </div>
+                  ))}
+                <div className="dash-adv-foot-note" style={{ fontSize: '10.5px', paddingLeft: '6px' }}>
+                  Click outer ring stock to trade
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // vault_matrix
+    return (
+      <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
+        {reorderBar}
         <div className="dash-widget-head">
-          <span className="dash-widget-kicker" style={{ color: '#06b6d4', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Orbit size={13} />
-            VAULT CAPITAL ORBIT
+          <span className="dash-widget-kicker" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <Layers size={13} />
+            VAULT MARGIN MATRIX
           </span>
-          <span className="dash-widget-pill mono">
-            {accounts.length} Vaults
-          </span>
+          <span className="dash-widget-pill mono">Live Liquidity</span>
         </div>
 
         {vaultSlices.arcs.length === 0 ? (
-          <div className="dash-widget-empty">
-            Connect family broker accounts to inspect capital &amp; margin orbit.
-          </div>
+          <div className="dash-widget-empty">Connect accounts to monitor vault cash &amp; margin.</div>
         ) : (
-          <div className="dash-orbit-layout">
-            <svg
-              ref={orbitRef}
-              viewBox="-72 -72 144 144"
-              className="dash-orbit-svg"
-              role="img"
-              aria-label="Family Vault Capital Orbit"
-            >
-              {vaultSlices.arcs.map((arc) => (
-                <g
-                  key={arc.id}
-                  className="dash-orbit-arc"
-                  style={{ cursor: 'pointer' }}
-                  onMouseEnter={() => setHoveredVault(arc)}
-                  onMouseLeave={() => setHoveredVault(null)}
+          <div className="dash-matrix-list" ref={matrixRef}>
+            {vaultSlices.arcs.slice(0, 5).map((v) => {
+              const totalCashPool = Math.max(1, v.freeMargin + v.usedMargin);
+              const utilPct = Math.min(100, Math.round((v.usedMargin / totalCashPool) * 100));
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  className="dash-matrix-row"
+                  onClick={() => navigate('/vaults/accounts')}
                 >
-                  <path
-                    d={arc.path}
-                    fill={arc.color}
-                    fillOpacity={hoveredVault && hoveredVault.label !== arc.label ? 0.35 : 0.92}
-                  />
-                  <path
-                    d={arc.innerPath}
-                    fill={arc.connected ? '#10b981' : '#f59e0b'}
-                    fillOpacity={0.75}
-                  />
-                </g>
-              ))}
-              <text
-                x="0"
-                y="-4"
-                textAnchor="middle"
-                fill="var(--text-primary)"
-                fontSize="10.5"
-                fontWeight="800"
-                fontFamily="var(--font-mono, monospace)"
-              >
-                {activeVaultDisplay ? activeVaultDisplay.label.slice(0, 8) : 'FAMILY'}
-              </text>
-              <text
-                x="0"
-                y="10"
-                textAnchor="middle"
-                fill="var(--text-muted)"
-                fontSize="8.5"
-                fontWeight="700"
-                fontFamily="var(--font-mono, monospace)"
-              >
-                {activeVaultDisplay ? formatCurrency(activeVaultDisplay.capital) : ''}
-              </text>
-            </svg>
-
-            <div className="dash-orbit-legend">
-              {vaultSlices.arcs.slice(0, 5).map((arc) => (
-                <div
-                  key={arc.id}
-                  className="dash-orbit-legend-row"
-                  onMouseEnter={() => setHoveredVault(arc)}
-                  onMouseLeave={() => setHoveredVault(null)}
-                >
-                  <span className="dash-legend-dot" style={{ background: arc.color }} />
-                  <span className="dash-orbit-name">{arc.label}</span>
-                  <span className="mono dash-orbit-pct">{arc.pct.toFixed(0)}%</span>
-                </div>
-              ))}
-            </div>
+                  <div className="dash-matrix-top">
+                    <span className="dash-matrix-name">
+                      <span className="dash-legend-dot" style={{ background: v.color }} />
+                      {v.label}
+                    </span>
+                    <span className="mono dash-matrix-cash">{formatCurrency(v.freeMargin)} free</span>
+                  </div>
+                  <div className="dash-matrix-bar-bg">
+                    <div
+                      className="dash-matrix-bar-fill"
+                      style={{
+                        width: `${Math.max(8, 100 - utilPct)}%`,
+                        background: `linear-gradient(90deg, ${v.color}, #10b981)`,
+                      }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
+    );
+  };
 
-      {/* 3. D3 Diverging Momentum & P&L Pulse */}
-      <div className="dash-widget-card dash-adv-card">
-        <div className="dash-widget-head">
-          <span className="dash-widget-kicker" style={{ color: '#8b5cf6', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <BarChart3 size={13} />
-            ALPHA MOMENTUM PULSE
-          </span>
-          <div className="dash-momentum-toggle" role="group" aria-label="Momentum metric">
-            <button
-              type="button"
-              className={momentumMode === 'pnl' ? 'active' : ''}
-              onClick={() => setMomentumMode('pnl')}
-            >
-              ₹ P&amp;L
-            </button>
-            <button
-              type="button"
-              className={momentumMode === 'pct' ? 'active' : ''}
-              onClick={() => setMomentumMode('pct')}
-            >
-              Day %
-            </button>
-          </div>
+  return (
+    <section className="dash-widget-studio" aria-label="Modular Portfolio Widget Deck">
+      <div className="dash-widget-studio-bar">
+        <div className="dash-studio-title-group">
+          <span className="dash-studio-pill">LIVE WIDGET DECK</span>
+          <span className="dash-studio-sub">Interactive D3 + Anime.js telemetry</span>
         </div>
-
-        {momentumBars.length === 0 ? (
-          <div className="dash-widget-empty">
-            No live equity P&amp;L bars available yet.
-          </div>
-        ) : (
-          <div className="dash-momentum-list" ref={momentumRef}>
-            {momentumBars.map((item) => (
-              <button
-                key={item.sym}
-                type="button"
-                className="dash-momentum-row"
-                onClick={() => navigate('/trading/terminal', { state: { symbol: item.sym } })}
-              >
-                <span className="dash-momentum-sym">{item.sym}</span>
-                <span className="dash-momentum-track">
-                  <span
-                    className={`dash-momentum-fill ${item.isPos ? 'pos' : 'neg'}`}
-                    style={{ width: `${item.widthPct}%` }}
-                  />
-                </span>
-                <span className={`mono dash-momentum-val ${item.isPos ? 'profit' : 'loss'}`}>
-                  {momentumMode === 'pnl'
-                    ? `${item.metric >= 0 ? '+' : '-'}${formatCurrency(Math.abs(item.metric))}`
-                    : `${item.metric >= 0 ? '+' : ''}${item.metric.toFixed(1)}%`}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="dash-studio-actions">
+          {customizing && (
+            <button
+              type="button"
+              className="dash-studio-btn"
+              onClick={() => setDeck(DEFAULT_WIDGET_DECK)}
+              title="Reset widget layout"
+            >
+              <RotateCcw size={12} /> Reset
+            </button>
+          )}
+          <button
+            type="button"
+            className={`dash-studio-btn ${customizing ? 'active' : ''}`}
+            onClick={() => setCustomizing((c) => !c)}
+          >
+            <SlidersHorizontal size={12} /> {customizing ? 'Done' : 'Customize'}
+          </button>
+        </div>
       </div>
+
+      {customizing && (
+        <div className="dash-studio-drawer" role="region" aria-label="Toggle homepage widgets">
+          {deck.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              className={`dash-studio-chip ${w.visible ? 'on' : 'off'}`}
+              onClick={() => toggleWidget(w.id)}
+            >
+              <span className="dash-legend-dot" style={{ background: w.color }} />
+              <span>{w.label}</span>
+              {w.visible ? <Eye size={12} /> : <EyeOff size={12} />}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {visibleDeck.length === 0 ? (
+        <div className="dash-widget-card" style={{ textAlign: 'center', padding: '24px' }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
+            All widgets are hidden. Click <strong>Customize</strong> above to enable widgets.
+          </span>
+        </div>
+      ) : (
+        <div className="dash-advanced-widgets-grid">
+          {visibleDeck.map((w) => renderWidget(w))}
+        </div>
+      )}
     </section>
   );
 }
