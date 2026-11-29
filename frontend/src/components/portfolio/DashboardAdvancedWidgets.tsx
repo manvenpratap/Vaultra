@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Account, MarginInfo } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
+import { CopyWidgetImageButton } from '../common/CopyWidgetImageButton';
 import './DashboardAdvancedWidgets.css';
 
 interface HoldingItem {
@@ -109,6 +110,28 @@ function loadSavedDeck(): WidgetConfig[] {
   } catch {
     return DEFAULT_WIDGET_DECK;
   }
+}
+
+function WidgetCardShell({
+  id,
+  className,
+  dragProps,
+  reorderBar,
+  children,
+}: {
+  id: WidgetId;
+  className: string;
+  dragProps: Record<string, any>;
+  reorderBar: React.ReactNode;
+  children: (copyBtn: React.ReactNode) => React.ReactNode;
+}) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  return (
+    <div ref={cardRef} className={className} {...dragProps}>
+      {reorderBar}
+      {children(<CopyWidgetImageButton targetRef={cardRef} fileName={`vaultra-${id}`} />)}
+    </div>
+  );
 }
 
 export function DashboardAdvancedWidgets({
@@ -484,18 +507,21 @@ export function DashboardAdvancedWidgets({
 
     if (w.id === 'heatmap') {
       return (
-        <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
-          {reorderBar}
+        <WidgetCardShell key={w.id} id={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {(copyBtn) => (<>
           <div className="dash-widget-head">
             <span className="dash-widget-kicker" style={{ color: '#f43f5e', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <Flame size={13} />
               HOLDINGS HEATMAP
             </span>
-            <span className="dash-widget-pill mono">
-              {hoveredTile
-                ? `${hoveredTile.sym} · ${hoveredTile.pct >= 0 ? '+' : ''}${hoveredTile.pct.toFixed(1)}%`
-                : `${treemapRects.length} Top Positions`}
-            </span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span className="dash-widget-pill mono">
+                {hoveredTile
+                  ? `${hoveredTile.sym} · ${hoveredTile.pct >= 0 ? '+' : ''}${hoveredTile.pct.toFixed(1)}%`
+                  : `${treemapRects.length} Top Positions`}
+              </span>
+              {copyBtn}
+            </div>
           </div>
 
           {treemapRects.length === 0 ? (
@@ -569,20 +595,24 @@ export function DashboardAdvancedWidgets({
               </div>
             </div>
           )}
-        </div>
+          </>)}
+        </WidgetCardShell>
       );
     }
 
     if (w.id === 'orbit') {
       return (
-        <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
-          {reorderBar}
+        <WidgetCardShell key={w.id} id={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {(copyBtn) => (<>
           <div className="dash-widget-head">
             <span className="dash-widget-kicker" style={{ color: '#06b6d4', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <Orbit size={13} />
               VAULT CAPITAL ORBIT
             </span>
-            <span className="dash-widget-pill mono">{accounts.length} Vaults</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span className="dash-widget-pill mono">{accounts.length} Vaults</span>
+              {copyBtn}
+            </div>
           </div>
 
           {vaultSlices.arcs.length === 0 ? (
@@ -658,34 +688,38 @@ export function DashboardAdvancedWidgets({
               </div>
             </div>
           )}
-        </div>
+          </>)}
+        </WidgetCardShell>
       );
     }
 
     if (w.id === 'momentum') {
       return (
-        <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
-          {reorderBar}
+        <WidgetCardShell key={w.id} id={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {(copyBtn) => (<>
           <div className="dash-widget-head">
             <span className="dash-widget-kicker" style={{ color: '#8b5cf6', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <BarChart3 size={13} />
               ALPHA MOMENTUM PULSE
             </span>
-            <div className="dash-momentum-toggle" role="group" aria-label="Momentum metric">
-              <button
-                type="button"
-                className={momentumMode === 'pnl' ? 'active' : ''}
-                onClick={() => setMomentumMode('pnl')}
-              >
-                ₹ P&amp;L
-              </button>
-              <button
-                type="button"
-                className={momentumMode === 'pct' ? 'active' : ''}
-                onClick={() => setMomentumMode('pct')}
-              >
-                Day %
-              </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <div className="dash-momentum-toggle" role="group" aria-label="Momentum metric">
+                <button
+                  type="button"
+                  className={momentumMode === 'pnl' ? 'active' : ''}
+                  onClick={() => setMomentumMode('pnl')}
+                >
+                  ₹ P&amp;L
+                </button>
+                <button
+                  type="button"
+                  className={momentumMode === 'pct' ? 'active' : ''}
+                  onClick={() => setMomentumMode('pct')}
+                >
+                  Day %
+                </button>
+              </div>
+              {copyBtn}
             </div>
           </div>
 
@@ -716,22 +750,26 @@ export function DashboardAdvancedWidgets({
               ))}
             </div>
           )}
-        </div>
+          </>)}
+        </WidgetCardShell>
       );
     }
 
     if (w.id === 'sunburst') {
       return (
-        <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
-          {reorderBar}
+        <WidgetCardShell key={w.id} id={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {(copyBtn) => (<>
           <div className="dash-widget-head">
             <span className="dash-widget-kicker" style={{ color: '#f59e0b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <Sun size={13} />
               BROKER SUNBURST
             </span>
-            <span className="dash-widget-pill mono">
-              {hoveredArc ? `${hoveredArc.name} · ${hoveredArc.pct.toFixed(1)}%` : '2-Ring Hierarchy'}
-            </span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span className="dash-widget-pill mono">
+                {hoveredArc ? `${hoveredArc.name} · ${hoveredArc.pct.toFixed(1)}%` : '2-Ring Hierarchy'}
+              </span>
+              {copyBtn}
+            </div>
           </div>
 
           {sunburstNodes.length === 0 ? (
@@ -803,20 +841,24 @@ export function DashboardAdvancedWidgets({
               </div>
             </div>
           )}
-        </div>
+          </>)}
+        </WidgetCardShell>
       );
     }
 
     // vault_matrix
     return (
-      <div key={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} {...dragProps}>
-        {reorderBar}
+      <WidgetCardShell key={w.id} id={w.id} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        {(copyBtn) => (<>
         <div className="dash-widget-head">
           <span className="dash-widget-kicker" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <Layers size={13} />
             VAULT MARGIN MATRIX
           </span>
-          <span className="dash-widget-pill mono">Live Liquidity</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <span className="dash-widget-pill mono">Live Liquidity</span>
+            {copyBtn}
+          </div>
         </div>
 
         {vaultSlices.arcs.length === 0 ? (
@@ -854,7 +896,8 @@ export function DashboardAdvancedWidgets({
             })}
           </div>
         )}
-      </div>
+        </>)}
+      </WidgetCardShell>
     );
   };
 
