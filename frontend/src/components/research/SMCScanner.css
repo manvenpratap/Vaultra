@@ -1020,6 +1020,23 @@
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
+.voronoi-snap-ring {
+  stroke-width: 1.5;
+  stroke-opacity: 0.45;
+  stroke-dasharray: 2 3;
+  animation: voronoiSnapPulse 1.8s ease-in-out infinite;
+  transition: cx 0.12s ease-out, cy 0.12s ease-out, r 0.12s ease-out;
+}
+
+@keyframes voronoiSnapPulse {
+  0%, 100% {
+    stroke-opacity: 0.35;
+  }
+  50% {
+    stroke-opacity: 0.75;
+  }
+}
+
 /* Floating Interactive Tooltip */
 .smc-floating-tooltip {
   position: absolute;

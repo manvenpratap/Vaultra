@@ -603,3 +603,78 @@
   line-height: 1.4;
 }
 
+/* ── D3 VCP Contraction Sparkline & Pair Z-Score Band ──────────── */
+.alpha-vcp-sparkline-wrap {
+  width: 100%;
+  margin: 2px 0 4px;
+}
+
+.alpha-vcp-sparkline-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.alpha-sparkline-label {
+  font-size: 8.5px;
+  fill: var(--text-muted);
+}
+
+.alpha-zscore-band-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.alpha-zscore-band-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.alpha-zscore-pts {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.alpha-zscore-band-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.alpha-zband-short-zone {
+  fill: color-mix(in srgb, var(--accent-rose, #f43f5e) 12%, transparent);
+}
+
+.alpha-zband-long-zone {
+  fill: color-mix(in srgb, var(--profit-green, #10b981) 12%, transparent);
+}
+
+.alpha-zband-axis {
+  font-size: 8.5px;
+  fill: var(--text-muted);
+}
+
+.alpha-zscore-empty {
+  gap: 2px;
+}
+
+.alpha-zscore-empty-title {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.alpha-zscore-empty-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+

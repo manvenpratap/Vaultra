@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import * as d3 from 'd3';
 import {
   runBacktest,
   compareStrategies,
@@ -490,6 +491,20 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   const [chartScaleMode, setChartScaleMode] = useState<'value' | 'percent'>('value');
   const [showUnderwater, setShowUnderwater] = useState<boolean>(true);
   const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
+  const [brushWindow, setBrushWindow] = useState<[number, number] | null>(null);
+  const underwaterBrushRef = useRef<SVGGElement | null>(null);
+
+  // D3 #33 & #34 interactive states
+  const [wfaMetricMode, setWfaMetricMode] = useState<'cagr' | 'sharpe'>('cagr');
+  const [hoveredWfaFold, setHoveredWfaFold] = useState<number | null>(null);
+  const [hoveredDistBin, setHoveredDistBin] = useState<number | null>(null);
+
+  useEffect(() => {
+    setBrushWindow(null);
+    setHoveredPointIdx(null);
+    setHoveredWfaFold(null);
+    setHoveredDistBin(null);
+  }, [result]);
 
   const formatLakhs = (val: number) => {
     const sign = val < 0 ? '-' : '';
@@ -499,8 +514,21 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
     return `${sign}₹${abs.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
   };
 
-  const mainChartData = useMemo(() => {
-    if (!equityCurve || equityCurve.length < 2) return null;
+  interface ChartPointItem {
+    date: string;
+    portfolioValue: number;
+    benchmarkValue: number;
+    portfolioReturn: number;
+    benchmarkReturn: number;
+    alphaValue: number;
+    alphaPercent: number;
+    inPosition: boolean;
+    cash: number;
+    drawdownPct: number;
+  }
+
+  const allChartPoints = useMemo<ChartPointItem[]>(() => {
+    if (!equityCurve || equityCurve.length < 2) return [];
     const initialCap = result?.initial_capital || equityCurve[0]?.portfolio_value || 1000000;
 
     const bmMap = new Map<string, number>();
@@ -509,19 +537,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
     });
 
     let peak = initialCap;
-    interface ChartPointItem {
-      date: string;
-      portfolioValue: number;
-      benchmarkValue: number;
-      portfolioReturn: number;
-      benchmarkReturn: number;
-      alphaValue: number;
-      alphaPercent: number;
-      inPosition: boolean;
-      cash: number;
-      drawdownPct: number;
-    }
-    const points: ChartPointItem[] = equityCurve.map((pt: any, idx: number): ChartPointItem => {
+    return equityCurve.map((pt: any, idx: number): ChartPointItem => {
       const portVal = Number(pt.portfolio_value || initialCap);
       const bmVal = Number(bmMap.get(pt.date) ?? (benchmarkCurve[idx]?.benchmark_value ?? initialCap));
       const portRet = ((portVal - initialCap) / initialCap) * 100;
@@ -545,6 +561,18 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
         drawdownPct: ddPct
       };
     });
+  }, [equityCurve, benchmarkCurve, result?.initial_capital]);
+
+  const brushStartIdx = brushWindow ? Math.max(0, Math.min(allChartPoints.length - 2, brushWindow[0])) : 0;
+  const brushEndIdx = brushWindow ? Math.min(allChartPoints.length - 1, Math.max(brushStartIdx + 1, brushWindow[1])) : Math.max(0, allChartPoints.length - 1);
+
+  const mainChartData = useMemo(() => {
+    if (allChartPoints.length < 2) return null;
+    const points = brushWindow
+      ? allChartPoints.slice(brushStartIdx, brushEndIdx + 1)
+      : allChartPoints;
+    if (points.length < 2) return null;
+    const initialCap = result?.initial_capital || equityCurve[0]?.portfolio_value || 1000000;
 
     // Calculate Y scale range
     const vals = points.flatMap((p: ChartPointItem) =>
@@ -593,7 +621,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
       return { date: points[idx].date, x };
     });
 
-    // Underwater curve
+    // Underwater curve for active slice
     const maxDrawdownObserved = Math.min(-5, Math.min(...points.map((p: ChartPointItem) => p.drawdownPct)));
     const ddH = 80;
     const getDdY = (dd: number) => {
@@ -624,15 +652,226 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
       getDdY,
       initialCap
     };
-  }, [equityCurve, benchmarkCurve, result?.initial_capital, chartScaleMode]);
+  }, [allChartPoints, brushWindow, brushStartIdx, brushEndIdx, result?.initial_capital, equityCurve, chartScaleMode]);
+
+  // #32 D3 Underwater Drawdown & Brushable Window (full timeline)
+  const underwaterD3Data = useMemo(() => {
+    if (allChartPoints.length < 2) return null;
+    const W = 1000;
+    const H = 96;
+    const padTop = 10;
+    const padBottom = 14;
+    const minDd = Math.min(-5, d3.min(allChartPoints, d => d.drawdownPct) ?? -5);
+
+    const xScale = d3.scaleLinear().domain([0, allChartPoints.length - 1]).range([0, W]);
+    const yScale = d3.scaleLinear().domain([0, minDd]).range([padTop, H - padBottom]);
+
+    const areaGen = d3.area<ChartPointItem>()
+      .x((_, i) => xScale(i))
+      .y0(yScale(0))
+      .y1(d => yScale(d.drawdownPct))
+      .curve(d3.curveMonotoneX);
+
+    const lineGen = d3.line<ChartPointItem>()
+      .x((_, i) => xScale(i))
+      .y(d => yScale(d.drawdownPct))
+      .curve(d3.curveMonotoneX);
+
+    const areaPath = areaGen(allChartPoints) || '';
+    const linePath = lineGen(allChartPoints) || '';
+    const midTick = minDd / 2;
+
+    return {
+      W,
+      H,
+      xScale,
+      yScale,
+      areaPath,
+      linePath,
+      minDd,
+      midTick,
+      zeroY: yScale(0),
+      midY: yScale(midTick)
+    };
+  }, [allChartPoints]);
+
+  useEffect(() => {
+    const node = underwaterBrushRef.current;
+    if (!node || !underwaterD3Data || allChartPoints.length < 2) return;
+
+    const { W, H, xScale } = underwaterD3Data;
+    const brush = d3.brushX<unknown>()
+      .extent([[0, 0], [W, H]])
+      .on('end', (event) => {
+        if (!event.sourceEvent) return;
+        if (!event.selection) {
+          setBrushWindow(null);
+          setHoveredPointIdx(null);
+          return;
+        }
+        const [x0, x1] = event.selection as [number, number];
+        if (x1 - x0 < 6) {
+          d3.select(node).call(brush.move, null);
+          setBrushWindow(null);
+          setHoveredPointIdx(null);
+          return;
+        }
+        const i0 = Math.max(0, Math.min(allChartPoints.length - 2, Math.round(xScale.invert(x0))));
+        const i1 = Math.min(allChartPoints.length - 1, Math.max(i0 + 1, Math.round(xScale.invert(x1))));
+        setBrushWindow([i0, i1]);
+        setHoveredPointIdx(null);
+      });
+
+    const g = d3.select(node);
+    g.call(brush);
+    if (!brushWindow) {
+      g.call(brush.move, null);
+    }
+
+    return () => {
+      g.on('.brush', null);
+    };
+  }, [underwaterD3Data, allChartPoints.length, brushWindow === null]);
+
+  // #33 D3 Walk-Forward IS vs OOS Grouped Bar Chart data
+  const wfaChartData = useMemo(() => {
+    const rawFolds: any[] = Array.isArray(walkForward?.rolling_folds) && walkForward.rolling_folds.length > 0
+      ? walkForward.rolling_folds
+      : (walkForward && (walkForward.train_cagr != null || walkForward.test_cagr != null)
+        ? [{
+          fold: '70/30 Split',
+          train_window: walkForward.train_period || 'In-Sample (70%)',
+          test_window: walkForward.test_period || 'Out-of-Sample (30%)',
+          train_cagr: Number(walkForward.train_cagr ?? 0),
+          test_cagr: Number(walkForward.test_cagr ?? 0),
+          wfe_ratio: Number(walkForward.wfe_ratio ?? 0),
+          test_trades: Number(walkForward.test_trades ?? 0),
+          train_sharpe: walkForward.train_sharpe,
+          test_sharpe: walkForward.test_sharpe
+        }]
+        : []);
+
+    if (rawFolds.length === 0) return null;
+
+    const hasSharpe = rawFolds.some(f => f.train_sharpe != null && f.test_sharpe != null);
+    const activeMode = hasSharpe ? wfaMetricMode : 'cagr';
+
+    const items = rawFolds.map((f, idx) => ({
+      idx,
+      label: String(f.fold || `Fold ${idx + 1}`),
+      trainWindow: String(f.train_window || ''),
+      testWindow: String(f.test_window || ''),
+      isVal: activeMode === 'sharpe' ? Number(f.train_sharpe ?? 0) : Number(f.train_cagr ?? 0),
+      oosVal: activeMode === 'sharpe' ? Number(f.test_sharpe ?? 0) : Number(f.test_cagr ?? 0),
+      wfe: Number(f.wfe_ratio ?? 0),
+      oosTrades: Number(f.test_trades ?? 0)
+    }));
+
+    const W = 760;
+    const H = 260;
+    const PAD = { l: 54, r: 22, t: 24, b: 38 };
+
+    const x0 = d3.scaleBand<string>()
+      .domain(items.map(d => d.label))
+      .range([PAD.l, W - PAD.r])
+      .paddingInner(0.28)
+      .paddingOuter(0.18);
+
+    const x1 = d3.scaleBand<'is' | 'oos'>()
+      .domain(['is', 'oos'])
+      .range([0, x0.bandwidth()])
+      .padding(0.14);
+
+    const allVals = items.flatMap(d => [d.isVal, d.oosVal, 0]);
+    const minVal = Math.min(...allVals);
+    const maxVal = Math.max(...allVals);
+    const padRange = (maxVal - minVal) * 0.14 || 5;
+
+    const yScale = d3.scaleLinear()
+      .domain([minVal < 0 ? minVal - padRange * 0.5 : 0, maxVal + padRange])
+      .nice()
+      .range([H - PAD.b, PAD.t]);
+
+    return {
+      items,
+      hasSharpe,
+      activeMode,
+      W,
+      H,
+      PAD,
+      x0,
+      x1,
+      yScale,
+      zeroY: yScale(0),
+      yTicks: yScale.ticks(5)
+    };
+  }, [walkForward, wfaMetricMode]);
+
+  // #34 D3 Trade Return Distribution Histogram data
+  const tradeDistData = useMemo(() => {
+    const rawTrades: any[] = Array.isArray(result?.trade_log)
+      ? result.trade_log
+      : (Array.isArray(result?.trades) ? result.trades : []);
+
+    const returns = rawTrades
+      .map((t: any) => Number(t.pnl_pct))
+      .filter((v: number) => Number.isFinite(v));
+
+    if (returns.length === 0) return null;
+
+    const W = 780;
+    const H = 230;
+    const PAD = { l: 48, r: 24, t: 26, b: 36 };
+
+    const rawMin = d3.min(returns) ?? -5;
+    const rawMax = d3.max(returns) ?? 5;
+    const domainMin = rawMin === rawMax ? rawMin - 1 : rawMin;
+    const domainMax = rawMin === rawMax ? rawMax + 1 : rawMax;
+
+    const xScale = d3.scaleLinear()
+      .domain([domainMin, domainMax])
+      .nice()
+      .range([PAD.l, W - PAD.r]);
+
+    const thresholdCount = Math.min(18, Math.max(6, Math.ceil(Math.sqrt(returns.length))));
+    const binGen = d3.bin<number, number>()
+      .domain(xScale.domain() as [number, number])
+      .thresholds(thresholdCount);
+
+    const bins = binGen(returns);
+    const maxCount = Math.max(1, d3.max(bins, b => b.length) ?? 1);
+    const yScale = d3.scaleLinear()
+      .domain([0, maxCount])
+      .nice()
+      .range([H - PAD.b, PAD.t]);
+
+    const meanRet = d3.mean(returns) ?? 0;
+    const medianRet = d3.median(returns) ?? 0;
+    const winRate = (returns.filter(r => r > 0).length / returns.length) * 100;
+
+    return {
+      W,
+      H,
+      PAD,
+      bins,
+      xScale,
+      yScale,
+      xTicks: xScale.ticks(7),
+      yTicks: yScale.ticks(4).filter(Number.isInteger),
+      meanRet,
+      medianRet,
+      winRate,
+      totalTrades: returns.length,
+      meanX: xScale(meanRet),
+      zeroX: (xScale.domain()[0] <= 0 && xScale.domain()[1] >= 0) ? xScale(0) : null
+    };
+  }, [result?.trade_log, result?.trades]);
 
   // Continuous Curve FLIP Elastic Morphing
   const morphedStratPts = useMorphPolyline(mainChartData?.stratPts || '');
   const morphedBmPts = useMorphPolyline(mainChartData?.bmPts || '');
-  const morphedDdPts = useMorphPolyline(mainChartData?.ddPts || '');
   const morphedStratArea = morphedStratPts ? `0,270 ${morphedStratPts} 1000,270` : '';
   const morphedBmArea = morphedBmPts ? `0,270 ${morphedBmPts} 1000,270` : '';
-  const morphedDdArea = morphedDdPts ? `0,10 ${morphedDdPts} 1000,10` : '';
 
   const scrollToWorkspace = () => {
     const el = document.getElementById('backtest-workspace');
@@ -1711,6 +1950,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
               </div>
 
               {/* TAB 1: Equity Curve & Drawdown Chart */}
+              {activeTab === 'overview' && !mainChartData && (
+                <div className="enhanced-growth-card">
+                  <EmptyState
+                    compact
+                    badge="NO EQUITY DATA"
+                    title="No Backtest Equity Curve Yet"
+                    description="Run a backtest to inspect portfolio valuation growth, benchmark alpha, and synchronized underwater drawdown."
+                  />
+                </div>
+              )}
               {activeTab === 'overview' && mainChartData && (
                 <div className="enhanced-growth-card">
                   {/* Header with Title, Badges, and Action Toggles */}
@@ -1989,69 +2238,96 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                     ))}
                   </div>
 
-                  {/* Underwater Drawdown Sub-Chart */}
-                  {showUnderwater && (
+                  {/* #32 Synchronized D3 Underwater Drawdown & Brushable Window */}
+                  {showUnderwater && underwaterD3Data && (
                     <div className="underwater-chart-section">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                           <Activity size={13} color="var(--loss-red, #ff4d4f)" />
                           <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                            Historical Portfolio Drawdown from Peak (Underwater Analysis)
+                            Underwater Drawdown % &amp; Brushable Time Window
                           </span>
+                          <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                            {brushWindow
+                              ? `Window: ${allChartPoints[brushStartIdx]?.date} → ${allChartPoints[brushEndIdx]?.date}`
+                              : 'Drag across chart to zoom equity window'}
+                          </span>
+                          {brushWindow && (
+                            <button
+                              type="button"
+                              className="d3-reset-brush-btn mono"
+                              onClick={() => {
+                                setBrushWindow(null);
+                                setHoveredPointIdx(null);
+                              }}
+                            >
+                              Reset Window
+                            </button>
+                          )}
                         </div>
                         <span className="mono text-rose text-xs" style={{ fontWeight: 700 }}>
-                          Max Historical Trough: {mainChartData.maxDrawdownObserved.toFixed(1)}%
+                          Max Historical Trough: {underwaterD3Data.minDd.toFixed(1)}%
                         </span>
                       </div>
 
-                      <div className="underwater-chart-viewport">
-                        <svg width="100%" height="100%" viewBox="0 0 1000 80" preserveAspectRatio="none">
+                      <div className="underwater-chart-viewport underwater-brush-viewport">
+                        <svg width="100%" height="100%" viewBox={`0 0 ${underwaterD3Data.W} ${underwaterD3Data.H}`} preserveAspectRatio="none">
                           <defs>
                             <linearGradient id="underwaterGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#ff4d4f" stopOpacity="0.1" />
-                              <stop offset="100%" stopColor="#ff4d4f" stopOpacity="0.45" />
+                              <stop offset="0%" stopColor="var(--loss-red, #ff4d4f)" stopOpacity="0.12" />
+                              <stop offset="100%" stopColor="var(--loss-red, #ff4d4f)" stopOpacity="0.48" />
                             </linearGradient>
                           </defs>
 
-                          {/* 0% Baseline */}
-                          <line x1="0" y1="10" x2="1000" y2="10" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
-                          <text x="992" y="8" textAnchor="end" className="chart-axis-label" style={{ fill: 'var(--text-muted)' }}>
+                          {/* 0% Peak Baseline & Mid Reference Line */}
+                          <line x1="0" y1={underwaterD3Data.zeroY} x2={underwaterD3Data.W} y2={underwaterD3Data.zeroY} stroke="var(--border-subtle, rgba(255,255,255,0.15))" strokeWidth="1" />
+                          <text x={underwaterD3Data.W - 8} y={underwaterD3Data.zeroY - 2} textAnchor="end" className="chart-axis-label">
                             0% Peak
                           </text>
 
-                          {/* -10% Mid Reference Line */}
-                          <line x1="0" y1="42" x2="1000" y2="42" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+                          <line x1="0" y1={underwaterD3Data.midY} x2={underwaterD3Data.W} y2={underwaterD3Data.midY} stroke="var(--border-subtle, rgba(255,255,255,0.08))" strokeDasharray="3 3" />
+                          <text x={underwaterD3Data.W - 8} y={underwaterD3Data.midY - 3} textAnchor="end" className="chart-axis-label">
+                            {underwaterD3Data.midTick.toFixed(1)}%
+                          </text>
 
-                          {/* Underwater Area & Line */}
-                          <polygon fill="url(#underwaterGrad)" points={morphedDdArea || mainChartData.ddArea} />
-                          <polyline
+                          {/* D3 Area & Line */}
+                          <path fill="url(#underwaterGrad)" d={underwaterD3Data.areaPath} />
+                          <path
                             fill="none"
-                            stroke="#ff4d4f"
+                            stroke="var(--loss-red, #ff4d4f)"
                             strokeWidth="1.8"
-                            points={morphedDdPts || mainChartData.ddPts}
+                            d={underwaterD3Data.linePath}
                           />
 
-                          {/* Crosshair indicator */}
-                          {hoveredPointIdx !== null && (
-                            <g>
-                              <line
-                                x1={mainChartData.getX(hoveredPointIdx)}
-                                y1="0"
-                                x2={mainChartData.getX(hoveredPointIdx)}
-                                y2="80"
-                                stroke="rgba(255,255,255,0.35)"
-                                strokeDasharray="2 2"
-                              />
-                              <circle
-                                cx={mainChartData.getX(hoveredPointIdx)}
-                                cy={mainChartData.getDdY(mainChartData.points[hoveredPointIdx].drawdownPct)}
-                                r="4"
-                                fill="#ff4d4f"
-                                stroke="#ffffff"
-                                strokeWidth="1.5"
-                              />
-                            </g>
-                          )}
+                          {/* Synchronized Hover Crosshair */}
+                          {hoveredPointIdx !== null && (() => {
+                            const fullIdx = Math.min(allChartPoints.length - 1, brushStartIdx + hoveredPointIdx);
+                            const cx = underwaterD3Data.xScale(fullIdx);
+                            const cy = underwaterD3Data.yScale(allChartPoints[fullIdx].drawdownPct);
+                            return (
+                              <g pointerEvents="none">
+                                <line
+                                  x1={cx}
+                                  y1="0"
+                                  x2={cx}
+                                  y2={underwaterD3Data.H}
+                                  stroke="var(--text-muted, rgba(255,255,255,0.4))"
+                                  strokeDasharray="2 2"
+                                />
+                                <circle
+                                  cx={cx}
+                                  cy={cy}
+                                  r="4"
+                                  fill="var(--loss-red, #ff4d4f)"
+                                  stroke="var(--bg-surface, #ffffff)"
+                                  strokeWidth="1.5"
+                                />
+                              </g>
+                            );
+                          })()}
+
+                          {/* D3 BrushX Layer */}
+                          <g ref={underwaterBrushRef} className="underwater-d3-brush" />
                         </svg>
                       </div>
                     </div>
@@ -2226,6 +2502,192 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                       </div>
                     </div>
                   )}
+
+                  {/* #33 D3 Walk-Forward IS vs OOS Grouped Bar Chart */}
+                  <div className="d3-subchart-card" style={{ marginTop: '20px' }}>
+                    <div className="d3-subchart-header">
+                      <div>
+                        <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                          In-Sample vs Out-of-Sample Fold Comparison
+                        </strong>
+                        <span style={{ display: 'block', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                          Grouped bar comparison across walk-forward folds ({wfaChartData?.activeMode === 'sharpe' ? 'Sharpe Ratio' : 'CAGR %'})
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        {wfaChartData?.hasSharpe && (
+                          <div className="growth-scale-btn-group">
+                            <button
+                              type="button"
+                              className={`growth-scale-btn ${wfaMetricMode === 'cagr' ? 'active' : ''}`}
+                              onClick={() => setWfaMetricMode('cagr')}
+                            >
+                              CAGR %
+                            </button>
+                            <button
+                              type="button"
+                              className={`growth-scale-btn ${wfaMetricMode === 'sharpe' ? 'active' : ''}`}
+                              onClick={() => setWfaMetricMode('sharpe')}
+                            >
+                              Sharpe
+                            </button>
+                          </div>
+                        )}
+                        <div className="d3-legend-row mono">
+                          <span className="d3-legend-item">
+                            <i className="d3-legend-swatch" style={{ background: 'var(--accent-cyan)' }} />
+                            In-Sample (Train)
+                          </span>
+                          <span className="d3-legend-item">
+                            <i className="d3-legend-swatch" style={{ background: 'var(--profit-green)' }} />
+                            Out-of-Sample (Test)
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {!wfaChartData ? (
+                      <EmptyState
+                        compact
+                        badge="NO WFA FOLDS"
+                        title="No Walk-Forward Fold Data Yet"
+                        description="Run a backtest with sufficient history to compare In-Sample vs Out-of-Sample fold performance."
+                      />
+                    ) : (
+                      <div className="d3-chart-frame">
+                        {hoveredWfaFold !== null && wfaChartData.items[hoveredWfaFold] && (() => {
+                          const d = wfaChartData.items[hoveredWfaFold];
+                          const unit = wfaChartData.activeMode === 'sharpe' ? '' : '%';
+                          return (
+                            <div className="d3-hover-hud mono">
+                              <strong>{d.label}</strong>
+                              <span style={{ color: 'var(--accent-cyan)' }}>
+                                IS: {d.isVal >= 0 ? '+' : ''}{d.isVal.toFixed(2)}{unit}
+                              </span>
+                              <span style={{ color: d.oosVal >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                                OOS: {d.oosVal >= 0 ? '+' : ''}{d.oosVal.toFixed(2)}{unit}
+                              </span>
+                              <span style={{ color: 'var(--text-secondary)' }}>WFE: {d.wfe.toFixed(1)}%</span>
+                              <span style={{ color: 'var(--text-muted)' }}>OOS Trades: {d.oosTrades}</span>
+                            </div>
+                          );
+                        })()}
+
+                        <svg
+                          viewBox={`0 0 ${wfaChartData.W} ${wfaChartData.H}`}
+                          className="d3-responsive-svg"
+                          role="img"
+                          aria-label="Walk-Forward In-Sample vs Out-of-Sample Grouped Bar Chart"
+                        >
+                          {/* Horizontal Gridlines & Y-Axis Ticks */}
+                          {wfaChartData.yTicks.map((t, i) => (
+                            <g key={i}>
+                              <line
+                                x1={wfaChartData.PAD.l}
+                                y1={wfaChartData.yScale(t)}
+                                x2={wfaChartData.W - wfaChartData.PAD.r}
+                                y2={wfaChartData.yScale(t)}
+                                stroke="var(--border-subtle, rgba(255,255,255,0.08))"
+                                strokeDasharray={t === 0 ? undefined : '3 3'}
+                                strokeWidth={t === 0 ? 1.2 : 1}
+                              />
+                              <text
+                                x={wfaChartData.PAD.l - 8}
+                                y={wfaChartData.yScale(t) + 3}
+                                textAnchor="end"
+                                className="chart-axis-label"
+                              >
+                                {wfaChartData.activeMode === 'sharpe' ? t.toFixed(1) : `${t.toFixed(0)}%`}
+                              </text>
+                            </g>
+                          ))}
+
+                          {/* Grouped Bars */}
+                          {wfaChartData.items.map((d) => {
+                            const gx = wfaChartData.x0(d.label) ?? 0;
+                            const isX = gx + (wfaChartData.x1('is') ?? 0);
+                            const oosX = gx + (wfaChartData.x1('oos') ?? 0);
+                            const barW = wfaChartData.x1.bandwidth();
+
+                            const isYTop = d.isVal >= 0 ? wfaChartData.yScale(d.isVal) : wfaChartData.zeroY;
+                            const isH = Math.max(2, Math.abs(wfaChartData.yScale(d.isVal) - wfaChartData.zeroY));
+
+                            const oosYTop = d.oosVal >= 0 ? wfaChartData.yScale(d.oosVal) : wfaChartData.zeroY;
+                            const oosH = Math.max(2, Math.abs(wfaChartData.yScale(d.oosVal) - wfaChartData.zeroY));
+                            const unit = wfaChartData.activeMode === 'sharpe' ? '' : '%';
+
+                            return (
+                              <g
+                                key={d.label}
+                                onMouseEnter={() => setHoveredWfaFold(d.idx)}
+                                onMouseLeave={() => setHoveredWfaFold(null)}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <rect
+                                  x={gx - 4}
+                                  y={wfaChartData.PAD.t}
+                                  width={wfaChartData.x0.bandwidth() + 8}
+                                  height={wfaChartData.H - wfaChartData.PAD.t - wfaChartData.PAD.b}
+                                  fill={hoveredWfaFold === d.idx ? 'var(--border-subtle, rgba(255,255,255,0.04))' : 'transparent'}
+                                  rx={4}
+                                />
+                                {/* In-Sample Bar */}
+                                <rect
+                                  x={isX}
+                                  y={isYTop}
+                                  width={barW}
+                                  height={isH}
+                                  rx={3}
+                                  fill="var(--accent-cyan)"
+                                  opacity={hoveredWfaFold === null || hoveredWfaFold === d.idx ? 0.9 : 0.45}
+                                />
+                                <text
+                                  x={isX + barW / 2}
+                                  y={d.isVal >= 0 ? isYTop - 5 : isYTop + isH + 11}
+                                  textAnchor="middle"
+                                  className="chart-axis-label"
+                                  style={{ fill: 'var(--accent-cyan)', fontSize: '9.5px' }}
+                                >
+                                  {d.isVal.toFixed(1)}{unit}
+                                </text>
+
+                                {/* Out-of-Sample Bar */}
+                                <rect
+                                  x={oosX}
+                                  y={oosYTop}
+                                  width={barW}
+                                  height={oosH}
+                                  rx={3}
+                                  fill={d.oosVal >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'}
+                                  opacity={hoveredWfaFold === null || hoveredWfaFold === d.idx ? 0.92 : 0.45}
+                                />
+                                <text
+                                  x={oosX + barW / 2}
+                                  y={d.oosVal >= 0 ? oosYTop - 5 : oosYTop + oosH + 11}
+                                  textAnchor="middle"
+                                  className="chart-axis-label"
+                                  style={{ fill: d.oosVal >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', fontSize: '9.5px' }}
+                                >
+                                  {d.oosVal.toFixed(1)}{unit}
+                                </text>
+
+                                {/* Fold X-Axis Label */}
+                                <text
+                                  x={gx + wfaChartData.x0.bandwidth() / 2}
+                                  y={wfaChartData.H - 12}
+                                  textAnchor="middle"
+                                  className="chart-axis-label"
+                                  style={{ fill: 'var(--text-secondary)', fontWeight: 600 }}
+                                >
+                                  {d.label}
+                                </text>
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      </div>
+                    )}
+                  </div>
 
                   {Array.isArray(walkForward.rolling_folds) && walkForward.rolling_folds.length > 0 && (
                     <div style={{ overflowX: 'auto', marginTop: '16px' }}>
@@ -3157,6 +3619,164 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
               {/* TAB 5: Executed Trade Log Table */}
               {activeTab === 'trades' && (
                 <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
+                  {/* #34 D3 Trade Return Distribution Histogram */}
+                  <div className="d3-subchart-card" style={{ margin: '16px 20px 0', borderRadius: '8px' }}>
+                    <div className="d3-subchart-header">
+                      <div>
+                        <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                          Trade Return Distribution (P&amp;L %)
+                        </strong>
+                        <span style={{ display: 'block', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                          Frequency histogram of closed trade returns with mean expectancy marker
+                        </span>
+                      </div>
+                      {tradeDistData && (
+                        <div className="d3-legend-row mono">
+                          <span style={{ color: tradeDistData.meanRet >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 700 }}>
+                            Mean Expectancy: {tradeDistData.meanRet >= 0 ? '+' : ''}{tradeDistData.meanRet.toFixed(2)}%
+                          </span>
+                          <span style={{ color: 'var(--text-secondary)' }}>
+                            Median: {tradeDistData.medianRet >= 0 ? '+' : ''}{tradeDistData.medianRet.toFixed(2)}%
+                          </span>
+                          <span style={{ color: 'var(--accent-cyan)' }}>
+                            Win Rate: {tradeDistData.winRate.toFixed(1)}% ({tradeDistData.totalTrades} trades)
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {!tradeDistData ? (
+                      <EmptyState
+                        compact
+                        badge="NO TRADES"
+                        title="No Trade Returns to Plot"
+                        description="Run a backtest that executes closed trades to visualize the P&L % return distribution."
+                      />
+                    ) : (
+                      <div className="d3-chart-frame">
+                        {hoveredDistBin !== null && tradeDistData.bins[hoveredDistBin] && (() => {
+                          const b = tradeDistData.bins[hoveredDistBin];
+                          const pctOfTotal = (b.length / tradeDistData.totalTrades) * 100;
+                          return (
+                            <div className="d3-hover-hud mono">
+                              <strong>
+                                [{(b.x0 ?? 0).toFixed(1)}% to {(b.x1 ?? 0).toFixed(1)}%]
+                              </strong>
+                              <span style={{ color: 'var(--accent-cyan)' }}>{b.length} trades</span>
+                              <span style={{ color: 'var(--text-muted)' }}>({pctOfTotal.toFixed(1)}% of total)</span>
+                            </div>
+                          );
+                        })()}
+
+                        <svg
+                          viewBox={`0 0 ${tradeDistData.W} ${tradeDistData.H}`}
+                          className="d3-responsive-svg"
+                          role="img"
+                          aria-label="Trade Return Distribution Histogram"
+                        >
+                          {/* Y-Axis Gridlines */}
+                          {tradeDistData.yTicks.map((t, i) => (
+                            <g key={i}>
+                              <line
+                                x1={tradeDistData.PAD.l}
+                                y1={tradeDistData.yScale(t)}
+                                x2={tradeDistData.W - tradeDistData.PAD.r}
+                                y2={tradeDistData.yScale(t)}
+                                stroke="var(--border-subtle, rgba(255,255,255,0.08))"
+                                strokeDasharray={t === 0 ? undefined : '3 3'}
+                              />
+                              <text
+                                x={tradeDistData.PAD.l - 8}
+                                y={tradeDistData.yScale(t) + 3}
+                                textAnchor="end"
+                                className="chart-axis-label"
+                              >
+                                {t}
+                              </text>
+                            </g>
+                          ))}
+
+                          {/* Histogram Bins */}
+                          {tradeDistData.bins.map((b, idx) => {
+                            const x0 = tradeDistData.xScale(b.x0 ?? 0);
+                            const x1 = tradeDistData.xScale(b.x1 ?? 0);
+                            const barW = Math.max(2, x1 - x0 - 2);
+                            const barY = tradeDistData.yScale(b.length);
+                            const barH = Math.max(0, tradeDistData.yScale(0) - barY);
+                            const fill = (b.x0 ?? 0) >= 0
+                              ? 'var(--profit-green)'
+                              : (b.x1 ?? 0) <= 0
+                                ? 'var(--loss-red)'
+                                : 'var(--accent-amber)';
+
+                            return (
+                              <rect
+                                key={idx}
+                                x={x0 + 1}
+                                y={barY}
+                                width={barW}
+                                height={barH}
+                                rx={2}
+                                fill={fill}
+                                opacity={hoveredDistBin === null || hoveredDistBin === idx ? 0.85 : 0.42}
+                                style={{ cursor: 'pointer' }}
+                                onMouseEnter={() => setHoveredDistBin(idx)}
+                                onMouseLeave={() => setHoveredDistBin(null)}
+                              />
+                            );
+                          })}
+
+                          {/* 0% Breakeven Reference Line */}
+                          {tradeDistData.zeroX !== null && (
+                            <line
+                              x1={tradeDistData.zeroX}
+                              y1={tradeDistData.PAD.t}
+                              x2={tradeDistData.zeroX}
+                              y2={tradeDistData.H - tradeDistData.PAD.b}
+                              stroke="var(--text-muted, rgba(255,255,255,0.35))"
+                              strokeWidth={1.2}
+                            />
+                          )}
+
+                          {/* Mean / Expectancy Vertical Marker */}
+                          <g pointerEvents="none">
+                            <line
+                              x1={tradeDistData.meanX}
+                              y1={tradeDistData.PAD.t - 6}
+                              x2={tradeDistData.meanX}
+                              y2={tradeDistData.H - tradeDistData.PAD.b}
+                              stroke="var(--accent-cyan)"
+                              strokeWidth={2}
+                              strokeDasharray="4 3"
+                            />
+                            <text
+                              x={Math.min(tradeDistData.W - tradeDistData.PAD.r - 4, Math.max(tradeDistData.PAD.l + 4, tradeDistData.meanX + 6))}
+                              y={tradeDistData.PAD.t + 6}
+                              textAnchor={tradeDistData.meanX > tradeDistData.W - 140 ? 'end' : 'start'}
+                              className="chart-axis-label"
+                              style={{ fill: 'var(--accent-cyan)', fontWeight: 700 }}
+                            >
+                              Mean: {tradeDistData.meanRet >= 0 ? '+' : ''}{tradeDistData.meanRet.toFixed(2)}%
+                            </text>
+                          </g>
+
+                          {/* X-Axis Return % Ticks */}
+                          {tradeDistData.xTicks.map((t, i) => (
+                            <text
+                              key={i}
+                              x={tradeDistData.xScale(t)}
+                              y={tradeDistData.H - 12}
+                              textAnchor="middle"
+                              className="chart-axis-label"
+                            >
+                              {t >= 0 ? `+${t.toFixed(0)}%` : `${t.toFixed(0)}%`}
+                            </text>
+                          ))}
+                        </svg>
+                      </div>
+                    )}
+                  </div>
+
                   <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                     <input
                       type="text"

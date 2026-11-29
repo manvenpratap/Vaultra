@@ -3,7 +3,7 @@ import * as d3 from 'd3';
 import anime from 'animejs';
 import { 
   Compass, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, 
-  Activity, ShieldAlert, BarChart2
+  Activity, ShieldAlert, BarChart2, RotateCcw, ZoomIn, History
 } from 'lucide-react';
 import { playMicroTickSound } from '../../utils/soundService';
 import { useTablePagination } from '../../hooks/useTablePagination';
@@ -93,7 +93,9 @@ export function SectorRotationRRG() {
   const [error, setError] = useState<string | null>(null);
 
   const [activeGroup, setActiveGroup] = useState<string>('ALL');
-  const [hoveredSector, setHoveredSector] = useState<SectorRRGDetail | null>(null);
+  const [hoveredSectorKey, setHoveredSectorKey] = useState<string | null>(null);
+  const [weeksBack, setWeeksBack] = useState<number>(0);
+  const [zoomTransform, setZoomTransform] = useState<d3.ZoomTransform>(() => d3.zoomIdentity);
 
   const fetchData = async (forceRefresh = false) => {
     setLoading(true);
@@ -117,6 +119,9 @@ export function SectorRotationRRG() {
       setRotationData(rot);
       setBreadthData(br);
       setValuationData(val);
+      if (forceRefresh) {
+        setWeeksBack(0);
+      }
     } catch (err: any) {
       setError(err.message || 'Error loading sector rotation telemetry');
     } finally {
@@ -128,13 +133,64 @@ export function SectorRotationRRG() {
     fetchData();
   }, []);
 
+  const maxTailLen = useMemo(() => {
+    if (!rotationData?.sectors?.length) return 0;
+    return Math.max(0, ...rotationData.sectors.map(s => s.tail?.length || 0));
+  }, [rotationData]);
+
+  const clampedWeeksBack = Math.min(weeksBack, Math.max(0, maxTailLen - 1));
+
   const filteredSectors = useMemo(() => {
     if (!rotationData?.sectors) return [];
     if (activeGroup === 'ALL') return rotationData.sectors;
     return rotationData.sectors.filter(s => s.group.toUpperCase() === activeGroup);
   }, [rotationData, activeGroup]);
 
+  // Compute each sector's head & visible tail at `clampedWeeksBack` along real `sec.tail`
+  const displaySectors = useMemo(() => {
+    return filteredSectors.map(sec => {
+      const fullTail = sec.tail || [];
+      if (clampedWeeksBack === 0 || fullTail.length === 0) {
+        return {
+          ...sec,
+          activeRatio: sec.rs_ratio,
+          activeMomentum: sec.rs_momentum,
+          activeQuadrant: sec.quadrant,
+          activeDate: rotationData?.as_of_date || '',
+          visibleTail: fullTail,
+        };
+      }
+      const targetIdx = Math.max(0, fullTail.length - 1 - clampedWeeksBack);
+      const pt = fullTail[targetIdx];
+      const normQuad = (pt.quadrant?.toUpperCase() || sec.quadrant) as SectorRRGDetail['quadrant'];
+      return {
+        ...sec,
+        activeRatio: pt.rs_ratio,
+        activeMomentum: pt.rs_momentum,
+        activeQuadrant: normQuad,
+        activeDate: pt.date,
+        visibleTail: fullTail.slice(0, targetIdx + 1),
+      };
+    });
+  }, [filteredSectors, clampedWeeksBack, rotationData?.as_of_date]);
+
+  const scrubbedDate = useMemo(() => {
+    if (clampedWeeksBack === 0) return rotationData?.as_of_date || '';
+    for (const sec of displaySectors) {
+      if ((sec.tail?.length || 0) > clampedWeeksBack && sec.activeDate) {
+        return sec.activeDate;
+      }
+    }
+    return displaySectors[0]?.activeDate || rotationData?.as_of_date || '';
+  }, [clampedWeeksBack, displaySectors, rotationData?.as_of_date]);
+
+  const hoveredSector = useMemo(() => {
+    if (!hoveredSectorKey) return null;
+    return displaySectors.find(s => s.key === hoveredSectorKey) || null;
+  }, [displaySectors, hoveredSectorKey]);
+
   const rrgSvgRef = useRef<SVGSVGElement | null>(null);
+  const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
 
   // D3.js Coordinate Scales:
   // X: 94..106 -> 40..660, Y: 94..106 -> 460..40
@@ -147,13 +203,47 @@ export function SectorRotationRRG() {
     };
   }, []);
 
+  // Attach interactive d3.zoom() (1x .. 4x) to the RRG quadrant <svg>
+  useEffect(() => {
+    const svgEl = rrgSvgRef.current;
+    if (!svgEl) return;
+
+    const zoom = d3.zoom<SVGSVGElement, unknown>()
+      .scaleExtent([1, 4])
+      .extent([[0, 0], [700, 500]])
+      .translateExtent([[0, 0], [700, 500]])
+      .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
+        setZoomTransform(event.transform);
+      });
+
+    zoomBehaviorRef.current = zoom;
+    const selection = d3.select(svgEl);
+    selection.call(zoom);
+
+    return () => {
+      selection.on('.zoom', null);
+    };
+  }, [rotationData]);
+
+  const handleResetZoom = () => {
+    if (!rrgSvgRef.current || !zoomBehaviorRef.current) return;
+    const selection = d3.select(rrgSvgRef.current);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      selection.call(zoomBehaviorRef.current.transform, d3.zoomIdentity);
+    } else {
+      selection.transition().duration(250).call(zoomBehaviorRef.current.transform, d3.zoomIdentity);
+    }
+  };
+
+  const isDefaultZoom = zoomTransform.k === 1 && zoomTransform.x === 0 && zoomTransform.y === 0;
+
   // Deterministic label collision-avoidance offsets so nearby sectors (e.g. BANK & FINSERV) never overlap
   const labelOffsets = useMemo(() => {
     const placed: Array<{ x: number; y: number }> = [];
     const offsets: Record<string, { dx: number; dy: number }> = {};
-    filteredSectors.forEach(sec => {
-      const cx = mapX(sec.rs_ratio);
-      const cy = mapY(sec.rs_momentum);
+    displaySectors.forEach(sec => {
+      const cx = mapX(sec.activeRatio);
+      const cy = mapY(sec.activeMomentum);
       let dx = 8;
       let dy = 4;
       for (const p of placed) {
@@ -165,7 +255,7 @@ export function SectorRotationRRG() {
       offsets[sec.key] = { dx, dy };
     });
     return offsets;
-  }, [filteredSectors, mapX, mapY]);
+  }, [displaySectors, mapX, mapY]);
 
   // Anime.js staggered entrance on RRG sector nodes
   useEffect(() => {
@@ -336,144 +426,208 @@ export function SectorRotationRRG() {
                 </button>
               ))}
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-              Center (100, 100) = NIFTY 50 Benchmark Equivalence
+            <div className="rrg-zoom-controls">
+              <span className="rrg-zoom-badge" data-tooltip="Scroll or pinch to zoom (1x–4x), drag to pan">
+                <ZoomIn size={12} />
+                <span>{zoomTransform.k.toFixed(1)}x</span>
+              </span>
+              <button
+                type="button"
+                className="rrg-reset-zoom-btn"
+                onClick={handleResetZoom}
+                disabled={isDefaultZoom}
+                data-tooltip="Reset RRG pan and zoom to 1x"
+              >
+                <RotateCcw size={12} />
+                <span>Reset Zoom</span>
+              </button>
             </div>
           </div>
 
-          <svg ref={rrgSvgRef} className="rrg-svg-canvas" viewBox="0 0 700 500">
-            {/* 4 Quadrants Background Fills */}
-            {/* Top-Right: Leading */}
-            <rect x="350" y="40" width="310" height="210" fill="rgba(16, 185, 129, 0.05)" />
-            {/* Top-Left: Improving */}
-            <rect x="40" y="40" width="310" height="210" fill="rgba(59, 130, 246, 0.05)" />
-            {/* Bottom-Left: Lagging */}
-            <rect x="40" y="250" width="310" height="210" fill="rgba(239, 68, 68, 0.05)" />
-            {/* Bottom-Right: Weakening */}
-            <rect x="350" y="250" width="310" height="210" fill="rgba(245, 158, 11, 0.05)" />
+          {maxTailLen > 1 && (
+            <div className="rrg-scrubber-bar">
+              <div className="rrg-scrubber-label">
+                <History size={13} className="text-cyan" />
+                <span>Historical Tail</span>
+              </div>
+              <input
+                type="range"
+                className="rrg-scrubber-slider"
+                min={0}
+                max={maxTailLen - 1}
+                step={1}
+                value={clampedWeeksBack}
+                onChange={(e) => setWeeksBack(Number(e.target.value))}
+                aria-label="Historical tail weeks back"
+                data-tooltip="Scrub comet heads and tails backward or forward in time"
+              />
+              <div className="rrg-scrubber-meta">
+                <span>
+                  {clampedWeeksBack === 0
+                    ? `Latest (${scrubbedDate})`
+                    : `${clampedWeeksBack}w back (${scrubbedDate})`}
+                </span>
+                {clampedWeeksBack > 0 && (
+                  <button
+                    type="button"
+                    className="rrg-scrubber-reset"
+                    onClick={() => setWeeksBack(0)}
+                    data-tooltip="Jump back to latest week"
+                  >
+                    Latest
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
-            {/* Quadrant Watermark Labels */}
-            <text x="640" y="65" textAnchor="end" fill="var(--profit-green)" fontSize="13" fontWeight="700" opacity="0.95">
-              LEADING ↗
-            </text>
-            <text x="60" y="65" textAnchor="start" fill="var(--accent-cyan)" fontSize="13" fontWeight="700" opacity="0.95">
-              ↖ IMPROVING
-            </text>
-            <text x="60" y="445" textAnchor="start" fill="var(--loss-red)" fontSize="13" fontWeight="700" opacity="0.95">
-              ↙ LAGGING
-            </text>
-            <text x="640" y="445" textAnchor="end" fill="var(--accent-amber)" fontSize="13" fontWeight="700" opacity="0.95">
-              WEAKENING ↘
-            </text>
+          <svg
+            ref={rrgSvgRef}
+            className={`rrg-svg-canvas ${zoomTransform.k > 1 ? 'is-zoomed' : ''}`}
+            viewBox="0 0 700 500"
+          >
+            <defs>
+              <clipPath id="rrg-plot-clip">
+                <rect x="40" y="40" width="620" height="420" />
+              </clipPath>
+            </defs>
 
-            {/* Axes & Center Crosshairs */}
-            <line x1="40" y1="250" x2="660" y2="250" className="rrg-axis-line" stroke="var(--border-color)" strokeDasharray="3 3" />
-            <line x1="350" y1="40" x2="350" y2="460" className="rrg-axis-line" stroke="var(--border-color)" strokeDasharray="3 3" />
+            <g clipPath="url(#rrg-plot-clip)">
+              <g transform={zoomTransform.toString()}>
+                {/* 4 Quadrants Background Fills */}
+                {/* Top-Right: Leading */}
+                <rect x="350" y="40" width="310" height="210" fill="rgba(16, 185, 129, 0.05)" />
+                {/* Top-Left: Improving */}
+                <rect x="40" y="40" width="310" height="210" fill="rgba(59, 130, 246, 0.05)" />
+                {/* Bottom-Left: Lagging */}
+                <rect x="40" y="250" width="310" height="210" fill="rgba(239, 68, 68, 0.05)" />
+                {/* Bottom-Right: Weakening */}
+                <rect x="350" y="250" width="310" height="210" fill="rgba(245, 158, 11, 0.05)" />
 
-            {/* Axis Tick Labels */}
+                {/* Quadrant Watermark Labels */}
+                <text x="640" y="65" textAnchor="end" fill="var(--profit-green)" fontSize="13" fontWeight="700" opacity="0.95">
+                  LEADING ↗
+                </text>
+                <text x="60" y="65" textAnchor="start" fill="var(--accent-cyan)" fontSize="13" fontWeight="700" opacity="0.95">
+                  ↖ IMPROVING
+                </text>
+                <text x="60" y="445" textAnchor="start" fill="var(--loss-red)" fontSize="13" fontWeight="700" opacity="0.95">
+                  ↙ LAGGING
+                </text>
+                <text x="640" y="445" textAnchor="end" fill="var(--accent-amber)" fontSize="13" fontWeight="700" opacity="0.95">
+                  WEAKENING ↘
+                </text>
+
+                {/* Axes & Center Crosshairs */}
+                <line x1="40" y1="250" x2="660" y2="250" className="rrg-axis-line" stroke="var(--border-color)" strokeDasharray="3 3" />
+                <line x1="350" y1="40" x2="350" y2="460" className="rrg-axis-line" stroke="var(--border-color)" strokeDasharray="3 3" />
+
+                {/* Tails & Nodes for filtered sectors */}
+                {displaySectors.map((sec, sIdx) => {
+                  const curX = mapX(sec.activeRatio);
+                  const curY = mapY(sec.activeMomentum);
+                  const color = getQuadrantColor(sec.activeQuadrant);
+                  const isHovered = hoveredSector?.key === sec.key;
+
+                  // Tail points up to scrubbed week
+                  const tailCoords = sec.visibleTail.map(tp => ({ x: mapX(tp.rs_ratio), y: mapY(tp.rs_momentum) }));
+                  const pointsStr = tailCoords.map(p => `${p.x},${p.y}`).join(' ');
+
+                  return (
+                    <g
+                      key={sec.key}
+                      className="rrg-node-group"
+                      onMouseEnter={() => {
+                        setHoveredSectorKey(sec.key);
+                        playMicroTickSound();
+                      }}
+                      onMouseLeave={() => setHoveredSectorKey(null)}
+                      style={{ cursor: 'pointer', transformOrigin: `${curX}px ${curY}px` }}
+                    >
+                      {/* Trail Polyline with Kinetic Comet Styling */}
+                      {tailCoords.length > 1 && (
+                        <>
+                          <polyline
+                            points={pointsStr}
+                            fill="none"
+                            className="rrg-trail-polyline"
+                            stroke={color}
+                            strokeWidth={isHovered ? 3.5 : 1.8}
+                            strokeOpacity={isHovered ? 0.95 : 0.45}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ animationDelay: `${sIdx * 45}ms` }}
+                          />
+                          {isHovered && (
+                            <polyline
+                              points={pointsStr}
+                              fill="none"
+                              stroke="#ffffff"
+                              strokeWidth={1.2}
+                              strokeOpacity={0.8}
+                              strokeLinecap="round"
+                            />
+                          )}
+                        </>
+                      )}
+
+                      {/* Historical trail dots */}
+                      {tailCoords.slice(0, -1).map((tp, idx) => (
+                        <circle
+                          key={idx}
+                          cx={tp.x}
+                          cy={tp.y}
+                          r={isHovered ? 3.5 : 2}
+                          fill={color}
+                          opacity={0.3 + (idx / tailCoords.length) * 0.4}
+                        />
+                      ))}
+
+                      {/* Current Active Head Node with Radiant Pulse Ring */}
+                      {isHovered && (
+                        <circle
+                          cx={curX}
+                          cy={curY}
+                          r={14}
+                          fill="none"
+                          stroke={color}
+                          strokeWidth={1.5}
+                          strokeOpacity={0.6}
+                          className="rrg-comet-pulse"
+                        />
+                      )}
+                      <circle
+                        cx={curX}
+                        cy={curY}
+                        r={isHovered ? 8 : 6}
+                        fill={color}
+                        stroke="#ffffff"
+                        strokeWidth={isHovered ? 2.5 : 1.5}
+                      />
+
+                      {/* Label with collision-avoidance offset */}
+                      <text
+                        x={curX + (labelOffsets[sec.key]?.dx ?? 8)}
+                        y={curY + (labelOffsets[sec.key]?.dy ?? 4)}
+                        fill={isHovered ? 'var(--text-primary)' : color}
+                        fontSize={isHovered ? '12' : '10'}
+                        fontWeight={isHovered ? '800' : '600'}
+                      >
+                        {sec.key}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            </g>
+
+            {/* Axis Tick Labels (fixed outside zoomable plot clip) */}
             <text x="350" y="480" textAnchor="middle" fill="var(--text-muted)" fontSize="11">
-              RS-Ratio (J-Ratio) → Relative Strength
+              RS-Ratio (J-Ratio) → Relative Strength · Center (100, 100) = {rotationData?.benchmark || 'NIFTY 50'}
             </text>
             <text x="15" y="250" textAnchor="middle" fill="var(--text-muted)" fontSize="11" transform="rotate(-90 20 250)">
               RS-Momentum (J-Mom) → Rate of Change
             </text>
-
-            {/* Tails & Nodes for filtered sectors */}
-            {filteredSectors.map((sec, sIdx) => {
-              const curX = mapX(sec.rs_ratio);
-              const curY = mapY(sec.rs_momentum);
-              const color = getQuadrantColor(sec.quadrant);
-              const isHovered = hoveredSector?.key === sec.key;
-
-              // Tail points
-              const tailCoords = sec.tail.map(tp => ({ x: mapX(tp.rs_ratio), y: mapY(tp.rs_momentum) }));
-              const pointsStr = tailCoords.map(p => `${p.x},${p.y}`).join(' ');
-
-              return (
-                <g
-                  key={sec.key}
-                  className="rrg-node-group"
-                  onMouseEnter={() => {
-                    setHoveredSector(sec);
-                    playMicroTickSound();
-                  }}
-                  onMouseLeave={() => setHoveredSector(null)}
-                  style={{ cursor: 'pointer', transformOrigin: `${curX}px ${curY}px` }}
-                >
-                  {/* Trail Polyline with Kinetic Comet Styling */}
-                  {tailCoords.length > 1 && (
-                    <>
-                      <polyline
-                        points={pointsStr}
-                        fill="none"
-                        className="rrg-trail-polyline"
-                        stroke={color}
-                        strokeWidth={isHovered ? 3.5 : 1.8}
-                        strokeOpacity={isHovered ? 0.95 : 0.45}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        style={{ animationDelay: `${sIdx * 45}ms` }}
-                      />
-                      {isHovered && (
-                        <polyline
-                          points={pointsStr}
-                          fill="none"
-                          stroke="#ffffff"
-                          strokeWidth={1.2}
-                          strokeOpacity={0.8}
-                          strokeLinecap="round"
-                        />
-                      )}
-                    </>
-                  )}
-
-                  {/* Historical trail dots */}
-                  {tailCoords.slice(0, -1).map((tp, idx) => (
-                    <circle
-                      key={idx}
-                      cx={tp.x}
-                      cy={tp.y}
-                      r={isHovered ? 3.5 : 2}
-                      fill={color}
-                      opacity={0.3 + (idx / tailCoords.length) * 0.4}
-                    />
-                  ))}
-
-                  {/* Current Active Head Node with Radiant Pulse Ring */}
-                  {isHovered && (
-                    <circle
-                      cx={curX}
-                      cy={curY}
-                      r={14}
-                      fill="none"
-                      stroke={color}
-                      strokeWidth={1.5}
-                      strokeOpacity={0.6}
-                      className="rrg-comet-pulse"
-                    />
-                  )}
-                  <circle
-                    cx={curX}
-                    cy={curY}
-                    r={isHovered ? 8 : 6}
-                    fill={color}
-                    stroke="#ffffff"
-                    strokeWidth={isHovered ? 2.5 : 1.5}
-                  />
-
-                  {/* Label with collision-avoidance offset */}
-                  <text
-                    x={curX + (labelOffsets[sec.key]?.dx ?? 8)}
-                    y={curY + (labelOffsets[sec.key]?.dy ?? 4)}
-                    fill={isHovered ? 'var(--text-primary)' : color}
-                    fontSize={isHovered ? '12' : '10'}
-                    fontWeight={isHovered ? '800' : '600'}
-                  >
-                    {sec.key}
-                  </text>
-                </g>
-              );
-            })}
           </svg>
 
           {/* Hover Details Floating Strip */}
@@ -491,13 +645,16 @@ export function SectorRotationRRG() {
               fontSize: '0.8rem'
             }}>
               <div>
-                <strong style={{ color: getQuadrantColor(hoveredSector.quadrant) }}>{hoveredSector.label}</strong>
+                <strong style={{ color: getQuadrantColor(hoveredSector.activeQuadrant) }}>{hoveredSector.label}</strong>
                 <span style={{ color: '#94a3b8', marginLeft: '6px' }}>({hoveredSector.group})</span>
               </div>
               <div>Price: ₹{hoveredSector.current_price.toLocaleString('en-IN')} ({hoveredSector.change_pct > 0 ? '+' : ''}{hoveredSector.change_pct}%)</div>
-              <div>RS-Ratio: <strong>{hoveredSector.rs_ratio}</strong> · Momentum: <strong>{hoveredSector.rs_momentum}</strong></div>
+              <div>RS-Ratio: <strong>{hoveredSector.activeRatio}</strong> · Momentum: <strong>{hoveredSector.activeMomentum}</strong></div>
               <div>50-DMA: {hoveredSector.dma50_distance_pct}% · 200-DMA: {hoveredSector.dma200_distance_pct}%</div>
-              <div>Quadrant: <span className={`badge-quadrant ${hoveredSector.quadrant.toLowerCase()}`}>{hoveredSector.quadrant}</span> ({hoveredSector.weeks_in_quadrant}w)</div>
+              <div>
+                Quadrant: <span className={`badge-quadrant ${hoveredSector.activeQuadrant.toLowerCase()}`}>{hoveredSector.activeQuadrant}</span>
+                {clampedWeeksBack === 0 ? ` (${hoveredSector.weeks_in_quadrant}w)` : ` (${hoveredSector.activeDate})`}
+              </div>
             </div>
           )}
         </div>

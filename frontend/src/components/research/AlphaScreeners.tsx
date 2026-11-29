@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import { useNavigate } from 'react-router-dom';
 import { 
   TrendingUp, Zap, Target, RefreshCw, Filter, 
@@ -7,11 +8,323 @@ import {
 import { 
   fetchVCPScreener, fetchStockbeeScreener, fetchPairTradingSignals, fetchExhaustionReversals,
   fetchQuickBacktestStats,
-  VCPCandidate, StockbeeCandidate, PairAnalysisDetail, ExhaustionSetup 
+  VCPCandidate, ContractionWave, StockbeeCandidate, PairAnalysisDetail, ExhaustionSetup 
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import { PairBasketModal } from './PairBasketModal';
 import './AlphaScreeners.css';
+
+interface PairSpreadPoint {
+  date?: string;
+  timestamp?: string;
+  zscore?: number;
+  z_score?: number;
+  z?: number;
+  spread?: number;
+}
+
+type PairWithHistory = PairAnalysisDetail & {
+  spread_history?: Array<PairSpreadPoint | number>;
+  zscore_history?: Array<PairSpreadPoint | number>;
+};
+
+function VcpContractionSparkline({
+  contractions,
+  symbol,
+  validVcp,
+}: {
+  contractions: ContractionWave[];
+  symbol: string;
+  validVcp: boolean;
+}) {
+  const width = 280;
+  const height = 58;
+  const padX = 18;
+  const padTop = 10;
+  const padBottom = 15;
+
+  const { areaPath, linePath, points, gradId } = useMemo(() => {
+    const safeGradId = `vcp-grad-${symbol.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+    const maxDepth = Math.max(5, d3.max(contractions, (d) => Math.abs(d.depth_pct)) ?? 10);
+    const yScale = d3
+      .scaleLinear()
+      .domain([0, maxDepth * 1.15])
+      .range([height - padBottom, padTop]);
+
+    const xForIndex = (i: number) =>
+      contractions.length === 1
+        ? width / 2
+        : d3.scaleLinear().domain([0, contractions.length - 1]).range([padX, width - padX])(i);
+
+    const areaGen = d3
+      .area<ContractionWave>()
+      .x((_, i) => xForIndex(i))
+      .y0(height - padBottom)
+      .y1((d) => yScale(Math.abs(d.depth_pct)))
+      .curve(d3.curveMonotoneX);
+
+    const lineGen = d3
+      .line<ContractionWave>()
+      .x((_, i) => xForIndex(i))
+      .y((d) => yScale(Math.abs(d.depth_pct)))
+      .curve(d3.curveMonotoneX);
+
+    const pts = contractions.map((w, i) => ({
+      x: xForIndex(i),
+      y: yScale(Math.abs(w.depth_pct)),
+      wave: w,
+    }));
+
+    return {
+      areaPath: contractions.length >= 2 ? (areaGen(contractions) ?? '') : '',
+      linePath: contractions.length >= 2 ? (lineGen(contractions) ?? '') : '',
+      points: pts,
+      gradId: safeGradId,
+    };
+  }, [contractions, symbol]);
+
+  const strokeColor = validVcp ? 'var(--profit-green, #10b981)' : 'var(--accent-cyan, #06b6d4)';
+
+  return (
+    <div className="alpha-vcp-sparkline-wrap">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="alpha-vcp-sparkline-svg"
+        role="img"
+        aria-label={`VCP contraction funnel sparkline for ${symbol}`}
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={strokeColor} stopOpacity={0.32} />
+            <stop offset="100%" stopColor={strokeColor} stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
+
+        <line
+          x1={padX}
+          y1={height - padBottom}
+          x2={width - padX}
+          y2={height - padBottom}
+          stroke="var(--border-subtle, rgba(255,255,255,0.12))"
+          strokeDasharray="2 3"
+          strokeWidth={1}
+        />
+
+        {areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
+        {linePath && (
+          <path
+            d={linePath}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth={1.75}
+            strokeLinecap="round"
+          />
+        )}
+
+        {points.map(({ x, y, wave }) => (
+          <g key={wave.number}>
+            <circle
+              cx={x}
+              cy={y}
+              r={3}
+              fill={strokeColor}
+              stroke="var(--bg-card, #0f172a)"
+              strokeWidth={1.2}
+            >
+              <title>{`W${wave.number}: -${wave.depth_pct}% (${wave.length_days}d)`}</title>
+            </circle>
+            <text
+              x={x}
+              y={height - 3}
+              textAnchor="middle"
+              className="alpha-sparkline-label font-mono"
+            >
+              {`W${wave.number}`}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function PairZScoreBandChart({ pair }: { pair: PairWithHistory }) {
+  const width = 300;
+  const height = 92;
+  const margin = { top: 10, right: 28, bottom: 14, left: 10 };
+
+  const series = useMemo(() => {
+    const raw = pair.spread_history?.length
+      ? pair.spread_history
+      : pair.zscore_history?.length
+        ? pair.zscore_history
+        : [];
+
+    const parsed: Array<{ idx: number; z: number; date?: string }> = [];
+    raw.forEach((item, idx) => {
+      if (typeof item === 'number') {
+        if (Number.isFinite(item)) parsed.push({ idx, z: item });
+        return;
+      }
+      if (item && typeof item === 'object') {
+        const val = item.zscore ?? item.z_score ?? item.z;
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          parsed.push({ idx, z: val, date: item.date ?? item.timestamp });
+        }
+      }
+    });
+    return parsed;
+  }, [pair.spread_history, pair.zscore_history]);
+
+  const chart = useMemo(() => {
+    if (series.length < 2) return null;
+
+    const maxAbs = Math.max(2.6, d3.max(series, (d) => Math.abs(d.z)) ?? 2.6);
+    const xScale = d3
+      .scaleLinear()
+      .domain([0, series.length - 1])
+      .range([margin.left, width - margin.right]);
+
+    const yScale = d3
+      .scaleLinear()
+      .domain([-maxAbs, maxAbs])
+      .range([height - margin.bottom, margin.top]);
+
+    const lineGen = d3
+      .line<{ idx: number; z: number }>()
+      .x((_, i) => xScale(i))
+      .y((d) => yScale(d.z))
+      .curve(d3.curveMonotoneX);
+
+    const last = series[series.length - 1];
+    return {
+      linePath: lineGen(series) ?? '',
+      yZero: yScale(0),
+      yPlus2: yScale(2),
+      yMinus2: yScale(-2),
+      yTop: yScale(maxAbs),
+      yBottom: yScale(-maxAbs),
+      lastX: xScale(series.length - 1),
+      lastY: yScale(last.z),
+      lastZ: last.z,
+    };
+  }, [series]);
+
+  if (!chart) {
+    return (
+      <div className="alpha-zscore-band-box alpha-zscore-empty">
+        <span className="alpha-zscore-empty-title">Spread Z-Score Band (±2σ)</span>
+        <span className="alpha-zscore-empty-sub font-mono">
+          Spread Z-score history unavailable · Current: {pair.current_zscore >= 0 ? `+${pair.current_zscore.toFixed(2)}` : pair.current_zscore.toFixed(2)}σ
+        </span>
+      </div>
+    );
+  }
+
+  const lastColor =
+    Math.abs(chart.lastZ) >= 3.5
+      ? 'var(--accent-rose, #f43f5e)'
+      : Math.abs(chart.lastZ) >= 2.0
+        ? 'var(--profit-green, #10b981)'
+        : 'var(--accent-cyan, #06b6d4)';
+
+  return (
+    <div className="alpha-zscore-band-box">
+      <div className="alpha-zscore-band-header">
+        <span className="alpha-ladder-label">Spread Z-Score Band (±2σ Entry Zones)</span>
+        <span className="alpha-zscore-pts font-mono">{series.length}d</span>
+      </div>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="alpha-zscore-band-svg"
+        role="img"
+        aria-label={`Spread Z-Score band for ${pair.symbol_a} / ${pair.symbol_b}`}
+      >
+        {/* +2σ Short Spread Entry Zone */}
+        <rect
+          x={margin.left}
+          y={chart.yTop}
+          width={width - margin.left - margin.right}
+          height={Math.max(0, chart.yPlus2 - chart.yTop)}
+          className="alpha-zband-short-zone"
+        />
+
+        {/* -2σ Long Spread Entry Zone */}
+        <rect
+          x={margin.left}
+          y={chart.yMinus2}
+          width={width - margin.left - margin.right}
+          height={Math.max(0, chart.yBottom - chart.yMinus2)}
+          className="alpha-zband-long-zone"
+        />
+
+        {/* +2σ, 0, -2σ reference lines */}
+        <line
+          x1={margin.left}
+          y1={chart.yPlus2}
+          x2={width - margin.right}
+          y2={chart.yPlus2}
+          stroke="var(--accent-rose, #f43f5e)"
+          strokeOpacity={0.55}
+          strokeDasharray="3 3"
+          strokeWidth={1}
+        />
+        <line
+          x1={margin.left}
+          y1={chart.yZero}
+          x2={width - margin.right}
+          y2={chart.yZero}
+          stroke="var(--text-muted, #94a3b8)"
+          strokeOpacity={0.6}
+          strokeDasharray="2 2"
+          strokeWidth={1}
+        />
+        <line
+          x1={margin.left}
+          y1={chart.yMinus2}
+          x2={width - margin.right}
+          y2={chart.yMinus2}
+          stroke="var(--profit-green, #10b981)"
+          strokeOpacity={0.55}
+          strokeDasharray="3 3"
+          strokeWidth={1}
+        />
+
+        {/* Axis labels */}
+        <text x={width - margin.right + 4} y={chart.yPlus2 + 3} className="alpha-zband-axis font-mono">
+          +2σ
+        </text>
+        <text x={width - margin.right + 4} y={chart.yZero + 3} className="alpha-zband-axis font-mono">
+          0
+        </text>
+        <text x={width - margin.right + 4} y={chart.yMinus2 + 3} className="alpha-zband-axis font-mono">
+          -2σ
+        </text>
+
+        {/* Z-Score trajectory */}
+        <path
+          d={chart.linePath}
+          fill="none"
+          stroke="var(--accent-cyan, #06b6d4)"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+        />
+
+        {/* Latest Z-Score marker */}
+        <circle
+          cx={chart.lastX}
+          cy={chart.lastY}
+          r={3.2}
+          fill={lastColor}
+          stroke="var(--bg-card, #0f172a)"
+          strokeWidth={1.2}
+        >
+          <title>{`Latest Z-Score: ${chart.lastZ >= 0 ? '+' : ''}${chart.lastZ.toFixed(2)}σ`}</title>
+        </circle>
+      </svg>
+    </div>
+  );
+}
 
 interface AlphaScreenersProps {
   initialTab?: 'vcp' | 'stockbee' | 'pairs' | 'exhaustion';
@@ -453,6 +766,11 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                 {c.contractions && c.contractions.length > 0 && (
                   <div className="alpha-contractions-ladder">
                     <span className="alpha-ladder-label">Contractions (Depth Decay):</span>
+                    <VcpContractionSparkline
+                      contractions={c.contractions}
+                      symbol={c.symbol}
+                      validVcp={c.valid_vcp}
+                    />
                     <div className="alpha-waves-row">
                       {c.contractions.map((w, idx) => (
                         <div key={idx} className="alpha-wave-badge font-mono">
@@ -660,6 +978,9 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                     <span className="alpha-lvl-val text-amber">{p.half_life_days.toFixed(1)} Days</span>
                   </div>
                 </div>
+
+                {/* Spread Z-Score Band (±2σ) */}
+                <PairZScoreBandChart pair={p as PairWithHistory} />
 
                 {/* Pair Action & Whole F&O Contract Sizing */}
                 <div className="alpha-pair-banner">

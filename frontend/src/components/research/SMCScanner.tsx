@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import * as d3 from 'd3';
 import {
   ShieldCheck, ArrowUpRight, ArrowDownRight, RefreshCw, Search,
   Layers, BarChart2, Eye, Zap, AlertCircle, Clock, Crosshair
@@ -42,6 +43,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>(isCockpit ? 'scatter' : 'table');
   const [hoveredSetup, setHoveredSetup] = useState<SMCSetup | null>(null);
+  const scatterSvgRef = useRef<SVGSVGElement | null>(null);
 
   // Sync with shared search from parent cockpit if provided
   useEffect(() => {
@@ -231,6 +233,31 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
       };
     });
   }, [scatterSetups]);
+
+  const delaunay = useMemo(() => {
+    if (processedPoints.length === 0) return null;
+    return d3.Delaunay.from(
+      processedPoints,
+      d => d.cx,
+      d => d.cy
+    );
+  }, [processedPoints]);
+
+  const handleScatterMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+    if (!delaunay || !scatterSvgRef.current || processedPoints.length === 0) return;
+    const [x, y] = d3.pointer(e.nativeEvent, scatterSvgRef.current);
+    if (x < 35 || x > 825 || y < 25 || y > 475) {
+      if (hoveredSetup) setHoveredSetup(null);
+      return;
+    }
+    const idx = delaunay.find(x, y);
+    if (idx >= 0 && idx < processedPoints.length) {
+      const nearest = processedPoints[idx];
+      if (nearest.setup.id !== hoveredSetup?.id) {
+        setHoveredSetup(nearest.setup);
+      }
+    }
+  }, [delaunay, processedPoints, hoveredSetup]);
 
   const hoveredPoint = useMemo(() => {
     if (!hoveredSetup) return null;
@@ -895,8 +922,16 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
             </div>
           </div>
 
-          <div className="smc-scatter-canvas-wrap">
-            <svg viewBox="0 0 860 500" className="smc-scatter-svg">
+          <div
+            className="smc-scatter-canvas-wrap"
+            onMouseLeave={() => setHoveredSetup(null)}
+          >
+            <svg
+              ref={scatterSvgRef}
+              viewBox="0 0 860 500"
+              className="smc-scatter-svg"
+              onMouseMove={handleScatterMouseMove}
+            >
               <defs>
                 <radialGradient id="bullGrad" cx="40%" cy="40%" r="60%">
                   <stop offset="0%" stopColor="#34d399" stopOpacity="0.9" />
@@ -1001,6 +1036,15 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                   <text x="26" y={hoveredPoint.cy + 3.5} textAnchor="middle" fill="#ffffff" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
                     {hoveredPoint.setup.distance_pct > 0 ? `+${hoveredPoint.setup.distance_pct}%` : `${hoveredPoint.setup.distance_pct}%`}
                   </text>
+                  {/* Voronoi Snap Highlight Ring */}
+                  <circle
+                    cx={hoveredPoint.cx}
+                    cy={hoveredPoint.cy}
+                    r={hoveredPoint.r + 14}
+                    fill="none"
+                    stroke={hoveredPoint.isBull ? 'var(--profit-green, #10b981)' : 'var(--loss-red, #f43f5e)'}
+                    className="voronoi-snap-ring"
+                  />
                 </g>
               )}
 

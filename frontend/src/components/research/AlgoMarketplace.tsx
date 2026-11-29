@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import * as d3 from 'd3';
 import { 
   Shield, 
   TrendingUp, 
@@ -242,6 +243,662 @@ const RISK_STYLES = [
 ];
 
 const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const;
+
+const STRATEGY_STACK_COLORS = [
+  'var(--accent-cyan, #38bdf8)',
+  'var(--profit-green, #10b981)',
+  'var(--color-accent, #6366f1)',
+  'var(--accent-amber, #f59e0b)',
+  '#a855f7',
+  '#ec4899',
+  '#14b8a6',
+  '#fb7185',
+  '#84cc16',
+  '#0ea5e9',
+  '#f97316',
+  '#8b5cf6',
+];
+
+function sortStrategyCodes(codes: string[]): string[] {
+  return [...codes].sort((a, b) => {
+    const numA = Number.parseInt(a.replace(/\D+/g, ''), 10);
+    const numB = Number.parseInt(b.replace(/\D+/g, ''), 10);
+    if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB;
+    return a.localeCompare(b);
+  });
+}
+
+interface DayMarginRow {
+  day: string;
+  total: number;
+  [code: string]: string | number;
+}
+
+interface DailyMarginStackedTimelineProps {
+  dailySplit: Record<string, number>;
+  peakCapital: number;
+  peakDay: string;
+  strategies: ConfigSlipData['strategies'];
+  strategyCards: StrategyCard[];
+  formatInr: (val: number) => string;
+  formatFullInr: (val: number) => string;
+}
+
+function DailyMarginStackedTimeline({
+  dailySplit,
+  peakCapital,
+  peakDay,
+  strategies,
+  strategyCards,
+  formatInr,
+  formatFullInr,
+}: DailyMarginStackedTimelineProps) {
+  const [hoveredSegment, setHoveredSegment] = useState<{
+    day: string;
+    code: string;
+    name: string;
+    lots: number;
+    margin: number;
+    dayTotal: number;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const chartModel = useMemo(() => {
+    if (!strategies?.length || !strategyCards?.length) return null;
+
+    const cardMap = new Map(strategyCards.map(c => [c.code, c]));
+    const activeStrategies = strategies.filter(s => {
+      const card = cardMap.get(s.code);
+      return Boolean(card && s.lots > 0 && (card.marginPerLot || 0) > 0);
+    });
+    if (activeStrategies.length === 0) return null;
+
+    const activeCodes = sortStrategyCodes(activeStrategies.map(s => s.code));
+    const stratLookup = new Map(
+      activeStrategies.map(s => {
+        const card = cardMap.get(s.code)!;
+        return [
+          s.code,
+          {
+            code: s.code,
+            name: card.name,
+            day: card.day,
+            lots: s.lots,
+            margin: (card.marginPerLot || 0) * s.lots,
+          },
+        ];
+      })
+    );
+
+    const rows: DayMarginRow[] = WEEKDAYS.map(day => {
+      const row: DayMarginRow = { day, total: 0 };
+      let sum = 0;
+      for (const code of activeCodes) {
+        const info = stratLookup.get(code);
+        const val = info && info.day === day ? info.margin : 0;
+        row[code] = val;
+        sum += val;
+      }
+      // Prefer real dailySplit total if available, else sum of strategy margins
+      row.total = dailySplit[day] ?? sum;
+      return row;
+    });
+
+    const width = 680;
+    const height = 250;
+    const margin = { top: 28, right: 24, bottom: 34, left: 66 };
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+
+    const xScale = d3
+      .scaleBand<string>()
+      .domain([...WEEKDAYS])
+      .range([0, innerWidth])
+      .padding(0.38);
+
+    const maxDayTotal = d3.max(rows, d => d.total) || 0;
+    const yMax = Math.max(peakCapital || 0, maxDayTotal, 1) * 1.14;
+    const yScale = d3.scaleLinear().domain([0, yMax]).nice().range([innerHeight, 0]);
+
+    const stackGen = d3.stack<DayMarginRow, string>().keys(activeCodes);
+    const series = stackGen(rows);
+
+    const colorMap = new Map(
+      activeCodes.map((code, idx) => [code, STRATEGY_STACK_COLORS[idx % STRATEGY_STACK_COLORS.length]])
+    );
+
+    return {
+      width,
+      height,
+      margin,
+      innerWidth,
+      innerHeight,
+      xScale,
+      yScale,
+      yTicks: yScale.ticks(4),
+      series,
+      rows,
+      activeCodes,
+      stratLookup,
+      colorMap,
+    };
+  }, [dailySplit, peakCapital, strategies, strategyCards]);
+
+  if (!chartModel) return null;
+
+  const {
+    width,
+    height,
+    margin,
+    innerWidth,
+    innerHeight,
+    xScale,
+    yScale,
+    yTicks,
+    series,
+    rows,
+    activeCodes,
+    stratLookup,
+    colorMap,
+  } = chartModel;
+
+  const ceilingY = yScale(peakCapital || 0);
+
+  return (
+    <div className="algo-d3-chart-wrap" onMouseLeave={() => setHoveredSegment(null)}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="algo-d3-svg"
+        role="img"
+        aria-label="Daily Margin Recycling Stacked Bar Timeline"
+      >
+        <g transform={`translate(${margin.left},${margin.top})`}>
+          {/* Y-axis gridlines & labels */}
+          {yTicks.map(tick => {
+            const ty = yScale(tick);
+            return (
+              <g key={tick} transform={`translate(0,${ty})`}>
+                <line
+                  x1={0}
+                  x2={innerWidth}
+                  stroke="var(--border-subtle, rgba(255,255,255,0.08))"
+                  strokeDasharray="3,3"
+                />
+                <text
+                  x={-10}
+                  dy="0.32em"
+                  textAnchor="end"
+                  className="algo-d3-axis-text mono"
+                >
+                  {formatInr(tick)}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Stacked bars */}
+          {series.map((layer: d3.Series<DayMarginRow, string>) => {
+            const code = layer.key;
+            const fill = colorMap.get(code) || 'var(--accent-cyan, #38bdf8)';
+            const info = stratLookup.get(code);
+            return (
+              <g key={code}>
+                {layer.map((d: d3.SeriesPoint<DayMarginRow>) => {
+                  const val = d[1] - d[0];
+                  if (val <= 0) return null;
+                  const day = d.data.day;
+                  const bx = xScale(day) ?? 0;
+                  const bw = xScale.bandwidth();
+                  const by = yScale(d[1]);
+                  const bh = Math.max(1, yScale(d[0]) - by);
+                  const isHovered =
+                    hoveredSegment?.day === day && hoveredSegment?.code === code;
+                  const isDimmed =
+                    hoveredSegment !== null && hoveredSegment.code !== code;
+
+                  return (
+                    <rect
+                      key={`${day}-${code}`}
+                      x={bx}
+                      y={by}
+                      width={bw}
+                      height={bh}
+                      rx={2}
+                      fill={fill}
+                      opacity={isDimmed ? 0.35 : 0.92}
+                      stroke={isHovered ? 'var(--text-primary, #ffffff)' : 'rgba(15,23,42,0.45)'}
+                      strokeWidth={isHovered ? 1.5 : 0.75}
+                      style={{ cursor: 'pointer', transition: 'opacity 0.15s ease' }}
+                      onMouseEnter={() => {
+                        setHoveredSegment({
+                          day,
+                          code,
+                          name: info?.name || code,
+                          lots: info?.lots || 0,
+                          margin: val,
+                          dayTotal: d.data.total,
+                          x: margin.left + bx + bw / 2,
+                          y: margin.top + by,
+                        });
+                      }}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+
+          {/* Day total labels above bars */}
+          {rows.map(row => {
+            const bx = (xScale(row.day) ?? 0) + xScale.bandwidth() / 2;
+            const by = yScale(row.total) - 6;
+            return (
+              <text
+                key={`total-${row.day}`}
+                x={bx}
+                y={by}
+                textAnchor="middle"
+                className="algo-d3-bar-total mono"
+              >
+                {formatInr(row.total)}
+              </text>
+            );
+          })}
+
+          {/* Peak Capital Ceiling reference line */}
+          {peakCapital > 0 && (
+            <g transform={`translate(0,${ceilingY})`}>
+              <line
+                x1={0}
+                x2={innerWidth}
+                stroke="var(--accent-amber, #f59e0b)"
+                strokeWidth={1.5}
+                strokeDasharray="6,4"
+              />
+              <rect
+                x={innerWidth - 220}
+                y={-18}
+                width={220}
+                height={15}
+                rx={3}
+                fill="var(--bg-card, #0f172a)"
+                opacity={0.9}
+              />
+              <text
+                x={innerWidth - 4}
+                y={-7}
+                textAnchor="end"
+                className="algo-d3-ceiling-label mono"
+              >
+                Peak Ceiling: {formatInr(peakCapital)} ({peakDay})
+              </text>
+            </g>
+          )}
+
+          {/* X-axis labels */}
+          <g transform={`translate(0,${innerHeight})`}>
+            <line x1={0} x2={innerWidth} stroke="var(--border-subtle, rgba(255,255,255,0.12))" />
+            {WEEKDAYS.map(day => {
+              const bx = (xScale(day) ?? 0) + xScale.bandwidth() / 2;
+              const isPeak = day === peakDay;
+              return (
+                <text
+                  key={day}
+                  x={bx}
+                  y={20}
+                  textAnchor="middle"
+                  className={`algo-d3-axis-text ${isPeak ? 'peak' : ''}`}
+                >
+                  {day}{isPeak ? ' ★' : ''}
+                </text>
+              );
+            })}
+          </g>
+        </g>
+      </svg>
+
+      {/* Interactive Tooltip */}
+      {hoveredSegment && (
+        <div
+          className="algo-d3-tooltip"
+          style={{
+            left: `${Math.min(78, Math.max(12, (hoveredSegment.x / width) * 100))}%`,
+            top: `${Math.max(4, (hoveredSegment.y / height) * 100 - 4)}%`,
+          }}
+        >
+          <div className="tooltip-title mono">
+            {hoveredSegment.code} &bull; {hoveredSegment.name}
+          </div>
+          <div className="tooltip-row">
+            <span>Session:</span>
+            <strong className="mono">{hoveredSegment.day} ({hoveredSegment.lots} lots)</strong>
+          </div>
+          <div className="tooltip-row">
+            <span>Strategy Margin:</span>
+            <strong className="mono text-cyan">{formatFullInr(hoveredSegment.margin)}</strong>
+          </div>
+          <div className="tooltip-row">
+            <span>Day Total / Ceiling:</span>
+            <strong className="mono">
+              {formatInr(hoveredSegment.dayTotal)} / {formatInr(peakCapital)}
+            </strong>
+          </div>
+        </div>
+      )}
+
+      {/* Strategy Legend */}
+      <div className="algo-d3-legend">
+        {activeCodes.map(code => {
+          const info = stratLookup.get(code);
+          return (
+            <span key={code} className="algo-d3-legend-item mono">
+              <span
+                className="algo-d3-legend-swatch"
+                style={{ backgroundColor: colorMap.get(code) }}
+              />
+              {code} ({info?.day})
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface CorrelationHeatmapMatrixProps {
+  strategyCards: StrategyCard[];
+  correlation: AlgoCatalogData['correlation'];
+}
+
+function CorrelationHeatmapMatrix({
+  strategyCards,
+  correlation,
+}: CorrelationHeatmapMatrixProps) {
+  const [hoveredCell, setHoveredCell] = useState<{
+    row: string;
+    col: string;
+    rowIdx: number;
+    colIdx: number;
+    kind: 'self' | 'measured' | 'non-overlapping';
+    r: number | null;
+    note: string;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const matrixModel = useMemo(() => {
+    if (!strategyCards?.length) return null;
+
+    const cards = [...strategyCards].sort((a, b) => {
+      const numA = Number.parseInt(a.code.replace(/\D+/g, ''), 10);
+      const numB = Number.parseInt(b.code.replace(/\D+/g, ''), 10);
+      if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB;
+      return a.code.localeCompare(b.code);
+    });
+    const codes = cards.map(c => c.code);
+    const cardMap = new Map(cards.map(c => [c.code, c]));
+
+    const pairMap = new Map<string, { r: number; note: string; group: string }>();
+    for (const grp of correlation.groups || []) {
+      for (const p of grp.pairs || []) {
+        pairMap.set(`${p.a}::${p.b}`, { r: p.r, note: p.note, group: grp.group });
+        pairMap.set(`${p.b}::${p.a}`, { r: p.r, note: p.note, group: grp.group });
+      }
+    }
+
+    const width = 640;
+    const height = 560;
+    const margin = { top: 54, right: 24, bottom: 20, left: 68 };
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+
+    const xScale = d3
+      .scaleBand<string>()
+      .domain(codes)
+      .range([0, innerWidth])
+      .padding(0.07);
+
+    const yScale = d3
+      .scaleBand<string>()
+      .domain(codes)
+      .range([0, innerHeight])
+      .padding(0.07);
+
+    const colorScale = d3
+      .scaleDiverging<string>(d3.interpolateRdBu)
+      .domain([1, 0, -1]);
+
+    return {
+      width,
+      height,
+      margin,
+      codes,
+      cardMap,
+      pairMap,
+      xScale,
+      yScale,
+      colorScale,
+    };
+  }, [strategyCards, correlation]);
+
+  if (!matrixModel) return null;
+
+  const {
+    width,
+    height,
+    margin,
+    codes,
+    cardMap,
+    pairMap,
+    xScale,
+    yScale,
+    colorScale,
+  } = matrixModel;
+
+  return (
+    <div className="algo-corr-heatmap-wrap" onMouseLeave={() => setHoveredCell(null)}>
+      <div className="algo-corr-heatmap-header">
+        <span className="heatmap-subtitle">
+          12&times;12 Same-Day Correlation Matrix (Measured same-day pairs vs non-overlapping sessions)
+        </span>
+        <div className="algo-corr-legend mono">
+          <span className="legend-stop">-1.0 Hedge</span>
+          <span className="legend-gradient" />
+          <span className="legend-stop">+1.0 Co-moving</span>
+          <span className="legend-na-chip">&mdash; Non-overlapping</span>
+        </div>
+      </div>
+
+      <div className="algo-d3-chart-wrap">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="algo-d3-svg algo-corr-svg"
+          role="img"
+          aria-label="12-Strategy Same-Day Correlation Heatmap Matrix"
+        >
+          <g transform={`translate(${margin.left},${margin.top})`}>
+            {/* Column labels (top) */}
+            {codes.map(code => {
+              const cx = (xScale(code) ?? 0) + xScale.bandwidth() / 2;
+              const isHighlighted = hoveredCell?.col === code;
+              return (
+                <text
+                  key={`col-${code}`}
+                  x={cx}
+                  y={-12}
+                  textAnchor="middle"
+                  className={`algo-corr-axis-label mono ${isHighlighted ? 'active' : ''}`}
+                >
+                  {code}
+                </text>
+              );
+            })}
+
+            {/* Row labels (left) */}
+            {codes.map(code => {
+              const cy = (yScale(code) ?? 0) + yScale.bandwidth() / 2;
+              const isHighlighted = hoveredCell?.row === code;
+              return (
+                <text
+                  key={`row-${code}`}
+                  x={-10}
+                  y={cy}
+                  dy="0.32em"
+                  textAnchor="end"
+                  className={`algo-corr-axis-label mono ${isHighlighted ? 'active' : ''}`}
+                >
+                  {code}
+                </text>
+              );
+            })}
+
+            {/* Matrix cells */}
+            {codes.map((rowCode, rowIdx) =>
+              codes.map((colCode, colIdx) => {
+                const bx = xScale(colCode) ?? 0;
+                const by = yScale(rowCode) ?? 0;
+                const bw = xScale.bandwidth();
+                const bh = yScale.bandwidth();
+
+                const isSelf = rowCode === colCode;
+                const pair = pairMap.get(`${rowCode}::${colCode}`);
+                const kind: 'self' | 'measured' | 'non-overlapping' = isSelf
+                  ? 'self'
+                  : pair
+                    ? 'measured'
+                    : 'non-overlapping';
+
+                const fill =
+                  kind === 'self'
+                    ? colorScale(1)
+                    : kind === 'measured' && pair
+                      ? colorScale(pair.r)
+                      : 'rgba(148, 163, 184, 0.08)';
+
+                const isCrossHighlighted =
+                  hoveredCell !== null &&
+                  (hoveredCell.row === rowCode || hoveredCell.col === colCode);
+                const isActiveCell =
+                  hoveredCell?.row === rowCode && hoveredCell?.col === colCode;
+                const opacity =
+                  hoveredCell === null ? 1 : isCrossHighlighted ? 1 : 0.35;
+
+                const rowCard = cardMap.get(rowCode);
+                const colCard = cardMap.get(colCode);
+                const cellLabel =
+                  kind === 'self'
+                    ? '1.0'
+                    : kind === 'measured' && pair
+                      ? pair.r >= 0
+                        ? `+${pair.r.toFixed(2)}`
+                        : pair.r.toFixed(2)
+                      : '—';
+
+                // High contrast text on strong RdBu fills vs muted text on light/empty cells
+                const textFill =
+                  kind === 'non-overlapping'
+                    ? 'var(--text-muted, #64748b)'
+                    : kind === 'self' || (pair && Math.abs(pair.r) > 0.35)
+                      ? '#f8fafc'
+                      : '#0f172a';
+
+                const defaultNote =
+                  kind === 'self'
+                    ? 'Identical strategy (self-correlation = 1.00).'
+                    : pair
+                      ? pair.note
+                      : `Non-overlapping sessions (${rowCard?.day || ''} ${rowCard?.index || ''} vs ${colCard?.day || ''} ${colCard?.index || ''}).`;
+
+                return (
+                  <g
+                    key={`${rowCode}-${colCode}`}
+                    opacity={opacity}
+                    style={{ cursor: 'pointer', transition: 'opacity 0.14s ease' }}
+                    onMouseEnter={() => {
+                      setHoveredCell({
+                        row: rowCode,
+                        col: colCode,
+                        rowIdx,
+                        colIdx,
+                        kind,
+                        r: kind === 'self' ? 1 : pair ? pair.r : null,
+                        note: defaultNote,
+                        x: margin.left + bx + bw / 2,
+                        y: margin.top + by,
+                      });
+                    }}
+                  >
+                    <rect
+                      x={bx}
+                      y={by}
+                      width={bw}
+                      height={bh}
+                      rx={4}
+                      fill={fill}
+                      stroke={
+                        isActiveCell
+                          ? 'var(--text-primary, #ffffff)'
+                          : isCrossHighlighted
+                            ? 'var(--accent-cyan, #38bdf8)'
+                            : 'var(--border-subtle, rgba(255,255,255,0.08))'
+                      }
+                      strokeWidth={isActiveCell ? 2 : isCrossHighlighted ? 1 : 0.75}
+                    />
+                    <text
+                      x={bx + bw / 2}
+                      y={by + bh / 2}
+                      dy="0.34em"
+                      textAnchor="middle"
+                      fill={textFill}
+                      className="algo-corr-cell-text mono"
+                    >
+                      {cellLabel}
+                    </text>
+                  </g>
+                );
+              })
+            )}
+          </g>
+        </svg>
+
+        {hoveredCell && (
+          <div
+            className="algo-d3-tooltip"
+            style={{
+              left: `${Math.min(72, Math.max(12, (hoveredCell.x / width) * 100))}%`,
+              top: `${Math.max(4, (hoveredCell.y / height) * 100 - 2)}%`,
+            }}
+          >
+            <div className="tooltip-title mono">
+              {hoveredCell.row} &times; {hoveredCell.col}
+            </div>
+            <div className="tooltip-row">
+              <span>Strategies:</span>
+              <strong>
+                {cardMap.get(hoveredCell.row)?.name || hoveredCell.row} vs{' '}
+                {cardMap.get(hoveredCell.col)?.name || hoveredCell.col}
+              </strong>
+            </div>
+            <div className="tooltip-row">
+              <span>Correlation (r):</span>
+              <strong className="mono text-cyan">
+                {hoveredCell.r === null
+                  ? 'No Same-Day Overlap'
+                  : hoveredCell.r >= 0
+                    ? `+${hoveredCell.r.toFixed(2)}`
+                    : hoveredCell.r.toFixed(2)}
+              </strong>
+            </div>
+            <div className="tooltip-note">{hoveredCell.note}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 interface AlgoMarketplaceProps {
   initialSection?: 'engine' | 'strategies' | 'correlation' | 'specs' | 'blotter';
@@ -1303,6 +1960,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               </div>
             </div>
 
+            <DailyMarginStackedTimeline
+              dailySplit={config.dailySplit}
+              peakCapital={config.peakCapital}
+              peakDay={config.peakDay}
+              strategies={slipData.strategies}
+              strategyCards={algoData.strategyCards}
+              formatInr={formatInr}
+              formatFullInr={formatFullInr}
+            />
+
             <div className="algo-day-grid">
               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(day => {
                 const dayMargin = config.dailySplit[day] || 0;
@@ -1733,6 +2400,11 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 9 Pairs &bull; Avg +0.07 &bull; Target [-0.30, +0.30]
               </div>
             </div>
+
+            <CorrelationHeatmapMatrix
+              strategyCards={algoData.strategyCards}
+              correlation={algoData.correlation}
+            />
 
             {/* Groups */}
             <div className="algo-corr-groups-wrapper">

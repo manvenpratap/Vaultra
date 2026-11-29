@@ -2086,3 +2086,114 @@
   font-family: var(--font-mono, monospace);
   font-weight: 500;
 }
+
+/* ── D3 #32, #33, #34 Chart & Brush Styles ────────────────────────────────── */
+.underwater-brush-viewport {
+  height: 96px;
+}
+
+.underwater-d3-brush .selection {
+  fill: var(--accent-cyan, #22d3ee);
+  fill-opacity: 0.16;
+  stroke: var(--accent-cyan, #22d3ee);
+  stroke-width: 1.25px;
+}
+
+.underwater-d3-brush .handle {
+  fill: var(--accent-cyan, #22d3ee);
+  opacity: 0.75;
+}
+
+.d3-reset-brush-btn {
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: 4px;
+  border: 1px solid var(--accent-cyan, #22d3ee);
+  background: color-mix(in srgb, var(--accent-cyan, #22d3ee) 12%, transparent);
+  color: var(--accent-cyan, #22d3ee);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.d3-reset-brush-btn:hover {
+  background: color-mix(in srgb, var(--accent-cyan, #22d3ee) 22%, transparent);
+}
+
+.d3-subchart-card {
+  padding: 16px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+}
+
+[data-theme="light"] .d3-subchart-card {
+  background: var(--bg-section);
+  border-color: var(--border-color);
+}
+
+.d3-subchart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.d3-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.d3-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.d3-legend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.d3-chart-frame {
+  position: relative;
+  width: 100%;
+}
+
+.d3-responsive-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.d3-hover-hud {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: rgba(13, 19, 31, 0.9);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  color: var(--text-primary);
+  pointer-events: none;
+  z-index: 4;
+}
+
+[data-theme="light"] .d3-hover-hud {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: var(--border-color);
+}

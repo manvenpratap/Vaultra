@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import * as d3 from 'd3';
 import {
   Gem,
   Search,
@@ -10,6 +11,7 @@ import {
   ShieldAlert,
   CheckCircle2,
   Target,
+  Activity,
 } from 'lucide-react';
 import {
   fetchMultibaggerAnalysis,
@@ -34,6 +36,299 @@ const fmtCr = (v: number | null | undefined) => {
   if (cr >= 1000) return `₹${(cr / 1000).toFixed(2)}k Cr`;
   return `₹${cr.toFixed(0)} Cr`;
 };
+
+interface RawTrajectoryRow {
+  year?: string | number;
+  fy?: string | number;
+  period?: string | number;
+  date?: string;
+  label?: string;
+  revenue?: number | null;
+  rev?: number | null;
+  sales?: number | null;
+  total_revenue?: number | null;
+  pat?: number | null;
+  net_income?: number | null;
+  net_profit?: number | null;
+  profit_after_tax?: number | null;
+  roce_pct?: number | null;
+  roce?: number | null;
+  debt_to_equity?: number | null;
+  de_ratio?: number | null;
+  d_e?: number | null;
+}
+
+interface TrajectoryPoint {
+  label: string;
+  revenue: number | null;
+  pat: number | null;
+  roce_pct: number | null;
+  debt_to_equity: number | null;
+}
+
+type MultibaggerAnalysisWithHistory = MultibaggerAnalysis & {
+  financial_history?: RawTrajectoryRow[];
+  annual_financials?: RawTrajectoryRow[];
+  history?: RawTrajectoryRow[];
+};
+
+const pickNum = (...vals: Array<number | null | undefined>): number | null => {
+  for (const v of vals) {
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+  }
+  return null;
+};
+
+function extractTrajectoryPoints(analysis: MultibaggerAnalysis): TrajectoryPoint[] {
+  const ext = analysis as MultibaggerAnalysisWithHistory;
+  const finObj = analysis.financials as unknown as Record<string, unknown> | undefined;
+  const rawList =
+    ext.financial_history ??
+    ext.annual_financials ??
+    ext.history ??
+    (Array.isArray(finObj?.history) ? (finObj.history as RawTrajectoryRow[]) : undefined) ??
+    (Array.isArray(finObj?.series) ? (finObj.series as RawTrajectoryRow[]) : undefined);
+
+  if (!Array.isArray(rawList) || rawList.length === 0) return [];
+
+  return rawList
+    .slice(-5)
+    .map((row, idx) => {
+      const rawLabel = row.fy ?? row.year ?? row.period ?? row.label ?? row.date;
+      const label = rawLabel !== undefined && rawLabel !== null && String(rawLabel).trim() !== ''
+        ? String(rawLabel)
+        : `Y${idx + 1}`;
+      return {
+        label,
+        revenue: pickNum(row.revenue, row.total_revenue, row.sales, row.rev),
+        pat: pickNum(row.pat, row.profit_after_tax, row.net_profit, row.net_income),
+        roce_pct: pickNum(row.roce_pct, row.roce),
+        debt_to_equity: pickNum(row.debt_to_equity, row.de_ratio, row.d_e),
+      };
+    })
+    .filter(
+      (pt) =>
+        pt.revenue !== null ||
+        pt.pat !== null ||
+        pt.roce_pct !== null ||
+        pt.debt_to_equity !== null,
+    );
+}
+
+interface SmallMultipleMetricConfig {
+  key: 'revenue' | 'pat' | 'roce_pct' | 'debt_to_equity';
+  title: string;
+  color: string;
+  format: (v: number | null) => string;
+}
+
+const TRAJECTORY_METRICS: SmallMultipleMetricConfig[] = [
+  { key: 'revenue', title: 'Revenue', color: 'var(--accent-cyan, #38bdf8)', format: (v) => fmtCr(v) },
+  { key: 'pat', title: 'PAT', color: 'var(--profit-green, #10b981)', format: (v) => fmtCr(v) },
+  { key: 'roce_pct', title: 'ROCE %', color: 'var(--accent-amber, #f59e0b)', format: (v) => (v === null ? 'N/A' : `${v.toFixed(1)}%`) },
+  { key: 'debt_to_equity', title: 'Debt / Equity', color: 'var(--accent-rose, #f43f5e)', format: (v) => (v === null ? 'N/A' : `${v.toFixed(2)}x`) },
+];
+
+const SM_WIDTH = 280;
+const SM_HEIGHT = 116;
+const SM_MARGIN = { top: 10, right: 12, bottom: 22, left: 12 };
+
+function FinancialTrajectorySmallMultiples({ analysis }: { analysis: MultibaggerAnalysis }) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const points = useMemo(() => extractTrajectoryPoints(analysis), [analysis]);
+
+  const hasEnoughPoints = points.length >= 2;
+  const activeIdx =
+    hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < points.length
+      ? hoveredIdx
+      : points.length > 0
+        ? points.length - 1
+        : null;
+
+  return (
+    <div className="glass-card mb-panel mb-trajectory-panel">
+      <div className="mb-panel-head-row" style={{ marginBottom: '12px' }}>
+        <h4
+          className="mb-panel-title"
+          style={{ margin: 0 }}
+          data-tooltip="Synchronized 5-year annual trajectories for Revenue, PAT, ROCE%, and Debt/Equity from live fundamental feeds."
+        >
+          <Activity size={15} /> 5Y Financial Trajectory (Small Multiples)
+        </h4>
+        {hasEnoughPoints && activeIdx !== null && (
+          <span className="mb-trajectory-period mono">
+            {hoveredIdx !== null ? 'Inspecting: ' : 'Latest: '}
+            <strong>{points[activeIdx].label}</strong>
+          </span>
+        )}
+      </div>
+
+      {!hasEnoughPoints ? (
+        <div className="mb-trajectory-empty">
+          <AlertTriangle size={16} className="text-muted" />
+          <div>
+            <strong>5Y historical annual series unavailable for {analysis.symbol}</strong>
+            <p>
+              The live fundamental feed currently provides point-in-time snapshot ratios (3Y Rev CAGR{' '}
+              <span className="mono">{fmtVal(analysis.financials.rev_cagr_3y, '%')}</span>, 3Y PAT CAGR{' '}
+              <span className="mono">{fmtVal(analysis.financials.pat_cagr_3y, '%')}</span>, ROCE{' '}
+              <span className="mono">{fmtVal(analysis.financials.roce_pct, '%')}</span>, D/E{' '}
+              <span className="mono">{fmtVal(analysis.financials.debt_to_equity, 'x')}</span>) without a
+              multi-year annual time series.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="mb-small-multiples-grid">
+          {TRAJECTORY_METRICS.map((metric) => {
+            const validPairs = points
+              .map((pt, idx) => ({ idx, label: pt.label, val: pt[metric.key] }))
+              .filter((d): d is { idx: number; label: string; val: number } => d.val !== null);
+
+            const xScale = d3
+              .scalePoint<number>()
+              .domain(points.map((_, i) => i))
+              .range([SM_MARGIN.left, SM_WIDTH - SM_MARGIN.right])
+              .padding(0.15);
+
+            const vals = validPairs.map((d) => d.val);
+            const minVal = vals.length ? Math.min(0, d3.min(vals) ?? 0) : 0;
+            const maxVal = vals.length ? (d3.max(vals) ?? 1) : 1;
+            const pad = (maxVal - minVal) * 0.14 || 1;
+            const yScale = d3
+              .scaleLinear()
+              .domain([minVal === 0 ? 0 : minVal - pad * 0.5, maxVal + pad])
+              .range([SM_HEIGHT - SM_MARGIN.bottom, SM_MARGIN.top]);
+
+            const lineGen = d3
+              .line<{ idx: number; val: number }>()
+              .x((d) => xScale(d.idx) ?? SM_MARGIN.left)
+              .y((d) => yScale(d.val))
+              .curve(d3.curveMonotoneX);
+
+            const areaGen = d3
+              .area<{ idx: number; val: number }>()
+              .x((d) => xScale(d.idx) ?? SM_MARGIN.left)
+              .y0(SM_HEIGHT - SM_MARGIN.bottom)
+              .y1((d) => yScale(d.val))
+              .curve(d3.curveMonotoneX);
+
+            const linePath = validPairs.length >= 2 ? (lineGen(validPairs) ?? '') : '';
+            const areaPath = validPairs.length >= 2 ? (areaGen(validPairs) ?? '') : '';
+            const gradId = `mb-traj-grad-${analysis.symbol}-${metric.key}`;
+
+            const activeVal = activeIdx !== null ? points[activeIdx][metric.key] : null;
+            const hoverX = hoveredIdx !== null ? xScale(hoveredIdx) : undefined;
+            const hoverY = hoveredIdx !== null && activeVal !== null ? yScale(activeVal) : undefined;
+
+            const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (rect.width <= 0) return;
+              const svgX = ((e.clientX - rect.left) / rect.width) * SM_WIDTH;
+              let bestIdx = 0;
+              let bestDist = Infinity;
+              points.forEach((_, i) => {
+                const px = xScale(i) ?? 0;
+                const dist = Math.abs(svgX - px);
+                if (dist < bestDist) {
+                  bestDist = dist;
+                  bestIdx = i;
+                }
+              });
+              setHoveredIdx(bestIdx);
+            };
+
+            return (
+              <div key={metric.key} className="mb-sm-card">
+                <div className="mb-sm-header">
+                  <span className="mb-sm-title">{metric.title}</span>
+                  <strong className="mb-sm-readout mono" style={{ color: metric.color }}>
+                    {metric.format(activeVal)}
+                  </strong>
+                </div>
+
+                {validPairs.length < 2 ? (
+                  <div className="mb-sm-nodata">Series unavailable</div>
+                ) : (
+                  <svg
+                    viewBox={`0 0 ${SM_WIDTH} ${SM_HEIGHT}`}
+                    className="mb-sm-svg"
+                    role="img"
+                    aria-label={`${metric.title} 5-year trajectory`}
+                    onMouseMove={handleMouseMove}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                  >
+                    <defs>
+                      <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={metric.color} stopOpacity={0.28} />
+                        <stop offset="100%" stopColor={metric.color} stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+
+                    <line
+                      x1={SM_MARGIN.left}
+                      x2={SM_WIDTH - SM_MARGIN.right}
+                      y1={SM_HEIGHT - SM_MARGIN.bottom}
+                      y2={SM_HEIGHT - SM_MARGIN.bottom}
+                      className="mb-sm-baseline"
+                    />
+
+                    <path d={areaPath} fill={`url(#${gradId})`} />
+                    <path d={linePath} fill="none" stroke={metric.color} strokeWidth={2} />
+
+                    {validPairs.map((d) => (
+                      <circle
+                        key={d.idx}
+                        cx={xScale(d.idx)}
+                        cy={yScale(d.val)}
+                        r={hoveredIdx === d.idx ? 4 : 2.5}
+                        fill={metric.color}
+                        className="mb-sm-dot"
+                      />
+                    ))}
+
+                    {hoverX !== undefined && (
+                      <line
+                        x1={hoverX}
+                        x2={hoverX}
+                        y1={SM_MARGIN.top}
+                        y2={SM_HEIGHT - SM_MARGIN.bottom}
+                        className="mb-sm-crosshair"
+                      />
+                    )}
+
+                    {hoverX !== undefined && hoverY !== undefined && (
+                      <circle
+                        cx={hoverX}
+                        cy={hoverY}
+                        r={5}
+                        fill="var(--bg-surface, #0f172a)"
+                        stroke={metric.color}
+                        strokeWidth={2}
+                      />
+                    )}
+
+                    {points.map((pt, i) => (
+                      <text
+                        key={`${pt.label}-${i}`}
+                        x={xScale(i)}
+                        y={SM_HEIGHT - 5}
+                        textAnchor="middle"
+                        className={`mb-sm-xlabel ${hoveredIdx === i ? 'active' : ''}`}
+                      >
+                        {pt.label}
+                      </text>
+                    ))}
+                  </svg>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function MultibaggerResearchView() {
   const [mode, setMode] = useState<ViewMode>('deep_dive');
@@ -292,6 +587,8 @@ export function MultibaggerResearchView() {
                   <div className="mb-metric"><span>Institutional</span><strong className="mono">{fmtVal(analysis.shareholding.institutional_pct, '%')}</strong></div>
                 </div>
               </div>
+
+              <FinancialTrajectorySmallMultiples analysis={analysis} />
 
               {/* Technical Setup & Entry/Target Plan */}
               <div className="glass-card mb-panel">
