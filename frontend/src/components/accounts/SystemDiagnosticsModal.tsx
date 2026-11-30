@@ -204,12 +204,12 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
             <span className={`sysdiag-status-pill ${overallState}`}>
               <Activity size={11} />
               {overallState === 'healthy'
-                ? 'ALL SYSTEMS NOMINAL'
+                ? 'All Systems Nominal'
                 : overallState === 'degraded'
-                  ? 'PARTIAL DEGRADATION'
+                  ? 'Partial Degradation'
                   : overallState === 'checking'
-                    ? 'RUNNING PROBES…'
-                    : 'CRITICAL / OFFLINE'}
+                    ? 'Running Probes…'
+                    : 'Critical / Offline'}
             </span>
             <span className={`sysdiag-ws-pill ${isWsConnected ? 'online' : 'offline'}`}>
               {isWsConnected ? <Wifi size={11} /> : <WifiOff size={11} />}
@@ -217,7 +217,9 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
             </span>
             {report && (
               <span className="sysdiag-latency-pill mono">
-                Probe {report.total_probe_ms} ms &bull; {report.api_routes_count} API routes
+                <span>Probe {report.total_probe_ms} ms</span>
+                <span className="sysdiag-pill-divider" aria-hidden="true" />
+                <span>{report.api_routes_count} API routes</span>
               </span>
             )}
             {report && (
@@ -344,17 +346,20 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
                 </h3>
                 <div className="sysdiag-kpi-grid">
                   <div className="sysdiag-kpi">
-                    <span className="kpi-label">PID / Runtime</span>
-                    <span className="kpi-val mono">#{report.process.pid} &bull; Py {report.process.python_version}</span>
+                    <span className="kpi-label">PID &amp; Runtime</span>
+                    <span className="kpi-val mono">
+                      <span>#{report.process.pid}</span>
+                      <span className="kpi-meta-tag">Py {report.process.python_version}</span>
+                    </span>
                     <span className="kpi-sub">{report.process.platform || 'Host OS'}</span>
                   </div>
                   <div className="sysdiag-kpi">
                     <span className="kpi-label">Process Uptime</span>
                     <span className="kpi-val mono">{formatUptime(report.process.uptime_sec)}</span>
-                    <span className="kpi-sub">{report.process.market_open ? 'Market OPEN (IST)' : 'Market CLOSED (IST)'}</span>
+                    <span className="kpi-sub">{report.process.market_open ? 'Market Open (IST)' : 'Market Closed (IST)'}</span>
                   </div>
                   <div className="sysdiag-kpi">
-                    <span className="kpi-label">Memory / CPU Time</span>
+                    <span className="kpi-label">Memory &amp; CPU Time</span>
                     <span className="kpi-val mono">{report.process.memory_rss_mb} MB</span>
                     <span className="kpi-sub mono">
                       CPU {report.process.cpu_user_sec ?? 0}s usr / {report.process.cpu_sys_sec ?? 0}s sys
@@ -363,10 +368,12 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
                   <div className="sysdiag-kpi">
                     <span className="kpi-label">Concurrency &amp; FDs</span>
                     <span className="kpi-val mono">
-                      {report.process.thread_count ?? 1} thr &bull; {report.process.asyncio_tasks ?? 1} tasks
+                      <span>{report.process.thread_count ?? 1} thr</span>
+                      <span className="kpi-meta-tag">{report.process.asyncio_tasks ?? 1} tasks</span>
                     </span>
                     <span className="kpi-sub mono">
-                      {report.process.open_fds ?? 0} open FDs &bull; Load {report.process.load_avg_1m ?? 0}
+                      <span>{report.process.open_fds ?? 0} open FDs</span>
+                      <span className="kpi-meta-tag">Load {report.process.load_avg_1m ?? 0}</span>
                     </span>
                   </div>
                   <div className="sysdiag-kpi">
@@ -378,7 +385,8 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
                     <span className="kpi-label">Endpoint &amp; WS Stream</span>
                     <span className="kpi-val mono">{report.process.lan_ip}:{report.process.port}</span>
                     <span className="kpi-sub mono">
-                      {report.process.active_ws_clients} WS &bull; {report.process.polling_mode}
+                      <span>{report.process.active_ws_clients} WS</span>
+                      <span className="kpi-meta-tag">{report.process.polling_mode}</span>
                     </span>
                   </div>
                 </div>
@@ -402,11 +410,14 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
                             : <AlertTriangle size={15} className="icon-warn" />}
                         <div className="row-text">
                           <div className="row-name">{svc.name}</div>
-                          <div className="row-sub">{svc.kind} &bull; {svc.detail}</div>
+                          <div className="row-sub">
+                            <span className="row-kind-tag">{svc.kind}</span>
+                            <span>{svc.detail}</span>
+                          </div>
                         </div>
                       </div>
                       <span className={`row-badge mono ${svc.status}`}>
-                        {svc.status.toUpperCase()}
+                        {svc.status.charAt(0).toUpperCase() + svc.status.slice(1)}
                       </span>
                     </div>
                   ))}
@@ -433,7 +444,7 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
                         </div>
                       </div>
                       <span className={`row-badge mono ${sec.status === 'pass' ? 'connected' : sec.status === 'warn' ? 'warn' : 'standby'}`}>
-                        {sec.status.toUpperCase()}
+                        {sec.status.charAt(0).toUpperCase() + sec.status.slice(1)}
                       </span>
                     </div>
                   ))}
@@ -597,8 +608,8 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
                         <div className="tt-idx">Sample #{hoveredSample.index}</div>
                         <div className="tt-val">{hoveredSample.latencyMs} ms</div>
                         <div className="tt-time">
-                          {new Date(hoveredSample.checkedAt).toLocaleTimeString('en-IN')} &bull;{' '}
-                          {isWsConnected ? 'WS Online' : 'WS Offline'}
+                          <span>{new Date(hoveredSample.checkedAt).toLocaleTimeString('en-IN')}</span>
+                          <span>{isWsConnected ? 'WS Online' : 'WS Offline'}</span>
                         </div>
                       </div>
                     )}
@@ -625,7 +636,10 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
                             : <XCircle size={15} className="icon-err" />}
                           <div className="row-text">
                             <div className="row-name">{b.account_id}</div>
-                            <div className="row-sub mono">{b.broker}{b.user_id ? ` • ${b.user_id}` : ''}</div>
+                            <div className="row-sub mono">
+                              <span>{b.broker}</span>
+                              {b.user_id && <span className="kpi-meta-tag">{b.user_id}</span>}
+                            </div>
                           </div>
                         </div>
                         <span className={`row-badge mono ${b.status}`}>
