@@ -197,6 +197,9 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
       {/* SOC/NOC Command Header */}
       <div className="sysdiag-header">
         <div className="sysdiag-title-group">
+          <h2 id="sysdiag-title" className="sysdiag-title">
+            Vaultra SOC &amp; NOC System Health &amp; Connectivity Diagnostics
+          </h2>
           <div className="sysdiag-badges">
             <span className={`sysdiag-status-pill ${overallState}`}>
               <Activity size={11} />
@@ -223,9 +226,6 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
               </span>
             )}
           </div>
-          <h2 id="sysdiag-title" className="sysdiag-title">
-            Vaultra SOC &amp; NOC System Health &amp; Connectivity Diagnostics
-          </h2>
         </div>
 
         <div className="sysdiag-header-actions">
