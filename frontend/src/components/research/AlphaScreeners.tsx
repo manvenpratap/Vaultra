@@ -1,15 +1,17 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import * as d3 from 'd3';
+import anime from 'animejs';
 import { useNavigate } from 'react-router-dom';
 import { 
   TrendingUp, Zap, Target, RefreshCw, Filter, 
-  ArrowUpRight, CheckCircle2, AlertTriangle, Scale
+  ArrowUpRight, CheckCircle2, AlertTriangle, Scale, Briefcase, Search
 } from 'lucide-react';
 import { 
   fetchVCPScreener, fetchStockbeeScreener, fetchPairTradingSignals, fetchExhaustionReversals,
-  fetchQuickBacktestStats,
+  fetchQuickBacktestStats, fetchHoldings,
   VCPCandidate, ContractionWave, StockbeeCandidate, PairAnalysisDetail, ExhaustionSetup 
 } from '../../utils/api';
+import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { formatCurrency } from '../../utils/formatters';
 import { PairBasketModal } from './PairBasketModal';
 import './AlphaScreeners.css';
@@ -361,10 +363,42 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
   };
   
   // Filters
+  const { selectedAccountId } = usePortfolioScope();
+  const [heldMap, setHeldMap] = useState<Map<string, { qty: number; pnlPct: number }>>(new Map());
+  const [heldOnly, setHeldOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const gridRef = useRef<HTMLDivElement | null>(null);
+
   const [vcpFilter, setVcpFilter] = useState<'ALL' | 'READY' | 'STAGE2'>('ALL');
   const [stockbeeFilter, setStockbeeFilter] = useState<'ALL' | 'EPISODIC_PIVOT' | 'MOMENTUM_BURST'>('ALL');
   const [pairFilter, setPairFilter] = useState<'ALL' | 'SIGNALS_ONLY' | 'COINTEGRATED'>('ALL');
   const [exhaustionFilter, setExhaustionFilter] = useState<'ALL' | 'CLIMAX_TOP' | 'WASHOUT_BOTTOM'>('ALL');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchHoldings(selectedAccountId)
+      .then((res: any) => {
+        if (cancelled) return;
+        const items = Array.isArray(res) ? res : (res?.holdings || []);
+        const next = new Map<string, { qty: number; pnlPct: number }>();
+        for (const h of items) {
+          const sym = String(h.symbol || h.tradingsymbol || '').trim().toUpperCase();
+          if (!sym) continue;
+          const prev = next.get(sym);
+          const qty = Number(h.qty ?? h.quantity ?? h.total_qty ?? 0);
+          const pnlPct = Number(h.pnl_pct ?? h.pnlPct ?? 0);
+          next.set(sym, {
+            qty: (prev?.qty || 0) + qty,
+            pnlPct: prev ? prev.pnlPct : pnlPct,
+          });
+        }
+        setHeldMap(next);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedAccountId]);
 
   // Interactive Pair Basket Modal
   const [selectedPairForBasket, setSelectedPairForBasket] = useState<PairAnalysisDetail | null>(null);
@@ -427,29 +461,64 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
   };
 
   // Filtered lists
+  const q = searchQuery.trim().toUpperCase();
+  const isHeld = (sym?: string) => Boolean(sym && heldMap.has(sym.trim().toUpperCase()));
+
   const filteredVcp = vcpCandidates.filter(c => {
+    if (heldOnly && !isHeld(c.symbol)) return false;
+    if (q && !c.symbol.toUpperCase().includes(q) && !(c.sector || '').toUpperCase().includes(q)) return false;
     if (vcpFilter === 'READY') return c.execution_state === 'PRE_BREAKOUT' || c.execution_state === 'BREAKING_OUT';
     if (vcpFilter === 'STAGE2') return c.stage2_passed;
     return true;
   });
 
   const filteredStockbee = stockbeeCandidates.filter(c => {
+    if (heldOnly && !isHeld(c.symbol)) return false;
+    if (q && !c.symbol.toUpperCase().includes(q) && !(c.sector || '').toUpperCase().includes(q)) return false;
     if (stockbeeFilter === 'EPISODIC_PIVOT') return c.setup_type === 'EPISODIC_PIVOT';
     if (stockbeeFilter === 'MOMENTUM_BURST') return c.setup_type === 'MOMENTUM_BURST';
     return true;
   });
 
   const filteredPairs = pairs.filter(p => {
+    if (heldOnly && !isHeld(p.symbol_a) && !isHeld(p.symbol_b)) return false;
+    if (q && !p.symbol_a.toUpperCase().includes(q) && !p.symbol_b.toUpperCase().includes(q)) return false;
     if (pairFilter === 'SIGNALS_ONLY') return p.signal !== 'NEUTRAL';
     if (pairFilter === 'COINTEGRATED') return p.is_cointegrated;
     return true;
   });
 
   const filteredExhaustion = exhaustionCandidates.filter(c => {
+    if (heldOnly && !isHeld(c.symbol)) return false;
+    if (q && !c.symbol.toUpperCase().includes(q)) return false;
     if (exhaustionFilter === 'CLIMAX_TOP') return c.pattern_type === 'CLIMAX_TOP';
     if (exhaustionFilter === 'WASHOUT_BOTTOM') return c.pattern_type === 'WASHOUT_BOTTOM';
     return true;
   });
+
+  const heldInActiveTab =
+    activeTab === 'vcp'
+      ? vcpCandidates.filter(c => isHeld(c.symbol)).length
+      : activeTab === 'stockbee'
+        ? stockbeeCandidates.filter(c => isHeld(c.symbol)).length
+        : activeTab === 'pairs'
+          ? pairs.filter(p => isHeld(p.symbol_a) || isHeld(p.symbol_b)).length
+          : exhaustionCandidates.filter(c => isHeld(c.symbol)).length;
+
+  useEffect(() => {
+    if (!gridRef.current) return;
+    const cards = gridRef.current.querySelectorAll('.alpha-candidate-card');
+    if (cards.length === 0) return;
+    anime.remove(cards);
+    anime({
+      targets: cards,
+      opacity: [0, 1],
+      translateY: [10, 0],
+      delay: anime.stagger(24),
+      duration: 360,
+      easing: 'easeOutCubic',
+    });
+  }, [activeTab, heldOnly, searchQuery, vcpFilter, stockbeeFilter, pairFilter, exhaustionFilter, loading]);
 
   return (
     <div className="alpha-screeners-container">
@@ -706,6 +775,30 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             </div>
           )}
         </div>
+
+        <div className="alpha-filter-right">
+          <button
+            type="button"
+            className={`alpha-held-toggle ${heldOnly ? 'active' : ''}`}
+            onClick={() => setHeldOnly(prev => !prev)}
+            title="Filter setups to stocks currently held in your portfolio"
+            aria-pressed={heldOnly}
+          >
+            <Briefcase size={13} />
+            <span>Held Stocks ({heldInActiveTab})</span>
+          </button>
+          <div className="alpha-search-wrap">
+            <Search size={13} className="text-muted" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter ticker..."
+              className="alpha-search-input"
+              aria-label="Filter setups by ticker or sector"
+            />
+          </div>
+        </div>
       </div>
 
       {/* ── Content Grid ───────────────────────────────────────────── */}
@@ -722,14 +815,21 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             <p>No symbols currently match the strict 7-point Stage 2 and multi-contraction criteria.</p>
           </div>
         ) : (
-          <div className="alpha-cards-grid">
-            {filteredVcp.map((c) => (
-              <div key={c.symbol} className="alpha-candidate-card">
+          <div className="alpha-cards-grid" ref={gridRef}>
+            {filteredVcp.map((c) => {
+              const held = heldMap.get(c.symbol.toUpperCase());
+              return (
+              <div key={c.symbol} className={`alpha-candidate-card ${held ? 'in-vault' : ''}`}>
                 <div className="alpha-card-header">
                   <div>
                     <div className="alpha-symbol-row">
                       <span className="alpha-symbol-name font-mono">{c.symbol}</span>
                       <span className="alpha-sector-pill">{c.sector}</span>
+                      {held && (
+                        <span className="alpha-held-badge mono">
+                          IN VAULT · {held.qty} sh ({held.pnlPct >= 0 ? '+' : ''}{held.pnlPct.toFixed(1)}%)
+                        </span>
+                      )}
                     </div>
                     <div className="alpha-price-row">
                       <span className="alpha-price font-mono">{formatCurrency(c.current_price)}</span>
@@ -812,7 +912,8 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : activeTab === 'stockbee' ? (
@@ -823,14 +924,21 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             <p>No symbols currently meet the strict gap-up, volume shock, or 4% burst threshold.</p>
           </div>
         ) : (
-          <div className="alpha-cards-grid">
-            {filteredStockbee.map((c) => (
-              <div key={c.symbol} className="alpha-candidate-card">
+          <div className="alpha-cards-grid" ref={gridRef}>
+            {filteredStockbee.map((c) => {
+              const held = heldMap.get(c.symbol.toUpperCase());
+              return (
+              <div key={c.symbol} className={`alpha-candidate-card ${held ? 'in-vault' : ''}`}>
                 <div className="alpha-card-header">
                   <div>
                     <div className="alpha-symbol-row">
                       <span className="alpha-symbol-name font-mono">{c.symbol}</span>
                       <span className="alpha-sector-pill">{c.sector}</span>
+                      {held && (
+                        <span className="alpha-held-badge mono">
+                          IN VAULT · {held.qty} sh ({held.pnlPct >= 0 ? '+' : ''}{held.pnlPct.toFixed(1)}%)
+                        </span>
+                      )}
                     </div>
                     <div className="alpha-price-row">
                       <span className="alpha-price font-mono">{formatCurrency(c.current_price)}</span>
@@ -906,7 +1014,8 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : activeTab === 'pairs' ? (
@@ -917,7 +1026,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             <p>No pairs currently match the filter criteria. Try viewing all pairs or rescanning.</p>
           </div>
         ) : (
-          <div className="alpha-cards-grid">
+          <div className="alpha-cards-grid" ref={gridRef}>
             {filteredPairs.map((p) => (
               <div key={p.pair_id} className="alpha-candidate-card">
                 <div className="alpha-card-header">
@@ -1033,14 +1142,21 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             <p>No symbols currently demonstrate extreme parabolic extensions or washout capitulations.</p>
           </div>
         ) : (
-          <div className="alpha-cards-grid">
-            {filteredExhaustion.map((c) => (
-              <div key={c.symbol} className="alpha-candidate-card">
+          <div className="alpha-cards-grid" ref={gridRef}>
+            {filteredExhaustion.map((c) => {
+              const held = heldMap.get(c.symbol.toUpperCase());
+              return (
+              <div key={c.symbol} className={`alpha-candidate-card ${held ? 'in-vault' : ''}`}>
                 <div className="alpha-card-header">
                   <div>
                     <div className="alpha-symbol-row">
                       <span className="alpha-symbol-name font-mono">{c.symbol}</span>
                       {c.fno_eligible && <span className="alpha-sector-pill">F&amp;O</span>}
+                      {held && (
+                        <span className="alpha-held-badge mono">
+                          IN VAULT · {held.qty} sh ({held.pnlPct >= 0 ? '+' : ''}{held.pnlPct.toFixed(1)}%)
+                        </span>
+                      )}
                     </div>
                     <div className="alpha-price-row">
                       <span className="alpha-price font-mono">{formatCurrency(c.current_price)}</span>
@@ -1144,7 +1260,8 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )
       )}
