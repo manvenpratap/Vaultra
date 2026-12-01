@@ -2756,4 +2756,263 @@
   color: var(--text-primary);
 }
 
+/* ── Roboquant-Inspired Algo Guardrails, Edit-While-Running, Kill-Switch & AI Draft Strip ── */
+.algo-backtest-import-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: var(--text-primary);
+}
+
+.algo-ai-draft-card {
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+}
+
+[data-theme="light"] .algo-ai-draft-card {
+  background: #ffffff;
+  border-color: var(--border-color);
+}
+
+.algo-ai-draft-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.algo-ai-draft-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.algo-ai-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(251, 191, 36, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+[data-theme="light"] .algo-ai-pill {
+  color: #b45309;
+}
+
+.algo-ai-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.algo-ai-example-chip {
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.algo-ai-example-chip:hover {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+[data-theme="light"] .algo-ai-example-chip {
+  background: var(--bg-section);
+  border-color: var(--border-color);
+}
+
+.algo-ai-input-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.algo-ai-prompt-input {
+  flex: 1;
+  min-width: 240px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+
+[data-theme="light"] .algo-ai-prompt-input {
+  background: #f8fafc;
+  border-color: var(--border-color);
+}
+
+.algo-ai-gen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.algo-ai-gen-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.algo-ai-diff-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(34, 211, 238, 0.06);
+  border: 1px solid rgba(34, 211, 238, 0.25);
+}
+
+.algo-ai-diff-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.algo-ai-changes-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.algo-ai-change-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  font-size: 11px;
+}
+
+[data-theme="light"] .algo-ai-change-chip {
+  background: #ffffff;
+  border-color: var(--border-color);
+}
+
+.scheduler-btn-killswitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.18);
+  color: #fb7185;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.scheduler-btn-killswitch:hover {
+  background: rgba(244, 63, 94, 0.3);
+}
+
+.live-guard-editor-panel,
+.preflight-guardrails-section {
+  margin-top: 12px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+}
+
+[data-theme="light"] .live-guard-editor-panel,
+[data-theme="light"] .preflight-guardrails-section {
+  background: #f8fafc;
+  border-color: var(--border-color);
+}
+
+.live-guard-grid,
+.preflight-guardrails-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+}
+
+.live-guard-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.live-guard-field label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.algo-guard-input {
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+[data-theme="light"] .algo-guard-input {
+  background: #ffffff;
+  border-color: var(--border-color);
+}
+
+.journal-filter-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.journal-filter-pill {
+  padding: 3px 9px;
+  font-size: 10.5px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.journal-filter-pill.active {
+  border-color: var(--accent-cyan);
+  background: rgba(34, 211, 238, 0.14);
+  color: var(--accent-cyan);
+  font-weight: 700;
+}
+
 

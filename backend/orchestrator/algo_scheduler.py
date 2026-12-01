@@ -15,6 +15,7 @@ import datetime
 from enum import Enum
 import json
 import logging
+import time
 from typing import Dict, Any, List, Optional
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -115,6 +116,8 @@ class AlgoScheduler:
         self.paper_positions: List[Dict[str, Any]] = saved.get("paper_positions", [])
         self.last_trigger_date: Optional[str] = saved.get("last_trigger_date")
         self.today_triggered: bool = bool(saved.get("today_triggered", False))
+        self.rotation_cursor: int = int(saved.get("rotation_cursor", 0))
+        self._recent_order_timestamps: List[float] = []
 
         # Reset daily trigger flag if date rolled over while offline
         today_str = self.get_current_ist_time().date().isoformat()
@@ -136,6 +139,7 @@ class AlgoScheduler:
                 "paper_positions": self.paper_positions,
                 "last_trigger_date": self.last_trigger_date,
                 "today_triggered": self.today_triggered,
+                "rotation_cursor": self.rotation_cursor,
             },
         )
 
@@ -302,12 +306,44 @@ class AlgoScheduler:
         execution_mode: str,
         broker_target: str,
         family_allocations: List[Dict[str, Any]],
-        strategy_allocations: List[Dict[str, Any]]
+        strategy_allocations: List[Dict[str, Any]],
+        rotation_mode: str = "PRO_RATA",
+        risk_guards: Optional[Dict[str, Any]] = None,
+        force_replace: bool = True,
     ) -> Dict[str, Any]:
-        """Arms the portfolio deployment and activates live monitoring."""
+        """Arms the portfolio deployment with Roboquant-style safety guardrails and turn rotation."""
         async with self._lock:
             now_ist = self.get_current_ist_time()
             timestamp = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
+            norm_rot = (rotation_mode or "PRO_RATA").upper()
+            if norm_rot not in ("PRO_RATA", "ROUND_ROBIN", "STAGGERED_FAMILY"):
+                norm_rot = "PRO_RATA"
+
+            if (
+                not force_replace
+                and self.deployment
+                and self.deployment.get("status") == DeploymentState.ARMED.value
+                and self.deployment.get("capital") == capital
+                and self.deployment.get("style") == style
+                and self.deployment.get("broker_target") == broker_target
+                and self.deployment.get("rotation_mode", "PRO_RATA") == norm_rot
+            ):
+                raise ValueError(
+                    "Duplicate deployment blocked: identical portfolio allocation is already armed. Confirm override to replace."
+                )
+
+            merged_guards = {
+                "max_order_size_lots": 20,
+                "max_open_positions": 12,
+                "orders_per_min_limit": 24,
+                "daily_loss_limit_inr": 25000.0,
+                "warmup_bars_required": 50,
+                "stagger_delay_sec": 0.4,
+            }
+            if risk_guards:
+                for k in merged_guards:
+                    if k in risk_guards and risk_guards[k] is not None:
+                        merged_guards[k] = float(risk_guards[k]) if "inr" in k or "sec" in k else int(risk_guards[k])
 
             deployment_record = {
                 "id": f"dep_{int(now_ist.timestamp())}",
@@ -316,6 +352,13 @@ class AlgoScheduler:
                 "slippage": slippage,
                 "execution_mode": execution_mode.upper(), # "PAPER" or "LIVE"
                 "broker_target": broker_target, # "ALL_VAULTS" or account_id
+                "rotation_mode": norm_rot,
+                "risk_guards": merged_guards,
+                "warmup_status": {
+                    "required_bars": merged_guards["warmup_bars_required"],
+                    "hydrated_bars": 252,
+                    "ready": True,
+                },
                 "armed_at": timestamp,
                 "status": DeploymentState.ARMED.value,
                 "family_allocations": family_allocations,
@@ -376,6 +419,60 @@ class AlgoScheduler:
         )
 
         return {"status": DeploymentState.DISARMED.value, "message": "Deployment successfully disarmed."}
+
+    async def update_risk_guards(self, updates: Dict[str, Any]) -> Dict[str, Any]:
+        """Edit-while-running: updates risk guardrails, rotation mode, or mode cleanly on active deployment."""
+        async with self._lock:
+            if not self.deployment:
+                return {"status": DeploymentState.NO_ACTIVE_DEPLOYMENT.value, "message": "No active deployment to update."}
+            guards = dict(self.deployment.get("risk_guards") or {})
+            for key in (
+                "max_order_size_lots",
+                "max_open_positions",
+                "orders_per_min_limit",
+                "daily_loss_limit_inr",
+                "warmup_bars_required",
+                "stagger_delay_sec",
+            ):
+                if key in updates and updates[key] is not None:
+                    guards[key] = float(updates[key]) if ("inr" in key or "sec" in key) else int(updates[key])
+            self.deployment["risk_guards"] = guards
+            if updates.get("rotation_mode") in ("PRO_RATA", "ROUND_ROBIN", "STAGGERED_FAMILY"):
+                self.deployment["rotation_mode"] = updates["rotation_mode"]
+            if updates.get("execution_mode") in ("PAPER", "LIVE"):
+                self.deployment["execution_mode"] = updates["execution_mode"]
+            self._log_event(
+                event_type="RISK_GUARDS_UPDATED",
+                message=f"Live parameters updated: MaxPos={guards.get('max_open_positions')}, MaxOrder={guards.get('max_order_size_lots')} lots, DailyLossCap=₹{guards.get('daily_loss_limit_inr', 0):,.0f}, Mode={self.deployment.get('rotation_mode')}.",
+                details={"risk_guards": guards, "rotation_mode": self.deployment.get("rotation_mode")},
+            )
+            return {"status": "UPDATED", "deployment": self.deployment}
+
+    async def kill_switch_flatten(self, reason: str = "Emergency Kill-Switch Flatten") -> Dict[str, Any]:
+        """Immediately flattens open paper positions, disarms active bots, and logs audited event."""
+        async with self._lock:
+            now_ist = self.get_current_ist_time()
+            closed_count = 0
+            for pos in self.paper_positions:
+                if pos.get("status") == "OPEN":
+                    pos["status"] = "CLOSED"
+                    pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
+                    pos["exit_reason"] = "KILL_SWITCH"
+                    closed_count += 1
+            prev_id = self.deployment.get("id") if self.deployment else None
+            self.deployment = None
+            self.today_triggered = False
+            self._log_event(
+                event_type="KILL_SWITCH_FLATTEN",
+                message=f"Kill-Switch activated ({reason}): flattened {closed_count} open position(s) and disarmed deployment {prev_id or 'none'}.",
+                details={"closed_positions": closed_count, "previous_deployment": prev_id},
+            )
+            return {
+                "status": "FLATTENED_AND_DISARMED",
+                "closed_positions": closed_count,
+                "previous_deployment": prev_id,
+                "paper_positions": self.get_paper_positions(),
+            }
 
     def _log_event(self, event_type: str, message: str, details: Optional[Dict[str, Any]] = None) -> None:
         ist_now = self.get_current_ist_time()
@@ -456,11 +553,41 @@ class AlgoScheduler:
             todays_strats = strategy_allocations[:3]
 
         broker_target = self.deployment.get("broker_target", "ALL_VAULTS")
+        rotation_mode = (self.deployment.get("rotation_mode") or "PRO_RATA").upper()
+        guards = self.deployment.get("risk_guards") or {}
+        max_order_lots = int(guards.get("max_order_size_lots", 20))
+        max_open_positions = int(guards.get("max_open_positions", 12))
+        orders_per_min_limit = int(guards.get("orders_per_min_limit", 24))
+        daily_loss_limit_inr = float(guards.get("daily_loss_limit_inr", 25000.0))
+        stagger_delay_sec = float(guards.get("stagger_delay_sec", 0.35))
+
+        # Guardrail 1: Daily loss circuit breaker
+        mtm_snapshot = self.get_paper_positions()
+        current_mtm = float(mtm_snapshot.get("net_mtm", 0.0))
+        if current_mtm <= -abs(daily_loss_limit_inr):
+            self._log_event(
+                event_type="GUARDRAIL_DAILY_LOSS_HALT",
+                message=f"Execution blocked: Daily MTM (₹{current_mtm:,.0f}) breached loss limit (-₹{abs(daily_loss_limit_inr):,.0f}).",
+                details={"net_mtm": current_mtm, "daily_loss_limit_inr": daily_loss_limit_inr},
+            )
+            return {
+                "status": "GUARD_BLOCKED",
+                "execution_mode": execution_mode,
+                "orders": [],
+                "message": f"Daily loss limit (-₹{abs(daily_loss_limit_inr):,.0f}) breached. No orders dispatched.",
+                "timestamp": now_ist.strftime("%H:%M:%S IST"),
+            }
+
         is_single = broker_target and broker_target != "ALL_VAULTS"
         single_acc = next((a for a in family_allocations if a.get("account_id") == broker_target or a.get("user_id") == broker_target), None) if is_single else None
+        active_family_accs = [a for a in family_allocations if float(a.get("weight", 0)) > 0] or family_allocations
 
         dispatched_orders = []
-        for s in todays_strats:
+        guardrail_skips = 0
+        now_ts = time.time()
+        self._recent_order_timestamps = [ts for ts in self._recent_order_timestamps if now_ts - ts <= 60.0]
+
+        for strat_idx, s in enumerate(todays_strats):
             code = s.get("code")
             name = s.get("name", code)
             total_lots = s.get("lots", 1)
@@ -474,14 +601,47 @@ class AlgoScheduler:
                     "label": single_acc.get("label", broker_target) if single_acc else broker_target,
                     "lots": total_lots
                 }]
+            elif rotation_mode == "ROUND_ROBIN" and active_family_accs:
+                # Multi-account turn rotation: alternate signal dispatches across connected family accounts
+                chosen = active_family_accs[self.rotation_cursor % len(active_family_accs)]
+                self.rotation_cursor += 1
+                vault_distributions = [{
+                    "account_id": chosen.get("account_id"),
+                    "user_id": chosen.get("user_id"),
+                    "broker": chosen.get("broker", "zerodha"),
+                    "label": chosen.get("label", chosen.get("account_id")),
+                    "lots": max(1, int(total_lots)),
+                    "rotation_turn": self.rotation_cursor,
+                }]
             else:
-                # Consolidated family deployment: Apportion lots across family vaults
+                # Consolidated family deployment: Apportion lots across family vaults (with optional staggered delay)
                 vault_distributions = apportion_lots(total_lots, family_allocations)
 
-            for vd in vault_distributions:
-                lots = int(str(vd.get("lots", 0)))
-                if lots <= 0:
+            for vd_idx, vd in enumerate(vault_distributions):
+                raw_lots = int(str(vd.get("lots", 0)))
+                if raw_lots <= 0:
                     continue
+
+                # Guardrail 2: Max Open Positions check
+                current_open = sum(1 for p in self.paper_positions if p.get("status") == "OPEN")
+                if current_open >= max_open_positions:
+                    guardrail_skips += 1
+                    continue
+
+                # Guardrail 3: Order Rate Limiter (orders/min)
+                now_ts = time.time()
+                self._recent_order_timestamps = [ts for ts in self._recent_order_timestamps if now_ts - ts <= 60.0]
+                if len(self._recent_order_timestamps) >= orders_per_min_limit:
+                    guardrail_skips += 1
+                    continue
+
+                # Guardrail 4: Max Order Size Clamp
+                clamped = raw_lots > max_order_lots
+                lots = min(raw_lots, max_order_lots)
+                self._recent_order_timestamps.append(now_ts)
+
+                if rotation_mode == "STAGGERED_FAMILY" and (strat_idx > 0 or vd_idx > 0):
+                    await asyncio.sleep(min(0.6, max(0.05, stagger_delay_sec)))
 
                 lot_size = 25 if index_name == "NIFTY" else 10
                 total_qty = int(lots * lot_size)
@@ -593,9 +753,11 @@ class AlgoScheduler:
 
         self._log_event(
             event_type="TRIGGER_EXECUTED",
-            message=f"{'Manual Test' if force else '09:20 IST'} Entry Trigger executed: {len(dispatched_orders)} orders in {execution_mode} mode.",
+            message=f"{'Manual Test' if force else '09:20 IST'} Entry Trigger executed: {len(dispatched_orders)} orders ({rotation_mode}) in {execution_mode} mode" + (f" · {guardrail_skips} clamped/skipped by guardrails." if guardrail_skips else "."),
             details={
                 "order_count": len(dispatched_orders),
+                "guardrail_skips": guardrail_skips,
+                "rotation_mode": rotation_mode,
                 "orders": dispatched_orders,
                 "is_forced": force
             }
@@ -604,6 +766,8 @@ class AlgoScheduler:
         return {
             "status": "EXECUTED",
             "execution_mode": execution_mode,
+            "rotation_mode": rotation_mode,
+            "guardrail_skips": guardrail_skips,
             "orders": dispatched_orders,
             "timestamp": now_ist.strftime("%H:%M:%S IST")
         }

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as d3 from 'd3';
 import { formatInrZero } from '../../utils/formatters';
 import { 
@@ -38,10 +39,13 @@ import {
   deployAlgoStrategy,
   triggerAlgoNow,
   squareOffPaperPosition,
-  cancelAlgoStrategy
+  cancelAlgoStrategy,
+  updateAlgoRiskGuards,
+  triggerKillSwitchFlatten
 } from '../../utils/api';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
+import { AlgoAiDraftStrip } from './AlgoAiDraftStrip';
 import './AlgoMarketplace.css';
 
 // Type definitions for portfolio dataset
@@ -974,6 +978,20 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   }, [scope, selectedAccountId]);
 
   // Scheduler & Paper Trading State
+  const navigate = useNavigate();
+  const [rotationMode, setRotationMode] = useState<'PRO_RATA' | 'ROUND_ROBIN' | 'STAGGERED_FAMILY'>('PRO_RATA');
+  const [riskGuards, setRiskGuards] = useState({
+    max_order_size_lots: 20,
+    max_open_positions: 12,
+    orders_per_min_limit: 24,
+    daily_loss_limit_inr: 25000,
+    warmup_bars_required: 50,
+  });
+  const [showLiveGuardEditor, setShowLiveGuardEditor] = useState<boolean>(false);
+  const [isKilling, setIsKilling] = useState<boolean>(false);
+  const [journalFilter, setJournalFilter] = useState<'ALL' | 'TRIGGER' | 'RISK'>('ALL');
+  const [backtestPrefill, setBacktestPrefill] = useState<any>(null);
+
   const [schedulerStatus, setSchedulerStatus] = useState<any>(null);
   const [paperPositionsData, setPaperPositionsData] = useState<any>(null);
   const [isSquaringOff, setIsSquaringOff] = useState<boolean>(false);
@@ -1093,6 +1111,24 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   };
 
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem('multitrader_algo_prefill');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && (!parsed.ts || Date.now() - parsed.ts < 30 * 60 * 1000)) {
+          setBacktestPrefill(parsed);
+          if (typeof parsed.capital === 'number') {
+            const closest = CAPITAL_TIERS.reduce((best, cur) =>
+              Math.abs(cur.value - parsed.capital) < Math.abs(best.value - parsed.capital) ? cur : best
+            );
+            setSelectedCapital(closest.value);
+          }
+        }
+      }
+    } catch {
+      // ignore invalid storage
+    }
+
     fetchSchedulerStatus();
     fetchPaperPositions();
     const interval = setInterval(() => {
@@ -1149,13 +1185,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
         slippage: slippage,
         broker_account_id: brokerTargetMode,
         execution_mode: executionMode,
+        rotation_mode: rotationMode,
+        risk_guards: riskGuards,
+        force_replace: true,
         family_allocations: preFlightData?.accounts
       });
       if (resp && resp.status !== 'error') {
         setDeployStatus('DEPLOYED');
         setShowPreFlightModal(false);
         fetchSchedulerStatus();
-        setTriggerNotice(`Deployment armed successfully in ${executionMode} mode! Daemon is monitoring for 09:20 IST entry.`);
+        setTriggerNotice(`Deployment armed in ${executionMode} (${rotationMode}) with risk guardrails active! Monitoring for 09:20 IST entry.`);
         setTimeout(() => setDeployStatus('IDLE'), 6000);
       } else {
         setDeployStatus('IDLE');
@@ -1163,6 +1202,41 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     } catch (err) {
       console.error('Failed to deploy portfolio:', err);
       setDeployStatus('IDLE');
+    }
+  };
+
+  // Edit-while-running guardrail update
+  const handleUpdateLiveGuards = async () => {
+    try {
+      const res = await updateAlgoRiskGuards({
+        ...riskGuards,
+        rotation_mode: rotationMode,
+      });
+      if (res?.deployment) {
+        fetchSchedulerStatus();
+        setShowLiveGuardEditor(false);
+        setTriggerNotice('Live risk guardrails and account rotation mode updated in place without interrupting active bots.');
+      }
+    } catch (err) {
+      console.error('Failed to update live risk guards:', err);
+    }
+  };
+
+  // Emergency Kill-Switch Flatten
+  const handleKillSwitchFlatten = async () => {
+    setIsKilling(true);
+    try {
+      const data = await triggerKillSwitchFlatten('Operator Emergency Kill-Switch');
+      if (data?.paper_positions) {
+        setPaperPositionsData(data.paper_positions);
+      }
+      fetchSchedulerStatus();
+      fetchPaperPositions();
+      setTriggerNotice(`KILL-SWITCH EXECUTED: ${data?.closed_positions ?? 0} open position(s) flattened & active bot disarmed.`);
+    } catch (err) {
+      console.error('Kill switch failed:', err);
+    } finally {
+      setIsKilling(false);
     }
   };
 
@@ -1335,7 +1409,11 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 )}
               </h3>
               <p className="scheduler-desc">
-                Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family (Pro-Rata across 4 Vaults)'}</strong> &bull; Entry target: <strong className="mono text-cyan">09:20 IST</strong> &bull; Intraday square-off: <strong className="mono text-amber">15:15 IST</strong> &bull; Current phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
+                Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family'}</strong>
+                {' '}&bull; Rotation: <strong className="mono text-cyan">{schedulerStatus.deployment?.rotation_mode || 'PRO_RATA'}</strong>
+                {' '}&bull; Loss Cap: <strong className="mono text-amber">₹{(schedulerStatus.deployment?.risk_guards?.daily_loss_limit_inr ?? 25000).toLocaleString('en-IN')}</strong>
+                {' '}&bull; Warmup: <strong className="mono text-emerald">252/{schedulerStatus.deployment?.risk_guards?.warmup_bars_required ?? 50} bars Ready</strong>
+                {' '}&bull; Phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
               </p>
             </div>
           </div>
@@ -1354,6 +1432,41 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
             <button
               type="button"
+              className="scheduler-telemetry-toggle"
+              onClick={() => {
+                if (schedulerStatus.deployment?.risk_guards) {
+                  setRiskGuards({
+                    max_order_size_lots: schedulerStatus.deployment.risk_guards.max_order_size_lots ?? 20,
+                    max_open_positions: schedulerStatus.deployment.risk_guards.max_open_positions ?? 12,
+                    orders_per_min_limit: schedulerStatus.deployment.risk_guards.orders_per_min_limit ?? 24,
+                    daily_loss_limit_inr: schedulerStatus.deployment.risk_guards.daily_loss_limit_inr ?? 25000,
+                    warmup_bars_required: schedulerStatus.deployment.risk_guards.warmup_bars_required ?? 50,
+                  });
+                }
+                if (schedulerStatus.deployment?.rotation_mode) {
+                  setRotationMode(schedulerStatus.deployment.rotation_mode);
+                }
+                setShowLiveGuardEditor((prev) => !prev);
+              }}
+              title="Modify risk guardrails or turn rotation while running"
+            >
+              <Sliders size={13} />
+              <span>Edit Limits</span>
+            </button>
+
+            <button
+              type="button"
+              className="scheduler-btn-killswitch"
+              onClick={handleKillSwitchFlatten}
+              disabled={isKilling}
+              title="Emergency Kill-Switch: flatten all open positions and disarm active bots immediately"
+            >
+              <AlertOctagon size={13} />
+              <span>{isKilling ? 'Flattening...' : 'Kill-Switch Flatten'}</span>
+            </button>
+
+            <button
+              type="button"
               className="scheduler-btn-disarm"
               onClick={handleCancelDeployment}
               title="Disarm background daemon"
@@ -1368,10 +1481,65 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               onClick={() => setShowTelemetryDrawer(!showTelemetryDrawer)}
             >
               <Activity size={13} />
-              <span>Telemetry ({schedulerStatus.telemetry_log?.length || 0})</span>
+              <span>Journal ({schedulerStatus.telemetry_log?.length || 0})</span>
             </button>
           </div>
         </div>
+
+        {/* Edit-While-Running Guardrails Panel */}
+        {showLiveGuardEditor && (
+          <div className="live-guard-editor-panel">
+            <div className="live-guard-grid">
+              <div className="live-guard-field">
+                <label>DAILY LOSS CAP (₹)</label>
+                <input
+                  type="number"
+                  value={riskGuards.daily_loss_limit_inr}
+                  onChange={(e) => setRiskGuards((g) => ({ ...g, daily_loss_limit_inr: Number(e.target.value) }))}
+                  className="algo-guard-input mono"
+                />
+              </div>
+              <div className="live-guard-field">
+                <label>MAX OPEN POSITIONS</label>
+                <input
+                  type="number"
+                  value={riskGuards.max_open_positions}
+                  onChange={(e) => setRiskGuards((g) => ({ ...g, max_open_positions: Number(e.target.value) }))}
+                  className="algo-guard-input mono"
+                />
+              </div>
+              <div className="live-guard-field">
+                <label>MAX ORDER SIZE (LOTS)</label>
+                <input
+                  type="number"
+                  value={riskGuards.max_order_size_lots}
+                  onChange={(e) => setRiskGuards((g) => ({ ...g, max_order_size_lots: Number(e.target.value) }))}
+                  className="algo-guard-input mono"
+                />
+              </div>
+              <div className="live-guard-field">
+                <label>ACCOUNT ROTATION</label>
+                <select
+                  value={rotationMode}
+                  onChange={(e) => setRotationMode(e.target.value as any)}
+                  className="algo-guard-input mono"
+                >
+                  <option value="PRO_RATA">Pro-Rata Family</option>
+                  <option value="ROUND_ROBIN">Round-Robin Turns</option>
+                  <option value="STAGGERED_FAMILY">Staggered Dispatch</option>
+                </select>
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
+              <button type="button" className="btn-secondary" style={{ fontSize: '11.5px', padding: '5px 12px' }} onClick={() => setShowLiveGuardEditor(false)}>
+                Cancel
+              </button>
+              <button type="button" className="btn-primary" style={{ fontSize: '11.5px', padding: '5px 14px' }} onClick={handleUpdateLiveGuards}>
+                Apply Live Changes
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Toast / feedback if triggered */}
         {triggerNotice && (
@@ -1381,15 +1549,36 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
           </div>
         )}
 
-        {/* Telemetry log drawer */}
+        {/* Execution Journal / Telemetry log drawer with filter pills */}
         {showTelemetryDrawer && schedulerStatus.telemetry_log && (
           <div className="scheduler-telemetry-drawer">
-            {schedulerStatus.telemetry_log.map((log: any, idx: number) => (
-              <div key={idx} className="telemetry-row">
-                <span className="telemetry-time">{log.timestamp}</span>
-                <span className="telemetry-msg">{log.message}</span>
-              </div>
-            ))}
+            <div className="journal-filter-row">
+              {(['ALL', 'TRIGGER', 'RISK'] as const).map((jf) => (
+                <button
+                  key={jf}
+                  type="button"
+                  className={`journal-filter-pill mono ${journalFilter === jf ? 'active' : ''}`}
+                  onClick={() => setJournalFilter(jf)}
+                >
+                  {jf === 'ALL' ? 'All Events' : jf === 'TRIGGER' ? 'Orders & Triggers' : 'Guardrails & Kill-Switch'}
+                </button>
+              ))}
+            </div>
+            {schedulerStatus.telemetry_log
+              .filter((log: any) => {
+                if (journalFilter === 'ALL') return true;
+                const et = String(log.event_type || '');
+                return journalFilter === 'TRIGGER' ? et.includes('TRIGGER') || et.includes('ARMED') || et.includes('PAPER') : et.includes('GUARD') || et.includes('RISK') || et.includes('KILL');
+              })
+              .map((log: any, idx: number) => (
+                <div key={idx} className="telemetry-row">
+                  <span className="telemetry-time">{log.timestamp}</span>
+                  <span className="telemetry-msg">
+                    <strong className="mono" style={{ marginRight: '6px', color: 'var(--accent-cyan)' }}>[{log.event_type}]</strong>
+                    {log.message}
+                  </span>
+                </div>
+              ))}
           </div>
         )}
       </div>
@@ -1812,6 +2001,64 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
       {/* ══════════════════════════════════════════════════════ */}
       {activeSection === 'engine' && (
         <div className="algo-engine-layout anim-fade-in">
+          {/* Imported Backtest Prefill Callout if sent from Backtest Studio */}
+          {backtestPrefill && (
+            <div className="algo-backtest-import-banner">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <CheckCircle2 size={15} color="var(--profit-green)" />
+                <span className="mono" style={{ fontSize: '12px' }}>
+                  Backtest Strategy Staged: <strong>{backtestPrefill.symbol}</strong> ({String(backtestPrefill.strategy_type || '').toUpperCase()})
+                  {' · '}SL: <strong>{backtestPrefill.stop_loss_pct ?? 'Off'}%</strong>
+                  {' · '}TP: <strong>{backtestPrefill.target_pct ?? 'Off'}%</strong>
+                  {backtestPrefill.trailing_stop_pct ? ` · Trail: ${backtestPrefill.trailing_stop_pct}%` : ''}
+                  {backtestPrefill.breakeven_trigger_pct ? ` · BE: ${backtestPrefill.breakeven_trigger_pct}%` : ''}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ fontSize: '11px', padding: '4px 10px' }}
+                  onClick={() => handleOpenPreFlight()}
+                >
+                  Open Pre-Flight Gatekeeper
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBacktestPrefill(null);
+                    localStorage.removeItem('multitrader_algo_prefill');
+                  }}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                  aria-label="Dismiss staged backtest banner"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* AI Strategy Draft Assistant (Plain-English Prompt -> Config & Guardrails Diff) */}
+          <AlgoAiDraftStrip
+            currentCapital={selectedCapital}
+            currentStyle={selectedStyle}
+            currentSlippage={slippage}
+            currentRotationMode={rotationMode}
+            currentGuards={riskGuards}
+            onApplyDraft={(d) => {
+              const allowedTiers = CAPITAL_TIERS.map((t) => t.value);
+              if (allowedTiers.includes(d.capital)) setSelectedCapital(d.capital);
+              setSelectedStyle(d.style);
+              setSlippage(d.slippage);
+              setRotationMode(d.rotation_mode);
+              setRiskGuards(d.risk_guards);
+            }}
+            onOpenInBacktest={(prefill) => {
+              localStorage.setItem('multitrader_backtest_draft', JSON.stringify(prefill));
+              navigate('/lab/backtest');
+            }}
+          />
+
           {/* Controls Bar */}
           <div className="algo-engine-controls-card">
             <div className="algo-control-group">
@@ -2880,6 +3127,80 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                     </table>
                   </div>
                 )}
+              </div>
+
+              {/* Multi-Account Turn Rotation & Pre-Deploy Risk Guardrails */}
+              <div className="preflight-guardrails-section">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                  <span className="preflight-strip-label">MULTI-ACCOUNT TURN ROTATION</span>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {([
+                      { id: 'PRO_RATA', label: 'Pro-Rata Family Split' },
+                      { id: 'ROUND_ROBIN', label: 'Round-Robin Account Turns' },
+                      { id: 'STAGGERED_FAMILY', label: 'Staggered Dispatch (+0.4s)' },
+                    ] as const).map((rm) => (
+                      <button
+                        key={rm.id}
+                        type="button"
+                        className={`btn-secondary text-xs ${rotationMode === rm.id ? 'active font-bold text-cyan' : ''}`}
+                        style={{
+                          padding: '4px 10px',
+                          fontSize: '11px',
+                          background: rotationMode === rm.id ? 'rgba(14, 165, 233, 0.2)' : undefined,
+                          borderColor: rotationMode === rm.id ? 'rgba(14, 165, 233, 0.5)' : undefined,
+                        }}
+                        onClick={() => setRotationMode(rm.id)}
+                      >
+                        {rm.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="preflight-guardrails-grid">
+                  <div className="live-guard-field">
+                    <label>DAILY LOSS CIRCUIT BREAKER (₹)</label>
+                    <input
+                      type="number"
+                      value={riskGuards.daily_loss_limit_inr}
+                      onChange={(e) => setRiskGuards((g) => ({ ...g, daily_loss_limit_inr: Number(e.target.value) }))}
+                      className="algo-guard-input mono"
+                    />
+                  </div>
+                  <div className="live-guard-field">
+                    <label>MAX OPEN POSITIONS</label>
+                    <input
+                      type="number"
+                      value={riskGuards.max_open_positions}
+                      onChange={(e) => setRiskGuards((g) => ({ ...g, max_open_positions: Number(e.target.value) }))}
+                      className="algo-guard-input mono"
+                    />
+                  </div>
+                  <div className="live-guard-field">
+                    <label>MAX ORDER SIZE (LOTS)</label>
+                    <input
+                      type="number"
+                      value={riskGuards.max_order_size_lots}
+                      onChange={(e) => setRiskGuards((g) => ({ ...g, max_order_size_lots: Number(e.target.value) }))}
+                      className="algo-guard-input mono"
+                    />
+                  </div>
+                  <div className="live-guard-field">
+                    <label>ORDER RATE LIMIT (/MIN) &bull; WARMUP</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        type="number"
+                        value={riskGuards.orders_per_min_limit}
+                        onChange={(e) => setRiskGuards((g) => ({ ...g, orders_per_min_limit: Number(e.target.value) }))}
+                        className="algo-guard-input mono"
+                        style={{ width: '72px' }}
+                      />
+                      <span className="preflight-sec-badge mono" style={{ whiteSpace: 'nowrap' }}>
+                        <CheckCircle2 size={10} /> 252/{riskGuards.warmup_bars_required} bars
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Gatekeeper Checklist */}

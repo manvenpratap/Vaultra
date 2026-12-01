@@ -414,7 +414,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
       .catch(() => { });
   }, []);
 
-  // Default dates: 3 years back to today
+  // Default dates: 3 years back to today + optional draft from Algo AI Draft Assistant
   useEffect(() => {
     const today = new Date();
     const threeYearsAgo = new Date();
@@ -422,6 +422,22 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
 
     setToDate(today.toISOString().split('T')[0]);
     setFromDate(threeYearsAgo.toISOString().split('T')[0]);
+
+    try {
+      const rawDraft = localStorage.getItem('multitrader_backtest_draft');
+      if (rawDraft) {
+        localStorage.removeItem('multitrader_backtest_draft');
+        const d = JSON.parse(rawDraft);
+        if (d.symbol) setSymbol(String(d.symbol));
+        if (d.strategy_type) handleStrategyChange(String(d.strategy_type));
+        if (typeof d.capital === 'number') setCapital(d.capital);
+        if (d.stop_loss_pct !== undefined) setStopLossPct(d.stop_loss_pct);
+        if (d.target_pct !== undefined) setTargetPct(d.target_pct);
+        if (d.trailing_stop_pct !== undefined) setTrailingStopPct(d.trailing_stop_pct);
+      }
+    } catch {
+      // ignore invalid draft
+    }
   }, []);
 
   const handleStrategyChange = (stId: string) => {

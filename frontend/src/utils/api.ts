@@ -2663,6 +2663,34 @@ export const cancelAlgoStrategy = async (strategyId: string) => {
   });
 };
 
+export const updateAlgoRiskGuards = async (payload: Record<string, any>) => {
+  return apiFetch<any>('/algos/update-risk-guards', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+};
+
+export const triggerKillSwitchFlatten = async (reason = 'Emergency Kill-Switch Flatten') => {
+  return apiFetch<any>('/algos/kill-switch-flatten', {
+    method: 'POST',
+    body: JSON.stringify({ reason })
+  });
+};
+
+export const draftAlgoFromPrompt = async (payload: {
+  prompt: string;
+  current_capital: number;
+  current_style: string;
+  current_slippage: string;
+  current_rotation_mode: string;
+  current_guards?: Record<string, any>;
+}) => {
+  return apiFetch<any>('/algos/draft-from-prompt', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+};
+
 // ── CAS (CONSOLIDATED ACCOUNT STATEMENT) API ───────────────────────────────
 
 export interface CASParseResult {

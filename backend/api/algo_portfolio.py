@@ -47,13 +47,49 @@ class FamilyVaultAllocation(BaseModel):
     lots_breakdown: Optional[Dict[str, int]] = None
 
 
+class RiskGuardsPayload(BaseModel):
+    max_order_size_lots: int = 20
+    max_open_positions: int = 12
+    orders_per_min_limit: int = 24
+    daily_loss_limit_inr: float = 25000.0
+    warmup_bars_required: int = 50
+    stagger_delay_sec: float = 0.4
+
+
 class DeployRequest(BaseModel):
     capital: int = 500000
     style: str = "Balanced"
     slippage: str = "0%"
     broker_account_id: Optional[str] = "ALL_VAULTS"
     execution_mode: str = "PAPER" # "PAPER" | "LIVE"
+    rotation_mode: str = "PRO_RATA" # "PRO_RATA" | "ROUND_ROBIN" | "STAGGERED_FAMILY"
+    risk_guards: Optional[RiskGuardsPayload] = None
+    force_replace: bool = True
     family_allocations: Optional[List[FamilyVaultAllocation]] = None
+
+
+class RiskGuardsUpdateRequest(BaseModel):
+    max_order_size_lots: Optional[int] = None
+    max_open_positions: Optional[int] = None
+    orders_per_min_limit: Optional[int] = None
+    daily_loss_limit_inr: Optional[float] = None
+    warmup_bars_required: Optional[int] = None
+    stagger_delay_sec: Optional[float] = None
+    rotation_mode: Optional[str] = None
+    execution_mode: Optional[str] = None
+
+
+class KillSwitchRequest(BaseModel):
+    reason: str = "Emergency Kill-Switch Flatten"
+
+
+class PromptDraftRequest(BaseModel):
+    prompt: str
+    current_capital: int = 500000
+    current_style: str = "Balanced"
+    current_slippage: str = "0%"
+    current_rotation_mode: str = "PRO_RATA"
+    current_guards: Optional[Dict[str, Any]] = None
 
 
 @router.get("/catalog")
@@ -518,16 +554,22 @@ async def deploy_portfolio_allocation(req: DeployRequest, request: Request):
                 "allocated_capital": cap
             })
 
-    # Arm scheduler daemon
-    deployment_record = await algo_scheduler.arm_deployment(
-        capital=req.capital,
-        style=req.style,
-        slippage=req.slippage,
-        execution_mode=req.execution_mode,
-        broker_target=req.broker_account_id or "ALL_VAULTS",
-        family_allocations=family_allocs,
-        strategy_allocations=enriched_strategies
-    )
+    # Arm scheduler daemon with Roboquant risk guardrails and turn rotation
+    try:
+        deployment_record = await algo_scheduler.arm_deployment(
+            capital=req.capital,
+            style=req.style,
+            slippage=req.slippage,
+            execution_mode=req.execution_mode,
+            broker_target=req.broker_account_id or "ALL_VAULTS",
+            family_allocations=family_allocs,
+            strategy_allocations=enriched_strategies,
+            rotation_mode=req.rotation_mode,
+            risk_guards=req.risk_guards.model_dump() if req.risk_guards else None,
+            force_replace=req.force_replace,
+        )
+    except ValueError as dup_err:
+        raise HTTPException(status_code=409, detail=str(dup_err))
 
     countdown = algo_scheduler.compute_countdown_seconds()
 
@@ -653,6 +695,135 @@ async def sync_exchange_holidays():
         "synced_count": len(holidays),
         "holidays": holidays
     }
+
+
+@router.post("/update-risk-guards")
+async def update_active_risk_guards(req: RiskGuardsUpdateRequest):
+    """Edit-while-running: adjusts risk limits or rotation mode without tearing down positions."""
+    return await algo_scheduler.update_risk_guards(req.model_dump(exclude_none=True))
+
+
+@router.post("/kill-switch-flatten")
+async def trigger_kill_switch_flatten(req: KillSwitchRequest = KillSwitchRequest()):
+    """Emergency Kill-Switch: closes open positions immediately and disarms bots."""
+    return await algo_scheduler.kill_switch_flatten(reason=req.reason)
+
+
+@router.post("/draft-from-prompt")
+async def draft_strategy_from_prompt(req: PromptDraftRequest):
+    """
+    AI Strategy Draft Assistant: deterministically extracts structured portfolio tier,
+    style, turn-rotation, safety guardrails, and Backtest strategy parameters from natural language.
+    """
+    import re
+    txt = (req.prompt or "").strip()
+    if not txt:
+        raise HTTPException(status_code=400, detail="Prompt cannot be empty")
+    low = txt.lower()
+
+    capital = req.current_capital
+    for m_lakh in re.finditer(r"(\d+(?:\.\d+)?)\s*(?:l|lac|lakh|lakhs)\b", low):
+        inr = int(float(m_lakh.group(1)) * 100000)
+        tiers = [50000, 100000, 200000, 300000, 500000, 1000000]
+        capital = min(tiers, key=lambda t: abs(t - inr))
+    m_k = re.search(r"(\d+(?:\.\d+)?)\s*k\b(?!.*loss)", low)
+    if m_k and "lakh" not in low and "l " not in low:
+        inr = int(float(m_k.group(1)) * 1000)
+        if inr >= 40000:
+            tiers = [50000, 100000, 200000, 300000, 500000, 1000000]
+            capital = min(tiers, key=lambda t: abs(t - inr))
+
+    style = req.current_style
+    if "defensive" in low or "safe" in low or "low risk" in low:
+        style = "Defensive"
+    elif "conservative" in low or "moderate" in low:
+        style = "Conservative"
+    elif "balanced" in low or "aggressive" in low or "growth" in low:
+        style = "Balanced"
+
+    slippage = "1%" if ("1%" in low or "high slip" in low or "stress" in low) else ("0%" if "0%" in low else req.current_slippage)
+
+    rotation_mode = req.current_rotation_mode
+    if "round robin" in low or "round-robin" in low or "rotate" in low or "turn" in low:
+        rotation_mode = "ROUND_ROBIN"
+    elif "stagger" in low or "delay" in low:
+        rotation_mode = "STAGGERED_FAMILY"
+    elif "pro rata" in low or "pro-rata" in low:
+        rotation_mode = "PRO_RATA"
+
+    cur_g = dict(req.current_guards or {
+        "max_order_size_lots": 20,
+        "max_open_positions": 12,
+        "orders_per_min_limit": 24,
+        "daily_loss_limit_inr": 25000,
+        "warmup_bars_required": 50,
+    })
+    new_g = dict(cur_g)
+
+    m_loss = re.search(r"(?:max\s*(?:daily\s*)?loss|daily\s*loss|stop\s*loss\s*cap)[^\d]*(\d+(?:\.\d+)?)\s*(k)?", low)
+    if m_loss:
+        val = float(m_loss.group(1))
+        if m_loss.group(2) == "k":
+            val *= 1000.0
+        new_g["daily_loss_limit_inr"] = int(max(1000, val))
+
+    m_pos = re.search(r"max(?:imum)?\s*(\d+)\s*(?:open\s*)?position", low)
+    if m_pos:
+        new_g["max_open_positions"] = max(1, min(30, int(m_pos.group(1))))
+
+    m_lot = re.search(r"max(?:imum)?\s*(\d+)\s*lot", low)
+    if m_lot:
+        new_g["max_order_size_lots"] = max(1, min(100, int(m_lot.group(1))))
+
+    m_rate = re.search(r"(\d+)\s*orders?\s*/?\s*min", low)
+    if m_rate:
+        new_g["orders_per_min_limit"] = max(1, min(60, int(m_rate.group(1))))
+
+    # Backtest / single-symbol strategy hint extraction
+    strat_type = "supertrend" if "supertrend" in low else ("rsi" if "rsi" in low else ("donchian" if "donchian" in low else "ema_cross"))
+    sym = "BANKNIFTY" if "banknifty" in low else ("RELIANCE" if "reliance" in low else ("SENSEX" if "sensex" in low else "NIFTY 50"))
+    m_tsl = re.search(r"(\d+(?:\.\d+)?)\s*%?\s*trail", low)
+    m_sl = re.search(r"(\d+(?:\.\d+)?)\s*%?\s*(?:sl|stop\s*loss)", low)
+    m_tp = re.search(r"(\d+(?:\.\d+)?)\s*%?\s*(?:tp|target)", low)
+
+    changes = []
+    if capital != req.current_capital:
+        changes.append({"field": "Capital Tier", "from": f"₹{req.current_capital:,}", "to": f"₹{capital:,}"})
+    if style != req.current_style:
+        changes.append({"field": "Risk Posture", "from": req.current_style, "to": style})
+    if slippage != req.current_slippage:
+        changes.append({"field": "Slippage", "from": req.current_slippage, "to": slippage})
+    if rotation_mode != req.current_rotation_mode:
+        changes.append({"field": "Rotation Mode", "from": req.current_rotation_mode, "to": rotation_mode})
+    for gk, label in [
+        ("daily_loss_limit_inr", "Daily Loss Limit (₹)"),
+        ("max_open_positions", "Max Open Positions"),
+        ("max_order_size_lots", "Max Order Size (Lots)"),
+        ("orders_per_min_limit", "Order Rate Limit (/min)"),
+    ]:
+        if new_g.get(gk) != cur_g.get(gk):
+            changes.append({"field": label, "from": str(cur_g.get(gk)), "to": str(new_g.get(gk))})
+
+    return {
+        "status": "DRAFT_READY",
+        "prompt": txt,
+        "draft": {
+            "capital": capital,
+            "style": style,
+            "slippage": slippage,
+            "rotation_mode": rotation_mode,
+            "risk_guards": new_g,
+            "backtest_prefill": {
+                "symbol": sym,
+                "strategy_type": strat_type,
+                "stop_loss_pct": float(m_sl.group(1)) if m_sl else 4.0,
+                "target_pct": float(m_tp.group(1)) if m_tp else 10.0,
+                "trailing_stop_pct": float(m_tsl.group(1)) if m_tsl else 3.5,
+            },
+        },
+        "changes": changes,
+    }
+
 
 
 
