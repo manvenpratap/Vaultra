@@ -9,7 +9,7 @@ import {
   Compass, Target, BarChart2, Activity,
   Gauge, Plus, ArrowUpRight, Flame, Percent,
   ArrowDownRight, ShieldCheck, Wallet, Sliders, Crosshair,
-  Share2, CircleDot
+  Share2, CircleDot, ChevronDown, ChevronUp, ArrowRight
 } from 'lucide-react';
 import { 
   fetchMFOverlapAnalysis, 
@@ -739,6 +739,8 @@ export function MFOverlapAnalyzer({
   const [selectedRiskProfile, setSelectedRiskProfile] = useState<'CONSERVATIVE' | 'MODERATE' | 'AGGRESSIVE'>('MODERATE');
   const [expandedMcapTiers, setExpandedMcapTiers] = useState<Record<string, boolean>>({});
   const [expandedFactors, setExpandedFactors] = useState<Record<string, boolean>>({});
+  const [obsFilter, setObsFilter] = useState<'all' | 'sip_overlap' | 'conflicts' | 'sector_style'>('all');
+  const [expandedObsIds, setExpandedObsIds] = useState<Record<string, boolean>>({});
 
   // Smart SIP Dip-Catcher Engine State
   const [marketCondition, setMarketCondition] = useState<SmartSIPMarketCondition | null>(null);
@@ -3693,92 +3695,420 @@ export function MFOverlapAnalyzer({
       )}
 
       {/* ── TAB 7: OBSERVATIONS ── */}
-      {activeTab === 'observations' && (
-        <div className="mf-tab-content">
-          <div className="obs-container">
-            <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', marginBottom: '12px', fontWeight: 700 }}>
-              AI Portfolio Diagnostic Observations
-            </div>
+      {activeTab === 'observations' && (() => {
+        const sipOverlapList = observations.filter(
+          (o: any) => o.category === 'CONCURRENT_SIP_DUPLICATION' || o.category === 'PASSIVE_OVERLAP' || o.category === 'FOLIO_CLUTTER'
+        );
+        const conflictList = observations.filter(
+          (o: any) => o.category === 'DIRECT_EQUITY_OVERLAP'
+        );
+        const sectorStyleList = observations.filter(
+          (o: any) => o.category === 'SECTOR_CROWDING' || o.category === 'STYLE_FACTOR_BIAS'
+        );
+        const otherList = observations.filter(
+          (o: any) =>
+            !['CONCURRENT_SIP_DUPLICATION', 'PASSIVE_OVERLAP', 'FOLIO_CLUTTER', 'DIRECT_EQUITY_OVERLAP', 'SECTOR_CROWDING', 'STYLE_FACTOR_BIAS'].includes(o.category)
+        );
 
-            <div className="obs-grid">
-              {observations.map((obs: any, idx: number) => {
-                const isCrit = obs.severity === 'CRITICAL';
-                const isWarn = obs.severity === 'WARNING';
-                const isPos = obs.severity === 'POSITIVE';
+        const critCount = observations.filter((o: any) => o.severity === 'CRITICAL').length;
+        const warnCount = observations.filter((o: any) => o.severity === 'WARNING').length;
+        const infoCount = observations.length - critCount - warnCount;
 
-                return (
-                  <div key={idx} className={`obs-card ${obs.severity.toLowerCase()}`}>
-                    <div className="obs-card-header">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {isCrit && <ShieldAlert size={16} color="var(--loss-red)" />}
-                        {isWarn && <AlertTriangle size={16} color="var(--color-accent-2)" />}
-                        {isPos && <CheckCircle2 size={16} color="var(--profit-green)" />}
-                        {!isCrit && !isWarn && !isPos && <Info size={16} color="var(--color-accent)" />}
-                        <span className="obs-title">{obs.title}</span>
-                      </div>
-                      <span className="badge" style={{
-                        fontSize: '11px',
-                        background: isCrit ? 'rgba(239, 68, 68, 0.15)' : (isWarn ? 'oklch(83% 0.095 62 / 0.15)' : 'rgba(16, 185, 129, 0.15)'),
-                        color: isCrit ? 'var(--loss-red)' : (isWarn ? 'var(--color-accent-2)' : 'var(--profit-green)')
-                      }}>
-                        {obs.severity}
-                      </span>
-                    </div>
+        const toggleExpand = (idKey: string) =>
+          setExpandedObsIds((prev) => ({ ...prev, [idKey]: !prev[idKey] }));
 
-                    <p className="obs-message">{obs.message}</p>
+        const severityColor = (sev: string) => {
+          if (sev === 'CRITICAL') return 'var(--loss-red, #ef4444)';
+          if (sev === 'WARNING') return 'var(--color-accent-2, #f59e0b)';
+          if (sev === 'POSITIVE') return 'var(--profit-green, #10b981)';
+          return 'var(--color-accent, #6366f1)';
+        };
 
-                    {obs.shared_top && (
-                      <div style={{ marginTop: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                        <strong>Common Top Holdings:</strong> {obs.shared_top.join(', ')}
-                      </div>
-                    )}
+        const renderSeverityIcon = (sev: string) => {
+          const col = severityColor(sev);
+          if (sev === 'CRITICAL') return <ShieldAlert size={15} color={col} />;
+          if (sev === 'WARNING') return <AlertTriangle size={15} color={col} />;
+          if (sev === 'POSITIVE') return <CheckCircle2 size={15} color={col} />;
+          return <Info size={15} color={col} />;
+        };
 
-                    {obs.category === 'DIRECT_EQUITY_OVERLAP' && (
-                      <div style={{ marginTop: '12px' }}>
-                        <button
-                          type="button"
-                          className="mf-obs-resolve-btn"
-                          onClick={() => {
-                            setConflictStock(obs);
-                            setIsConflictModalOpen(true);
-                          }}
-                        >
-                          <Scale size={13} />
-                          <span>Resolve Cross-Asset Conflict</span>
-                        </button>
-                      </div>
-                    )}
+        const parsePairDetails = (obs: any) => {
+          const rawTitle = String(obs.title || '');
+          const colonIdx = rawTitle.indexOf(':');
+          const prefix = colonIdx >= 0 ? rawTitle.slice(0, colonIdx).trim() : 'Fund Pair Audit';
+          const rest = colonIdx >= 0 ? rawTitle.slice(colonIdx + 1).trim() : rawTitle;
+          const pairParts = rest.split(/\s*[⟷↔]\s*/).filter(Boolean);
+          const msg = String(obs.message || '');
+          const overlapMatch = msg.match(/([\d.]+%)\s+(?:portfolio|constituent)\s+overlap/i);
+          const stocksMatch = msg.match(/\((\d+)\s+(?:identical|common)\s+stocks?\)/i);
+          const sipMatches = Array.from(msg.matchAll(/(₹[\d,]+\/mo)/g)).map((m) => m[1]);
+          return {
+            prefix,
+            fundA: pairParts[0] || rest,
+            fundB: pairParts[1] || '',
+            overlapPct: overlapMatch ? overlapMatch[1] : null,
+            sharedStocksCount: stocksMatch ? `${stocksMatch[1]} common stocks` : null,
+            sipText: sipMatches.length >= 2 ? `${sipMatches[0]} + ${sipMatches[1]}` : sipMatches[0] || null,
+          };
+        };
+
+        const showSipOverlap = obsFilter === 'all' || obsFilter === 'sip_overlap';
+        const showConflicts = obsFilter === 'all' || obsFilter === 'conflicts';
+        const showSectorStyle = obsFilter === 'all' || obsFilter === 'sector_style';
+
+        return (
+          <div className="mf-tab-content">
+            <div className="obs-container">
+              {/* Top Diagnostic Summary & Category Filter Bar */}
+              <div className="obs-toolbar">
+                <div className="obs-toolbar-left">
+                  <div className="obs-section-kicker">AI PORTFOLIO DIAGNOSTIC AUDIT</div>
+                  <div className="obs-filter-pills" role="tablist" aria-label="Filter diagnostics">
+                    <button
+                      type="button"
+                      className={`obs-filter-pill ${obsFilter === 'all' ? 'active' : ''}`}
+                      onClick={() => setObsFilter('all')}
+                    >
+                      All Findings <span className="mono">{observations.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`obs-filter-pill ${obsFilter === 'sip_overlap' ? 'active' : ''}`}
+                      onClick={() => setObsFilter('sip_overlap')}
+                    >
+                      SIP &amp; Overlaps <span className="mono">{sipOverlapList.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`obs-filter-pill ${obsFilter === 'conflicts' ? 'active' : ''}`}
+                      onClick={() => setObsFilter('conflicts')}
+                    >
+                      Cross-Asset Conflicts <span className="mono">{conflictList.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`obs-filter-pill ${obsFilter === 'sector_style' ? 'active' : ''}`}
+                      onClick={() => setObsFilter('sector_style')}
+                    >
+                      Sector &amp; Style Bias <span className="mono">{sectorStyleList.length}</span>
+                    </button>
                   </div>
-                );
-              })}
-            </div>
-
-            {optimization_suggestions && optimization_suggestions.length > 0 && (
-              <div style={{ marginTop: '24px' }}>
-                <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-accent-2)', marginBottom: '12px', fontWeight: 700 }}>
-                  Recommended Folio Optimization Steps
                 </div>
 
-                <div className="suggestions-list">
-                  {optimization_suggestions.map((sug: any, i: number) => (
-                    <div key={i} className="sug-item">
-                      <Activity size={16} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '2px' }}>
-                          {sug.action.replace('_', ' ')}: {sug.fund_a} ⟷ {sug.fund_b}
-                        </div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                          {sug.recommendation}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                <div className="obs-severity-strip">
+                  {critCount > 0 && (
+                    <span className="obs-sev-chip critical mono">{critCount} Critical</span>
+                  )}
+                  {warnCount > 0 && (
+                    <span className="obs-sev-chip warning mono">{warnCount} Warning</span>
+                  )}
+                  {infoCount > 0 && (
+                    <span className="obs-sev-chip info mono">{infoCount} Info</span>
+                  )}
+                  {optimization_suggestions?.length > 0 && (
+                    <span className="obs-sev-chip action mono">{optimization_suggestions.length} Actionable</span>
+                  )}
                 </div>
               </div>
-            )}
+
+              {/* Section 1: SIP & Folio Redundancy */}
+              {showSipOverlap && sipOverlapList.length > 0 && (
+                <div className="obs-group-block">
+                  <div className="obs-group-head">
+                    <span>SIP &amp; Scheme Overlap Alerts</span>
+                    <span className="mono obs-group-count">{sipOverlapList.length}</span>
+                  </div>
+                  <div className="obs-cards-2col">
+                    {sipOverlapList.map((obs: any, idx: number) => {
+                      const idKey = String(obs.id || `sip-${idx}`);
+                      const isExpanded = Boolean(expandedObsIds[idKey]);
+                      const parsed = parsePairDetails(obs);
+                      const accent = severityColor(obs.severity);
+                      const isClutter = obs.category === 'FOLIO_CLUTTER';
+
+                      return (
+                        <div
+                          key={idKey}
+                          className={`obs-card-v2 ${obs.severity.toLowerCase()}`}
+                          style={{ '--obs-accent': accent } as React.CSSProperties}
+                        >
+                          <div className="obs-v2-head">
+                            <span className="obs-v2-cat">
+                              {renderSeverityIcon(obs.severity)}
+                              <span>{isClutter ? 'FOLIO DIVERSIFICATION AUDIT' : parsed.prefix.toUpperCase()}</span>
+                            </span>
+                            <span className="obs-v2-sev mono">{obs.severity}</span>
+                          </div>
+
+                          {isClutter ? (
+                            <div className="obs-v2-single-title">{obs.title}</div>
+                          ) : (
+                            <div className="obs-v2-pair-row">
+                              <span className="obs-v2-fund-pill" title={parsed.fundA}>{shortenSchemeLabel(parsed.fundA, 34)}</span>
+                              {parsed.fundB && (
+                                <>
+                                  <span className="obs-v2-pair-sep">↔</span>
+                                  <span className="obs-v2-fund-pill" title={parsed.fundB}>{shortenSchemeLabel(parsed.fundB, 34)}</span>
+                                </>
+                              )}
+                            </div>
+                          )}
+
+                          {(parsed.overlapPct || parsed.sharedStocksCount || parsed.sipText) && (
+                            <div className="obs-v2-metrics-row">
+                              {parsed.overlapPct && (
+                                <span className="obs-v2-metric highlight mono">{parsed.overlapPct} Overlap</span>
+                              )}
+                              {parsed.sharedStocksCount && (
+                                <span className="obs-v2-metric mono">{parsed.sharedStocksCount}</span>
+                              )}
+                              {parsed.sipText && (
+                                <span className="obs-v2-metric warn mono">SIPs: {parsed.sipText}</span>
+                              )}
+                            </div>
+                          )}
+
+                          {obs.shared_top && obs.shared_top.length > 0 && (
+                            <div className="obs-v2-chips">
+                              <span className="obs-v2-chips-lbl">Top Shared:</span>
+                              {obs.shared_top.slice(0, 4).map((st: string) => (
+                                <span key={st} className="obs-v2-stock-chip">{st}</span>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className={`obs-v2-rationale ${isExpanded ? 'open' : ''}`}>
+                            <p className="obs-v2-msg">{obs.message}</p>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="obs-v2-toggle-btn"
+                            onClick={() => toggleExpand(idKey)}
+                          >
+                            {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                            <span>{isExpanded ? 'Hide rationale' : 'Read full rationale'}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Section 2: Direct Stock vs MF Cross-Asset Conflicts */}
+              {showConflicts && conflictList.length > 0 && (
+                <div className="obs-group-block">
+                  <div className="obs-group-head">
+                    <span>Cross-Asset Direct Equity vs Mutual Fund Conflicts</span>
+                    <span className="mono obs-group-count">{conflictList.length}</span>
+                  </div>
+                  <div className="obs-cards-3col">
+                    {conflictList.map((obs: any, idx: number) => {
+                      const idKey = String(obs.id || `conf-${idx}`);
+                      const directVal = Number(obs.direct_stock_val ?? 0);
+                      const mfVal = Number(obs.mf_exposure_val ?? 0);
+                      const totalVal = Number(obs.combined_total_val ?? directVal + mfVal);
+                      const ltWeight = Number(obs.effective_lookthrough_weight_pct ?? 0);
+                      const fundList = Array.isArray(obs.holding_funds) ? obs.holding_funds : [];
+
+                      return (
+                        <div
+                          key={idKey}
+                          className="obs-card-v2 info"
+                          style={{ '--obs-accent': '#06b6d4' } as React.CSSProperties}
+                        >
+                          <div className="obs-v2-head">
+                            <span className="obs-v2-cat">
+                              <Scale size={14} color="#06b6d4" />
+                              <strong className="obs-v2-symbol">{obs.symbol}</strong>
+                            </span>
+                            <span className="obs-v2-sev mono">{ltWeight.toFixed(2)}% Look-Through</span>
+                          </div>
+
+                          <div className="obs-v2-conflict-kpis">
+                            <div>
+                              <span>Demat Direct</span>
+                              <strong className="mono">{formatCurrency(directVal)}</strong>
+                            </div>
+                            <div>
+                              <span>Via {fundList.length} MFs</span>
+                              <strong className="mono">{formatCurrency(mfVal)}</strong>
+                            </div>
+                            <div>
+                              <span>Combined</span>
+                              <strong className="mono">{formatCurrency(totalVal)}</strong>
+                            </div>
+                          </div>
+
+                          {fundList.length > 0 && (
+                            <div className="obs-v2-chips">
+                              <span className="obs-v2-chips-lbl">Top MF Holders:</span>
+                              {fundList.slice(0, 2).map((hf: any) => (
+                                <span key={hf.fund_name} className="obs-v2-stock-chip" title={hf.fund_name}>
+                                  {shortenSchemeLabel(hf.fund_name, 16)} ({Number(hf.fund_weight).toFixed(1)}%)
+                                </span>
+                              ))}
+                              {fundList.length > 2 && (
+                                <span className="obs-v2-stock-chip">+{fundList.length - 2} MFs</span>
+                              )}
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            className="mf-obs-resolve-btn"
+                            onClick={() => {
+                              setConflictStock(obs);
+                              setIsConflictModalOpen(true);
+                            }}
+                          >
+                            <Scale size={13} />
+                            <span>Resolve Cross-Asset Conflict</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Section 3: Sector Crowding & Smart Beta Factor Risk */}
+              {showSectorStyle && sectorStyleList.length > 0 && (
+                <div className="obs-group-block">
+                  <div className="obs-group-head">
+                    <span>Sector Concentration &amp; Style Factor Tilts</span>
+                    <span className="mono obs-group-count">{sectorStyleList.length}</span>
+                  </div>
+                  <div className="obs-cards-3col">
+                    {sectorStyleList.map((obs: any, idx: number) => {
+                      const idKey = String(obs.id || `sec-${idx}`);
+                      const isExpanded = Boolean(expandedObsIds[idKey]);
+                      const accent = severityColor(obs.severity);
+                      const isSector = obs.category === 'SECTOR_CROWDING';
+                      const combinedPct = Number(obs.combined_weight_pct ?? 0);
+                      const benchPct = Number(obs.benchmark_weight_pct ?? 0);
+                      const activeDelta = Number(obs.active_weight_pct ?? 0);
+                      const fci = Number(obs.factor_concentration_index ?? 0);
+
+                      return (
+                        <div
+                          key={idKey}
+                          className={`obs-card-v2 ${obs.severity.toLowerCase()}`}
+                          style={{ '--obs-accent': accent } as React.CSSProperties}
+                        >
+                          <div className="obs-v2-head">
+                            <span className="obs-v2-cat">
+                              {renderSeverityIcon(obs.severity)}
+                              <span>{isSector ? 'SECTOR OVERWEIGHT' : 'FACTOR STYLE BIAS'}</span>
+                            </span>
+                            <span className="obs-v2-sev mono">{obs.severity}</span>
+                          </div>
+
+                          <div className="obs-v2-single-title">
+                            {isSector ? obs.sector || obs.title : `Growth Style Concentration`}
+                          </div>
+
+                          {isSector ? (
+                            <div className="obs-v2-sector-meter">
+                              <div className="obs-v2-meter-top mono">
+                                <span>Portfolio: <strong>{combinedPct.toFixed(1)}%</strong> vs Bench {benchPct.toFixed(1)}%</span>
+                                <span style={{ color: accent, fontWeight: 800 }}>
+                                  {activeDelta >= 0 ? '+' : ''}{activeDelta.toFixed(1)}%
+                                </span>
+                              </div>
+                              <div className="obs-v2-meter-track">
+                                <div
+                                  className="obs-v2-meter-fill"
+                                  style={{ width: `${Math.min(100, combinedPct * 2)}%`, background: accent }}
+                                />
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="obs-v2-sector-meter">
+                              <div className="obs-v2-meter-top mono">
+                                <span>FCI Score: <strong>{fci.toFixed(1)}</strong></span>
+                                <span style={{ color: accent, fontWeight: 800 }}>
+                                  {String(obs.style_bias_rating || 'HIGH_BIAS').replace(/_/g, ' ')}
+                                </span>
+                              </div>
+                              <div className="obs-v2-meter-track">
+                                <div
+                                  className="obs-v2-meter-fill"
+                                  style={{ width: `${Math.min(100, fci)}%`, background: accent }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          <div className={`obs-v2-rationale ${isExpanded ? 'open' : ''}`}>
+                            <p className="obs-v2-msg">{obs.message}</p>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="obs-v2-toggle-btn"
+                            onClick={() => toggleExpand(idKey)}
+                          >
+                            {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                            <span>{isExpanded ? 'Hide rationale' : 'Read full rationale'}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Any fallback uncategorized observations */}
+              {obsFilter === 'all' && otherList.length > 0 && (
+                <div className="obs-group-block">
+                  <div className="obs-group-head">
+                    <span>Additional Findings</span>
+                    <span className="mono obs-group-count">{otherList.length}</span>
+                  </div>
+                  <div className="obs-cards-2col">
+                    {otherList.map((obs: any, idx: number) => (
+                      <div key={idx} className={`obs-card-v2 ${obs.severity.toLowerCase()}`} style={{ '--obs-accent': severityColor(obs.severity) } as React.CSSProperties}>
+                        <div className="obs-v2-head">
+                          <span className="obs-v2-cat">{renderSeverityIcon(obs.severity)}<span>{obs.title}</span></span>
+                          <span className="obs-v2-sev mono">{obs.severity}</span>
+                        </div>
+                        <p className="obs-v2-msg">{obs.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Section 4: Actionable Optimization Steps */}
+              {obsFilter === 'all' && optimization_suggestions && optimization_suggestions.length > 0 && (
+                <div className="obs-group-block">
+                  <div className="obs-group-head accent">
+                    <span>Recommended Folio Optimization Actions</span>
+                    <span className="mono obs-group-count">{optimization_suggestions.length}</span>
+                  </div>
+                  <div className="obs-cards-2col">
+                    {optimization_suggestions.map((sug: any, i: number) => (
+                      <div key={i} className="obs-sug-card-v2">
+                        <div className="obs-v2-head">
+                          <span className="obs-sug-action-pill">{String(sug.action || '').replace(/_/g, ' ')}</span>
+                        </div>
+                        <div className="obs-v2-pair-row">
+                          <span className="obs-v2-fund-pill">{shortenSchemeLabel(sug.fund_b || sug.fund_a, 32)}</span>
+                          <ArrowRight size={13} style={{ flexShrink: 0, color: 'var(--color-accent-2, #f59e0b)' }} />
+                          <span className="obs-v2-fund-pill target">{shortenSchemeLabel(sug.fund_a, 32)}</span>
+                        </div>
+                        <p className="obs-v2-msg">{sug.recommendation}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ── Help / Methodology Modal ── */}
       <SectionHelpModal
