@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import * as d3 from 'd3';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { PortfolioTable } from '../components/portfolio/PortfolioTable';
 import '../components/portfolio/PortfolioTable.css';
@@ -257,13 +256,9 @@ function MFStyleBoxMatrix({
   mfHoldings: MFHolding[];
   mfConvictionMap: Record<string, MFConvictionSignal>;
 }) {
-  const [hoveredCell, setHoveredCell] = useState<{
-    cell: StyleBoxCellDatum;
-    xPct: number;
-    yPct: number;
-  } | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const { cells, totalValue, maxValue } = useMemo(() => {
+  const { cells, totalValue, maxPct, capTotals, styleTotals, topCellKey } = useMemo(() => {
     const acc = new Map<string, { value: number; count: number; funds: string[] }>();
     for (const cap of STYLE_BOX_CAPS) {
       for (const style of STYLE_BOX_STYLES) {
@@ -290,90 +285,71 @@ function MFStyleBoxMatrix({
     }
 
     const list: StyleBoxCellDatum[] = [];
-    let maxVal = 0;
+    const capMap: Record<StyleBoxCap, number> = { Large: 0, Mid: 0, Small: 0 };
+    const styleMap: Record<StyleBoxStyle, number> = { Value: 0, Blend: 0, Growth: 0 };
+    let peakPct = 0;
+    let peakKey: string | null = null;
+
     for (const cap of STYLE_BOX_CAPS) {
       for (const style of STYLE_BOX_STYLES) {
         const entry = acc.get(`${cap}-${style}`)!;
-        if (entry.value > maxVal) maxVal = entry.value;
+        const weightPct = total > 0 ? (entry.value / total) * 100 : 0;
+        capMap[cap] += weightPct;
+        styleMap[style] += weightPct;
+        const cellKey = `${cap}-${style}`;
+        if (weightPct > peakPct) {
+          peakPct = weightPct;
+          peakKey = cellKey;
+        }
         list.push({
           cap,
           style,
           value: entry.value,
-          weightPct: total > 0 ? (entry.value / total) * 100 : 0,
+          weightPct,
           count: entry.count,
           funds: entry.funds
         });
       }
     }
 
-    return { cells: list, totalValue: total, maxValue: maxVal };
+    return {
+      cells: list,
+      totalValue: total,
+      maxPct: peakPct,
+      capTotals: capMap,
+      styleTotals: styleMap,
+      topCellKey: peakKey
+    };
   }, [mfHoldings, mfConvictionMap]);
 
-  const width = 560;
-  const height = 310;
-  const margin = { top: 38, right: 24, bottom: 24, left: 82 };
-  const innerWidth = width - margin.left - margin.right;
-  const innerHeight = height - margin.top - margin.bottom;
-
-  const { xScale, yScale, rScale } = useMemo(() => {
-    const xs = d3.scaleBand<StyleBoxStyle>()
-      .domain(STYLE_BOX_STYLES)
-      .range([0, innerWidth])
-      .padding(0.08);
-    const ys = d3.scaleBand<StyleBoxCap>()
-      .domain(STYLE_BOX_CAPS)
-      .range([0, innerHeight])
-      .padding(0.08);
-    const maxRadius = Math.min(xs.bandwidth(), ys.bandwidth()) * 0.38;
-    const rs = d3.scaleSqrt<number, number>()
-      .domain([0, maxValue > 0 ? maxValue : 1])
-      .range([0, maxRadius]);
-    return { xScale: xs, yScale: ys, rScale: rs };
-  }, [innerWidth, innerHeight, maxValue]);
-
   const styleColors: Record<StyleBoxStyle, string> = {
-    Value: 'var(--accent-cyan)',
-    Blend: 'var(--accent-violet)',
-    Growth: 'var(--profit-green)'
+    Value: '#3b82f6',
+    Blend: '#8b5cf6',
+    Growth: '#10b981'
   };
 
+  const activeKey = selectedKey ?? topCellKey;
+  const activeCell = cells.find((c) => `${c.cap}-${c.style}` === activeKey) || null;
+  const activeAccent = activeCell ? styleColors[activeCell.style] : '#8b5cf6';
+
   return (
-    <div
-      className="glass-card"
-      style={{
-        padding: '18px 20px',
-        borderRadius: '14px',
-        border: '1px solid var(--border-subtle)',
-        background: 'var(--bg-card)',
-        position: 'relative'
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
+    <div className="glass-card mf-stylebox-card">
+      <div className="mf-stylebox-header">
         <div>
-          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-            Factor &amp; Style Box Matrix
-          </h3>
-          <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+          <h3 className="mf-stylebox-title">Factor &amp; Style Box Matrix</h3>
+          <p className="mf-stylebox-sub">
             3×3 equity style &amp; market-cap exposure derived from live mutual fund holdings
           </p>
         </div>
         {totalValue > 0 && (
-          <div style={{ fontSize: '11.5px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', fontWeight: 600 }}>
-            Classified Corpus: <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{formatCurrency(totalValue)}</span>
+          <div className="mf-stylebox-corpus-pill mono">
+            Classified Corpus: <strong>{formatCurrency(totalValue)}</strong>
           </div>
         )}
       </div>
 
       {totalValue <= 0 ? (
-        <div
-          style={{
-            padding: '32px 16px',
-            textAlign: 'center',
-            borderRadius: '10px',
-            border: '1px dashed var(--border-subtle)',
-            background: 'color-mix(in srgb, var(--bg-secondary) 55%, transparent)'
-          }}
-        >
+        <div className="mf-stylebox-empty">
           <PieChart size={28} style={{ color: 'var(--text-muted)', opacity: 0.55, margin: '0 auto 8px' }} />
           <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
             No Equity Style Box Exposure Available
@@ -383,185 +359,166 @@ function MFStyleBoxMatrix({
           </div>
         </div>
       ) : (
-        <div style={{ position: 'relative', width: '100%', maxWidth: '640px', margin: '0 auto' }}>
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            role="img"
-            aria-label="Factor and Style Box 3x3 Bubble Matrix"
-            style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
-          >
-            <g transform={`translate(${margin.left}, ${margin.top})`}>
-              {/* Column Headers: Value / Blend / Growth */}
-              {STYLE_BOX_STYLES.map((styleCol) => {
-                const bx = xScale(styleCol) ?? 0;
-                return (
-                  <text
-                    key={`col-${styleCol}`}
-                    x={bx + xScale.bandwidth() / 2}
-                    y={-14}
-                    textAnchor="middle"
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      fill: styleColors[styleCol],
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase'
-                    }}
-                  >
-                    {styleCol}
-                  </text>
-                );
-              })}
-
-              {/* Row Headers: Large / Mid / Small */}
-              {STYLE_BOX_CAPS.map((capRow) => {
-                const by = yScale(capRow) ?? 0;
-                return (
-                  <text
-                    key={`row-${capRow}`}
-                    x={-14}
-                    y={by + yScale.bandwidth() / 2}
-                    dy="0.35em"
-                    textAnchor="end"
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      fill: 'var(--text-secondary)',
-                      letterSpacing: '0.03em'
-                    }}
-                  >
-                    {capRow} Cap
-                  </text>
-                );
-              })}
-
-              {/* 3x3 Grid Cells + Bubbles */}
-              {cells.map((cell) => {
-                const cx = (xScale(cell.style) ?? 0) + xScale.bandwidth() / 2;
-                const cy = (yScale(cell.cap) ?? 0) + yScale.bandwidth() / 2;
-                const bx = xScale(cell.style) ?? 0;
-                const by = yScale(cell.cap) ?? 0;
-                const bw = xScale.bandwidth();
-                const bh = yScale.bandwidth();
-                const radius = cell.value > 0 ? Math.max(6, rScale(cell.value)) : 0;
-                const accent = styleColors[cell.style];
-                const isHovered = hoveredCell?.cell.cap === cell.cap && hoveredCell?.cell.style === cell.style;
-
-                return (
-                  <g
-                    key={`${cell.cap}-${cell.style}`}
-                    style={{ cursor: 'pointer' }}
-                    onMouseEnter={() =>
-                      setHoveredCell({
-                        cell,
-                        xPct: ((margin.left + cx) / width) * 100,
-                        yPct: ((margin.top + cy) / height) * 100
-                      })
-                    }
-                    onMouseLeave={() => setHoveredCell(null)}
-                  >
-                    <rect
-                      x={bx}
-                      y={by}
-                      width={bw}
-                      height={bh}
-                      rx={10}
-                      fill={isHovered ? 'color-mix(in srgb, var(--bg-secondary) 88%, var(--text-primary) 12%)' : 'var(--bg-secondary)'}
-                      stroke={isHovered ? accent : 'var(--border-subtle)'}
-                      strokeWidth={isHovered ? 1.5 : 1}
-                      style={{ transition: 'stroke 0.15s ease, fill 0.15s ease' }}
-                    />
-                    {radius > 0 ? (
-                      <>
-                        <circle
-                          cx={cx}
-                          cy={cy}
-                          r={radius}
-                          fill={accent}
-                          fillOpacity={isHovered ? 0.42 : 0.28}
-                          stroke={accent}
-                          strokeWidth={isHovered ? 2.2 : 1.5}
-                          style={{ transition: 'fill-opacity 0.15s ease, stroke-width 0.15s ease' }}
-                        />
-                        <text
-                          x={cx}
-                          y={cy}
-                          dy="0.35em"
-                          textAnchor="middle"
-                          style={{
-                            fontSize: radius >= 18 ? '11.5px' : '10px',
-                            fontWeight: 700,
-                            fontFamily: 'var(--font-mono)',
-                            fill: 'var(--text-primary)',
-                            pointerEvents: 'none'
-                          }}
-                        >
-                          {cell.weightPct.toFixed(1)}%
-                        </text>
-                      </>
-                    ) : (
-                      <text
-                        x={cx}
-                        y={cy}
-                        dy="0.35em"
-                        textAnchor="middle"
-                        style={{
-                          fontSize: '10.5px',
-                          fontFamily: 'var(--font-mono)',
-                          fill: 'var(--text-muted)',
-                          opacity: 0.45,
-                          pointerEvents: 'none'
-                        }}
-                      >
-                        0%
-                      </text>
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          </svg>
-
-          {hoveredCell && (
-            <div
-              role="tooltip"
-              style={{
-                position: 'absolute',
-                left: `${Math.min(Math.max(hoveredCell.xPct, 18), 82)}%`,
-                top: `${Math.max(hoveredCell.yPct - 10, 6)}%`,
-                transform: 'translate(-50%, -100%)',
-                pointerEvents: 'none',
-                zIndex: 20,
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '8px',
-                padding: '8px 11px',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)',
-                minWidth: '175px'
-              }}
-            >
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                {hoveredCell.cell.cap} Cap · {hoveredCell.cell.style}
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '11px', color: 'var(--text-secondary)' }}>
-                <span>Allocation</span>
-                <span className="mono" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {formatCurrency(hoveredCell.cell.value)}
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                <span>Weight</span>
-                <span className="mono" style={{ fontWeight: 700, color: styleColors[hoveredCell.cell.style] }}>
-                  {hoveredCell.cell.weightPct.toFixed(1)}%
-                </span>
-              </div>
-              {hoveredCell.cell.count > 0 && (
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '4px', borderTop: '1px solid var(--border-subtle)', paddingTop: '4px' }}>
-                  {hoveredCell.cell.count} {hoveredCell.cell.count === 1 ? 'scheme' : 'schemes'}
+        <div className="mf-stylebox-workspace">
+          {/* Left: 3x3 Heatmap & Proportional Style Grid */}
+          <div className="mf-stylebox-matrix" role="grid" aria-label="Factor and Style Box 3x3 Matrix">
+            <div className="mf-stylebox-corner" />
+            {STYLE_BOX_STYLES.map((styleCol) => {
+              const colColor = styleColors[styleCol];
+              const colPct = styleTotals[styleCol] ?? 0;
+              return (
+                <div key={`col-${styleCol}`} className="mf-stylebox-col-head" style={{ '--sb-accent': colColor } as React.CSSProperties}>
+                  <span className="mf-stylebox-col-name">{styleCol}</span>
+                  <span className="mono mf-stylebox-col-pct">{colPct.toFixed(1)}%</span>
                 </div>
-              )}
+              );
+            })}
+
+            {STYLE_BOX_CAPS.map((capRow) => {
+              const rowPct = capTotals[capRow] ?? 0;
+              return (
+                <div key={`row-${capRow}`} className="mf-stylebox-row-group" role="row">
+                  <div className="mf-stylebox-row-head">
+                    <span className="mf-stylebox-row-name">{capRow} Cap</span>
+                    <span className="mono mf-stylebox-row-pct">{rowPct.toFixed(1)}%</span>
+                  </div>
+                  {STYLE_BOX_STYLES.map((styleCol) => {
+                    const cell = cells.find((c) => c.cap === capRow && c.style === styleCol)!;
+                    const cellKey = `${cell.cap}-${cell.style}`;
+                    const accent = styleColors[styleCol];
+                    const isSelected = activeKey === cellKey;
+                    const isZero = cell.value <= 0;
+                    const intensity = maxPct > 0 ? Math.min(22, Math.max(5, Math.round((cell.weightPct / maxPct) * 20))) : 5;
+                    const bubbleSize = isZero ? 0 : Math.min(20, Math.max(8, 8 + Math.sqrt(cell.weightPct / Math.max(1, maxPct)) * 12));
+
+                    return (
+                      <button
+                        key={cellKey}
+                        type="button"
+                        role="gridcell"
+                        aria-selected={isSelected}
+                        disabled={isZero}
+                        onClick={() => setSelectedKey(cellKey)}
+                        className={`mf-stylebox-cell ${isZero ? 'empty' : ''} ${isSelected ? 'selected' : ''}`}
+                        style={{
+                          '--sb-accent': accent,
+                          '--sb-heat': `${intensity}%`
+                        } as React.CSSProperties}
+                        title={
+                          isZero
+                            ? `${capRow} Cap · ${styleCol}: 0%`
+                            : `${capRow} Cap · ${styleCol}: ${cell.weightPct.toFixed(1)}% (${formatCurrency(cell.value)}) across ${cell.count} schemes`
+                        }
+                      >
+                        {isZero ? (
+                          <span className="mono mf-stylebox-zero">0%</span>
+                        ) : (
+                          <>
+                            <div className="mf-stylebox-cell-top">
+                              <span
+                                className="mf-stylebox-orb"
+                                style={{ width: `${bubbleSize}px`, height: `${bubbleSize}px` }}
+                                aria-hidden="true"
+                              />
+                              <span className="mono mf-stylebox-cell-pct">{cell.weightPct.toFixed(1)}%</span>
+                            </div>
+                            <div className="mf-stylebox-cell-mid">
+                              <span className="mono mf-stylebox-cell-val">{formatCurrency(cell.value)}</span>
+                              <span className="mf-stylebox-cell-count">
+                                {cell.count} {cell.count === 1 ? 'fund' : 'funds'}
+                              </span>
+                            </div>
+                            <div className="mf-stylebox-cell-bar-bg">
+                              <div
+                                className="mf-stylebox-cell-bar-fill"
+                                style={{ width: `${Math.min(100, Math.max(6, cell.weightPct))}%` }}
+                              />
+                            </div>
+                          </>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Right: Live Factor Axis Distribution & Selected Box Schemes */}
+          <aside className="mf-stylebox-inspector" aria-label="Selected Style Box Details">
+            <div className="mf-stylebox-axis-block">
+              <div className="mf-stylebox-axis-title">Market-Cap &amp; Style Distribution</div>
+              <div className="mf-stylebox-axis-bars">
+                {STYLE_BOX_CAPS.map((cap) => {
+                  const pct = capTotals[cap] ?? 0;
+                  return (
+                    <div key={`axis-cap-${cap}`} className="mf-stylebox-axis-row">
+                      <span>{cap} Cap</span>
+                      <div className="mf-stylebox-axis-track">
+                        <div className="mf-stylebox-axis-fill cap" style={{ width: `${Math.min(100, pct)}%` }} />
+                      </div>
+                      <strong className="mono">{pct.toFixed(1)}%</strong>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mf-stylebox-axis-bars" style={{ marginTop: '6px' }}>
+                {STYLE_BOX_STYLES.map((st) => {
+                  const pct = styleTotals[st] ?? 0;
+                  return (
+                    <div key={`axis-st-${st}`} className="mf-stylebox-axis-row">
+                      <span style={{ color: styleColors[st], fontWeight: 700 }}>{st}</span>
+                      <div className="mf-stylebox-axis-track">
+                        <div
+                          className="mf-stylebox-axis-fill"
+                          style={{ width: `${Math.min(100, pct)}%`, background: styleColors[st] }}
+                        />
+                      </div>
+                      <strong className="mono">{pct.toFixed(1)}%</strong>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          )}
+
+            {activeCell && (
+              <div className="mf-stylebox-selected-card" style={{ '--sb-accent': activeAccent } as React.CSSProperties}>
+                <div className="mf-stylebox-selected-head">
+                  <div>
+                    <div className="mf-stylebox-selected-kicker">SELECTED QUADRANT</div>
+                    <div className="mf-stylebox-selected-name">
+                      {activeCell.cap} Cap · {activeCell.style}
+                    </div>
+                  </div>
+                  <span className="mono mf-stylebox-selected-badge">
+                    {activeCell.weightPct.toFixed(1)}%
+                  </span>
+                </div>
+
+                <div className="mf-stylebox-selected-stats">
+                  <div>
+                    <span>Allocated Corpus</span>
+                    <strong className="mono">{formatCurrency(activeCell.value)}</strong>
+                  </div>
+                  <div>
+                    <span>Contributing Schemes</span>
+                    <strong className="mono">{activeCell.count} {activeCell.count === 1 ? 'scheme' : 'schemes'}</strong>
+                  </div>
+                </div>
+
+                {activeCell.funds.length > 0 && (
+                  <ul className="mf-stylebox-fund-list">
+                    {activeCell.funds.slice(0, 5).map((fn) => (
+                      <li key={fn} title={fn}>{fn}</li>
+                    ))}
+                    {activeCell.funds.length > 5 && (
+                      <li className="mf-stylebox-more">+{activeCell.funds.length - 5} more schemes</li>
+                    )}
+                  </ul>
+                )}
+              </div>
+            )}
+          </aside>
         </div>
       )}
     </div>
