@@ -8,6 +8,9 @@ import {
   BarChart3,
   Sun,
   Layers,
+  Cpu,
+  ShieldAlert,
+  Receipt,
   ArrowUpRight,
   SlidersHorizontal,
   Eye,
@@ -47,9 +50,21 @@ interface DashboardAdvancedWidgetsProps {
   holdings: HoldingItem[];
   accounts: Account[];
   margins: Record<string, MarginInfo>;
+  algoStatus?: any | null;
+  paperPositions?: any | null;
+  markovRegime?: any | null;
+  analyzerData?: any | null;
 }
 
-type WidgetId = 'heatmap' | 'orbit' | 'momentum' | 'sunburst' | 'vault_matrix';
+type WidgetId =
+  | 'heatmap'
+  | 'orbit'
+  | 'momentum'
+  | 'sunburst'
+  | 'vault_matrix'
+  | 'algo_engine'
+  | 'markov_risk'
+  | 'wealth_tax';
 
 interface WidgetConfig {
   id: WidgetId;
@@ -64,6 +79,9 @@ const DEFAULT_WIDGET_DECK: WidgetConfig[] = [
   { id: 'momentum', label: 'Alpha Momentum', color: '#8b5cf6', visible: true },
   { id: 'orbit', label: 'Vault Capital Orbit', color: '#06b6d4', visible: true },
   { id: 'vault_matrix', label: 'Vault Margin Matrix', color: '#10b981', visible: true },
+  { id: 'algo_engine', label: '12 Algos Engine', color: '#6366f1', visible: true },
+  { id: 'markov_risk', label: 'Markov Regime & Risk', color: '#ec4899', visible: true },
+  { id: 'wealth_tax', label: 'Yield, SIP & Tax Hub', color: '#14b8a6', visible: true },
 ];
 
 const DECK_STORAGE_KEY = 'vaultra_home_widget_deck_v2';
@@ -152,6 +170,10 @@ export function DashboardAdvancedWidgets({
   holdings,
   accounts,
   margins,
+  algoStatus,
+  paperPositions,
+  markovRegime,
+  analyzerData,
 }: DashboardAdvancedWidgetsProps) {
   const navigate = useNavigate();
 
@@ -628,16 +650,16 @@ export function DashboardAdvancedWidgets({
                   );
                 })}
               </svg>
-              <div className="dash-adv-foot">
+              <Link to="/portfolio/holdings" className="dash-adv-foot dash-adv-foot-link">
                 <span className="dash-adv-foot-note">
                   {hoveredTile
                     ? `${hoveredTile.sym}: ${formatCurrency(hoveredTile.val)} (${hoveredTile.weight.toFixed(1)}% wt)`
-                    : 'Area = Position Value · Colour = Return %'}
+                    : 'Click tile to trade · Open Holdings'}
                 </span>
                 <span className="dash-adv-foot-action">
-                  Trade <ArrowUpRight size={11} />
+                  Holdings <ArrowUpRight size={11} />
                 </span>
-              </div>
+              </Link>
             </div>
           )}
           </>)}
@@ -804,16 +826,16 @@ export function DashboardAdvancedWidgets({
                   <strong className="mono" style={{ color: '#f59e0b' }}>{formatCurrency(vaultSlices.totalUsed ?? 0)}</strong>
                 </div>
               </div>
-              <div className="dash-adv-foot">
+              <Link to="/vaults/vaults" className="dash-adv-foot dash-adv-foot-link">
                 <span className="dash-adv-foot-note">
                   {hoveredVault
                     ? `${hoveredVault.label} · ${hoveredVault.broker.toUpperCase()}`
                     : `${vaultSlices.arcs.filter((a) => a.connected).length} of ${accounts.length} vaults synchronized`}
                 </span>
                 <span className="dash-adv-foot-action">
-                  Vaults <ArrowUpRight size={11} />
+                  Manage Vaults <ArrowUpRight size={11} />
                 </span>
-              </div>
+              </Link>
             </div>
           )}
           </>)}
@@ -847,9 +869,6 @@ export function DashboardAdvancedWidgets({
                   Day %
                 </button>
               </div>
-              <Link to="/lab/signals" className="dash-widget-link">
-                Signals <ArrowUpRight size={11} />
-              </Link>
             </div>
           </div>
 
@@ -880,6 +899,13 @@ export function DashboardAdvancedWidgets({
               ))}
             </div>
           )}
+
+          <Link to="/lab/signals" className="dash-adv-foot dash-adv-foot-link">
+            <span className="dash-adv-foot-note">Click bar to trade · Live Conviction</span>
+            <span className="dash-adv-foot-action">
+              AI Signals <ArrowUpRight size={11} />
+            </span>
+          </Link>
           </>)}
         </WidgetCardShell>
       );
@@ -965,6 +991,7 @@ export function DashboardAdvancedWidgets({
                       className={`dash-orbit-legend-row ${hoveredArc?.name === b.name ? 'active' : ''}`}
                       onMouseEnter={() => setHoveredArc(b)}
                       onMouseLeave={() => setHoveredArc(null)}
+                      onClick={() => navigate('/portfolio/rebalance')}
                     >
                       <div className="dash-orbit-legend-top">
                         <span className="dash-legend-dot" style={{ background: b.color }} />
@@ -982,69 +1009,251 @@ export function DashboardAdvancedWidgets({
                       </div>
                     </div>
                   ))}
-                <div className="dash-adv-foot-note" style={{ fontSize: '10.5px', paddingLeft: '6px' }}>
-                  Click outer ring stock to trade
-                </div>
               </div>
             </div>
           )}
+          <Link to="/portfolio/rebalance" className="dash-adv-foot dash-adv-foot-link">
+            <span className="dash-adv-foot-note">Outer ring to trade · Inner ring tiers</span>
+            <span className="dash-adv-foot-action">
+              Rebalance <ArrowUpRight size={11} />
+            </span>
+          </Link>
           </>)}
         </WidgetCardShell>
       );
     }
 
-    // vault_matrix
-    return (
-      <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
-        {() => (<>
-        <div className="dash-widget-head">
-          <span className="dash-widget-kicker" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Layers size={13} />
-            VAULT MARGIN MATRIX
-          </span>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+    if (w.id === 'vault_matrix') {
+      return (
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {() => (<>
+          <div className="dash-widget-head">
+            <span className="dash-widget-kicker" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Layers size={13} />
+              VAULT MARGIN MATRIX
+            </span>
             <span className="dash-widget-pill mono">Live Liquidity</span>
-            <Link to="/vaults/risk" className="dash-widget-link">
-              Risk &amp; Markov <ArrowUpRight size={11} />
+          </div>
+
+          {vaultSlices.arcs.length === 0 ? (
+            <div className="dash-widget-empty">Connect accounts to monitor vault cash &amp; margin.</div>
+          ) : (
+            <div className="dash-matrix-list" ref={matrixRef}>
+              {vaultSlices.arcs.slice(0, 5).map((v) => {
+                const totalCashPool = Math.max(1, v.freeMargin + v.usedMargin);
+                const utilPct = Math.min(100, Math.round((v.usedMargin / totalCashPool) * 100));
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    className="dash-matrix-row"
+                    onClick={() => navigate('/vaults/vaults')}
+                  >
+                    <div className="dash-matrix-top">
+                      <span className="dash-matrix-name">
+                        <span className="dash-legend-dot" style={{ background: v.color }} />
+                        {v.label}
+                      </span>
+                      <span className="mono dash-matrix-cash">{formatCurrency(v.freeMargin)} free</span>
+                    </div>
+                    <div className="dash-matrix-bar-bg">
+                      <div
+                        className="dash-matrix-bar-fill"
+                        style={{
+                          width: `${Math.max(8, 100 - utilPct)}%`,
+                          background: `linear-gradient(90deg, ${v.color}, #10b981)`,
+                        }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <Link to="/vaults/guardrails" className="dash-adv-foot dash-adv-foot-link">
+            <span className="dash-adv-foot-note">Click vault row for credentials · Pooled limits</span>
+            <span className="dash-adv-foot-action">
+              Trading Limits <ArrowUpRight size={11} />
+            </span>
+          </Link>
+          </>)}
+        </WidgetCardShell>
+      );
+    }
+
+    if (w.id === 'algo_engine') {
+      const armed = Boolean(algoStatus?.is_armed);
+      const phase = String(algoStatus?.countdown?.phase || 'STANDBY').replace(/_/g, ' ');
+      const activeCount = Array.isArray(algoStatus?.today_active_strategies) ? algoStatus.today_active_strategies.length : 0;
+      const openPaper = Number(paperPositions?.open_count ?? 0);
+      const closedPaper = Number(paperPositions?.closed_count ?? 0);
+      const netMtm = Number(paperPositions?.net_mtm ?? 0);
+      return (
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {() => (<>
+          <div className="dash-widget-head">
+            <span className="dash-widget-kicker" style={{ color: '#6366f1', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Cpu size={13} />
+              12 ALGOS ENGINE
+            </span>
+            <span className={`dash-widget-pill mono ${armed ? 'dash-pill-pos' : ''}`}>
+              {armed ? 'ARMED' : 'STANDBY'}
+            </span>
+          </div>
+
+          <div className="dash-summary-kpi-grid">
+            <Link to="/lab/algos" className="dash-summary-kpi dash-summary-kpi-link">
+              <span>Scheduler Phase</span>
+              <strong className="mono">{phase}</strong>
+            </Link>
+            <Link to="/lab/algos" className="dash-summary-kpi dash-summary-kpi-link">
+              <span>Active Strategies</span>
+              <strong className="mono">{activeCount} / 12</strong>
+            </Link>
+            <Link to="/lab/blotter" className="dash-summary-kpi dash-summary-kpi-link">
+              <span>Paper Positions</span>
+              <strong className="mono">{openPaper} open · {closedPaper} closed</strong>
+            </Link>
+            <Link to="/lab/blotter" className="dash-summary-kpi dash-summary-kpi-link">
+              <span>Paper Net MTM</span>
+              <strong className={`mono ${netMtm >= 0 ? 'profit' : 'loss'}`}>
+                {netMtm >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netMtm))}
+              </strong>
             </Link>
           </div>
+
+          <Link to="/lab/algos" className="dash-adv-foot dash-adv-foot-link">
+            <span className="dash-adv-foot-note">
+              {algoStatus?.countdown?.entry_time && algoStatus?.countdown?.exit_time
+                ? `Window ${algoStatus.countdown.entry_time} – ${algoStatus.countdown.exit_time}`
+                : 'Turn rotation & execution guardrails'}
+            </span>
+            <span className="dash-adv-foot-action">
+              Allocation Engine <ArrowUpRight size={11} />
+            </span>
+          </Link>
+          </>)}
+        </WidgetCardShell>
+      );
+    }
+
+    if (w.id === 'markov_risk') {
+      const probs = markovRegime?.current_probabilities || {};
+      const bullPct = Number(probs.Bull ?? 0) * 100;
+      const chopPct = Number(probs.Chop ?? 0) * 100;
+      const bearPct = Number(probs.Bear ?? 0) * 100;
+      const regimeName = String(markovRegime?.current_regime || 'Unavailable');
+      const expectedDays = Number(markovRegime?.expected_durations_days?.[regimeName] ?? 0);
+      return (
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {() => (<>
+          <div className="dash-widget-head">
+            <span className="dash-widget-kicker" style={{ color: '#ec4899', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <ShieldAlert size={13} />
+              MARKOV REGIME &amp; RISK
+            </span>
+            <span className="dash-widget-pill mono">
+              {markovRegime?.available ? `${regimeName.toUpperCase()} HMM` : 'Offline'}
+            </span>
+          </div>
+
+          {markovRegime?.available ? (
+            <>
+              <div className="dash-regime-spectrum" title={`Bull ${bullPct.toFixed(1)}% · Chop ${chopPct.toFixed(1)}% · Bear ${bearPct.toFixed(1)}%`}>
+                <div style={{ width: `${Math.max(2, bullPct)}%`, background: '#10b981' }} />
+                <div style={{ width: `${Math.max(2, chopPct)}%`, background: '#f59e0b' }} />
+                <div style={{ width: `${Math.max(2, bearPct)}%`, background: '#f43f5e' }} />
+              </div>
+
+              <div className="dash-summary-kpi-grid">
+                <div className="dash-summary-kpi">
+                  <span>Bull / Chop / Bear</span>
+                  <strong className="mono">{bullPct.toFixed(0)}% / {chopPct.toFixed(0)}% / {bearPct.toFixed(0)}%</strong>
+                </div>
+                <div className="dash-summary-kpi">
+                  <span>E[Duration]</span>
+                  <strong className="mono">{expectedDays > 0 ? `${expectedDays.toFixed(1)} days` : '--'}</strong>
+                </div>
+                <div className="dash-summary-kpi">
+                  <span>India VIX</span>
+                  <strong className="mono">{markovRegime.latest_vix != null ? Number(markovRegime.latest_vix).toFixed(2) : '--'}</strong>
+                </div>
+                <div className="dash-summary-kpi">
+                  <span>HMM Sample</span>
+                  <strong className="mono">{Number(markovRegime.observations ?? 0).toLocaleString('en-IN')}d</strong>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="dash-widget-empty">Gaussian HMM regime telemetry syncing from NSE series.</div>
+          )}
+
+          <Link to="/vaults/risk" className="dash-adv-foot dash-adv-foot-link">
+            <span className="dash-adv-foot-note">Transition matrix &amp; 500-path MCMC stress</span>
+            <span className="dash-adv-foot-action">
+              Risk &amp; Stress Lab <ArrowUpRight size={11} />
+            </span>
+          </Link>
+          </>)}
+        </WidgetCardShell>
+      );
+    }
+
+    // wealth_tax
+    const totalRetPct = Number(analyzerData?.family_total_pnl_pct ?? 0);
+    const monthlySip = Number(analyzerData?.monthly_sip_commitment ?? 0);
+    const eqRetPct = analyzerData?.yield_by_asset_class?.Equities;
+    const mfRetPct = analyzerData?.yield_by_asset_class?.['Mutual Funds'];
+    const topSector = analyzerData?.sector_breakdown?.[0];
+    return (
+      <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        {() => (<>
+        <div className="dash-widget-head">
+          <span className="dash-widget-kicker" style={{ color: '#14b8a6', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <Receipt size={13} />
+            YIELD, SIP &amp; TAX HUB
+          </span>
+          <span className={`dash-widget-pill mono ${totalRetPct >= 0 ? 'dash-pill-pos' : ''}`}>
+            {analyzerData ? `${totalRetPct >= 0 ? '+' : ''}${totalRetPct.toFixed(1)}% Return` : 'Syncing'}
+          </span>
         </div>
 
-        {vaultSlices.arcs.length === 0 ? (
-          <div className="dash-widget-empty">Connect accounts to monitor vault cash &amp; margin.</div>
-        ) : (
-          <div className="dash-matrix-list" ref={matrixRef}>
-            {vaultSlices.arcs.slice(0, 5).map((v) => {
-              const totalCashPool = Math.max(1, v.freeMargin + v.usedMargin);
-              const utilPct = Math.min(100, Math.round((v.usedMargin / totalCashPool) * 100));
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  className="dash-matrix-row"
-                  onClick={() => navigate('/vaults/vaults')}
-                >
-                  <div className="dash-matrix-top">
-                    <span className="dash-matrix-name">
-                      <span className="dash-legend-dot" style={{ background: v.color }} />
-                      {v.label}
-                    </span>
-                    <span className="mono dash-matrix-cash">{formatCurrency(v.freeMargin)} free</span>
-                  </div>
-                  <div className="dash-matrix-bar-bg">
-                    <div
-                      className="dash-matrix-bar-fill"
-                      style={{
-                        width: `${Math.max(8, 100 - utilPct)}%`,
-                        background: `linear-gradient(90deg, ${v.color}, #10b981)`,
-                      }}
-                    />
-                  </div>
-                </button>
-              );
-            })}
+        {analyzerData ? (
+          <div className="dash-summary-kpi-grid">
+            <div className="dash-summary-kpi">
+              <span>Equities vs MF Yield</span>
+              <strong className="mono">
+                {eqRetPct != null ? `${Number(eqRetPct).toFixed(1)}%` : '--'} / {mfRetPct != null ? `${Number(mfRetPct).toFixed(1)}%` : '--'}
+              </strong>
+            </div>
+            <div className="dash-summary-kpi">
+              <span>Monthly SIP Commitment</span>
+              <strong className="mono">{formatCurrency(monthlySip)} / mo</strong>
+            </div>
+            <div className="dash-summary-kpi">
+              <span>Net Family Gain</span>
+              <strong className={`mono ${Number(analyzerData.family_total_pnl ?? 0) >= 0 ? 'profit' : 'loss'}`}>
+                {Number(analyzerData.family_total_pnl ?? 0) >= 0 ? '+' : '-'}{formatCurrency(Math.abs(Number(analyzerData.family_total_pnl ?? 0)))}
+              </strong>
+            </div>
+            <div className="dash-summary-kpi">
+              <span>Top Sector Exposure</span>
+              <strong className="mono" title={topSector?.sector}>
+                {topSector ? `${String(topSector.sector).split(' ')[0]} ${Number(topSector.percentage).toFixed(1)}%` : '--'}
+              </strong>
+            </div>
           </div>
+        ) : (
+          <div className="dash-widget-empty">Portfolio yield &amp; SIP cashflow summary loading…</div>
         )}
+
+        <Link to="/vaults/accounting" className="dash-adv-foot dash-adv-foot-link">
+          <span className="dash-adv-foot-note">112A Schedule, Tax Harvesting &amp; AIS Ledger</span>
+          <span className="dash-adv-foot-action">
+            Tax &amp; Reports <ArrowUpRight size={11} />
+          </span>
+        </Link>
         </>)}
       </WidgetCardShell>
     );

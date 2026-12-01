@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import anime from 'animejs';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-  Activity,
   Plus,
   ChevronDown,
   ChevronUp,
-  Layers,
   ArrowRight,
   TrendingUp
 } from 'lucide-react';
@@ -26,7 +24,17 @@ import { useMarketData } from '../hooks/useMarketData';
 import { useAnimatedCounter } from '../hooks/useAnimatedCounter';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTheme } from '../context/ThemeContext';
-import { fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchRiskTrajectory, fetchHoldings, fetchFIIDIIFlow } from '../utils/api';
+import {
+  fetchPortfolioSummary,
+  fetchPortfolioAnalyzer,
+  fetchRiskTrajectory,
+  fetchHoldings,
+  fetchFIIDIIFlow,
+  fetchMarketMood,
+  fetchAlgoDeploymentStatus,
+  fetchAlgoPaperPositions,
+  fetchMarkovRegime,
+} from '../utils/api';
 import { PortfolioSummary, Account } from '../types';
 import { formatCurrency, formatAccountingCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
@@ -176,6 +184,10 @@ export function Dashboard() {
   const [trajectoryLoading, setTrajectoryLoading] = useState<boolean>(true);
   const [liveHoldings, setLiveHoldings] = useState<any[]>([]);
   const [fiiDiiData, setFiiDiiData] = useState<any | null>(null);
+  const [marketMoodData, setMarketMoodData] = useState<any | null>(null);
+  const [algoStatus, setAlgoStatus] = useState<any | null>(null);
+  const [paperPositions, setPaperPositions] = useState<any | null>(null);
+  const [markovRegime, setMarkovRegime] = useState<any | null>(null);
 
   const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
   const tickerSymbols = dynamicSymbols.length > 0
@@ -219,6 +231,18 @@ export function Dashboard() {
       }).catch(() => {}),
       fetchFIIDIIFlow().then((res: any) => {
         if (!cancelled) setFiiDiiData(res || null);
+      }).catch(() => {}),
+      fetchMarketMood().then((res: any) => {
+        if (!cancelled) setMarketMoodData(res || null);
+      }).catch(() => {}),
+      fetchAlgoDeploymentStatus().then((res: any) => {
+        if (!cancelled) setAlgoStatus(res || null);
+      }).catch(() => {}),
+      fetchAlgoPaperPositions().then((res: any) => {
+        if (!cancelled) setPaperPositions(res || null);
+      }).catch(() => {}),
+      fetchMarkovRegime().then((res: any) => {
+        if (!cancelled) setMarkovRegime(res || null);
       }).catch(() => {}),
       fetchRiskTrajectory(selectedAccountId)
         .then((trajRes: any) => {
@@ -278,12 +302,6 @@ export function Dashboard() {
               Consolidated Family Wealth
             </h1>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <Link to="/lab/mood" className="dashboard-btn-hero-secondary" style={{ textDecoration: 'none' }}>
-                <Activity size={15} color="var(--accent-cyan)" /> Market Mood
-              </Link>
-              <Link to="/vaults/vaults" className="dashboard-btn-hero-primary">
-                <Layers size={15} /> Manage Vaults
-              </Link>
               <button
                 className="dashboard-btn-hero-secondary"
                 onClick={() => setShowReturnModal(true)}
@@ -324,7 +342,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      {/* ── COLOURFUL ENTRY-POINT WINDOW WIDGETS ── */}
+      {/* ── COLOURFUL ENTRY-POINT SUMMARY WIDGETS ── */}
       <DashboardSpectrumBento
         eqVal={eqVal}
         mfVal={mfVal}
@@ -332,12 +350,17 @@ export function Dashboard() {
         totalUsedMargin={totalUsedMargin}
         liveHoldings={liveHoldings}
         fiiDiiData={fiiDiiData}
+        marketMoodData={marketMoodData}
       />
 
       <DashboardAdvancedWidgets
         holdings={liveHoldings}
         accounts={accounts}
         margins={margins}
+        algoStatus={algoStatus}
+        paperPositions={paperPositions}
+        markovRegime={markovRegime}
+        analyzerData={analyzerData}
       />
       <WidgetContextMenu />
 
@@ -349,9 +372,6 @@ export function Dashboard() {
               Managerial P&amp;L &amp; Statutory Financial Statement
             </span>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <Link to="/vaults/accounting" className="btn-secondary" style={{ fontSize: '11.5px', padding: '5px 12px', textDecoration: 'none' }}>
-                Open Reports Hub &rarr;
-              </Link>
               <button
                 type="button"
                 className="btn-secondary"
@@ -437,9 +457,6 @@ export function Dashboard() {
             <p className="dashboard-section-desc">Unified margin pooling and execution identities across {accounts.length} demat accounts.</p>
           </div>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <Link to="/vaults/vaults" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 14px', fontSize: '12px' }}>
-              Manage Vaults <ArrowRight size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px' }} />
-            </Link>
             <button
               className="btn-secondary"
               style={{ padding: '6px 14px', fontSize: '12px' }}

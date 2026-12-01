@@ -216,6 +216,85 @@
   flex-shrink: 0;
 }
 
+.dash-adv-foot-link {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.dash-adv-foot-link:hover {
+  color: var(--text-primary);
+}
+
+.dash-summary-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dash-summary-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.dash-summary-kpi-link {
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.dash-summary-kpi-link:hover {
+  border-color: var(--color-accent);
+  transform: translateY(-1px);
+}
+
+.dash-summary-kpi span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dash-summary-kpi strong {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-summary-kpi strong.profit {
+  color: var(--profit-green);
+}
+
+.dash-summary-kpi strong.loss {
+  color: var(--loss-red);
+}
+
+.dash-regime-spectrum {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  background: var(--bg-surface);
+}
+
+.dash-pill-pos {
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.12);
+}
+
 /* Vault Capital Orbit & Sunburst */
 .dash-orbit-wrap {
   display: flex;

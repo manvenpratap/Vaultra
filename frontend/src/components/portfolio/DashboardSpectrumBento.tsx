@@ -6,12 +6,7 @@ import {
   PieChart,
   TrendingUp,
   Zap,
-  Layers,
-  Terminal,
   Activity,
-  History,
-  ShieldAlert,
-  Receipt,
   ArrowUpRight,
 } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
@@ -24,13 +19,14 @@ interface DashboardSpectrumBentoProps {
   totalUsedMargin: number;
   liveHoldings: any[];
   fiiDiiData: any | null;
+  marketMoodData?: any | null;
 }
 
 const SLICE_GRADIENTS = [
-  { id: 'specGradEq', label: 'Equity', start: '#6366f1', end: '#06b6d4', dot: '#6366f1' },
-  { id: 'specGradMf', label: 'Mutual Funds', start: '#8b5cf6', end: '#ec4899', dot: '#8b5cf6' },
-  { id: 'specGradCash', label: 'Liquid Cash', start: '#06b6d4', end: '#10b981', dot: '#06b6d4' },
-  { id: 'specGradMargin', label: 'Margin Used', start: '#f59e0b', end: '#f97316', dot: '#f59e0b' },
+  { id: 'specGradEq', label: 'Equity', start: '#6366f1', end: '#06b6d4', dot: '#6366f1', route: '/portfolio/holdings' },
+  { id: 'specGradMf', label: 'Mutual Funds', start: '#8b5cf6', end: '#ec4899', dot: '#8b5cf6', route: '/portfolio/mutual_funds' },
+  { id: 'specGradCash', label: 'Liquid Cash', start: '#06b6d4', end: '#10b981', dot: '#06b6d4', route: '/vaults/vaults' },
+  { id: 'specGradMargin', label: 'Margin Used', start: '#f59e0b', end: '#f97316', dot: '#f59e0b', route: '/vaults/guardrails' },
 ];
 
 export function DashboardSpectrumBento({
@@ -40,6 +36,7 @@ export function DashboardSpectrumBento({
   totalUsedMargin,
   liveHoldings,
   fiiDiiData,
+  marketMoodData,
 }: DashboardSpectrumBentoProps) {
   const navigate = useNavigate();
 
@@ -195,14 +192,9 @@ export function DashboardSpectrumBento({
             <PieChart size={13} />
             CAPITAL SPECTRUM
           </span>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <span className="dash-widget-pill mono">
-              {formatCurrency(eqVal + mfVal + totalAvailableCash)}
-            </span>
-            <Link to="/portfolio/holdings" className="dash-widget-link">
-              Holdings <ArrowUpRight size={11} />
-            </Link>
-          </div>
+          <span className="dash-widget-pill mono">
+            {formatCurrency(eqVal + mfVal + totalAvailableCash)}
+          </span>
         </div>
 
         <div className="dash-donut-row">
@@ -239,6 +231,7 @@ export function DashboardSpectrumBento({
                 style={{ cursor: 'pointer' }}
                 onMouseEnter={() => setHoveredSlice(s.label)}
                 onMouseLeave={() => setHoveredSlice(null)}
+                onClick={() => navigate(s.route)}
               />
             ))}
             <text
@@ -266,11 +259,13 @@ export function DashboardSpectrumBento({
 
           <div className="dash-spectrum-legend">
             {spectrumData.legend.map((s) => (
-              <div
+              <button
                 key={s.label}
+                type="button"
                 className={`spec-legend-row ${hoveredSlice === s.label ? 'active' : ''}`}
                 onMouseEnter={() => setHoveredSlice(s.label)}
                 onMouseLeave={() => setHoveredSlice(null)}
+                onClick={() => navigate(s.route)}
               >
                 <div className="spec-legend-top">
                   <span className="dash-legend-dot" style={{ background: s.dot }} />
@@ -286,10 +281,19 @@ export function DashboardSpectrumBento({
                     }}
                   />
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </div>
+
+        <Link to="/portfolio/holdings" className="spec-summary-foot-link">
+          <span>
+            {spectrumData.legend[0]?.pct.toFixed(0)}% Equities · {spectrumData.legend[1]?.pct.toFixed(0)}% Mutual Funds
+          </span>
+          <span className="spec-foot-cta">
+            Holdings Matrix <ArrowUpRight size={12} />
+          </span>
+        </Link>
       </div>
 
       {/* Widget 2: Portfolio Top Movers */}
@@ -323,9 +327,6 @@ export function DashboardSpectrumBento({
                 ₹ P&amp;L
               </button>
             </div>
-            <Link to="/portfolio/holdings" className="dash-widget-link">
-              All <ArrowUpRight size={11} />
-            </Link>
           </div>
         </div>
 
@@ -342,7 +343,7 @@ export function DashboardSpectrumBento({
                   key={`g-${m.sym}`}
                   type="button"
                   className="spec-mover-row"
-                  title={`${m.sym}: ${formatCurrency(m.val)}`}
+                  title={`${m.sym}: ${formatCurrency(m.val)} — Open in Kite Terminal`}
                   onClick={() => navigate('/trading/terminal', { state: { symbol: m.sym } })}
                 >
                   <span className="spec-mover-left">
@@ -372,7 +373,7 @@ export function DashboardSpectrumBento({
                   key={`l-${m.sym}`}
                   type="button"
                   className="spec-mover-row"
-                  title={`${m.sym}: ${formatCurrency(m.val)}`}
+                  title={`${m.sym}: ${formatCurrency(m.val)} — Open in Kite Terminal`}
                   onClick={() => navigate('/trading/terminal', { state: { symbol: m.sym } })}
                 >
                   <span className="spec-mover-left">
@@ -397,13 +398,20 @@ export function DashboardSpectrumBento({
             </div>
           </div>
         )}
+
+        <Link to="/portfolio/holdings" className="spec-summary-foot-link">
+          <span>{liveHoldings.length} live holdings · Click stock to trade</span>
+          <span className="spec-foot-cta">
+            Full Portfolio <ArrowUpRight size={12} />
+          </span>
+        </Link>
       </div>
 
-      {/* Widget 3: Institutional Flow & Launchpad */}
+      {/* Widget 3: Market Mood, Breadth & Institutional Flow */}
       <div
         className="dash-widget-card dash-spec-card"
         data-widget-copy="institutional-flow"
-        data-widget-label="Institutional Flow & Launchpad"
+        data-widget-label="Market Mood & Institutional Flow"
         ref={flowRef}
       >
         <div className="dash-widget-head">
@@ -412,23 +420,63 @@ export function DashboardSpectrumBento({
             style={{ color: '#f59e0b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
             <Zap size={13} />
-            FLOW &amp; LAUNCHPAD
+            MOOD &amp; FII/DII FLOW
           </span>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <span
-              className={`dash-widget-pill mono ${
-                hasFiiDii ? (netCombined >= 0 ? 'spec-pill-pos' : 'spec-pill-neg') : ''
-              }`}
-            >
-              {hasFiiDii
+          <span
+            className={`dash-widget-pill mono ${
+              marketMoodData?.sentiment
+                ? marketMoodData.market_mood_score >= 55
+                  ? 'spec-pill-pos'
+                  : marketMoodData.market_mood_score <= 40
+                    ? 'spec-pill-neg'
+                    : ''
+                : hasFiiDii
+                  ? netCombined >= 0
+                    ? 'spec-pill-pos'
+                    : 'spec-pill-neg'
+                  : ''
+            }`}
+          >
+            {marketMoodData?.market_mood_score != null
+              ? `${marketMoodData.sentiment} · ${Number(marketMoodData.market_mood_score).toFixed(0)}/100`
+              : hasFiiDii
                 ? `Net ${netCombined >= 0 ? '+' : ''}${netCombined.toFixed(0)} Cr`
                 : 'Offline'}
-            </span>
-            <Link to="/lab/mood" className="dash-widget-link">
-              Mood <ArrowUpRight size={11} />
-            </Link>
-          </div>
+          </span>
         </div>
+
+        {/* Live Market Mood & Breadth Summary */}
+        {marketMoodData?.market_mood_score != null && (
+          <div className="spec-mood-summary-box">
+            <div className="spec-mood-head-row">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 700, fontSize: '11.5px', color: 'var(--text-primary)' }}>
+                <Activity size={12} color="#8b5cf6" />
+                Nifty 50 {marketMoodData.indices?.[0]?.ltp ? marketMoodData.indices[0].ltp.toLocaleString('en-IN') : ''}
+              </span>
+              {marketMoodData.indices?.[0]?.change_pct != null && (
+                <span className={`mono ${marketMoodData.indices[0].change_pct >= 0 ? 'profit' : 'loss'}`} style={{ fontSize: '11px', fontWeight: 800 }}>
+                  {marketMoodData.indices[0].change_pct >= 0 ? '+' : ''}
+                  {Number(marketMoodData.indices[0].change_pct).toFixed(2)}%
+                </span>
+              )}
+            </div>
+            <div className="spec-mood-meter-bg" title={`Market Mood Score: ${Number(marketMoodData.market_mood_score).toFixed(1)}`}>
+              <div
+                className="spec-mood-meter-fill"
+                style={{ width: `${Math.min(100, Math.max(4, Number(marketMoodData.market_mood_score)))}%` }}
+              />
+            </div>
+            {marketMoodData.breadth && (
+              <div className="spec-mood-breadth-row">
+                <span className="profit mono">{marketMoodData.breadth.advances} Adv</span>
+                <span className="loss mono">{marketMoodData.breadth.declines} Dec</span>
+                <span className="mono" style={{ color: 'var(--text-muted)' }}>
+                  A/D {Number(marketMoodData.breadth.advance_decline_ratio || 0).toFixed(2)}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
 
         {hasFiiDii ? (
           <div className="dash-flow-rows">
@@ -492,32 +540,12 @@ export function DashboardSpectrumBento({
           </div>
         )}
 
-        <div className="spec-launchpad-grid">
-          <Link to="/trading/terminal" className="spec-launch-tile emerald">
-            <Terminal size={13} />
-            <span>Kite Terminal</span>
-          </Link>
-          <Link to="/lab/mood" className="spec-launch-tile violet">
-            <Activity size={13} />
-            <span>Market Mood</span>
-          </Link>
-          <Link to="/lab/algos" className="spec-launch-tile indigo">
-            <Layers size={13} />
-            <span>12 Algos</span>
-          </Link>
-          <Link to="/lab/backtest" className="spec-launch-tile cyan">
-            <History size={13} />
-            <span>Backtest Studio</span>
-          </Link>
-          <Link to="/vaults/risk" className="spec-launch-tile rose">
-            <ShieldAlert size={13} />
-            <span>Risk &amp; Markov</span>
-          </Link>
-          <Link to="/vaults/accounting" className="spec-launch-tile amber">
-            <Receipt size={13} />
-            <span>Tax Harvest</span>
-          </Link>
-        </div>
+        <Link to="/lab/mood" className="spec-summary-foot-link">
+          <span>Sentiment, Sector Scope &amp; Delivery Flows</span>
+          <span className="spec-foot-cta">
+            Market Mood Hub <ArrowUpRight size={12} />
+          </span>
+        </Link>
       </div>
     </section>
   );
