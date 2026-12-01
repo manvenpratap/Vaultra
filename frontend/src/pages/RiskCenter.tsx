@@ -44,6 +44,7 @@ import { useNavigate } from 'react-router-dom';
 import { GrowthTrajectoryChart } from '../components/portfolio/GrowthTrajectoryChart';
 import { CrisisStressSimulator } from '../components/portfolio/CrisisStressSimulator';
 import { ExposureCoachWidget } from '../components/research/ExposureCoachWidget';
+import { MarkovRegimePanel } from '../components/research/MarkovRegimePanel';
 import { MFOverlapAnalyzer } from '../components/mf/MFOverlapAnalyzer';
 import { DerivativesHedgingConsole } from '../components/research/DerivativesHedgingConsole';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
@@ -1939,6 +1940,8 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
                   hhi={riskProfile.hhi}
                 />
               </div>
+
+              <MarkovRegimePanel accountId={selectedAccountId} sectionContext="overview" />
             </>
           )}
 
@@ -2127,6 +2130,7 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
           {activeSection === 'stress' && (
             <div className="risk-stress-section" style={{ marginTop: '8px', marginBottom: '24px' }}>
               <CrisisStressSimulator accountId={selectedAccountId} />
+              <MarkovRegimePanel accountId={selectedAccountId} sectionContext="stress" />
             </div>
           )}
 

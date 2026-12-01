@@ -530,3 +530,25 @@ async def audit_portfolio_multibagger(request: Request) -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/markov-regime")
+async def get_markov_regime(
+    lookback_years: int = Query(10, ge=2, le=20, description="Multi-year ^NSEI & ^INDIAVIX lookback window"),
+    force_refresh: bool = Query(False, description="Bypass cache and refit 3-state Gaussian HMM"),
+) -> Dict[str, Any]:
+    """
+    Return 3-state Gaussian HMM regime classification (Bull / Chop / Bear) on aligned
+    Nifty 50 (^NSEI) & India VIX (^INDIAVIX), empirical 3x3 transition matrix P_ij,
+    5-day transition probabilities P^5, stationary distribution pi, and expected durations.
+    """
+    try:
+        from orchestrator.markov_regime import get_markov_regime_engine
+        engine = get_markov_regime_engine()
+        return await engine.get_regime_analysis(
+            lookback_years=lookback_years,
+            force_refresh=force_refresh,
+        )
+    except Exception as e:
+        logger.error(f"Error evaluating Markov regime: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+

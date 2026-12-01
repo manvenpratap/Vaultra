@@ -4,8 +4,8 @@ import asyncio
 import datetime
 import logging
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Request, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Request, HTTPException, Query
+from pydantic import BaseModel, Field
 import state_db
 
 logger = logging.getLogger(__name__)
@@ -39,6 +39,17 @@ class KellySizeRequest(BaseModel):
 
 class HrpWeightsRequest(BaseModel):
     returns_by_asset: Dict[str, List[float]]
+
+class MarkovTrajectoryRequest(BaseModel):
+    account_id: Optional[str] = None
+    horizon_years: int = Field(default=5, ge=1, le=20)
+    n_paths: int = Field(default=500, ge=100, le=2000)
+    portfolio_value: Optional[float] = Field(default=None, ge=0.0)
+    monthly_sip: Optional[float] = Field(default=None, ge=0.0)
+    portfolio_beta: Optional[float] = Field(default=None, ge=0.1, le=3.0)
+    lookback_years: int = Field(default=10, ge=2, le=20)
+    seed: Optional[int] = None
+    force_refresh: bool = False
 
 @router.get("/holdings")
 async def get_holdings(request: Request, account_id: Optional[str] = None, refresh: bool = False):
@@ -675,4 +686,134 @@ async def get_portfolio_dividends(request: Request, account_id: Optional[str] = 
     """Retrieve consolidated portfolio dividend income and yield metrics."""
     from api.reports import get_holdings_dividend_income
     return await get_holdings_dividend_income(request, account_id=account_id)
+
+
+async def _execute_markov_trajectory(
+    request: Request,
+    account_id: Optional[str] = None,
+    horizon_years: int = 5,
+    n_paths: int = 500,
+    portfolio_value: Optional[float] = None,
+    monthly_sip: Optional[float] = None,
+    portfolio_beta: Optional[float] = None,
+    lookback_years: int = 10,
+    seed: Optional[int] = None,
+    force_refresh: bool = False,
+) -> Dict[str, Any]:
+    from orchestrator.markov_regime import get_markov_regime_engine
+
+    acct = None if (not account_id or account_id.upper() == "ALL") else account_id
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    rm = getattr(request.app.state, "risk_manager", None)
+
+    holdings: List[Dict[str, Any]] = []
+    mf_holdings: List[Dict[str, Any]] = []
+    sips: List[Dict[str, Any]] = []
+
+    if pm is not None:
+        holdings, mf_holdings, sips = await asyncio.gather(
+            pm.get_consolidated_holdings(acct, force_refresh=False),
+            pm.get_consolidated_mf_holdings(acct, force_refresh=False),
+            pm.get_consolidated_sips(acct, force_refresh=False),
+        )
+
+    live_total_val = 0.0
+    live_monthly_sip = 0.0
+    if rm is not None and (holdings or mf_holdings or sips):
+        traj_base = rm.build_trajectory_data(holdings, mf_holdings, sips, account_id=acct)
+        summary = traj_base.get("summary") or {}
+        live_total_val = float(summary.get("total_current") or 0.0)
+        live_monthly_sip = float(summary.get("monthly_sip_amount") or 0.0)
+
+    resolved_value = float(portfolio_value) if portfolio_value is not None else live_total_val
+    resolved_sip = float(monthly_sip) if monthly_sip is not None else live_monthly_sip
+
+    engine = get_markov_regime_engine()
+    beta_details: Dict[str, Any] = {}
+
+    if portfolio_beta is not None:
+        resolved_beta = float(portfolio_beta)
+        beta_source = "custom_input"
+    elif rm is not None and hasattr(rm, "get_portfolio_beta"):
+        resolved_beta = float(rm.get_portfolio_beta(holdings, mf_holdings))
+        beta_source = "risk_manager"
+    elif rm is not None and getattr(rm, "portfolio_beta", None) is not None:
+        resolved_beta = float(getattr(rm, "portfolio_beta"))
+        beta_source = "risk_manager"
+    else:
+        resolved_beta, beta_source, beta_details = await engine.compute_empirical_portfolio_beta(
+            holdings, mf_holdings
+        )
+
+    regime_payload = await engine.get_regime_analysis(
+        lookback_years=lookback_years,
+        force_refresh=force_refresh,
+        include_internal=True,
+    )
+    if regime_payload.get("status") != "ok":
+        return regime_payload
+
+    sim_result = await asyncio.to_thread(
+        engine.run_mcmc_simulation,
+        regime_payload,
+        resolved_value,
+        resolved_sip,
+        horizon_years,
+        n_paths,
+        resolved_beta,
+        beta_source,
+        seed,
+    )
+    sim_result["beta_details"] = beta_details
+    sim_result["live_portfolio_value"] = round(live_total_val, 2)
+    sim_result["live_monthly_sip"] = round(live_monthly_sip, 2)
+    return sim_result
+
+
+@router.get("/risk/markov-trajectory")
+async def get_markov_risk_trajectory(
+    request: Request,
+    account_id: Optional[str] = None,
+    horizon_years: int = Query(5, ge=1, le=20),
+    n_paths: int = Query(500, ge=100, le=2000),
+    portfolio_value: Optional[float] = Query(None, ge=0.0),
+    monthly_sip: Optional[float] = Query(None, ge=0.0),
+    portfolio_beta: Optional[float] = Query(None, ge=0.1, le=3.0),
+    lookback_years: int = Query(10, ge=2, le=20),
+    seed: Optional[int] = Query(None),
+    force_refresh: bool = Query(False),
+) -> Dict[str, Any]:
+    """Simulate N=500 Markov-switching bootstrapped wealth paths and drawdown VaR/CVaR."""
+    return await _execute_markov_trajectory(
+        request=request,
+        account_id=account_id,
+        horizon_years=horizon_years,
+        n_paths=n_paths,
+        portfolio_value=portfolio_value,
+        monthly_sip=monthly_sip,
+        portfolio_beta=portfolio_beta,
+        lookback_years=lookback_years,
+        seed=seed,
+        force_refresh=force_refresh,
+    )
+
+
+@router.post("/risk/markov-trajectory")
+async def post_markov_risk_trajectory(
+    req: MarkovTrajectoryRequest,
+    request: Request,
+) -> Dict[str, Any]:
+    """Run customized Markov-switching Monte Carlo trajectory simulation with custom capital/SIP/beta/horizon."""
+    return await _execute_markov_trajectory(
+        request=request,
+        account_id=req.account_id,
+        horizon_years=req.horizon_years,
+        n_paths=req.n_paths,
+        portfolio_value=req.portfolio_value,
+        monthly_sip=req.monthly_sip,
+        portfolio_beta=req.portfolio_beta,
+        lookback_years=req.lookback_years,
+        seed=req.seed,
+        force_refresh=req.force_refresh,
+    )
 
