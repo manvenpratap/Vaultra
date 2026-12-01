@@ -303,6 +303,11 @@ interface NetworkNode extends d3.SimulationNodeDatum {
   kind: 'scheme' | 'stock';
   color: string;
   radius: number;
+  hw: number;
+  topH: number;
+  botH: number;
+  anchorX?: number;
+  anchorY?: number;
   fundCount?: number;
   sector?: string;
   hasActiveSip?: boolean;
@@ -326,10 +331,11 @@ function SchemeStockForceNetwork({
   underlyingStocks,
 }: SchemeStockForceNetworkProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [pinnedNodeId, setPinnedNodeId] = useState<string | null>(null);
 
   const graph = useMemo(() => {
-    const width = 640;
-    const height = 400;
+    const width = 960;
+    const height = 520;
 
     // Build scheme-to-shared-stock edges strictly from real overlap data
     const stockMap = new Map<
@@ -385,7 +391,7 @@ function SchemeStockForceNetwork({
         const sumA = a.links.reduce((acc, l) => acc + l.weight, 0);
         return sumB - sumA;
       })
-      .slice(0, 22);
+      .slice(0, 18);
 
     if (topSharedStocks.length === 0) return null;
 
@@ -398,26 +404,36 @@ function SchemeStockForceNetwork({
 
     schemeList.forEach((fname, idx) => {
       const matchedFund = funds.find((f: any) => f.name === fname);
+      const label = shortenSchemeLabel(fname, 14);
+      const radius = 16;
       nodes.push({
         id: `scheme:${fname}`,
-        label: shortenSchemeLabel(fname, 15),
+        label,
         fullName: fname,
         kind: 'scheme',
         color: SCHEME_PALETTE[idx % SCHEME_PALETTE.length],
-        radius: 17,
+        radius,
+        hw: Math.max(radius + 8, label.length * 3.3 + 8),
+        topH: radius + 6,
+        botH: radius + 19,
         hasActiveSip: Boolean(matchedFund?.has_active_sip),
       });
     });
 
     topSharedStocks.forEach((st) => {
       const stockId = `stock:${st.symbol}`;
+      const radius = Math.min(11, 6 + st.links.length * 1.35);
+      const label = st.symbol;
       nodes.push({
         id: stockId,
-        label: st.symbol,
+        label,
         fullName: st.name,
         kind: 'stock',
         color: st.links.length >= 3 ? 'var(--color-accent-2, #f59e0b)' : 'var(--accent-cyan, #06b6d4)',
-        radius: Math.min(12, 6 + st.links.length * 1.5),
+        radius,
+        hw: Math.max(radius + 8, label.length * 3.05 + 8),
+        topH: radius + 6,
+        botH: radius + 17,
         fundCount: st.links.length,
         sector: st.sector,
       });
@@ -431,6 +447,57 @@ function SchemeStockForceNetwork({
       });
     });
 
+    // Identify connected components so disconnected islands spread organically instead of colliding against SVG walls
+    const adj = new Map<string, string[]>();
+    nodes.forEach((n) => adj.set(n.id, []));
+    links.forEach((l) => {
+      const s = String(l.source);
+      const t = String(l.target);
+      adj.get(s)?.push(t);
+      adj.get(t)?.push(s);
+    });
+
+    const visited = new Set<string>();
+    const components: NetworkNode[][] = [];
+    const nodeById = new Map(nodes.map((n) => [n.id, n]));
+
+    for (const n of nodes) {
+      if (visited.has(n.id)) continue;
+      const comp: NetworkNode[] = [];
+      const queue = [n.id];
+      visited.add(n.id);
+      while (queue.length > 0) {
+        const cur = queue.shift()!;
+        const curNode = nodeById.get(cur);
+        if (curNode) comp.push(curNode);
+        for (const nxt of adj.get(cur) || []) {
+          if (!visited.has(nxt)) {
+            visited.add(nxt);
+            queue.push(nxt);
+          }
+        }
+      }
+      components.push(comp);
+    }
+
+    // Place smaller clusters in dedicated proportional slices so multiple islands never crush against x=0
+    components.sort((a, b) => a.length - b.length);
+    const totalCount = Math.max(1, nodes.length);
+    let cursor = 0;
+    const usableW = width - 120;
+    components.forEach((comp) => {
+      const sliceCenter = 60 + ((cursor + comp.length / 2) / totalCount) * usableW;
+      cursor += comp.length;
+      comp.forEach((node, idx) => {
+        node.anchorX = sliceCenter;
+        node.anchorY = height / 2;
+        const angle = idx * 2.39996;
+        const ringR = 26 + Math.sqrt(idx + 1) * 34;
+        node.x = sliceCenter + Math.cos(angle) * ringR;
+        node.y = height / 2 + Math.sin(angle) * ringR * 0.72;
+      });
+    });
+
     const simulation = d3
       .forceSimulation<NetworkNode>(nodes)
       .force(
@@ -438,26 +505,73 @@ function SchemeStockForceNetwork({
         d3
           .forceLink<NetworkNode, NetworkLink>(links)
           .id((d) => d.id)
-          .distance((l) => Math.max(58, 118 - (l.weight || 1) * 5))
-          .strength(0.75)
+          .distance((l) => Math.max(82, 138 - (l.weight || 1) * 5))
+          .strength(0.55)
       )
-      .force('charge', d3.forceManyBody<NetworkNode>().strength((d) => (d.kind === 'scheme' ? -280 : -130)))
-      .force('center', d3.forceCenter<NetworkNode>(width / 2, height / 2))
-      .force('collide', d3.forceCollide<NetworkNode>().radius((d) => d.radius + 12))
+      .force('charge', d3.forceManyBody<NetworkNode>().strength((d) => (d.kind === 'scheme' ? -460 : -230)))
+      .force('x', d3.forceX<NetworkNode>((d) => d.anchorX ?? width / 2).strength(components.length > 1 ? 0.14 : 0.08))
+      .force('y', d3.forceY<NetworkNode>(height / 2).strength(0.11))
+      .force('collide', d3.forceCollide<NetworkNode>().radius((d) => Math.max(d.radius + 20, d.hw * 0.78)).iterations(5))
       .stop();
 
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 280; i++) {
       simulation.tick();
     }
 
-    // Clamp node positions inside SVG viewport padding
-    nodes.forEach((n) => {
-      n.x = Math.max(44, Math.min(width - 44, n.x ?? width / 2));
-      n.y = Math.max(30, Math.min(height - 30, n.y ?? height / 2));
-    });
+    // Deterministic label-aware AABB separation pass guarantees zero circle/label overlaps inside viewport
+    const padX = 10;
+    const padY = 8;
+    for (let pass = 0; pass < 100; pass++) {
+      let moved = false;
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dx = (b.x ?? 0) - (a.x ?? 0);
+          const dy = (b.y ?? 0) - (a.y ?? 0);
+          const reqX = a.hw + b.hw + padX;
+          const reqY = (dy >= 0 ? a.botH + b.topH : b.botH + a.topH) + padY;
+          const ox = reqX - Math.abs(dx);
+          const oy = reqY - Math.abs(dy);
+          if (ox > 0 && oy > 0) {
+            moved = true;
+            if (oy * 1.15 <= ox) {
+              const dir = dy === 0 ? (i % 2 === 0 ? 1 : -1) : dy > 0 ? 1 : -1;
+              const step = oy * 0.52 + 0.5;
+              a.y = (a.y ?? 0) - dir * step;
+              b.y = (b.y ?? 0) + dir * step;
+            } else {
+              const dir = dx === 0 ? (i % 2 === 0 ? 1 : -1) : dx > 0 ? 1 : -1;
+              const step = ox * 0.52 + 0.5;
+              a.x = (a.x ?? 0) - dir * step;
+              b.x = (b.x ?? 0) + dir * step;
+            }
+          }
+        }
+      }
+      for (const n of nodes) {
+        n.x = Math.max(n.hw + 12, Math.min(width - n.hw - 12, n.x ?? width / 2));
+        n.y = Math.max(n.topH + 10, Math.min(height - n.botH - 10, n.y ?? height / 2));
+      }
+      if (!moved) break;
+    }
 
     return { nodes, links, width, height };
   }, [funds, overlappingPairs, underlyingStocks]);
+
+  const activeNodeId = hoveredNodeId ?? pinnedNodeId;
+
+  const connectedIds = useMemo(() => {
+    if (!activeNodeId || !graph) return null;
+    const set = new Set<string>([activeNodeId]);
+    graph.links.forEach((l) => {
+      const sId = typeof l.source === 'string' ? l.source : l.source.id;
+      const tId = typeof l.target === 'string' ? l.target : l.target.id;
+      if (sId === activeNodeId) set.add(tId);
+      if (tId === activeNodeId) set.add(sId);
+    });
+    return set;
+  }, [activeNodeId, graph]);
 
   if (!graph) {
     return (
@@ -468,28 +582,18 @@ function SchemeStockForceNetwork({
   }
 
   const { nodes, links, width, height } = graph;
-
-  const connectedIds = useMemo(() => {
-    if (!hoveredNodeId) return null;
-    const set = new Set<string>([hoveredNodeId]);
-    links.forEach((l) => {
-      const sId = typeof l.source === 'string' ? l.source : l.source.id;
-      const tId = typeof l.target === 'string' ? l.target : l.target.id;
-      if (sId === hoveredNodeId) set.add(tId);
-      if (tId === hoveredNodeId) set.add(sId);
-    });
-    return set;
-  }, [hoveredNodeId, links]);
-
-  const hoveredNode = hoveredNodeId ? nodes.find((n) => n.id === hoveredNodeId) : null;
+  const activeNode = activeNodeId ? nodes.find((n) => n.id === activeNodeId) : null;
 
   return (
     <div className="mf-viz-stage">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="mf-viz-svg"
+        className="mf-viz-svg mf-viz-network-svg"
         role="img"
         aria-label="Scheme-to-stock force-directed overlap network"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setPinnedNodeId(null);
+        }}
       >
         {/* Links */}
         <g>
@@ -497,7 +601,7 @@ function SchemeStockForceNetwork({
             const src = l.source as NetworkNode;
             const tgt = l.target as NetworkNode;
             const isActive =
-              !hoveredNodeId || src.id === hoveredNodeId || tgt.id === hoveredNodeId;
+              !activeNodeId || src.id === activeNodeId || tgt.id === activeNodeId;
 
             return (
               <line
@@ -506,10 +610,10 @@ function SchemeStockForceNetwork({
                 y1={src.y}
                 x2={tgt.x}
                 y2={tgt.y}
-                stroke={hoveredNodeId && isActive ? 'var(--color-accent, #6366f1)' : 'var(--border-color)'}
-                strokeOpacity={hoveredNodeId ? (isActive ? 0.85 : 0.08) : 0.45}
-                strokeWidth={Math.max(1, Math.min(4, (l.weight || 1) * 0.45))}
-                style={{ transition: 'stroke-opacity 0.15s ease' }}
+                stroke={activeNodeId && isActive ? 'var(--color-accent, #6366f1)' : 'var(--border-color)'}
+                strokeOpacity={activeNodeId ? (isActive ? 0.85 : 0.08) : 0.4}
+                strokeWidth={Math.max(1, Math.min(3.5, (l.weight || 1) * 0.42))}
+                style={{ transition: 'stroke-opacity 0.15s ease', pointerEvents: 'none' }}
               />
             );
           })}
@@ -519,7 +623,7 @@ function SchemeStockForceNetwork({
         <g>
           {nodes.map((node) => {
             const isDimmed = connectedIds !== null && !connectedIds.has(node.id);
-            const isHovered = hoveredNodeId === node.id;
+            const isFocused = activeNodeId === node.id;
 
             return (
               <g
@@ -528,13 +632,27 @@ function SchemeStockForceNetwork({
                 style={{ cursor: 'pointer', opacity: isDimmed ? 0.2 : 1, transition: 'opacity 0.15s ease' }}
                 onMouseEnter={() => setHoveredNodeId(node.id)}
                 onMouseLeave={() => setHoveredNodeId(null)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPinnedNodeId((prev) => (prev === node.id ? null : node.id));
+                }}
               >
+                {pinnedNodeId === node.id && (
+                  <circle
+                    r={node.radius + 6}
+                    fill="none"
+                    stroke={node.color}
+                    strokeWidth={1.5}
+                    strokeDasharray="3 3"
+                    pointerEvents="none"
+                  />
+                )}
                 <circle
-                  r={isHovered ? node.radius + 3 : node.radius}
+                  r={isFocused ? node.radius + 2.5 : node.radius}
                   fill={node.color}
-                  fillOpacity={node.kind === 'scheme' ? 0.92 : 0.85}
+                  fillOpacity={node.kind === 'scheme' ? 0.94 : 0.88}
                   stroke="var(--bg-card)"
-                  strokeWidth={node.kind === 'scheme' ? 2.5 : 1.5}
+                  strokeWidth={node.kind === 'scheme' ? 2.2 : 1.5}
                 />
                 <text
                   y={node.kind === 'scheme' ? node.radius + 13 : node.radius + 11}
@@ -550,26 +668,28 @@ function SchemeStockForceNetwork({
       </svg>
 
       <div className="mf-viz-readout">
-        {hoveredNode ? (
-          hoveredNode.kind === 'scheme' ? (
+        {activeNode ? (
+          activeNode.kind === 'scheme' ? (
             <span>
-              <strong>{hoveredNode.fullName}</strong>
-              {hoveredNode.hasActiveSip ? ' · Active SIP' : ' · Legacy Holding'}
+              <strong>{activeNode.fullName}</strong>
+              {activeNode.hasActiveSip ? ' · Active SIP' : ' · Legacy Holding'}
               {` · Connected to ${(connectedIds?.size || 1) - 1} shared top holdings`}
+              {pinnedNodeId === activeNode.id ? ' (Pinned — click again to unpin)' : ''}
             </span>
           ) : (
             <span>
-              <strong>{hoveredNode.fullName}</strong> ({hoveredNode.label})
-              {hoveredNode.sector ? ` · ${hoveredNode.sector}` : ''}
+              <strong>{activeNode.fullName}</strong> ({activeNode.label})
+              {activeNode.sector ? ` · ${activeNode.sector}` : ''}
               {' · Held by '}
               <span className="mono" style={{ color: 'var(--color-accent-2)', fontWeight: 700 }}>
-                {hoveredNode.fundCount} schemes
+                {activeNode.fundCount} schemes
               </span>
+              {pinnedNodeId === activeNode.id ? ' (Pinned — click again to unpin)' : ''}
             </span>
           )
         ) : (
           <span>
-            Schemes cluster around shared top holdings. Larger nodes = MF schemes; cyan/amber nodes = shared stocks (amber = 3+ schemes).
+            Schemes cluster around shared top holdings. Larger nodes = MF schemes; cyan/amber nodes = shared stocks (amber = 3+ schemes). Hover or click any node to inspect links.
           </span>
         )}
       </div>

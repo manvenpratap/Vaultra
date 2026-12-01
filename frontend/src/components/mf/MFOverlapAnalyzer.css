@@ -4619,6 +4619,12 @@
   overflow: visible;
 }
 
+.mf-viz-network-svg {
+  max-height: 520px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
 .mf-chord-label {
   font-size: 10.5px;
   font-weight: 600;
@@ -4627,17 +4633,25 @@
 }
 
 .mf-net-scheme-label {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   fill: var(--text-primary);
+  paint-order: stroke fill;
+  stroke: var(--bg-surface);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
   pointer-events: none;
 }
 
 .mf-net-stock-label {
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 8.5px;
+  font-weight: 700;
   font-family: var(--font-mono, monospace);
   fill: var(--text-secondary);
+  paint-order: stroke fill;
+  stroke: var(--bg-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
   pointer-events: none;
 }
 
