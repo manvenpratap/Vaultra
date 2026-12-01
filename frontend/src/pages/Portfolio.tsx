@@ -527,14 +527,17 @@ function MFStyleBoxMatrix({
 
 type PortfolioTab = 'holdings' | 'positions' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
 
-type MFSection = 'schemes' | 'overlap' | 'allocation' | 'factors' | 'sips' | 'sweep' | 'swp';
+type MFSection = 'schemes' | 'overlap' | 'stocks' | 'allocation' | 'mcap' | 'factors' | 'stress' | 'observations' | 'sips' | 'sweep' | 'swp';
+
+type AnalyzerSection = 'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey';
 
 interface PortfolioProps {
   defaultTab?: PortfolioTab;
   mfSection?: MFSection;
+  analyzerSection?: AnalyzerSection;
 }
 
-export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
+export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioProps = {}) {
   const {
     scope,
     selectedAccountId,
@@ -2252,7 +2255,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                 </div>
               </div>
               )}
-              {(mfSection === 'factors' || mfSection === 'allocation') && (
+              {(mfSection === 'factors' || mfSection === 'allocation' || mfSection === 'mcap') && (
                 <MFStyleBoxMatrix mfHoldings={mfHoldings} mfConvictionMap={mfConvictionMap} />
               )}
               <MFOverlapAnalyzer
@@ -2262,36 +2265,40 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                 initialTab={
                   mfSection === 'schemes' ? 'funds'
                     : mfSection === 'overlap' ? 'matrix'
+                    : mfSection === 'stocks' ? 'stocks'
                     : mfSection === 'allocation' ? 'sectors'
+                    : mfSection === 'mcap' ? 'mcap'
                     : mfSection === 'factors' ? 'factors'
+                    : mfSection === 'stress' ? 'stress'
+                    : mfSection === 'observations' ? 'observations'
                     : mfSection === 'swp' ? 'smart_swp'
                     : undefined
                 }
                 visibleTabs={
                   mfSection === 'schemes' ? ['funds']
-                    : mfSection === 'overlap' ? ['matrix', 'stocks']
-                    : mfSection === 'allocation' ? ['sectors', 'mcap']
-                    : mfSection === 'factors' ? ['factors', 'stress', 'observations']
+                    : (mfSection === 'overlap' || mfSection === 'stocks') ? ['matrix', 'stocks']
+                    : (mfSection === 'allocation' || mfSection === 'mcap') ? ['sectors', 'mcap']
+                    : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? ['factors', 'stress', 'observations']
                     : mfSection === 'swp' ? ['smart_swp', 'observations']
                     : undefined
                 }
                 pageTitle={
                   mfSection === 'schemes' ? 'Scheme Holdings & Profiles'
-                    : mfSection === 'overlap' ? 'Overlap & Duplication'
-                    : mfSection === 'allocation' ? 'Sector & Cap Drift'
-                    : mfSection === 'factors' ? 'Factor Radar & Hedging'
+                    : (mfSection === 'overlap' || mfSection === 'stocks') ? 'Overlap & Duplication'
+                    : (mfSection === 'allocation' || mfSection === 'mcap') ? 'Sector & Cap Drift'
+                    : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? 'Factor Radar & Hedging'
                     : mfSection === 'swp' ? 'SWP & Cashflow'
                     : undefined
                 }
                 pageSubtitle={
                   mfSection === 'schemes' ? 'Mutual fund folio holdings, TER profiles, factsheet mapping, and top underlying constituents.'
-                    : mfSection === 'overlap' ? 'Pairwise scheme overlap matrix, concurrent SIP conflict detection, and underlying stock concentration.'
-                    : mfSection === 'allocation' ? 'Look-through sector weights vs Nifty 50 and Large / Mid / Small-Cap drift vs SEBI risk models.'
-                    : mfSection === 'factors' ? 'Smart Beta factor tilts, tactical ETF hedging blueprints, and historical crisis stress simulation.'
+                    : (mfSection === 'overlap' || mfSection === 'stocks') ? 'Pairwise scheme overlap matrix, concurrent SIP conflict detection, and underlying stock concentration.'
+                    : (mfSection === 'allocation' || mfSection === 'mcap') ? 'Look-through sector weights vs Nifty 50 and Large / Mid / Small-Cap drift vs SEBI risk models.'
+                    : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? 'Smart Beta factor tilts, tactical ETF hedging blueprints, and historical crisis stress simulation.'
                     : mfSection === 'swp' ? 'Tax-optimized Systematic Withdrawal planner and diagnostic portfolio observations.'
                     : undefined
                 }
-                hideKpiStrip={mfSection === 'allocation' || mfSection === 'factors' || mfSection === 'sips' || mfSection === 'swp'}
+                hideKpiStrip={mfSection === 'allocation' || mfSection === 'mcap' || mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations' || mfSection === 'sips' || mfSection === 'swp'}
               />
             </div>
           )}
@@ -3022,6 +3029,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
               {analyzerData ? (
                 <FamilyWealthAnalyzer
                   analyzerData={analyzerData}
+                  initialSection={analyzerSection}
                   onSelectAccountScope={(accId) => {
                     setIndividualScope(accId);
                     handleSwitchTabAndScroll('holdings');

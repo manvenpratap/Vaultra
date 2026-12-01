@@ -346,6 +346,32 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
                 icon: ChildIcon,
                 perform: () => navigate(childUrl),
               });
+
+              if (child.children) {
+                for (const leaf of child.children) {
+                  const LeafIcon = leaf.icon;
+                  const leafUrl = leaf.path || resolveSubItemUrl(section.path, leaf.tabKey);
+                  if (leafUrl === childUrl && leaf.label === child.label) continue;
+                  items.push({
+                    id: `nav-l4-${section.path.replace('/', '')}-${sub.id}-${child.id}-${leaf.id}`,
+                    category: 'Navigation',
+                    title: leaf.label,
+                    subtitle: `${section.shortLabel} · ${sub.label} · ${child.label}`,
+                    badge: leaf.badge || child.label.toUpperCase(),
+                    keywords: [
+                      section.shortLabel.toLowerCase(),
+                      sub.label.toLowerCase(),
+                      child.label.toLowerCase(),
+                      leaf.label.toLowerCase(),
+                      leaf.id.toLowerCase(),
+                      ...(child.keywords || []),
+                      ...(leaf.keywords || []),
+                    ],
+                    icon: LeafIcon,
+                    perform: () => navigate(leafUrl),
+                  });
+                }
+              }
             }
           }
         }

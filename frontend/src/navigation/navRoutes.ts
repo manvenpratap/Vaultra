@@ -56,7 +56,14 @@ import {
   SlidersHorizontal,
   ShieldCheck,
   Sliders,
-  Gem
+  Gem,
+  FileSpreadsheet,
+  BookOpen,
+  Coins,
+  CreditCard,
+  FileText,
+  GitCommit,
+  Flame
 } from 'lucide-react';
 
 export interface SubNavItem {
@@ -211,9 +218,43 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         description: 'Check duplicate stocks, sector mix, and style balance.',
         keywords: ['overlap', 'duplication', 'sector', 'cap drift', 'factor'],
         children: [
-          { id: 'overlap', tabKey: 'overlap', path: '/mf/overlap', label: 'Fund Overlap', icon: GitCompareArrows, keywords: ['duplication', 'common stocks'] },
-          { id: 'allocation', tabKey: 'allocation', path: '/mf/allocation', label: 'Sector & Size Mix', icon: LayoutGrid, keywords: ['cap drift', 'large mid small'] },
-          { id: 'factors', tabKey: 'factors', path: '/mf/factors', label: 'Style & Risk Mix', icon: Gauge, keywords: ['factor radar', 'hedging'] },
+          {
+            id: 'overlap',
+            tabKey: 'overlap',
+            path: '/mf/overlap',
+            label: 'Fund Overlap',
+            icon: GitCompareArrows,
+            keywords: ['duplication', 'common stocks', 'chord', 'network'],
+            children: [
+              { id: 'overlap_matrix', tabKey: 'overlap', path: '/mf/overlap', label: 'Overlap Matrix', icon: GitCompareArrows, keywords: ['pairwise', 'chord', 'network'] },
+              { id: 'overlap_stocks', tabKey: 'stocks', path: '/mf/stocks', label: 'Cross-Asset Stocks', icon: Layers, keywords: ['look-through', 'demat', 'shared stocks'] },
+            ],
+          },
+          {
+            id: 'allocation',
+            tabKey: 'allocation',
+            path: '/mf/allocation',
+            label: 'Sector & Size Mix',
+            icon: LayoutGrid,
+            keywords: ['cap drift', 'large mid small'],
+            children: [
+              { id: 'alloc_sectors', tabKey: 'allocation', path: '/mf/allocation', label: 'Sector Mix', icon: PieChart, keywords: ['nifty benchmark', 'sectors'] },
+              { id: 'alloc_mcap', tabKey: 'mcap', path: '/mf/mcap', label: 'Market-Cap Drift', icon: BarChartHorizontal, keywords: ['sebi large mid small', 'cap drift'] },
+            ],
+          },
+          {
+            id: 'factors',
+            tabKey: 'factors',
+            path: '/mf/factors',
+            label: 'Style & Risk Mix',
+            icon: Gauge,
+            keywords: ['factor radar', 'hedging'],
+            children: [
+              { id: 'factor_radar', tabKey: 'factors', path: '/mf/factors', label: 'Factor Radar & Box', icon: Gauge, keywords: ['style box', 'smart beta'] },
+              { id: 'factor_stress', tabKey: 'stress', path: '/mf/stress', label: 'Crisis Stress Simulator', icon: Flame, keywords: ['crash test', 'drawdown'] },
+              { id: 'factor_obs', tabKey: 'observations', path: '/mf/observations', label: 'Diagnostic Audit', icon: ShieldAlert, keywords: ['ai observations', 'sip drag'] },
+            ],
+          },
         ],
       },
       {
@@ -231,8 +272,16 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         path: '/portfolio/analyzer',
         label: 'Wealth Projection',
         icon: TrendingUp,
-        description: 'Portfolio growth trajectory and target mix.',
-        keywords: ['trajectory', 'projection', 'growth'],
+        description: 'Portfolio growth trajectory, allocation drift, multi-vault matrix & flows.',
+        keywords: ['trajectory', 'projection', 'growth', 'sankey', 'allocation'],
+        children: [
+          { id: 'an_overview', tabKey: 'overview', path: '/portfolio/analyzer', label: 'Executive Brief', icon: Activity, keywords: ['health dial', 'trajectory', 'cagr'] },
+          { id: 'an_allocation', tabKey: 'allocation', path: '/portfolio/analyzer/allocation', label: 'Asset Allocation & Drift', icon: PieChart, keywords: ['donut matrix', 'heat matrix', 'drift'] },
+          { id: 'an_vaults', tabKey: 'vaults', path: '/portfolio/analyzer/vaults', label: 'Multi-Vault Matrix', icon: ShieldCheck, keywords: ['accounts distribution', 'risk spread'] },
+          { id: 'an_sectors', tabKey: 'sectors', path: '/portfolio/analyzer/sectors', label: 'Sector Exposure', icon: Layers, keywords: ['sector concentration', 'treemap'] },
+          { id: 'an_holdings', tabKey: 'holdings', path: '/portfolio/analyzer/holdings', label: 'Top Equity Holdings', icon: TrendingUp, keywords: ['top 8 stocks', 'leaders'] },
+          { id: 'an_sankey', tabKey: 'sankey', path: '/portfolio/analyzer/sankey', label: 'Capital Sankey Flow', icon: GitCommit, keywords: ['kinetic capital flow', 'sankey'] },
+        ],
       },
       {
         id: 'auctions',
@@ -392,6 +441,17 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         icon: Receipt,
         description: 'Tax harvesting, Schedule 112A, AIS reconciliation, and audit.',
         keywords: ['statutory tax', 'accounting', 'ledger', '112a', 'ais', '94b'],
+        children: [
+          { id: 'rep_harvesting', tabKey: 'harvesting', path: '/vaults/accounting', label: 'Tax-Loss Harvesting', icon: ShieldAlert, keywords: ['stcg', 'ltcg', 'harvest'] },
+          { id: 'rep_112a', tabKey: 'schedule112a', path: '/vaults/accounting/schedule112a', label: 'Schedule 112A Exporter', icon: FileSpreadsheet, keywords: ['itr', 'grandfathering', 'ltcg'] },
+          { id: 'rep_ais', tabKey: 'ais_reconciliation', path: '/vaults/accounting/ais', label: 'AIS & 26AS Invariants', icon: ShieldCheck, keywords: ['ais', '26as', 'diff'] },
+          { id: 'rep_pnl', tabKey: 'pnl', path: '/vaults/accounting/pnl', label: 'Realized P&L Report', icon: Receipt, keywords: ['tax p&l', 'fifo'] },
+          { id: 'rep_tradebook', tabKey: 'tradebook', path: '/vaults/accounting/tradebook', label: 'Tradebook History', icon: FileText, keywords: ['fills', 'executed'] },
+          { id: 'rep_ledger', tabKey: 'ledger', path: '/vaults/accounting/ledger', label: 'Account Ledger', icon: BookOpen, keywords: ['debits', 'credits', 'vouchers'] },
+          { id: 'rep_today', tabKey: 'today', path: '/vaults/accounting/today', label: "Today's Trades", icon: Clock, keywords: ['intraday', 'fills'] },
+          { id: 'rep_funds', tabKey: 'funds', path: '/vaults/accounting/funds', label: 'Fund & Margin Balance', icon: CreditCard, keywords: ['collateral', 'cash'] },
+          { id: 'rep_dividends', tabKey: 'dividends', path: '/vaults/accounting/dividends', label: 'Dividend Income', icon: Coins, keywords: ['dividends', 'tds'] },
+        ],
       },
       {
         id: 'guardrails',

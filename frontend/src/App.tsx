@@ -141,7 +141,12 @@ function AppInner() {
                   <Route path="positions" element={<Portfolio defaultTab="positions" />} />
                   <Route path="mf" element={<Navigate to="/mf/schemes" replace />} />
                   <Route path="sips" element={<Navigate to="/mf/sips" replace />} />
-                  <Route path="analyzer" element={<Portfolio defaultTab="analyzer" />} />
+                  <Route path="analyzer" element={<Portfolio defaultTab="analyzer" analyzerSection="overview" />} />
+                  <Route path="analyzer/allocation" element={<Portfolio defaultTab="analyzer" analyzerSection="allocation" />} />
+                  <Route path="analyzer/vaults" element={<Portfolio defaultTab="analyzer" analyzerSection="vaults" />} />
+                  <Route path="analyzer/sectors" element={<Portfolio defaultTab="analyzer" analyzerSection="sectors" />} />
+                  <Route path="analyzer/holdings" element={<Portfolio defaultTab="analyzer" analyzerSection="holdings" />} />
+                  <Route path="analyzer/sankey" element={<Portfolio defaultTab="analyzer" analyzerSection="sankey" />} />
                   <Route path="risk" element={<Navigate to="/vaults/risk" replace />} />
                   <Route path="arbitrage" element={<Navigate to="/lab/arbitrage" replace />} />
                   <Route path="auctions" element={<Portfolio defaultTab="auctions" />} />
@@ -153,8 +158,12 @@ function AppInner() {
                   <Route index element={<Navigate to="/mf/schemes" replace />} />
                   <Route path="schemes" element={<Portfolio defaultTab="mf" mfSection="schemes" />} />
                   <Route path="overlap" element={<Portfolio defaultTab="mf" mfSection="overlap" />} />
+                  <Route path="stocks" element={<Portfolio defaultTab="mf" mfSection="stocks" />} />
                   <Route path="allocation" element={<Portfolio defaultTab="mf" mfSection="allocation" />} />
+                  <Route path="mcap" element={<Portfolio defaultTab="mf" mfSection="mcap" />} />
                   <Route path="factors" element={<Portfolio defaultTab="mf" mfSection="factors" />} />
+                  <Route path="stress" element={<Portfolio defaultTab="mf" mfSection="stress" />} />
+                  <Route path="observations" element={<Portfolio defaultTab="mf" mfSection="observations" />} />
                   <Route path="sips" element={<Portfolio defaultTab="sips" mfSection="sips" />} />
                   <Route path="sweep" element={<Portfolio defaultTab="sips" mfSection="sweep" />} />
                   <Route path="swp" element={<Portfolio defaultTab="mf" mfSection="swp" />} />
@@ -184,6 +193,14 @@ function AppInner() {
                   <Route path="hedging" element={<Navigate to="/lab/hedge" replace />} />
                   <Route path="vaults" element={<Accounts embedded />} />
                   <Route path="accounting" element={<Reports embedded defaultTab="harvesting" />} />
+                  <Route path="accounting/schedule112a" element={<Reports embedded defaultTab="schedule112a" />} />
+                  <Route path="accounting/ais" element={<Reports embedded defaultTab="ais_reconciliation" />} />
+                  <Route path="accounting/pnl" element={<Reports embedded defaultTab="pnl" />} />
+                  <Route path="accounting/tradebook" element={<Reports embedded defaultTab="tradebook" />} />
+                  <Route path="accounting/ledger" element={<Reports embedded defaultTab="ledger" />} />
+                  <Route path="accounting/today" element={<Reports embedded defaultTab="today" />} />
+                  <Route path="accounting/funds" element={<Reports embedded defaultTab="funds" />} />
+                  <Route path="accounting/dividends" element={<Reports embedded defaultTab="dividends" />} />
                   <Route path="system" element={<Settings mode="system" embedded />} />
                   <Route path="diagnostics" element={<Settings mode="diagnostics" embedded />} />
                 </Route>

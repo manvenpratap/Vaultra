@@ -26,6 +26,7 @@ import './FamilyWealthAnalyzer.css';
 
 interface FamilyWealthAnalyzerProps {
   analyzerData: any;
+  initialSection?: 'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey';
   onSelectAccountScope?: (accountId: string) => void;
   onSwitchToRebalance?: (accountId?: string) => void;
   onSwitchToAllocationEditor?: (accountId?: string) => void;
@@ -57,11 +58,18 @@ const TREEMAP_HEIGHT = 380;
 
 export function FamilyWealthAnalyzer({
   analyzerData,
+  initialSection,
   onSelectAccountScope,
   onSwitchToRebalance,
   onSwitchToAllocationEditor
 }: FamilyWealthAnalyzerProps) {
-  const [activeSection, setActiveSection] = useState<'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey'>('overview');
+  const [activeSection, setActiveSection] = useState<'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey'>(initialSection || 'overview');
+
+  useEffect(() => {
+    if (initialSection) {
+      setActiveSection(initialSection);
+    }
+  }, [initialSection]);
   const [donutViewMode, setDonutViewMode] = useState<'orbit' | 'matrix'>('orbit');
   const [hoveredSlice, setHoveredSlice] = useState<'stocks' | 'mf' | 'cash' | null>(null);
   const [treemapMode, setTreemapMode] = useState<'vaults' | 'holdings'>('vaults');
