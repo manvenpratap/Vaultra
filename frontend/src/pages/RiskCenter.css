@@ -595,6 +595,11 @@
 .badge-elevated { background: color-mix(in srgb, var(--accent-lime) 15%, transparent); color: var(--accent-lime); }
 .badge-high_risk { background: color-mix(in srgb, var(--loss-red) 15%, transparent); color: var(--loss-red); }
 
+[data-theme="light"] .badge-conservative { color: color-mix(in srgb, var(--profit-green) 76%, #0f172a); }
+[data-theme="light"] .badge-moderate { color: color-mix(in srgb, var(--accent-amber) 82%, #0f172a); }
+[data-theme="light"] .badge-elevated { color: color-mix(in srgb, var(--accent-lime) 72%, #0f172a); }
+[data-theme="light"] .badge-high_risk { color: color-mix(in srgb, var(--loss-red) 82%, #0f172a); }
+
 .hero-metrics {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

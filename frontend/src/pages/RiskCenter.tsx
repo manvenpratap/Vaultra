@@ -228,7 +228,7 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
           padding: '2px 9px',
           borderRadius: '999px',
           background: `color-mix(in srgb, ${levelColor} 14%, transparent)`,
-          color: levelColor,
+          color: `color-mix(in srgb, ${levelColor} 78%, var(--text-primary))`,
           fontSize: '10.5px',
           fontWeight: 800,
           letterSpacing: '0.6px',

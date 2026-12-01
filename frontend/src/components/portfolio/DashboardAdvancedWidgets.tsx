@@ -917,11 +917,11 @@ export function DashboardAdvancedWidgets({
                 </div>
                 <div className="dash-orbit-kpi">
                   <span>Free Cash</span>
-                  <strong className="mono" style={{ color: '#10b981' }}>{formatCurrency(hoveredVault ? hoveredVault.freeMargin : (vaultSlices.totalFree ?? 0))}</strong>
+                  <strong className="mono" style={{ color: 'var(--profit-green)' }}>{formatCurrency(hoveredVault ? hoveredVault.freeMargin : (vaultSlices.totalFree ?? 0))}</strong>
                 </div>
                 <div className="dash-orbit-kpi">
                   <span>Margin Used</span>
-                  <strong className="mono" style={{ color: '#f59e0b' }}>{formatCurrency(vaultSlices.totalUsed ?? 0)}</strong>
+                  <strong className="mono" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(vaultSlices.totalUsed ?? 0)}</strong>
                 </div>
               </div>
               <Link to="/vaults/vaults" className="dash-adv-foot dash-adv-foot-link">
@@ -1115,11 +1115,11 @@ export function DashboardAdvancedWidgets({
               <div className="dash-orbit-kpis">
                 <div className="dash-orbit-kpi">
                   <span>Win Breadth</span>
-                  <strong className="mono" style={{ color: '#10b981' }}>{winRatePct.toFixed(0)}% ({positiveCount}/{normalizedHoldings.length})</strong>
+                  <strong className="mono" style={{ color: 'var(--profit-green)' }}>{winRatePct.toFixed(0)}% ({positiveCount}/{normalizedHoldings.length})</strong>
                 </div>
                 <div className="dash-orbit-kpi">
                   <span>Alpha ≥10%</span>
-                  <strong className="mono" style={{ color: '#f59e0b' }}>{topTier ? `${topTier.pct.toFixed(1)}% wt` : '0.0%'}</strong>
+                  <strong className="mono" style={{ color: 'var(--accent-amber)' }}>{topTier ? `${topTier.pct.toFixed(1)}% wt` : '0.0%'}</strong>
                 </div>
                 <div className="dash-orbit-kpi">
                   <span>Tracked Val</span>
@@ -1192,11 +1192,11 @@ export function DashboardAdvancedWidgets({
               <div className="dash-orbit-kpis">
                 <div className="dash-orbit-kpi">
                   <span>Pooled Free Cash</span>
-                  <strong className="mono" style={{ color: '#10b981' }}>{formatCurrency(totalFreeAll)}</strong>
+                  <strong className="mono" style={{ color: 'var(--profit-green)' }}>{formatCurrency(totalFreeAll)}</strong>
                 </div>
                 <div className="dash-orbit-kpi">
                   <span>Total Used Margin</span>
-                  <strong className="mono" style={{ color: '#f59e0b' }}>{formatCurrency(totalUsedAll)}</strong>
+                  <strong className="mono" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(totalUsedAll)}</strong>
                 </div>
                 <div className="dash-orbit-kpi">
                   <span>Margin Utilization</span>

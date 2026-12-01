@@ -1012,6 +1012,7 @@
 
 .mf-stylebox-col-head {
   --sb-accent: #8b5cf6;
+  --sb-ink: color-mix(in srgb, var(--sb-accent) 68%, #ffffff);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1027,7 +1028,7 @@
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--sb-accent);
+  color: var(--sb-ink);
 }
 
 .mf-stylebox-col-pct {
@@ -1060,6 +1061,7 @@
 
 .mf-stylebox-cell {
   --sb-accent: #8b5cf6;
+  --sb-ink: color-mix(in srgb, var(--sb-accent) 68%, #ffffff);
   --sb-heat: 8%;
   min-height: 82px;
   min-width: 0;
@@ -1143,7 +1145,7 @@
 .mf-stylebox-cell-count {
   font-size: 10px;
   font-weight: 700;
-  color: var(--sb-accent);
+  color: var(--sb-ink);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -1199,12 +1201,23 @@
 }
 
 .mf-stylebox-axis-row {
+  --sb-accent: #8b5cf6;
+  --sb-ink: color-mix(in srgb, var(--sb-accent) 68%, #ffffff);
   display: grid;
   grid-template-columns: 72px 1fr 44px;
   align-items: center;
   gap: 8px;
   font-size: 11px;
   color: var(--text-secondary);
+}
+
+[data-theme="light"] .mf-stylebox-axis-row {
+  --sb-ink: color-mix(in srgb, var(--sb-accent) 48%, #0f172a);
+}
+
+.mf-stylebox-style-lbl {
+  color: var(--sb-ink);
+  font-weight: 700;
 }
 
 .mf-stylebox-axis-row strong {
@@ -1231,8 +1244,15 @@
 
 .mf-stylebox-selected-card {
   --sb-accent: #8b5cf6;
+  --sb-ink: color-mix(in srgb, var(--sb-accent) 68%, #ffffff);
   border-left: 3px solid var(--sb-accent);
   background: color-mix(in srgb, var(--sb-accent) 6%, var(--bg-surface));
+}
+
+[data-theme="light"] .mf-stylebox-col-head,
+[data-theme="light"] .mf-stylebox-cell,
+[data-theme="light"] .mf-stylebox-selected-card {
+  --sb-ink: color-mix(in srgb, var(--sb-accent) 48%, #0f172a);
 }
 
 .mf-stylebox-selected-head {
@@ -1254,7 +1274,7 @@
   font-weight: 800;
   padding: 3px 9px;
   border-radius: 999px;
-  color: var(--sb-accent);
+  color: var(--sb-ink);
   background: color-mix(in srgb, var(--sb-accent) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--sb-accent) 32%, transparent);
 }

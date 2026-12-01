@@ -255,15 +255,15 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
             >
               <defs>
                 <linearGradient id="ascYieldAreaGrad" x1="0" y1={CURVE_MARGIN.top} x2="0" y2={CURVE_HEIGHT - CURVE_MARGIN.bottom} gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
-                  <stop offset={`${yieldCurve.zeroOffsetPct}%`} stopColor="#10b981" stopOpacity="0.04" />
-                  <stop offset={`${Math.min(100, yieldCurve.zeroOffsetPct + 1)}%`} stopColor="#f43f5e" stopOpacity="0.06" />
-                  <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.25" />
+                  <stop offset="0%" stopColor="var(--profit-green, #10b981)" stopOpacity="0.28" />
+                  <stop offset={`${yieldCurve.zeroOffsetPct}%`} stopColor="var(--profit-green, #10b981)" stopOpacity="0.04" />
+                  <stop offset={`${Math.min(100, yieldCurve.zeroOffsetPct + 1)}%`} stopColor="var(--loss-red, #f43f5e)" stopOpacity="0.06" />
+                  <stop offset="100%" stopColor="var(--loss-red, #f43f5e)" stopOpacity="0.25" />
                 </linearGradient>
                 <linearGradient id="ascYieldStrokeGrad" x1="0" y1={CURVE_MARGIN.top} x2="0" y2={CURVE_HEIGHT - CURVE_MARGIN.bottom} gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#10b981" />
-                  <stop offset={`${yieldCurve.zeroOffsetPct}%`} stopColor="#f59e0b" />
-                  <stop offset="100%" stopColor="#f43f5e" />
+                  <stop offset="0%" stopColor="var(--profit-green, #10b981)" />
+                  <stop offset={`${yieldCurve.zeroOffsetPct}%`} stopColor="var(--accent-amber, #f59e0b)" />
+                  <stop offset="100%" stopColor="var(--loss-red, #f43f5e)" />
                 </linearGradient>
               </defs>
 

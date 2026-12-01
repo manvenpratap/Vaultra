@@ -98,12 +98,12 @@
 }
 
 .spec-mover-pct.profit {
-  color: #10b981;
+  color: var(--profit-green, #10b981);
   background: rgba(16, 185, 129, 0.12);
 }
 
 .spec-mover-pct.loss {
-  color: #f43f5e;
+  color: var(--loss-red, #f43f5e);
   background: rgba(244, 63, 94, 0.12);
 }
 
@@ -139,13 +139,13 @@
 }
 
 .spec-pill-pos {
-  color: #10b981;
+  color: var(--profit-green, #10b981);
   border-color: rgba(16, 185, 129, 0.35);
   background: rgba(16, 185, 129, 0.1);
 }
 
 .spec-pill-neg {
-  color: #f43f5e;
+  color: var(--loss-red, #f43f5e);
   border-color: rgba(244, 63, 94, 0.35);
   background: rgba(244, 63, 94, 0.1);
 }
@@ -227,7 +227,7 @@
 }
 
 .spec-pill-toggle button.active {
-  background: var(--w-accent, var(--color-accent));
+  background: var(--w-btn-bg, color-mix(in srgb, var(--w-accent, var(--color-accent)) 55%, #0f172a));
   color: #ffffff;
 }
 
@@ -294,6 +294,6 @@
   align-items: center;
   gap: 3px;
   font-weight: 800;
-  color: var(--w-accent, var(--color-accent));
+  color: var(--w-ink, var(--w-accent, var(--color-accent)));
   white-space: nowrap;
 }

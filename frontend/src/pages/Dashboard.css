@@ -1762,6 +1762,8 @@
 
 .dash-widget-card {
   --w-accent: #6366f1;
+  --w-ink: color-mix(in srgb, var(--w-accent) 72%, #ffffff);
+  --w-btn-bg: color-mix(in srgb, var(--w-accent) 52%, #0f172a);
   position: relative;
   overflow: hidden;
   display: flex;
@@ -1779,6 +1781,11 @@
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease;
 }
 
+[data-theme="light"] .dash-widget-card {
+  --w-ink: color-mix(in srgb, var(--w-accent) 48%, #0f172a);
+  --w-btn-bg: color-mix(in srgb, var(--w-accent) 55%, #0f172a);
+}
+
 .dash-widget-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--w-accent) 50%, var(--border-color));
@@ -1794,7 +1801,7 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--w-accent) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--w-accent) 34%, transparent);
-  color: var(--w-accent);
+  color: var(--w-ink);
   flex-shrink: 0;
 }
 
@@ -1857,7 +1864,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--w-accent);
+  color: var(--w-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -174,7 +174,7 @@ tbody.pagination-target {
 }
 
 .pagination-page-pill.active {
-  background: var(--accent-blue, #3b82f6);
+  background: color-mix(in srgb, var(--accent-blue, #3b82f6) 54%, #0f172a);
   color: var(--color-accent-ink);
   border-color: var(--accent-blue, #3b82f6);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-blue, #3b82f6) 40%, transparent);

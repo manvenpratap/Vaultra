@@ -156,14 +156,16 @@
 }
 
 .rebalance-btn-primary {
-  background-color: var(--color-accent, #6366f1);
-  background: var(--color-accent);
-  border-color: transparent;
+  background-color: var(--color-accent, #4f46e5);
+  background: var(--btn-primary-bg, var(--color-accent));
+  border: var(--btn-primary-border, 1px solid transparent);
+  box-shadow: var(--btn-primary-shadow, none);
   color: var(--color-accent-ink, #ffffff) !important;
 }
 
 .rebalance-btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hi);
+  background: var(--btn-primary-bg, var(--color-accent-hi));
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
@@ -211,7 +213,7 @@
   align-items: center;
   gap: 7px;
   padding: 6px 14px;
-  background: linear-gradient(135deg, var(--accent-cyan) 0%, #0369a1 100%);
+  background: linear-gradient(135deg, #0e7490 0%, #0369a1 100%);
   border: 1px solid rgba(56, 189, 248, 0.4);
   border-radius: var(--radius-pill);
   color: var(--color-accent-ink);
@@ -1601,12 +1603,12 @@
 }
 
 [data-theme="light"] .rebalance-btn-primary {
-  background: var(--color-accent);
+  background: var(--btn-primary-bg, var(--color-accent));
   color: var(--color-accent-ink);
 }
 
 [data-theme="light"] .rebalance-btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hi);
+  background: var(--btn-primary-bg, var(--color-accent-hi));
 }
 
 [data-theme="light"] .drift-badge.aligned {

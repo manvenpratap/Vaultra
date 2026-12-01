@@ -274,7 +274,7 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
                 x="0"
                 y="-19"
                 textAnchor="middle"
-                fill={hasScore ? accentColor : 'var(--text-muted)'}
+                fill={hasScore ? 'var(--w-ink, var(--w-accent))' : 'var(--text-muted)'}
                 fontSize="31"
                 fontWeight="800"
                 style={{ fontVariantNumeric: 'tabular-nums' }}
@@ -293,7 +293,6 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
             <span
               className="risk-dial-level-pill"
               style={{
-                color: accentColor,
                 background: `color-mix(in srgb, ${accentColor} 14%, transparent)`,
                 borderColor: `color-mix(in srgb, ${accentColor} 35%, transparent)`,
               }}

@@ -37,9 +37,13 @@
   padding: 2px 7px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--color-accent, #9ba1ff) 16%, transparent);
-  color: var(--color-accent, #9ba1ff);
+  color: color-mix(in srgb, var(--color-accent, #9ba1ff) 68%, #ffffff);
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+[data-theme="light"] .scope-badge-pill {
+  color: var(--color-accent);
 }
 
 .scope-ribbon.individual .scope-badge-pill {

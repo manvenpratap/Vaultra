@@ -222,6 +222,15 @@
   border-radius: 4px;
 }
 
+[data-theme="light"] .asc-held-pill,
+[data-theme="light"] .asc-combo-btn.held-action {
+  color: color-mix(in srgb, var(--profit-green, #047857) 75%, #0f172a);
+}
+
+[data-theme="light"] .asc-combo-btn {
+  color: color-mix(in srgb, var(--accent-amber, #92400e) 82%, #0f172a);
+}
+
 .asc-buyback-pill {
   font-size: 9.5px;
   font-weight: 800;
@@ -274,7 +283,7 @@
 
 .asc-combo-btn:hover {
   background: var(--accent-amber, #f59e0b);
-  color: #000;
+  color: #090d16;
   box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
 }
 
@@ -286,8 +295,13 @@
 
 .asc-combo-btn.held-action:hover {
   background: var(--profit-green, #10b981);
-  color: #000;
+  color: #090d16;
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="light"] .asc-combo-btn:hover,
+[data-theme="light"] .asc-combo-btn.held-action:hover {
+  color: #ffffff;
 }
 
 .asc-net-yield-sub {

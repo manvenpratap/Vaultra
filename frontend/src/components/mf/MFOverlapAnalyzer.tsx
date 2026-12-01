@@ -1450,8 +1450,7 @@ export function MFOverlapAnalyzer({
                           <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                             <button
                               type="button"
-                              className="btn-primary"
-                              style={{ fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'var(--accent-amber)', color: '#000', fontWeight: 700 }}
+                              className="btn-primary mf-consolidate-cta"
                               onClick={() => handleConsolidate(selectedPair)}
                               disabled={isConsolidating}
                             >
@@ -3916,11 +3915,11 @@ export function MFOverlapAnalyzer({
                         <div
                           key={idKey}
                           className="obs-card-v2 info"
-                          style={{ '--obs-accent': '#06b6d4' } as React.CSSProperties}
+                          style={{ '--obs-accent': 'var(--accent-cyan, #06b6d4)' } as React.CSSProperties}
                         >
                           <div className="obs-v2-head">
                             <span className="obs-v2-cat">
-                              <Scale size={14} color="#06b6d4" />
+                              <Scale size={14} color="var(--obs-ink, var(--accent-cyan))" />
                               <strong className="obs-v2-symbol">{obs.symbol}</strong>
                             </span>
                             <span className="obs-v2-sev mono">{ltWeight.toFixed(2)}% Look-Through</span>

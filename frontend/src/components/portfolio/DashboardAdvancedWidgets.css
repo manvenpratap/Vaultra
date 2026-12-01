@@ -212,7 +212,7 @@
   align-items: center;
   gap: 2px;
   font-weight: 800;
-  color: var(--w-accent, var(--color-accent));
+  color: var(--w-ink, var(--w-accent, var(--color-accent)));
   flex-shrink: 0;
 }
 
@@ -476,7 +476,7 @@
 }
 
 .dash-momentum-toggle button.active {
-  background: var(--color-accent);
+  background: var(--w-btn-bg, color-mix(in srgb, var(--color-accent) 55%, #0f172a));
   color: #ffffff;
 }
 

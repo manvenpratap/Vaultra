@@ -466,8 +466,12 @@ function MFStyleBoxMatrix({
                 {STYLE_BOX_STYLES.map((st) => {
                   const pct = styleTotals[st] ?? 0;
                   return (
-                    <div key={`axis-st-${st}`} className="mf-stylebox-axis-row">
-                      <span style={{ color: styleColors[st], fontWeight: 700 }}>{st}</span>
+                    <div
+                      key={`axis-st-${st}`}
+                      className="mf-stylebox-axis-row"
+                      style={{ '--sb-accent': styleColors[st] } as React.CSSProperties}
+                    >
+                      <span className="mf-stylebox-style-lbl">{st}</span>
                       <div className="mf-stylebox-axis-track">
                         <div
                           className="mf-stylebox-axis-fill"
@@ -2644,11 +2648,11 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                                       <button
                                         type="button"
                                         className="btn-secondary"
-                                        style={{ padding: '2px 8px', fontSize: '11px', color: '#fbbf24', borderColor: 'rgba(251, 191, 36, 0.35)', background: 'rgba(251, 191, 36, 0.08)' }}
+                                        style={{ padding: '2px 8px', fontSize: '11px', color: 'var(--accent-amber)', borderColor: 'color-mix(in srgb, var(--accent-amber) 35%, transparent)', background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)' }}
                                         title="Smart SIP Sweep: Pause this active SIP and redirect outflow into a low-expense Index ETF"
                                         onClick={() => handleOpenSweepModal(sip)}
                                       >
-                                        <Sparkles size={11} color="#fbbf24" />
+                                        <Sparkles size={11} color="var(--accent-amber)" />
                                         <span style={{ marginLeft: '4px' }}>Sweep</span>
                                       </button>
                                       <button
@@ -2858,7 +2862,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                                         <button
                                           type="button"
                                           className="mobile-action-btn"
-                                          style={{ borderColor: 'rgba(251, 191, 36, 0.4)', color: '#fbbf24', background: 'rgba(251, 191, 36, 0.08)' }}
+                                          style={{ borderColor: 'color-mix(in srgb, var(--accent-amber) 40%, transparent)', color: 'var(--accent-amber)', background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)' }}
                                           onClick={() => handleOpenSweepModal(sip)}
                                         >
                                           SWEEP TO ETF

@@ -1595,12 +1595,15 @@
 
 .filter-btn-primary {
   background-color: var(--rep-accent);
-  background: var(--rep-accent);
+  background: var(--btn-primary-bg, var(--rep-accent));
   color: var(--color-accent-ink, #ffffff) !important;
+  border: var(--btn-primary-border, 1px solid transparent);
+  box-shadow: var(--btn-primary-shadow, none);
 }
 
 .filter-btn-primary:hover:not(:disabled) {
-  background: var(--rep-accent-hi);
+  background: var(--btn-primary-bg, var(--rep-accent-hi));
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }
 

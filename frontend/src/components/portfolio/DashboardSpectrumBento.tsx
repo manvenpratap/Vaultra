@@ -230,7 +230,7 @@ export function CapitalSpectrumCardContent({
         </div>
         <div className="spec-flow-meta-box">
           <span>Liquidity</span>
-          <strong className="mono" style={{ color: '#06b6d4' }}>{cashPct.toFixed(1)}%</strong>
+          <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{cashPct.toFixed(1)}%</strong>
         </div>
       </div>
 
