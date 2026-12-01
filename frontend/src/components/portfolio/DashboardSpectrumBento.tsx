@@ -165,34 +165,48 @@ export function DashboardSpectrumBento({
 
   useEffect(() => {
     if (!flowRef.current) return;
-    const fills = flowRef.current.querySelectorAll('.spec-flow-anim');
+    const fills = flowRef.current.querySelectorAll('.spec-flow-anim, .spec-mood-meter-fill');
     anime.remove(fills);
     anime({
       targets: fills,
       scaleX: [0, 1],
-      delay: anime.stagger(60),
-      duration: 520,
+      delay: anime.stagger(55),
+      duration: 540,
       easing: 'easeOutQuart',
     });
-  }, [fiiNet, diiNet, hasFiiDii]);
+  }, [fiiNet, diiNet, hasFiiDii, marketMoodData]);
+
+  const spectrumCardRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!spectrumCardRef.current) return;
+    const bars = spectrumCardRef.current.querySelectorAll('.spec-legend-bar-fill');
+    anime.remove(bars);
+    anime({
+      targets: bars,
+      scaleX: [0, 1],
+      delay: anime.stagger(45),
+      duration: 500,
+      easing: 'easeOutQuart',
+    });
+  }, [spectrumData.legend]);
 
   return (
     <section className="dash-colorful-bento" aria-label="Portfolio Spectrum and Market Movers">
       {/* Widget 1: Capital Spectrum Donut */}
       <div
         className="dash-widget-card dash-spec-card"
+        style={{ '--w-accent': '#6366f1' } as React.CSSProperties}
         data-widget-copy="capital-spectrum"
         data-widget-label="Capital Spectrum"
+        ref={spectrumCardRef}
       >
         <div className="dash-widget-head">
-          <span
-            className="dash-widget-kicker"
-            style={{ color: '#6366f1', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <PieChart size={13} />
+          <span className="dash-widget-kicker">
+            <span className="dash-widget-icon-badge"><PieChart size={12} /></span>
             CAPITAL SPECTRUM
           </span>
           <span className="dash-widget-pill mono">
+            <span className="dash-live-dot" />
             {formatCurrency(eqVal + mfVal + totalAvailableCash)}
           </span>
         </div>
@@ -274,7 +288,7 @@ export function DashboardSpectrumBento({
                 </div>
                 <div className="spec-legend-bar-bg">
                   <div
-                    className="spec-legend-bar-fill"
+                    className="spec-legend-bar-fill dash-bar-shimmer"
                     style={{
                       width: `${Math.max(s.value > 0 ? 4 : 0, s.pct)}%`,
                       background: `linear-gradient(90deg, ${s.start}, ${s.end})`,
@@ -299,15 +313,13 @@ export function DashboardSpectrumBento({
       {/* Widget 2: Portfolio Top Movers */}
       <div
         className="dash-widget-card dash-spec-card"
+        style={{ '--w-accent': '#10b981' } as React.CSSProperties}
         data-widget-copy="portfolio-movers"
         data-widget-label="Portfolio Movers"
       >
         <div className="dash-widget-head">
-          <span
-            className="dash-widget-kicker"
-            style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <TrendingUp size={13} />
+          <span className="dash-widget-kicker">
+            <span className="dash-widget-icon-badge"><TrendingUp size={12} /></span>
             PORTFOLIO MOVERS
           </span>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
@@ -352,7 +364,7 @@ export function DashboardSpectrumBento({
                   </span>
                   <span className="spec-mover-bar-wrap">
                     <span
-                      className="spec-mover-bar-fill profit"
+                      className="spec-mover-bar-fill dash-bar-shimmer profit"
                       style={{
                         width: `${Math.min(100, Math.max(14, (Math.abs(m.metric) / maxMoverAbs) * 100))}%`,
                       }}
@@ -382,7 +394,7 @@ export function DashboardSpectrumBento({
                   </span>
                   <span className="spec-mover-bar-wrap">
                     <span
-                      className="spec-mover-bar-fill loss"
+                      className="spec-mover-bar-fill dash-bar-shimmer loss"
                       style={{
                         width: `${Math.min(100, Math.max(14, (Math.abs(m.metric) / maxMoverAbs) * 100))}%`,
                       }}
@@ -410,16 +422,14 @@ export function DashboardSpectrumBento({
       {/* Widget 3: Market Mood, Breadth & Institutional Flow */}
       <div
         className="dash-widget-card dash-spec-card"
+        style={{ '--w-accent': '#f59e0b' } as React.CSSProperties}
         data-widget-copy="institutional-flow"
         data-widget-label="Market Mood & Institutional Flow"
         ref={flowRef}
       >
         <div className="dash-widget-head">
-          <span
-            className="dash-widget-kicker"
-            style={{ color: '#f59e0b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Zap size={13} />
+          <span className="dash-widget-kicker">
+            <span className="dash-widget-icon-badge"><Zap size={12} /></span>
             MOOD &amp; FII/DII FLOW
           </span>
           <span
@@ -437,6 +447,7 @@ export function DashboardSpectrumBento({
                   : ''
             }`}
           >
+            <span className="dash-live-dot" />
             {marketMoodData?.market_mood_score != null
               ? `${marketMoodData.sentiment} · ${Number(marketMoodData.market_mood_score).toFixed(0)}/100`
               : hasFiiDii
@@ -462,7 +473,7 @@ export function DashboardSpectrumBento({
             </div>
             <div className="spec-mood-meter-bg" title={`Market Mood Score: ${Number(marketMoodData.market_mood_score).toFixed(1)}`}>
               <div
-                className="spec-mood-meter-fill"
+                className="spec-mood-meter-fill dash-bar-shimmer"
                 style={{ width: `${Math.min(100, Math.max(4, Number(marketMoodData.market_mood_score)))}%` }}
               />
             </div>
@@ -484,7 +495,7 @@ export function DashboardSpectrumBento({
               <span className="dash-flow-label">FII</span>
               <div className="dash-flow-track">
                 <div
-                  className={`spec-flow-fill spec-flow-anim ${fiiNet >= 0 ? 'profit' : 'loss'}`}
+                  className={`spec-flow-fill spec-flow-anim dash-bar-shimmer ${fiiNet >= 0 ? 'profit' : 'loss'}`}
                   style={{
                     width: `${Math.min(100, Math.max(12, (Math.abs(fiiNet) / maxFlow) * 100))}%`,
                   }}
@@ -499,7 +510,7 @@ export function DashboardSpectrumBento({
               <span className="dash-flow-label">DII</span>
               <div className="dash-flow-track">
                 <div
-                  className={`spec-flow-fill spec-flow-anim ${diiNet >= 0 ? 'profit' : 'loss'}`}
+                  className={`spec-flow-fill spec-flow-anim dash-bar-shimmer ${diiNet >= 0 ? 'profit' : 'loss'}`}
                   style={{
                     width: `${Math.min(100, Math.max(12, (Math.abs(diiNet) / maxFlow) * 100))}%`,
                   }}

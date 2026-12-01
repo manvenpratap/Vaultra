@@ -141,6 +141,7 @@ function loadSavedDeck(): WidgetConfig[] {
 function WidgetCardShell({
   id,
   label,
+  accentColor,
   className,
   dragProps,
   reorderBar,
@@ -148,6 +149,7 @@ function WidgetCardShell({
 }: {
   id: WidgetId;
   label: string;
+  accentColor: string;
   className: string;
   dragProps: Record<string, any>;
   reorderBar: React.ReactNode;
@@ -156,6 +158,7 @@ function WidgetCardShell({
   return (
     <div
       className={className}
+      style={{ '--w-accent': accentColor } as React.CSSProperties}
       data-widget-copy={`vaultra-${id}`}
       data-widget-label={label}
       {...dragProps}
@@ -267,7 +270,7 @@ export function DashboardAdvancedWidgets({
       .sort((a, b) => (b.value || 0) - (a.value || 0));
 
     d3.treemap<{ name: string; value?: number; children?: typeof top }>()
-      .size([320, 176])
+      .size([320, 144])
       .paddingInner(3)
       .round(true)(root);
 
@@ -375,7 +378,7 @@ export function DashboardAdvancedWidgets({
   useEffect(() => {
     if (!orbitRef.current || vaultSlices.arcs.length === 0) return;
     const paths = orbitRef.current.querySelectorAll('.dash-orbit-arc');
-    const ring = orbitRef.current.querySelector('.dash-orbit-track-ring');
+    const satDots = orbitRef.current.querySelectorAll('.dash-orbit-sat-dot');
     anime.remove(paths);
     anime({
       targets: paths,
@@ -385,14 +388,17 @@ export function DashboardAdvancedWidgets({
       duration: 600,
       easing: 'easeOutElastic(1, 0.8)',
     });
-    if (ring) {
-      anime.remove(ring);
+    if (satDots.length > 0) {
+      anime.remove(satDots);
       anime({
-        targets: ring,
-        rotate: [0, 360],
-        duration: 42000,
-        easing: 'linear',
+        targets: satDots,
+        scale: [1, 1.35],
+        opacity: [0.8, 1],
+        direction: 'alternate',
         loop: true,
+        delay: anime.stagger(200),
+        duration: 1400,
+        easing: 'easeInOutSine',
       });
     }
   }, [vaultSlices, deck]);
@@ -530,8 +536,9 @@ export function DashboardAdvancedWidgets({
     });
   }, [sunburstNodes, deck]);
 
-  // ── Widget 5: Vault Margin Matrix Animation ─────────────────────────────
+  // ── Widget 5: Deck Cascade, Summary KPI & Regime Bar Animations ─────────
   const matrixRef = useRef<HTMLDivElement | null>(null);
+  const deckGridRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!matrixRef.current || vaultSlices.arcs.length === 0) return;
     const bars = matrixRef.current.querySelectorAll('.dash-matrix-bar-fill');
@@ -544,6 +551,45 @@ export function DashboardAdvancedWidgets({
       easing: 'easeOutQuart',
     });
   }, [vaultSlices, deck]);
+
+  useEffect(() => {
+    if (!deckGridRef.current) return;
+    const cards = deckGridRef.current.querySelectorAll('.dash-adv-card');
+    const kpis = deckGridRef.current.querySelectorAll('.dash-summary-kpi, .dash-orbit-kpi');
+    const regimeSegs = deckGridRef.current.querySelectorAll('.dash-regime-seg');
+    if (cards.length > 0) {
+      anime.remove(cards);
+      anime({
+        targets: cards,
+        opacity: [0.85, 1],
+        translateY: [8, 0],
+        delay: anime.stagger(35),
+        duration: 420,
+        easing: 'easeOutCubic',
+      });
+    }
+    if (kpis.length > 0) {
+      anime.remove(kpis);
+      anime({
+        targets: kpis,
+        opacity: [0, 1],
+        translateY: [5, 0],
+        delay: anime.stagger(25),
+        duration: 380,
+        easing: 'easeOutQuad',
+      });
+    }
+    if (regimeSegs.length > 0) {
+      anime.remove(regimeSegs);
+      anime({
+        targets: regimeSegs,
+        scaleX: [0, 1],
+        delay: anime.stagger(65),
+        duration: 520,
+        easing: 'easeOutQuart',
+      });
+    }
+  }, [algoStatus, markovRegime, analyzerData, deck]);
 
   const visibleDeck = deck.filter((w) => w.visible);
 
@@ -575,20 +621,19 @@ export function DashboardAdvancedWidgets({
 
     if (w.id === 'heatmap') {
       return (
-        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
           <div className="dash-widget-head">
-            <span className="dash-widget-kicker" style={{ color: '#f43f5e', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Flame size={13} />
+            <span className="dash-widget-kicker">
+              <span className="dash-widget-icon-badge"><Flame size={12} /></span>
               HOLDINGS HEATMAP
             </span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <span className="dash-widget-pill mono">
-                {hoveredTile
-                  ? `${hoveredTile.sym} · ${hoveredTile.pct >= 0 ? '+' : ''}${hoveredTile.pct.toFixed(1)}%`
-                  : `${treemapRects.length} Top Positions`}
-              </span>
-            </div>
+            <span className="dash-widget-pill mono">
+              <span className="dash-live-dot" />
+              {hoveredTile
+                ? `${hoveredTile.sym} · ${hoveredTile.pct >= 0 ? '+' : ''}${hoveredTile.pct.toFixed(1)}%`
+                : `${treemapRects.length} Positions`}
+            </span>
           </div>
 
           {treemapRects.length === 0 ? (
@@ -597,7 +642,7 @@ export function DashboardAdvancedWidgets({
             </div>
           ) : (
             <div className="dash-treemap-wrap" ref={treemapRef}>
-              <svg viewBox="0 0 320 176" className="dash-treemap-svg" role="img" aria-label="Holdings Value and P&L Heatmap">
+              <svg viewBox="0 0 320 144" className="dash-treemap-svg" role="img" aria-label="Holdings Value and P&L Heatmap">
                 {treemapRects.map((tile) => {
                   const bg = getHeatColor(tile.pct);
                   const showLabel = tile.w >= 44 && tile.h >= 28;
@@ -669,16 +714,14 @@ export function DashboardAdvancedWidgets({
 
     if (w.id === 'orbit') {
       return (
-        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
           <div className="dash-widget-head">
-            <span className="dash-widget-kicker" style={{ color: '#06b6d4', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Orbit size={13} />
+            <span className="dash-widget-kicker">
+              <span className="dash-widget-icon-badge"><Orbit size={12} /></span>
               VAULT CAPITAL ORBIT
             </span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <span className="dash-widget-pill mono">{accounts.length} Vaults</span>
-            </div>
+            <span className="dash-widget-pill mono"><span className="dash-live-dot" />{accounts.length} Vaults</span>
           </div>
 
           {vaultSlices.arcs.length === 0 ? (
@@ -738,6 +781,7 @@ export function DashboardAdvancedWidgets({
                           cx={arc.satX}
                           cy={arc.satY}
                           r={dimmed ? 2 : 3.2}
+                          className="dash-orbit-sat-dot"
                           fill={arc.gradEnd}
                           stroke="var(--bg-card)"
                           strokeWidth="1"
@@ -845,11 +889,11 @@ export function DashboardAdvancedWidgets({
 
     if (w.id === 'momentum') {
       return (
-        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
           <div className="dash-widget-head">
-            <span className="dash-widget-kicker" style={{ color: '#8b5cf6', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <BarChart3 size={13} />
+            <span className="dash-widget-kicker">
+              <span className="dash-widget-icon-badge"><BarChart3 size={12} /></span>
               ALPHA MOMENTUM PULSE
             </span>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
@@ -886,7 +930,7 @@ export function DashboardAdvancedWidgets({
                   <span className="dash-momentum-sym">{item.sym}</span>
                   <span className="dash-momentum-track">
                     <span
-                      className={`dash-momentum-fill ${item.isPos ? 'pos' : 'neg'}`}
+                      className={`dash-momentum-fill dash-bar-shimmer ${item.isPos ? 'pos' : 'neg'}`}
                       style={{ width: `${item.widthPct}%` }}
                     />
                   </span>
@@ -913,18 +957,17 @@ export function DashboardAdvancedWidgets({
 
     if (w.id === 'sunburst') {
       return (
-        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
           <div className="dash-widget-head">
-            <span className="dash-widget-kicker" style={{ color: '#f59e0b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Sun size={13} />
+            <span className="dash-widget-kicker">
+              <span className="dash-widget-icon-badge"><Sun size={12} /></span>
               ALPHA TIER SUNBURST
             </span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <span className="dash-widget-pill mono">
-                {hoveredArc ? `${hoveredArc.name} · ${hoveredArc.pct.toFixed(1)}%` : 'Return Regimes'}
-              </span>
-            </div>
+            <span className="dash-widget-pill mono">
+              <span className="dash-live-dot" />
+              {hoveredArc ? `${hoveredArc.name} · ${hoveredArc.pct.toFixed(1)}%` : 'Return Regimes'}
+            </span>
           </div>
 
           {sunburstNodes.length === 0 ? (
@@ -1025,14 +1068,14 @@ export function DashboardAdvancedWidgets({
 
     if (w.id === 'vault_matrix') {
       return (
-        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
           <div className="dash-widget-head">
-            <span className="dash-widget-kicker" style={{ color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Layers size={13} />
+            <span className="dash-widget-kicker">
+              <span className="dash-widget-icon-badge"><Layers size={12} /></span>
               VAULT MARGIN MATRIX
             </span>
-            <span className="dash-widget-pill mono">Live Liquidity</span>
+            <span className="dash-widget-pill mono"><span className="dash-live-dot" />Live Liquidity</span>
           </div>
 
           {vaultSlices.arcs.length === 0 ? (
@@ -1058,7 +1101,7 @@ export function DashboardAdvancedWidgets({
                     </div>
                     <div className="dash-matrix-bar-bg">
                       <div
-                        className="dash-matrix-bar-fill"
+                        className="dash-matrix-bar-fill dash-bar-shimmer"
                         style={{
                           width: `${Math.max(8, 100 - utilPct)}%`,
                           background: `linear-gradient(90deg, ${v.color}, #10b981)`,
@@ -1090,14 +1133,15 @@ export function DashboardAdvancedWidgets({
       const closedPaper = Number(paperPositions?.closed_count ?? 0);
       const netMtm = Number(paperPositions?.net_mtm ?? 0);
       return (
-        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
           <div className="dash-widget-head">
-            <span className="dash-widget-kicker" style={{ color: '#6366f1', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Cpu size={13} />
+            <span className="dash-widget-kicker">
+              <span className="dash-widget-icon-badge"><Cpu size={12} /></span>
               12 ALGOS ENGINE
             </span>
             <span className={`dash-widget-pill mono ${armed ? 'dash-pill-pos' : ''}`}>
+              <span className="dash-live-dot" />
               {armed ? 'ARMED' : 'STANDBY'}
             </span>
           </div>
@@ -1146,14 +1190,15 @@ export function DashboardAdvancedWidgets({
       const regimeName = String(markovRegime?.current_regime || 'Unavailable');
       const expectedDays = Number(markovRegime?.expected_durations_days?.[regimeName] ?? 0);
       return (
-        <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
           <div className="dash-widget-head">
-            <span className="dash-widget-kicker" style={{ color: '#ec4899', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <ShieldAlert size={13} />
+            <span className="dash-widget-kicker">
+              <span className="dash-widget-icon-badge"><ShieldAlert size={12} /></span>
               MARKOV REGIME &amp; RISK
             </span>
             <span className="dash-widget-pill mono">
+              <span className="dash-live-dot" />
               {markovRegime?.available ? `${regimeName.toUpperCase()} HMM` : 'Offline'}
             </span>
           </div>
@@ -1161,9 +1206,9 @@ export function DashboardAdvancedWidgets({
           {markovRegime?.available ? (
             <>
               <div className="dash-regime-spectrum" title={`Bull ${bullPct.toFixed(1)}% · Chop ${chopPct.toFixed(1)}% · Bear ${bearPct.toFixed(1)}%`}>
-                <div style={{ width: `${Math.max(2, bullPct)}%`, background: '#10b981' }} />
-                <div style={{ width: `${Math.max(2, chopPct)}%`, background: '#f59e0b' }} />
-                <div style={{ width: `${Math.max(2, bearPct)}%`, background: '#f43f5e' }} />
+                <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(2, bullPct)}%`, background: '#10b981' }} />
+                <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(2, chopPct)}%`, background: '#f59e0b' }} />
+                <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(2, bearPct)}%`, background: '#f43f5e' }} />
               </div>
 
               <div className="dash-summary-kpi-grid">
@@ -1207,14 +1252,15 @@ export function DashboardAdvancedWidgets({
     const mfRetPct = analyzerData?.yield_by_asset_class?.['Mutual Funds'];
     const topSector = analyzerData?.sector_breakdown?.[0];
     return (
-      <WidgetCardShell key={w.id} id={w.id} label={w.label} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+      <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
         {() => (<>
         <div className="dash-widget-head">
-          <span className="dash-widget-kicker" style={{ color: '#14b8a6', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Receipt size={13} />
+          <span className="dash-widget-kicker">
+            <span className="dash-widget-icon-badge"><Receipt size={12} /></span>
             YIELD, SIP &amp; TAX HUB
           </span>
           <span className={`dash-widget-pill mono ${totalRetPct >= 0 ? 'dash-pill-pos' : ''}`}>
+            <span className="dash-live-dot" />
             {analyzerData ? `${totalRetPct >= 0 ? '+' : ''}${totalRetPct.toFixed(1)}% Return` : 'Syncing'}
           </span>
         </div>
@@ -1311,7 +1357,7 @@ export function DashboardAdvancedWidgets({
           </span>
         </div>
       ) : (
-        <div className="dash-advanced-widgets-grid">
+        <div className="dash-advanced-widgets-grid" ref={deckGridRef}>
           {visibleDeck.map((w) => renderWidget(w))}
         </div>
       )}
