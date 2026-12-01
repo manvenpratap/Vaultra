@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as d3 from 'd3';
 import {
   runBacktest,
@@ -21,7 +22,7 @@ import {
   Play, Sparkles, ArrowRight,
   Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical,
   TrendingUp, ShieldCheck, Cpu, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search,
-  ChevronDown, ChevronUp, ArrowUpDown
+  ChevronDown, ChevronUp, ArrowUpDown, Download, Upload, FileSpreadsheet, Send
 } from 'lucide-react';
 import { TickerAutocomplete } from '../components/trading/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
@@ -29,6 +30,9 @@ import { useMorphPolyline } from '../hooks/useMorphPolyline';
 import { MonteCarloFiberRibbon } from '../components/common/MonteCarloFiberRibbon';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
+import { BacktestReplayPanel } from '../components/backtest/BacktestReplayPanel';
+import { ExternalCsvAnalyzerModal } from '../components/backtest/ExternalCsvAnalyzerModal';
+import { ExcursionAndDrawdownPanel } from '../components/backtest/ExcursionAndDrawdownPanel';
 import './Backtest.css';
 
 export interface BacktestProps {
@@ -36,6 +40,7 @@ export interface BacktestProps {
 }
 
 export function Backtest({ embedded = false }: BacktestProps = {}) {
+  const navigate = useNavigate();
   // Config state
   const [symbol, setSymbol] = useState("NIFTY 50");
   const [quickSymbols, setQuickSymbols] = useState<string[]>([
@@ -44,9 +49,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   const [strategyType, setStrategyType] = useState("sma_cross");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [activePeriodPreset, setActivePeriodPreset] = useState<'1M' | '3M' | '6M' | '1Y' | '3Y' | 'MAX' | 'CUSTOM'>('3Y');
   const [capital, setCapital] = useState(100000);
   const [stopLossPct, setStopLossPct] = useState<number | "">(5);
   const [targetPct, setTargetPct] = useState<number | "">(10);
+  const [trailingStopPct, setTrailingStopPct] = useState<number | "">("");
+  const [breakevenTriggerPct, setBreakevenTriggerPct] = useState<number | "">("");
+  const [fillModel, setFillModel] = useState<'conservative_stop_first' | 'optimistic_target_first'>('conservative_stop_first');
+  const [isSplitPct, setIsSplitPct] = useState<number>(70);
+  const [csvAnalyzerOpen, setCsvAnalyzerOpen] = useState(false);
+  const presetInputRef = useRef<HTMLInputElement | null>(null);
   const [slippagePct, setSlippagePct] = useState(0.05);
   const [brokerage] = useState(20);
   const [segment, setSegment] = useState<'delivery' | 'intraday' | 'futures' | 'options'>('delivery');
@@ -64,7 +76,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   const [result, setResult] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [activeTab, setActiveTab] = useState<'overview' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly'>('overview');
   const [tradeSearch, setTradeSearch] = useState('');
 
   // Multi-Strategy Comparison State
@@ -248,6 +260,8 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
         initial_capital: capital,
         stop_loss_pct: stopLossPct === "" ? undefined : Number(stopLossPct),
         target_pct: targetPct === "" ? undefined : Number(targetPct),
+        trailing_stop_pct: trailingStopPct === "" ? undefined : Number(trailingStopPct),
+        is_split_pct: isSplitPct,
         slippage_pct: slippagePct,
         brokerage_per_trade: brokerage,
         segment,
@@ -261,6 +275,117 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
     }
   };
 
+  const applyPeriodPreset = (preset: '1M' | '3M' | '6M' | '1Y' | '3Y' | 'MAX') => {
+    const end = new Date();
+    const start = new Date();
+    if (preset === '1M') start.setMonth(end.getMonth() - 1);
+    else if (preset === '3M') start.setMonth(end.getMonth() - 3);
+    else if (preset === '6M') start.setMonth(end.getMonth() - 6);
+    else if (preset === '1Y') start.setFullYear(end.getFullYear() - 1);
+    else if (preset === '3Y') start.setFullYear(end.getFullYear() - 3);
+    else start.setFullYear(end.getFullYear() - 10);
+    setActivePeriodPreset(preset);
+    setToDate(end.toISOString().split('T')[0]);
+    setFromDate(start.toISOString().split('T')[0]);
+  };
+
+  const handleExportSetPreset = () => {
+    const payload = {
+      format: 'multitrader_set_v1',
+      symbol,
+      strategyType,
+      fromDate,
+      toDate,
+      capital,
+      segment,
+      direction,
+      stopLossPct,
+      targetPct,
+      trailingStopPct,
+      breakevenTriggerPct,
+      fillModel,
+      slippagePct,
+      noiseFilterEnabled,
+      params: {
+        paramFast,
+        paramSlow,
+        paramRsiOverbought,
+        paramRsiOversold,
+      },
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${symbol.replace(/\s+/g, '_')}_${strategyType}.set.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportSetPreset = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(String(ev.target?.result || '{}'));
+        if (parsed.symbol) setSymbol(String(parsed.symbol));
+        if (parsed.strategyType) setStrategyType(String(parsed.strategyType));
+        if (parsed.fromDate) { setFromDate(String(parsed.fromDate)); setActivePeriodPreset('CUSTOM'); }
+        if (parsed.toDate) setToDate(String(parsed.toDate));
+        if (typeof parsed.capital === 'number') setCapital(parsed.capital);
+        if (parsed.segment) setSegment(parsed.segment);
+        if (parsed.direction) setDirection(parsed.direction);
+        if (parsed.stopLossPct !== undefined) setStopLossPct(parsed.stopLossPct);
+        if (parsed.targetPct !== undefined) setTargetPct(parsed.targetPct);
+        if (parsed.trailingStopPct !== undefined) setTrailingStopPct(parsed.trailingStopPct);
+        if (parsed.breakevenTriggerPct !== undefined) setBreakevenTriggerPct(parsed.breakevenTriggerPct);
+        if (parsed.fillModel) setFillModel(parsed.fillModel);
+        if (typeof parsed.slippagePct === 'number') setSlippagePct(parsed.slippagePct);
+        if (typeof parsed.noiseFilterEnabled === 'boolean') setNoiseFilterEnabled(parsed.noiseFilterEnabled);
+        if (parsed.params) {
+          if (typeof parsed.params.paramFast === 'number') setParamFast(parsed.params.paramFast);
+          if (typeof parsed.params.paramSlow === 'number') setParamSlow(parsed.params.paramSlow);
+          if (typeof parsed.params.paramRsiOverbought === 'number') setParamRsiOverbought(parsed.params.paramRsiOverbought);
+          if (typeof parsed.params.paramRsiOversold === 'number') setParamRsiOversold(parsed.params.paramRsiOversold);
+        }
+      } catch {
+        setErrorMsg('Invalid .set preset file format.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleSendToLiveAlgo = (customParams?: Record<string, any>) => {
+    const mergedParams = {
+      fast_period: paramFast,
+      slow_period: paramSlow,
+      rsi_period: strategyType === 'connors_rsi2' ? 2 : paramFast,
+      oversold: paramRsiOversold,
+      overbought: paramRsiOverbought,
+      ...(customParams || {}),
+    };
+    localStorage.setItem(
+      'multitrader_algo_prefill',
+      JSON.stringify({
+        symbol,
+        strategy_type: strategyType,
+        segment,
+        direction,
+        capital,
+        stop_loss_pct: stopLossPct === '' ? undefined : Number(stopLossPct),
+        target_pct: targetPct === '' ? undefined : Number(targetPct),
+        trailing_stop_pct: trailingStopPct === '' ? undefined : Number(trailingStopPct),
+        breakeven_trigger_pct: breakevenTriggerPct === '' ? undefined : Number(breakevenTriggerPct),
+        params: mergedParams,
+        source: 'backtest',
+        ts: Date.now(),
+      })
+    );
+    navigate('/lab/algos');
+  };
+
   const handleApplyOptimalParams = (p: Record<string, any>) => {
     if (!p) return;
     if (p.fast_period !== undefined) setParamFast(Number(p.fast_period));
@@ -269,6 +394,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
     if (p.oversold !== undefined) setParamRsiOversold(Number(p.oversold));
     if (p._sl !== undefined) setStopLossPct(Number(p._sl));
     if (p._tp !== undefined) setTargetPct(Number(p._tp));
+    if (p._tsl !== undefined) setTrailingStopPct(Number(p._tsl));
     setActiveTab('overview');
     setTimeout(() => executeBacktest(), 50);
   };
@@ -327,6 +453,9 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
         initial_capital: capital,
         stop_loss_pct: stopLossPct !== "" ? Number(stopLossPct) : undefined,
         target_pct: targetPct !== "" ? Number(targetPct) : undefined,
+        trailing_stop_pct: trailingStopPct !== "" ? Number(trailingStopPct) : undefined,
+        breakeven_trigger_pct: breakevenTriggerPct !== "" ? Number(breakevenTriggerPct) : undefined,
+        fill_model: fillModel,
         slippage_pct: slippagePct,
         brokerage_per_trade: brokerage,
         noise_filter: noiseFilterEnabled,
@@ -1308,7 +1437,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                 <input
                   type="date"
                   value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
+                  onChange={(e) => { setFromDate(e.target.value); setActivePeriodPreset('CUSTOM'); }}
                   className="config-input"
                 />
               </div>
@@ -1318,7 +1447,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                 <input
                   type="date"
                   value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
+                  onChange={(e) => { setToDate(e.target.value); setActivePeriodPreset('CUSTOM'); }}
                   className="config-input"
                 />
               </div>
@@ -1361,24 +1490,86 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
               </div>
             </div>
 
-            {/* Quick Symbol Pills Ribbon */}
-            {quickSymbols.length > 0 && (
-              <div className="quick-symbols-bar">
-                <span className="quick-symbols-label">Quick Select:</span>
-                <div className="quick-symbols-list">
-                  {quickSymbols.map(sym => (
+            {/* Quick Symbol Pills + Period Presets + .SET Portability */}
+            <div className="quick-symbols-bar" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                {quickSymbols.length > 0 && (
+                  <>
+                    <span className="quick-symbols-label">Quick Select:</span>
+                    <div className="quick-symbols-list">
+                      {quickSymbols.map(sym => (
+                        <button
+                          key={sym}
+                          type="button"
+                          className={`symbol-chip ${symbol === sym ? 'active' : ''}`}
+                          onClick={() => setSymbol(sym)}
+                        >
+                          {sym}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="backtest-utility-cluster">
+                <div className="period-preset-strip" role="group" aria-label="Quick backtest period presets">
+                  <span className="quick-symbols-label">Period:</span>
+                  {(['1M', '3M', '6M', '1Y', '3Y', 'MAX'] as const).map((p) => (
                     <button
-                      key={sym}
+                      key={p}
                       type="button"
-                      className={`symbol-chip ${symbol === sym ? 'active' : ''}`}
-                      onClick={() => setSymbol(sym)}
+                      className={`symbol-chip mono ${activePeriodPreset === p ? 'active' : ''}`}
+                      onClick={() => applyPeriodPreset(p)}
                     >
-                      {sym}
+                      {p}
                     </button>
                   ))}
                 </div>
+
+                <div className="preset-io-strip">
+                  <button
+                    type="button"
+                    className="btn-secondary utility-pill-btn"
+                    onClick={handleExportSetPreset}
+                    title="Export strategy parameters, risk stops & date window as a portable .set.json file"
+                  >
+                    <Download size={12} /> Export .SET
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary utility-pill-btn"
+                    onClick={() => presetInputRef.current?.click()}
+                    title="Import a saved .set.json preset"
+                  >
+                    <Upload size={12} /> Import .SET
+                  </button>
+                  <input
+                    ref={presetInputRef}
+                    type="file"
+                    accept=".json,.set,.set.json"
+                    style={{ display: 'none' }}
+                    onChange={handleImportSetPreset}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary utility-pill-btn"
+                    onClick={() => setCsvAnalyzerOpen(true)}
+                    title="Analyze external TradingView, Zerodha, or MT5 trade CSV lists locally"
+                  >
+                    <FileSpreadsheet size={12} color="var(--accent-cyan)" /> Analyze CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary utility-pill-btn"
+                    onClick={() => handleSendToLiveAlgo()}
+                    title="Send current backtest parameters directly to Live Algo Engine"
+                  >
+                    <Send size={12} color="var(--profit-green)" /> Deploy to Algo
+                  </button>
+                </div>
               </div>
-            )}
+            </div>
 
             {/* Dynamic Parameter Sliders / Advanced Controls Grid */}
             <div className="config-grid-secondary">
@@ -1494,6 +1685,44 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                   onChange={(e) => setSlippagePct(Number(e.target.value))}
                   className="config-input mono"
                 />
+              </div>
+
+              <div className="config-group">
+                <label>TRAILING STOP (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value={trailingStopPct}
+                  placeholder="Off (e.g. 4)"
+                  onChange={(e) => setTrailingStopPct(e.target.value === "" ? "" : Number(e.target.value))}
+                  className="config-input mono"
+                />
+              </div>
+
+              <div className="config-group">
+                <label>BREAK-EVEN TRIGGER (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value={breakevenTriggerPct}
+                  placeholder="Off (e.g. 3)"
+                  onChange={(e) => setBreakevenTriggerPct(e.target.value === "" ? "" : Number(e.target.value))}
+                  className="config-input mono"
+                />
+              </div>
+
+              <div className="config-group">
+                <label>INTRABAR FILL MODEL</label>
+                <select
+                  value={fillModel}
+                  onChange={(e) => setFillModel(e.target.value as any)}
+                  className="config-select"
+                >
+                  <option value="conservative_stop_first">Conservative (Stop-First)</option>
+                  <option value="optimistic_target_first">Optimistic (Target-First)</option>
+                </select>
               </div>
 
               <div className="config-group">
@@ -1865,18 +2094,19 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                 </div>
 
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Calmar & Sharpe Ratios</span>
+                  <span className="kpi-title">Calmar, Sharpe &amp; SQN</span>
                   <div className="kpi-value mono" style={{ color: (metrics.calmar_ratio || 0) >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
                     {metrics.calmar_ratio} <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Calmar</span>
                   </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Sharpe: <strong className="mono">{metrics.sharpe_ratio}</strong></span>
+                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                    <span>SR: <strong className="mono">{metrics.sharpe_ratio}</strong></span>
                     <span>Sortino: <strong className="mono">{metrics.sortino_ratio}</strong></span>
+                    <span>SQN: <strong className="mono" style={{ color: (metrics.sqn || 0) >= 1.6 ? 'var(--profit-green)' : 'var(--text-primary)' }}>{metrics.sqn ?? 0}</strong></span>
                   </div>
                 </div>
 
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Max Drawdown & Tail Risk</span>
+                  <span className="kpi-title">Max Drawdown &amp; Tail Risk</span>
                   <div className="kpi-value mono" style={{ color: 'var(--loss-red)' }}>
                     -{metrics.max_drawdown_pct}%
                   </div>
@@ -1887,32 +2117,48 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                 </div>
 
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Win Rate & Expectancy</span>
+                  <span className="kpi-title">Win Rate &amp; Excursion Edge</span>
                   <div className="kpi-value mono" style={{ color: 'var(--accent-amber)' }}>
                     {metrics.win_rate}%
                   </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Trades: <strong className="mono">{metrics.total_trades}</strong> ({metrics.win_count}W / {metrics.loss_count}L)</span>
-                    <span>Profit Factor: <strong className="mono">{metrics.profit_factor}</strong></span>
+                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                    <span>Trades: <strong className="mono">{metrics.total_trades}</strong> ({metrics.win_count}W/{metrics.loss_count}L)</span>
+                    <span>PF: <strong className="mono">{metrics.profit_factor}</strong></span>
+                    <span>Edge: <strong className="mono">{metrics.edge_ratio ?? 0}x</strong></span>
                   </div>
                 </div>
 
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Statutory Fees & Kelly</span>
+                  <span className="kpi-title">Statutory Fees &amp; Excursion</span>
                   <div className="kpi-value mono" style={{ color: 'var(--text-primary)' }}>
                     ₹{(metrics.total_statutory_fees || 0).toLocaleString('en-IN')}
                   </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>STT + GST + Brokerage</span>
-                    <span>Kelly Bet: <strong className="mono">{metrics.kelly_pct}%</strong></span>
+                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                    <span>MAE/MFE: <strong className="mono">{metrics.avg_mae_pct ?? 0}% / +{metrics.avg_mfe_pct ?? 0}%</strong></span>
+                    <span>Kelly: <strong className="mono">{metrics.kelly_pct}%</strong></span>
                   </div>
                 </div>
               </div>
+
+              {/* Reproducibility Run Assumptions Snapshot */}
+              {result?.run_config && (
+                <div className="run-config-snapshot mono">
+                  <span className="run-snap-badge">SIMULATION SNAPSHOT</span>
+                  <span>Model: <strong>{result.run_config.fill_model === 'optimistic_target_first' ? 'Optimistic Target-First' : 'Conservative Stop-First'}</strong></span>
+                  <span>SL: <strong>{result.run_config.stop_loss_pct != null ? `${result.run_config.stop_loss_pct}%` : 'Off'}</strong></span>
+                  <span>TP: <strong>{result.run_config.target_pct != null ? `${result.run_config.target_pct}%` : 'Off'}</strong></span>
+                  <span>Trail: <strong>{result.run_config.trailing_stop_pct != null ? `${result.run_config.trailing_stop_pct}%` : 'Off'}</strong></span>
+                  <span>BE Trigger: <strong>{result.run_config.breakeven_trigger_pct != null ? `${result.run_config.breakeven_trigger_pct}%` : 'Off'}</strong></span>
+                  <span>Slippage: <strong>{result.run_config.slippage_pct}%</strong></span>
+                  <span>Segment: <strong>{String(result.run_config.segment || 'delivery').toUpperCase()}</strong></span>
+                </div>
+              )}
 
               {/* Navigation Tabs */}
               <div className="backtest-workspace-tabs">
                 {[
                   { id: 'overview', label: 'Equity Curve & Benchmark' },
+                  { id: 'replay', label: 'Strategy Replay Studio' },
                   { id: 'monte_carlo', label: `Monte Carlo Robustness (1,000 Iter)` },
                   { id: 'walk_forward', label: 'Walk-Forward Validation (70/30)' },
                   { id: 'optimize', label: '2D Parameter Optimizer' },
@@ -2332,7 +2578,25 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                       </div>
                     </div>
                   )}
+
+                  {/* Roboquant Excursion MAE/MFE & Top-5 Drawdown Episodes */}
+                  <ExcursionAndDrawdownPanel
+                    trades={tradeLog}
+                    drawdownEpisodes={metrics.drawdown_episodes || []}
+                    metrics={metrics}
+                  />
                 </div>
+              )}
+
+              {/* TAB 1B: Interactive Bar-by-Bar Strategy Replay Studio */}
+              {activeTab === 'replay' && (
+                <BacktestReplayPanel
+                  symbol={symbol}
+                  strategyType={strategyType}
+                  equityCurve={equityCurve}
+                  benchmarkCurve={benchmarkCurve}
+                  trades={tradeLog}
+                />
               )}
 
               {/* TAB 2: Monte Carlo Simulation (1,000 Iterations) */}
@@ -2734,7 +2998,19 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                         Evaluates parameter combinations with Deflated Sharpe Ratio (DSR) overfitting penalty against NIFTY 50.
                       </p>
                     </div>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <select
+                        value={isSplitPct}
+                        onChange={(e) => setIsSplitPct(Number(e.target.value))}
+                        className="config-select mono"
+                        style={{ fontSize: '11.5px', padding: '5px 10px', width: 'auto' }}
+                        title="In-Sample / Out-of-Sample validation split"
+                      >
+                        <option value={60}>IS/OOS Split: 60 / 40</option>
+                        <option value={70}>IS/OOS Split: 70 / 30</option>
+                        <option value={80}>IS/OOS Split: 80 / 20</option>
+                        <option value={100}>100% Full Sample</option>
+                      </select>
                       <button
                         type="button"
                         className={`btn-secondary ${heatmapMetric === 'sharpe_ratio' ? 'active' : ''}`}
@@ -2757,24 +3033,32 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                     </div>
                   </div>
 
-                  {optimizingLoading && <LoadingState title="Sweeping parameter grid & computing Deflated Sharpe Ratio..." />}
+                  {optimizingLoading && <LoadingState title="Sweeping parameter grid & validating Out-of-Sample stability..." />}
 
                   {!optimizingLoading && optimizeData && (
                     <>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '18px' }}>
                         <div style={{ padding: '10px 4px', borderBottom: '1px solid var(--border-subtle)' }}>
-                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Trials Evaluated</div>
-                          <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{optimizeData.total_trials}</div>
+                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Trials &amp; Split</div>
+                          <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                            {optimizeData.total_trials} · {optimizeData.oos_enabled ? `OOS ${optimizeData.oos_start_date || ''}` : 'Full'}
+                          </div>
                         </div>
                         <div style={{ padding: '10px 4px', borderBottom: '1px solid var(--border-subtle)' }}>
-                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Best Sharpe / DSR</div>
-                          <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--profit-green)' }}>
-                            {optimizeData.top_by_sharpe?.[0]?.sharpe_ratio ?? '-'} / {optimizeData.top_by_sharpe?.[0]?.dsr ?? '-'}
+                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Top IS Sharpe / OOS Sharpe</div>
+                          <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--profit-green)' }}>
+                            {optimizeData.top_by_sharpe?.[0]?.sharpe_ratio ?? '-'} / {optimizeData.top_by_sharpe?.[0]?.oos_sharpe ?? '-'}
+                          </div>
+                        </div>
+                        <div style={{ padding: '10px 4px', borderBottom: '1px solid var(--border-subtle)' }}>
+                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Overfit Guard Verdict</div>
+                          <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: optimizeData.top_by_sharpe?.[0]?.overfit_verdict === 'ROBUST' ? 'var(--profit-green)' : optimizeData.top_by_sharpe?.[0]?.overfit_verdict === 'MODERATE_DECAY' ? 'var(--accent-amber)' : 'var(--loss-red)' }}>
+                            {optimizeData.top_by_sharpe?.[0]?.overfit_verdict ?? 'FULL_SAMPLE'}
                           </div>
                         </div>
                         <div style={{ padding: '10px 4px', borderBottom: '1px solid var(--border-subtle)' }}>
                           <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>NIFTY 50 Benchmark</div>
-                          <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-amber)' }}>
+                          <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--accent-amber)' }}>
                             {optimizeData.benchmark?.total_return_pct >= 0 ? '+' : ''}{optimizeData.benchmark?.total_return_pct ?? 0}% (SR {optimizeData.benchmark?.sharpe_ratio ?? 0})
                           </div>
                         </div>
@@ -2842,11 +3126,13 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                             <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
                               <th style={{ padding: '8px' }}>#</th>
                               <th style={{ padding: '8px' }}>Parameters</th>
-                              <th style={{ padding: '8px', textAlign: 'right' }}>Return %</th>
-                              <th style={{ padding: '8px', textAlign: 'right' }}>Sharpe</th>
-                              <th style={{ padding: '8px', textAlign: 'right' }}>DSR Prob</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>IS Ret %</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>IS Sharpe</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>OOS Ret %</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>OOS Sharpe</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>Plateau SR</th>
+                              <th style={{ padding: '8px', textAlign: 'center' }}>Verdict</th>
                               <th style={{ padding: '8px', textAlign: 'right' }}>Max DD</th>
-                              <th style={{ padding: '8px', textAlign: 'right' }}>Trades</th>
                               <th style={{ padding: '8px', textAlign: 'right' }}>Action</th>
                             </tr>
                           </thead>
@@ -2859,13 +3145,30 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                                   {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
                                 </td>
                                 <td className="mono" style={{ padding: '8px', textAlign: 'right', fontWeight: 700 }}>{row.sharpe_ratio}</td>
-                                <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>{(row.dsr * 100).toFixed(0)}%</td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right', color: (row.oos_return_pct ?? 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                                  {row.oos_return_pct != null ? `${row.oos_return_pct >= 0 ? '+' : ''}${row.oos_return_pct}%` : '—'}
+                                </td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right', fontWeight: 700 }}>
+                                  {row.oos_sharpe != null ? row.oos_sharpe : '—'}
+                                </td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right', color: 'var(--text-secondary)' }}>
+                                  {row.stability_sharpe ?? '-'}
+                                </td>
+                                <td style={{ padding: '8px', textAlign: 'center' }}>
+                                  <span className={`verdict-pill ${row.overfit_verdict === 'ROBUST' ? 'verdict-robust' : row.overfit_verdict === 'MODERATE_DECAY' ? 'verdict-warn' : 'verdict-risk'}`}>
+                                    {row.overfit_verdict || 'FULL'}
+                                  </span>
+                                </td>
                                 <td className="mono" style={{ padding: '8px', textAlign: 'right', color: 'var(--loss-red)' }}>-{row.max_drawdown_pct}%</td>
-                                <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>{row.total_trades}</td>
-                                <td style={{ padding: '8px', textAlign: 'right' }}>
-                                  <button type="button" className="btn-secondary" style={{ fontSize: '11px', padding: '4px 10px' }} onClick={() => handleApplyOptimalParams(row.params)}>
-                                    Apply &amp; Run
-                                  </button>
+                                <td style={{ padding: '8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                  <div style={{ display: 'inline-flex', gap: '6px' }}>
+                                    <button type="button" className="btn-secondary" style={{ fontSize: '11px', padding: '4px 9px' }} onClick={() => handleApplyOptimalParams(row.params)}>
+                                      Apply &amp; Run
+                                    </button>
+                                    <button type="button" className="btn-primary" style={{ fontSize: '11px', padding: '4px 9px' }} onClick={() => handleSendToLiveAlgo(row.params)} title="Send optimized parameters directly to Live Algo Engine">
+                                      Send to Algo
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             ))}
@@ -3803,6 +4106,8 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                           <th style={{ padding: '14px 16px', textAlign: 'right' }}>STT/Fees (₹)</th>
                           <th style={{ padding: '14px 16px', textAlign: 'right' }}>Net P&L (₹)</th>
                           <th style={{ padding: '14px 16px', textAlign: 'right' }}>Return %</th>
+                          <th style={{ padding: '14px 16px', textAlign: 'right' }}>MAE / MFE</th>
+                          <th style={{ padding: '14px 16px', textAlign: 'right' }}>Hold</th>
                           <th style={{ padding: '14px 16px' }}>Exit Trigger</th>
                         </tr>
                       </thead>
@@ -3825,15 +4130,23 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                               <td style={{ padding: '14px 16px', textAlign: 'right' }} className={`mono ${t.pnl_pct >= 0 ? 'text-success' : 'text-danger'}`}>
                                 {t.pnl_pct >= 0 ? '+' : ''}{t.pnl_pct}%
                               </td>
+                              <td style={{ padding: '14px 16px', textAlign: 'right', fontSize: '11.5px' }} className="mono">
+                                <span className="text-danger">{t.mae_pct != null ? `${t.mae_pct}%` : '—'}</span>
+                                {' / '}
+                                <span className="text-success">{t.mfe_pct != null ? `+${t.mfe_pct}%` : '—'}</span>
+                              </td>
+                              <td style={{ padding: '14px 16px', textAlign: 'right', fontSize: '11.5px' }} className="mono text-muted">
+                                {t.holding_bars != null ? `${t.holding_bars}d` : '—'}
+                              </td>
                               <td style={{ padding: '14px 16px' }}>
-                                <span className={`trade-reason-badge ${t.reason === 'TARGET' ? 'reason-target' : t.reason === 'STOP_LOSS' ? 'reason-sl' : 'reason-signal'}`}>
+                                <span className={`trade-reason-badge ${t.reason === 'TARGET' ? 'reason-target' : t.reason?.includes('STOP') ? 'reason-sl' : 'reason-signal'}`}>
                                   {t.reason}
                                 </span>
                               </td>
                             </tr>
                           ))
                         ) : (
-                          <tr><td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No trade signals generated for this period and parameters.</td></tr>
+                          <tr><td colSpan={12} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No trade signals generated for this period and parameters.</td></tr>
                         )}
                       </tbody>
                     </table>
@@ -4075,6 +4388,12 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
           )}
         </div>
       </section>
+
+      <ExternalCsvAnalyzerModal
+        open={csvAnalyzerOpen}
+        onClose={() => setCsvAnalyzerOpen(false)}
+        defaultCapital={capital}
+      />
     </main>
   );
 }

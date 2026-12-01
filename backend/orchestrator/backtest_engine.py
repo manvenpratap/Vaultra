@@ -79,6 +79,9 @@ class BacktestEngine:
         position_size_pct: float = 100.0,
         stop_loss_pct: Optional[float] = None,
         target_pct: Optional[float] = None,
+        trailing_stop_pct: Optional[float] = None,
+        breakeven_trigger_pct: Optional[float] = None,
+        fill_model: str = "conservative_stop_first",
         slippage_pct: float = 0.05,
         brokerage_per_trade: float = 20.0,
         params: Optional[Dict[str, Any]] = None,
@@ -95,6 +98,9 @@ class BacktestEngine:
         dir_norm = (direction or "longonly").strip().lower()
         if dir_norm not in ("longonly", "shortonly", "both"):
             dir_norm = "longonly"
+        fill_norm = (fill_model or "conservative_stop_first").strip().lower()
+        if fill_norm not in ("conservative_stop_first", "optimistic_target_first"):
+            fill_norm = "conservative_stop_first"
 
         # 1. Parse Dates (default: 3 years back)
         today = datetime.date.today()
@@ -136,6 +142,9 @@ class BacktestEngine:
             position_size_pct=position_size_pct,
             stop_loss_pct=stop_loss_pct,
             target_pct=target_pct,
+            trailing_stop_pct=trailing_stop_pct,
+            breakeven_trigger_pct=breakeven_trigger_pct,
+            fill_model=fill_norm,
             slippage_pct=slippage_pct,
             brokerage_per_trade=brokerage_per_trade,
             product=product,
@@ -207,6 +216,29 @@ class BacktestEngine:
             "product": product,
             "lot_size": lot_size,
             "direction": dir_norm,
+            "run_config": {
+                "symbol": symbol,
+                "strategy_type": strategy_type,
+                "from_date": from_dt.strftime("%Y-%m-%d"),
+                "to_date": to_dt.strftime("%Y-%m-%d"),
+                "bars_evaluated": len(df),
+                "initial_capital": initial_capital,
+                "position_size_pct": position_size_pct,
+                "stop_loss_pct": stop_loss_pct,
+                "target_pct": target_pct,
+                "trailing_stop_pct": trailing_stop_pct,
+                "breakeven_trigger_pct": breakeven_trigger_pct,
+                "fill_model": fill_norm,
+                "slippage_pct": slippage_pct,
+                "brokerage_per_trade": brokerage_per_trade,
+                "segment": segment,
+                "product": product,
+                "lot_size": lot_size,
+                "direction": dir_norm,
+                "noise_filter": noise_filter,
+                "lookahead_guard": "Next-bar OPEN execution on completed signal bar",
+                "params": params,
+            },
         }
         return sanitize_json_values(res)
 
@@ -555,12 +587,16 @@ class BacktestEngine:
         product: str = "CNC",
         lot_size: int = 1,
         direction: str = "longonly",
+        trailing_stop_pct: Optional[float] = None,
+        breakeven_trigger_pct: Optional[float] = None,
+        fill_model: str = "conservative_stop_first",
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
         Simulates execution with Point-in-Time Zero Look-Ahead Bias.
         Signals generated at bar t are executed at bar t+1 OPEN price.
-        Supports longonly, shortonly, both directions, SEBI lot-size granularity,
-        and segment-accurate Indian statutory costs (CNC/MIS/NRML).
+        Supports longonly, shortonly, both directions, trailing stops, breakeven rails,
+        configurable intrabar fill conflict resolution, MAE/MFE/Giveback tracking,
+        SEBI lot-size granularity, and segment-accurate Indian statutory costs.
         """
         cash = initial_capital
         pos_dir = 0  # 0 = flat, 1 = long, -1 = short
@@ -568,8 +604,13 @@ class BacktestEngine:
         entry_date = ""
         entry_fees = 0.0
         qty = 0
+        best_fav_price = 0.0
+        worst_adv_price = 0.0
+        holding_bars = 0
+        breakeven_armed = False
         lot_step = max(1, lot_size or 1)
         dir_norm = (direction or "longonly").strip().lower()
+        target_first = (fill_model or "conservative_stop_first").strip().lower() == "optimistic_target_first"
 
         trade_log: List[Dict[str, Any]] = []
         equity_curve: List[Dict[str, Any]] = []
@@ -587,6 +628,7 @@ class BacktestEngine:
 
         def _close_position(exit_exec_price: float, date_str: str, reason: str) -> None:
             nonlocal cash, pos_dir, qty, entry_price, entry_date, entry_fees
+            nonlocal best_fav_price, worst_adv_price, holding_bars, breakeven_armed
             turnover = qty * exit_exec_price
             exit_side = "SELL" if pos_dir == 1 else "BUY"
             fee_dict = calculate_indian_statutory_costs(turnover, side=exit_side, product=product, brokerage_fixed=brokerage_per_trade)
@@ -596,12 +638,19 @@ class BacktestEngine:
             if pos_dir == 1:
                 gross_pnl = (qty * exit_exec_price) - (qty * entry_price)
                 cash += turnover - exit_fees
+                mfe_pct = ((best_fav_price - entry_price) / entry_price) * 100.0 if entry_price > 0 else 0.0
+                mae_pct = ((worst_adv_price - entry_price) / entry_price) * 100.0 if entry_price > 0 else 0.0
             else:
                 gross_pnl = (qty * entry_price) - (qty * exit_exec_price)
                 cash += (qty * entry_price) + gross_pnl - exit_fees
+                mfe_pct = ((entry_price - best_fav_price) / entry_price) * 100.0 if entry_price > 0 else 0.0
+                mae_pct = ((entry_price - worst_adv_price) / entry_price) * 100.0 if entry_price > 0 else 0.0
 
             net_pnl = gross_pnl - total_fees
             pnl_pct = (net_pnl / (qty * entry_price)) * 100.0 if entry_price > 0 else 0.0
+            mfe_clean = max(0.0, round(mfe_pct, 2))
+            mae_clean = min(0.0, round(mae_pct, 2))
+            giveback_clean = max(0.0, round(mfe_clean - pnl_pct, 2))
             side_label = "BUY" if pos_dir == 1 else "SELL"
             pos_dir = 0
 
@@ -617,12 +666,18 @@ class BacktestEngine:
                 "statutory_fees": round(total_fees, 2),
                 "pnl": round(net_pnl, 2),
                 "pnl_pct": round(pnl_pct, 2),
+                "mae_pct": mae_clean,
+                "mfe_pct": mfe_clean,
+                "giveback_pct": giveback_clean,
+                "peak_price": round(best_fav_price, 2),
+                "holding_bars": max(1, holding_bars),
                 "reason": reason,
                 "duration_days": (datetime.datetime.strptime(date_str, "%Y-%m-%d") - datetime.datetime.strptime(entry_date, "%Y-%m-%d")).days if entry_date != "" else 0,
             })
 
         def _open_position(new_dir: int, open_price: float, date_str: str) -> None:
             nonlocal cash, pos_dir, qty, entry_price, entry_date, entry_fees
+            nonlocal best_fav_price, worst_adv_price, holding_bars, breakeven_armed
             exec_price = open_price * (1.0 + slippage_factor) if new_dir == 1 else open_price * (1.0 - slippage_factor)
             calc_q = _calc_qty(exec_price, cash)
             if calc_q <= 0:
@@ -639,6 +694,37 @@ class BacktestEngine:
                 entry_price = exec_price
                 entry_date = date_str
                 entry_fees = fees
+                best_fav_price = exec_price
+                worst_adv_price = exec_price
+                holding_bars = 0
+                breakeven_armed = False
+
+        def _active_levels() -> Tuple[Optional[float], Optional[float]]:
+            if pos_dir == 0 or entry_price <= 0:
+                return None, None
+            sl_candidates: List[float] = []
+            tp_val: Optional[float] = None
+            if pos_dir == 1:
+                if stop_loss_pct and stop_loss_pct > 0:
+                    sl_candidates.append(entry_price * (1.0 - stop_loss_pct / 100.0))
+                if trailing_stop_pct and trailing_stop_pct > 0:
+                    sl_candidates.append(best_fav_price * (1.0 - trailing_stop_pct / 100.0))
+                if breakeven_armed:
+                    sl_candidates.append(entry_price)
+                sl_val = max(sl_candidates) if sl_candidates else None
+                if target_pct and target_pct > 0:
+                    tp_val = entry_price * (1.0 + target_pct / 100.0)
+            else:
+                if stop_loss_pct and stop_loss_pct > 0:
+                    sl_candidates.append(entry_price * (1.0 + stop_loss_pct / 100.0))
+                if trailing_stop_pct and trailing_stop_pct > 0:
+                    sl_candidates.append(best_fav_price * (1.0 + trailing_stop_pct / 100.0))
+                if breakeven_armed:
+                    sl_candidates.append(entry_price)
+                sl_val = min(sl_candidates) if sl_candidates else None
+                if target_pct and target_pct > 0:
+                    tp_val = entry_price * (1.0 - target_pct / 100.0)
+            return sl_val, tp_val
 
         for i in range(n):
             row = records[i]
@@ -664,35 +750,53 @@ class BacktestEngine:
                     _open_position(-1, open_price, date_str)
                 pending_order = None
 
-            # 2. Check Intraday Risk Rails (Stop-Loss / Target) if currently holding
+            # 2. Check Intraday Risk Rails (SL / Trailing Stop / Breakeven / Target) using prior bar trailing watermarks
             if pos_dir != 0:
+                holding_bars += 1
+                sl_level, tp_level = _active_levels()
                 intraday_exit_reason = None
                 intraday_exit_price = None
 
                 if pos_dir == 1:
-                    if stop_loss_pct and stop_loss_pct > 0:
-                        sl_level = entry_price * (1.0 - (stop_loss_pct / 100.0))
-                        if low_price <= sl_level:
-                            intraday_exit_price = min(open_price, sl_level) * (1.0 - slippage_factor)
-                            intraday_exit_reason = "STOP_LOSS"
-                    if not intraday_exit_reason and target_pct and target_pct > 0:
-                        tp_level = entry_price * (1.0 + (target_pct / 100.0))
-                        if high_price >= tp_level:
-                            intraday_exit_price = tp_level * (1.0 - slippage_factor)
-                            intraday_exit_reason = "TARGET"
-                else:  # Short position
-                    if stop_loss_pct and stop_loss_pct > 0:
-                        sl_level = entry_price * (1.0 + (stop_loss_pct / 100.0))
-                        if high_price >= sl_level:
-                            intraday_exit_price = max(open_price, sl_level) * (1.0 + slippage_factor)
-                            intraday_exit_reason = "STOP_LOSS"
-                    if not intraday_exit_reason and target_pct and target_pct > 0:
-                        tp_level = entry_price * (1.0 - (target_pct / 100.0))
-                        if low_price <= tp_level:
-                            intraday_exit_price = tp_level * (1.0 + slippage_factor)
-                            intraday_exit_reason = "TARGET"
+                    worst_adv_price = min(worst_adv_price, low_price)
+                    sl_hit = sl_level is not None and low_price <= sl_level
+                    tp_hit = tp_level is not None and high_price >= tp_level
+                    if sl_hit and (not tp_hit or not target_first):
+                        assert sl_level is not None
+                        intraday_exit_price = min(open_price, sl_level) * (1.0 - slippage_factor)
+                        intraday_exit_reason = "TRAILING_STOP" if (trailing_stop_pct and (not stop_loss_pct or sl_level > entry_price * (1.0 - stop_loss_pct / 100.0))) else ("BREAKEVEN" if breakeven_armed and abs(sl_level - entry_price) < 1e-4 else "STOP_LOSS")
+                    elif tp_hit:
+                        assert tp_level is not None
+                        intraday_exit_price = max(open_price, tp_level) * (1.0 - slippage_factor) if open_price > tp_level else tp_level * (1.0 - slippage_factor)
+                        intraday_exit_reason = "TARGET"
+                    else:
+                        best_fav_price = max(best_fav_price, high_price)
+                        if breakeven_trigger_pct and breakeven_trigger_pct > 0:
+                            if ((best_fav_price - entry_price) / entry_price) * 100.0 >= breakeven_trigger_pct:
+                                breakeven_armed = True
+                else:
+                    worst_adv_price = max(worst_adv_price, high_price)
+                    sl_hit = sl_level is not None and high_price >= sl_level
+                    tp_hit = tp_level is not None and low_price <= tp_level
+                    if sl_hit and (not tp_hit or not target_first):
+                        assert sl_level is not None
+                        intraday_exit_price = max(open_price, sl_level) * (1.0 + slippage_factor)
+                        intraday_exit_reason = "TRAILING_STOP" if (trailing_stop_pct and (not stop_loss_pct or sl_level < entry_price * (1.0 + stop_loss_pct / 100.0))) else ("BREAKEVEN" if breakeven_armed and abs(sl_level - entry_price) < 1e-4 else "STOP_LOSS")
+                    elif tp_hit:
+                        assert tp_level is not None
+                        intraday_exit_price = min(open_price, tp_level) * (1.0 + slippage_factor) if open_price < tp_level else tp_level * (1.0 + slippage_factor)
+                        intraday_exit_reason = "TARGET"
+                    else:
+                        best_fav_price = min(best_fav_price, low_price)
+                        if breakeven_trigger_pct and breakeven_trigger_pct > 0:
+                            if ((entry_price - best_fav_price) / entry_price) * 100.0 >= breakeven_trigger_pct:
+                                breakeven_armed = True
 
-                if intraday_exit_reason and intraday_exit_price:
+                if intraday_exit_reason and intraday_exit_price is not None:
+                    if pos_dir == 1:
+                        best_fav_price = max(best_fav_price, intraday_exit_price)
+                    else:
+                        best_fav_price = min(best_fav_price, intraday_exit_price)
                     _close_position(intraday_exit_price, date_str, intraday_exit_reason)
 
             # 3. Queue Strategy Signals at end of bar for execution at t+1 Open
@@ -701,7 +805,7 @@ class BacktestEngine:
             elif sig == -1 and pos_dir != -1 and pending_order != "SELL":
                 pending_order = "SELL"
 
-            # 4. Mark-to-Market Valuation at Today's Close
+            # 4. Mark-to-Market Valuation + Replay Rail Telemetry at Today's Close
             if pos_dir == 1:
                 current_portfolio_val = cash + (qty * close_price)
             elif pos_dir == -1:
@@ -709,11 +813,17 @@ class BacktestEngine:
             else:
                 current_portfolio_val = cash
 
+            cur_sl, cur_tp = _active_levels()
             equity_curve.append({
                 "date": date_str,
                 "portfolio_value": round(current_portfolio_val, 2),
                 "cash": round(cash, 2),
+                "price": round(close_price, 2),
                 "in_position": pos_dir != 0,
+                "pos_dir": pos_dir,
+                "signal": sig,
+                "sl_level": round(cur_sl, 2) if cur_sl is not None else None,
+                "tp_level": round(cur_tp, 2) if cur_tp is not None else None,
             })
 
         # Close any lingering position at end-of-data using final bar's close
@@ -800,17 +910,17 @@ class BacktestEngine:
         # Daily returns
         daily_returns = np.diff(eq_series) / eq_series[:-1] if len(eq_series) > 1 else np.array([0.0])
         mean_ret = float(np.mean(daily_returns)) if len(daily_returns) > 0 else 0.0
-        std_ret = float(np.std(daily_returns)) if len(daily_returns) > 0 else 1e-9
+        std_ret = float(np.std(daily_returns)) if len(daily_returns) > 0 else 0.0
 
         # Annualized Sharpe (risk-free rate = 6.5% Indian 91-day T-Bill / RBI repo benchmark)
         RISK_FREE_RATE_ANNUAL = 0.065
         risk_free_daily = RISK_FREE_RATE_ANNUAL / 252.0
-        sharpe_ratio = float(((mean_ret - risk_free_daily) / (std_ret + 1e-9)) * np.sqrt(252))
+        sharpe_ratio = float(((mean_ret - risk_free_daily) / std_ret) * np.sqrt(252)) if std_ret > 1e-8 and len(trade_log) > 0 else 0.0
 
         # Downside Deviation for Sortino
         downside_rets = daily_returns[daily_returns < 0]
-        downside_std = float(np.std(downside_rets)) if len(downside_rets) > 0 else 1e-9
-        sortino_ratio = float(((mean_ret - risk_free_daily) / (downside_std + 1e-9)) * np.sqrt(252))
+        downside_std = float(np.std(downside_rets)) if len(downside_rets) > 1 else 0.0
+        sortino_ratio = float(((mean_ret - risk_free_daily) / downside_std) * np.sqrt(252)) if downside_std > 1e-8 and len(trade_log) > 0 else 0.0
 
         # Value at Risk (VaR 95%) & Conditional VaR (CVaR)
         if len(daily_returns) > 10:
@@ -837,6 +947,67 @@ class BacktestEngine:
 
         # Total statutory taxes paid to government & brokers
         total_fees_paid = sum(t.get("statutory_fees", 40.0) for t in trade_log)
+
+        # Top-5 Drawdown Episodes Anatomy
+        drawdown_episodes: List[Dict[str, Any]] = []
+        ep_start_idx: Optional[int] = None
+        ep_trough_idx = 0
+        ep_min_dd = 0.0
+        for i in range(len(dd_series)):
+            if dd_series[i] < -0.0005:
+                if ep_start_idx is None:
+                    ep_start_idx = max(0, i - 1)
+                    ep_trough_idx = i
+                    ep_min_dd = float(dd_series[i])
+                elif float(dd_series[i]) < ep_min_dd:
+                    ep_min_dd = float(dd_series[i])
+                    ep_trough_idx = i
+            elif ep_start_idx is not None:
+                p_dt = equity_curve[ep_start_idx]["date"]
+                t_dt = equity_curve[ep_trough_idx]["date"]
+                r_dt = equity_curve[i]["date"]
+                dur = (datetime.datetime.strptime(r_dt, "%Y-%m-%d") - datetime.datetime.strptime(p_dt, "%Y-%m-%d")).days
+                drawdown_episodes.append({
+                    "peak_date": p_dt,
+                    "trough_date": t_dt,
+                    "recovery_date": r_dt,
+                    "depth_pct": round(abs(ep_min_dd) * 100.0, 2),
+                    "duration_days": max(1, dur),
+                    "recovered": True,
+                })
+                ep_start_idx = None
+        if ep_start_idx is not None and len(equity_curve) > 0:
+            p_dt = equity_curve[ep_start_idx]["date"]
+            t_dt = equity_curve[ep_trough_idx]["date"]
+            r_dt = equity_curve[-1]["date"]
+            dur = (datetime.datetime.strptime(r_dt, "%Y-%m-%d") - datetime.datetime.strptime(p_dt, "%Y-%m-%d")).days
+            drawdown_episodes.append({
+                "peak_date": p_dt,
+                "trough_date": t_dt,
+                "recovery_date": r_dt,
+                "depth_pct": round(abs(ep_min_dd) * 100.0, 2),
+                "duration_days": max(1, dur),
+                "recovered": False,
+            })
+        drawdown_episodes = sorted(drawdown_episodes, key=lambda e: e["depth_pct"], reverse=True)[:5]
+
+        # Van Tharp System Quality Number (SQN) & MAE/MFE/Giveback Excursion Analytics
+        pnl_vals = [float(t["pnl"]) for t in trade_log]
+        sqn = 0.0
+        if len(pnl_vals) >= 2:
+            pnl_std = float(np.std(pnl_vals, ddof=1))
+            if pnl_std > 1e-9:
+                sqn = float((np.mean(pnl_vals) / pnl_std) * np.sqrt(min(len(pnl_vals), 100)))
+
+        mae_vals = [abs(float(t.get("mae_pct", 0.0))) for t in trade_log]
+        mfe_vals = [float(t.get("mfe_pct", 0.0)) for t in trade_log]
+        gb_vals = [float(t.get("giveback_pct", 0.0)) for t in trade_log]
+        avg_mae_pct = float(np.mean(mae_vals)) if mae_vals else 0.0
+        avg_mfe_pct = float(np.mean(mfe_vals)) if mfe_vals else 0.0
+        avg_giveback_pct = float(np.mean(gb_vals)) if gb_vals else 0.0
+        edge_ratio = float(avg_mfe_pct / max(0.05, avg_mae_pct)) if mae_vals else 0.0
+        long_trades = sum(1 for t in trade_log if t.get("side") == "BUY")
+        short_trades = sum(1 for t in trade_log if t.get("side") == "SELL")
 
         # Kelly Criterion: K% = W - (1-W)/R
         avg_win = (gross_profit / win_count) if win_count > 0 else 0.0
@@ -878,7 +1049,15 @@ class BacktestEngine:
             "expectancy": round(expectancy, 2),
             "avg_win": round(avg_win, 2),
             "avg_loss": round(-avg_loss, 2),
-            "total_statutory_fees": round(total_fees_paid, 2)
+            "total_statutory_fees": round(total_fees_paid, 2),
+            "sqn": round(sqn, 2),
+            "avg_mae_pct": round(avg_mae_pct, 2),
+            "avg_mfe_pct": round(avg_mfe_pct, 2),
+            "avg_giveback_pct": round(avg_giveback_pct, 2),
+            "edge_ratio": round(edge_ratio, 2),
+            "long_trades": long_trades,
+            "short_trades": short_trades,
+            "drawdown_episodes": drawdown_episodes,
         }
 
     # ── Monte Carlo Simulation Engine (1,000 Iterations) ───────────────────────
@@ -1584,12 +1763,14 @@ class BacktestEngine:
         position_size_pct: float = 100.0,
         stop_loss_pct: Optional[float] = None,
         target_pct: Optional[float] = None,
+        trailing_stop_pct: Optional[float] = None,
         slippage_pct: float = 0.05,
         brokerage_per_trade: float = 20.0,
         segment: str = "delivery",
         direction: str = "longonly",
+        is_split_pct: float = 70.0,
     ) -> Dict[str, Any]:
-        """2D parameter grid optimization with Deflated Sharpe Ratio (DSR) & NIFTY 50 benchmark."""
+        """2D parameter grid optimization with IS/OOS Overfit Detection, Deflated Sharpe Ratio (DSR) & NIFTY 50 benchmark."""
         today = datetime.date.today()
         to_dt = datetime.datetime.strptime(to_date, "%Y-%m-%d").date() if to_date else today
         from_dt = datetime.datetime.strptime(from_date, "%Y-%m-%d").date() if from_date else (to_dt - datetime.timedelta(days=3 * 365))
@@ -1636,44 +1817,111 @@ class BacktestEngine:
         bm_ret = ((bm_curve[-1]["benchmark_value"] / initial_capital) - 1.0) * 100.0 if bm_curve else 0.0
         bm_vals = pd.Series([b["benchmark_value"] for b in bm_curve], dtype=float)
         bm_rets = bm_vals.pct_change().dropna()
-        bm_sharpe = float(((bm_rets.mean() - (0.065 / 252)) / (bm_rets.std() + 1e-9)) * np.sqrt(252)) if len(bm_rets) > 2 else 0.0
+        bm_sharpe = float(((bm_rets.mean() - (0.065 / 252)) / bm_rets.std()) * np.sqrt(252)) if len(bm_rets) > 2 and float(bm_rets.std()) > 1e-8 else 0.0
 
         n_trials = max(1, len(combos))
+        split_clamped = float(max(40.0, min(100.0, is_split_pct)))
+        has_oos = split_clamped < 99.0 and len(df) >= 90
+        split_idx = int(len(df) * (split_clamped / 100.0)) if has_oos else len(df)
+        is_df_base = df.iloc[:split_idx].copy() if has_oos else df
+        oos_df_base = df.iloc[max(0, split_idx - 30):].copy() if has_oos else pd.DataFrame()
+        oos_start_date = str(df.iloc[split_idx]["DATE"]) if has_oos and split_idx < len(df) else None
+        is_bm_curve = self._compute_benchmark_curve(bm_df, is_df_base, initial_capital)
+        oos_bm_curve = self._compute_benchmark_curve(bm_df, oos_df_base, initial_capital) if has_oos and not oos_df_base.empty else []
+
         grid_results: List[Dict[str, Any]] = []
         for x, y, c_params in combos:
             sl_val = c_params.get("_sl", stop_loss_pct)
             tp_val = c_params.get("_tp", target_pct)
             sig_params = {k: v for k, v in c_params.items() if not k.startswith("_")}
-            sig_df = self._generate_signals(df, strat, sig_params, bm_df=bm_df, noise_filter=False, direction=dir_norm)
+            sig_df = self._generate_signals(is_df_base, strat, sig_params, bm_df=bm_df, noise_filter=False, direction=dir_norm)
             t_log, eq_curve = self._simulate_trading(
                 df=sig_df,
                 initial_capital=initial_capital,
                 position_size_pct=position_size_pct,
                 stop_loss_pct=sl_val,
                 target_pct=tp_val,
+                trailing_stop_pct=trailing_stop_pct,
                 slippage_pct=slippage_pct,
                 brokerage_per_trade=brokerage_per_trade,
                 product=product,
                 lot_size=lot_size,
                 direction=dir_norm,
             )
-            m = self._calculate_metrics(t_log, eq_curve, bm_curve, initial_capital)
+            m = self._calculate_metrics(t_log, eq_curve, is_bm_curve, initial_capital)
             eq_vals = pd.Series([e["portfolio_value"] for e in eq_curve], dtype=float)
             d_rets = eq_vals.pct_change().dropna().tolist()
             diag = compute_sharpe_diagnostics(d_rets, equity_series=eq_vals.tolist(), n_trials=n_trials)
+
+            is_sharpe = round(float(m.get("sharpe_ratio", 0.0)), 2)
+            is_ret = round(float(m.get("total_return_pct", 0.0)), 2)
+            oos_ret = 0.0
+            oos_sharpe = 0.0
+            oos_trades = 0
+            overfit_verdict = "FULL_SAMPLE"
+            if has_oos and not oos_df_base.empty:
+                oos_sig_df = self._generate_signals(oos_df_base, strat, sig_params, bm_df=bm_df, noise_filter=False, direction=dir_norm)
+                if oos_start_date:
+                    oos_eval_df = oos_sig_df[oos_sig_df["DATE"] >= oos_start_date].copy()
+                else:
+                    oos_eval_df = oos_sig_df
+                if len(oos_eval_df) >= 10:
+                    oos_t, oos_eq = self._simulate_trading(
+                        df=oos_eval_df,
+                        initial_capital=initial_capital,
+                        position_size_pct=position_size_pct,
+                        stop_loss_pct=sl_val,
+                        target_pct=tp_val,
+                        trailing_stop_pct=trailing_stop_pct,
+                        slippage_pct=slippage_pct,
+                        brokerage_per_trade=brokerage_per_trade,
+                        product=product,
+                        lot_size=lot_size,
+                        direction=dir_norm,
+                    )
+                    oos_m = self._calculate_metrics(oos_t, oos_eq, oos_bm_curve[:len(oos_eq)], initial_capital)
+                    oos_ret = round(float(oos_m.get("total_return_pct", 0.0)), 2)
+                    oos_sharpe = round(float(oos_m.get("sharpe_ratio", 0.0)), 2)
+                    oos_trades = int(oos_m.get("total_trades", 0))
+                    if is_sharpe > 0 and oos_sharpe >= is_sharpe * 0.65:
+                        overfit_verdict = "ROBUST"
+                    elif oos_sharpe > 0:
+                        overfit_verdict = "MODERATE_DECAY"
+                    else:
+                        overfit_verdict = "OVERFIT_RISK"
+
             grid_results.append({
                 "x": x,
                 "y": y,
                 "params": c_params,
-                "total_return_pct": round(float(m.get("total_return_pct", 0.0)), 2),
-                "sharpe_ratio": round(float(m.get("sharpe_ratio", 0.0)), 2),
+                "total_return_pct": is_ret,
+                "sharpe_ratio": is_sharpe,
+                "sortino_ratio": round(float(m.get("sortino_ratio", 0.0)), 2),
+                "sqn": round(float(m.get("sqn", 0.0)), 2),
                 "dsr": round(float(diag.get("dsr_pct", 0.0)) / 100.0, 3),
                 "max_drawdown_pct": round(float(m.get("max_drawdown_pct", 0.0)), 2),
                 "win_rate": round(float(m.get("win_rate", 0.0)), 1),
                 "total_trades": int(m.get("total_trades", 0)),
+                "oos_return_pct": oos_ret,
+                "oos_sharpe": oos_sharpe,
+                "oos_trades": oos_trades,
+                "overfit_verdict": overfit_verdict,
             })
 
-        top_by_sharpe = sorted(grid_results, key=lambda r: (r["sharpe_ratio"], r["total_return_pct"]), reverse=True)[:10]
+        # Parameter Stability Score (neighborhood mean Sharpe)
+        for idx, item in enumerate(grid_results):
+            neighbors = [
+                g["sharpe_ratio"] for g in grid_results
+                if abs(x_vals.index(g["x"]) - x_vals.index(item["x"])) <= 1
+                and abs(y_vals.index(g["y"]) - y_vals.index(item["y"])) <= 1
+            ] if (item["x"] in x_vals and item["y"] in y_vals) else [item["sharpe_ratio"]]
+            item["stability_sharpe"] = round(float(np.mean(neighbors)), 2)
+
+        top_by_sharpe = sorted(
+            grid_results,
+            key=lambda r: (r["oos_sharpe"] if has_oos else r["sharpe_ratio"], r["sharpe_ratio"], r["total_return_pct"]),
+            reverse=True,
+        )[:10]
         top_by_return = sorted(grid_results, key=lambda r: (r["total_return_pct"], r["sharpe_ratio"]), reverse=True)[:10]
 
         return sanitize_json_values({
@@ -1682,6 +1930,9 @@ class BacktestEngine:
             "strategy": strat,
             "segment": segment,
             "direction": dir_norm,
+            "is_split_pct": split_clamped,
+            "oos_enabled": has_oos,
+            "oos_start_date": oos_start_date,
             "total_trials": n_trials,
             "param_x_name": x_name,
             "param_y_name": y_name,

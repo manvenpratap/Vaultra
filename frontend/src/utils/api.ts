@@ -141,7 +141,9 @@ export async function apiFetch<T>(
     endpoint.startsWith('/market/tv-scan') ||
     endpoint.startsWith('/market/kite/') ||
     endpoint.startsWith('/ai/analyze') ||
-    endpoint.startsWith('/ai/scan')
+    endpoint.startsWith('/ai/scan') ||
+    endpoint.startsWith('/portfolio/risk/markov-trajectory') ||
+    endpoint.startsWith('/portfolio/risk/simulate-stress-test')
   );
   if (!isGet && !isReadOnlyPost && !endpoint.startsWith('/preferences')) {
     invalidateCache();
@@ -2238,6 +2240,9 @@ export interface BacktestRunRequest {
   position_size_pct?: number;
   stop_loss_pct?: number;
   target_pct?: number;
+  trailing_stop_pct?: number;
+  breakeven_trigger_pct?: number;
+  fill_model?: 'conservative_stop_first' | 'optimistic_target_first';
   slippage_pct?: number;
   brokerage_per_trade?: number;
   noise_filter?: boolean;
@@ -2330,6 +2335,8 @@ export const optimizeBacktestParams = (req: {
   initial_capital?: number;
   stop_loss_pct?: number;
   target_pct?: number;
+  trailing_stop_pct?: number;
+  is_split_pct?: number;
   slippage_pct?: number;
   brokerage_per_trade?: number;
   segment?: string;
@@ -8306,3 +8313,192 @@ export async function fetchMultibaggerPortfolioAudit(): Promise<MultibaggerAnaly
   const json = await res.json();
   return json.results || [];
 }
+
+// ── Markov Regime HMM & Regime-Switching Monte Carlo Trajectory APIs ──────
+
+export type MarkovRegimeName = 'Bull' | 'Chop' | 'Bear';
+
+export interface MarkovRegimeProfile {
+  regime: MarkovRegimeName;
+  index: number;
+  days_count: number;
+  historical_pct: number;
+  current_prob_pct: number;
+  forecast_1d_pct: number;
+  forecast_5d_pct: number;
+  stationary_prob_pct: number;
+  expected_duration_days: number;
+  self_persistence_pct: number;
+  annualized_return_pct: number;
+  geometric_cagr_pct: number;
+  annualized_vol_pct: number;
+  win_rate_pct: number;
+  mean_vix: number;
+  vix_range: [number, number];
+}
+
+export interface MarkovRegimeResponse {
+  status: 'ok' | 'DATA_UNAVAILABLE';
+  available: boolean;
+  error?: string;
+  model?: string;
+  symbols?: { index: string; volatility: string };
+  lookback_years?: number;
+  sample_start?: string;
+  sample_end?: string;
+  observations?: number;
+  em_iterations?: number;
+  em_converged?: boolean;
+  log_likelihood?: number;
+  as_of_date?: string;
+  latest_nifty?: number;
+  latest_vix?: number;
+  latest_daily_return_pct?: number;
+  current_regime?: MarkovRegimeName;
+  current_probabilities?: Record<MarkovRegimeName, number>;
+  forecast_1d?: Record<MarkovRegimeName, number>;
+  forecast_5d?: Record<MarkovRegimeName, number>;
+  states: MarkovRegimeName[];
+  transition_matrix?: number[][];
+  transition_matrix_5d?: number[][];
+  hmm_transition_matrix?: number[][];
+  transition_counts?: number[][];
+  stationary_distribution?: Record<MarkovRegimeName, number>;
+  expected_durations_days?: Record<MarkovRegimeName, number>;
+  regime_profiles?: MarkovRegimeProfile[];
+  recent_timeline?: Array<{
+    date: string;
+    nifty_close: number;
+    vix_close: number;
+    daily_return_pct: number;
+    regime: MarkovRegimeName;
+    probs: Record<MarkovRegimeName, number>;
+  }>;
+}
+
+export interface MarkovTrajectoryPoint {
+  month: number;
+  date: string;
+  invested: number;
+  p10: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p90: number;
+}
+
+export interface MarkovTrajectoryRequest {
+  account_id?: string;
+  horizon_years?: number;
+  n_paths?: number;
+  portfolio_value?: number;
+  monthly_sip?: number;
+  portfolio_beta?: number;
+  lookback_years?: number;
+  seed?: number;
+  force_refresh?: boolean;
+}
+
+export interface MarkovTrajectoryResponse {
+  status: 'ok' | 'PORTFOLIO_EMPTY' | 'DATA_UNAVAILABLE';
+  available: boolean;
+  error?: string;
+  message?: string;
+  model?: string;
+  horizon_years: number;
+  months?: number;
+  n_paths: number;
+  initial_portfolio_value: number;
+  monthly_sip: number;
+  total_invested_end?: number;
+  live_portfolio_value?: number;
+  live_monthly_sip?: number;
+  portfolio_beta: number;
+  beta_source?: string;
+  beta_details?: {
+    equity_beta?: number;
+    coverage_pct_of_equity?: number;
+    top_holdings_beta?: Array<{ symbol: string; weight_pct: number; beta: number; obs_days: number }>;
+    reason?: string;
+  };
+  starting_regime?: MarkovRegimeName;
+  current_probabilities?: Record<MarkovRegimeName, number>;
+  transition_matrix?: number[][];
+  sample_period?: { start: string; end: string; observations: number };
+  summary?: {
+    terminal_p10: number;
+    terminal_p25: number;
+    terminal_p50: number;
+    terminal_p75: number;
+    terminal_p90: number;
+    median_cagr_pct: number;
+    p10_cagr_pct: number;
+    p90_cagr_pct: number;
+    median_xirr_pct: number;
+    median_wealth_multiple: number;
+    prob_loss_pct: number;
+    regime_occupancy_pct: Record<MarkovRegimeName, number>;
+  };
+  drawdown_stats?: {
+    median_max_drawdown_pct: number;
+    var_95_drawdown_pct: number;
+    var_99_drawdown_pct: number;
+    cvar_95_drawdown_pct: number;
+    cvar_99_drawdown_pct: number;
+    terminal_p05_wealth: number;
+    terminal_cvar_95_wealth: number;
+    conditional_regime_1m_risk: Record<MarkovRegimeName, { monthly_var_95_pct: number; monthly_cvar_95_pct: number }>;
+  };
+  trajectory: MarkovTrajectoryPoint[];
+}
+
+export const fetchMarkovRegime = (lookbackYears = 10, forceRefresh = false) => {
+  const params = new URLSearchParams({
+    lookback_years: String(lookbackYears),
+    force_refresh: String(forceRefresh),
+  });
+  const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined;
+  return apiFetch<MarkovRegimeResponse | null>(
+    `/market-intel/markov-regime?${params.toString()}`,
+    { signal },
+    null,
+    forceRefresh ? 0 : 15000
+  );
+};
+
+export const fetchMarkovTrajectory = (req: MarkovTrajectoryRequest = {}) => {
+  const params = new URLSearchParams();
+  if (req.account_id && req.account_id !== 'ALL') params.set('account_id', req.account_id);
+  if (req.horizon_years != null) params.set('horizon_years', String(req.horizon_years));
+  if (req.n_paths != null) params.set('n_paths', String(req.n_paths));
+  if (req.portfolio_value != null) params.set('portfolio_value', String(req.portfolio_value));
+  if (req.monthly_sip != null) params.set('monthly_sip', String(req.monthly_sip));
+  if (req.portfolio_beta != null) params.set('portfolio_beta', String(req.portfolio_beta));
+  if (req.lookback_years != null) params.set('lookback_years', String(req.lookback_years));
+  if (req.seed != null) params.set('seed', String(req.seed));
+  if (req.force_refresh) params.set('force_refresh', 'true');
+  const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined;
+  const qs = params.toString();
+  return apiFetch<MarkovTrajectoryResponse | null>(
+    `/portfolio/risk/markov-trajectory${qs ? `?${qs}` : ''}`,
+    { signal },
+    null,
+    req.force_refresh ? 0 : 10000
+  );
+};
+
+export const simulateMarkovTrajectory = (req: MarkovTrajectoryRequest) => {
+  const cleanReq: MarkovTrajectoryRequest = { ...req };
+  if (cleanReq.account_id === 'ALL') delete cleanReq.account_id;
+  const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined;
+  return apiFetch<MarkovTrajectoryResponse | null>(
+    '/portfolio/risk/markov-trajectory',
+    {
+      method: 'POST',
+      body: JSON.stringify(cleanReq),
+      signal,
+    },
+    null,
+    0
+  );
+};

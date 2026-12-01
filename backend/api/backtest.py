@@ -31,6 +31,9 @@ class BacktestRunRequest(BaseModel):
     position_size_pct: float = Field(100.0, description="% of available cash per trade")
     stop_loss_pct: Optional[float] = Field(None, description="Stop loss percentage (e.g. 5.0 for 5%)")
     target_pct: Optional[float] = Field(None, description="Take profit target percentage (e.g. 10.0 for 10%)")
+    trailing_stop_pct: Optional[float] = Field(None, description="Trailing stop percentage from highest favorable price")
+    breakeven_trigger_pct: Optional[float] = Field(None, description="Move stop to breakeven once unrealized gain reaches this %")
+    fill_model: str = Field("conservative_stop_first", description="conservative_stop_first or optimistic_target_first")
     slippage_pct: float = Field(0.05, description="Slippage percentage per trade")
     brokerage_per_trade: float = Field(20.0, description="Brokerage fee per trade in INR")
     noise_filter: bool = Field(False, description="Enable automated noise and whipsaw reduction filter")
@@ -63,10 +66,12 @@ class OptimizeRequest(BaseModel):
     initial_capital: float = Field(100000.0, description="Initial investment capital in INR")
     stop_loss_pct: Optional[float] = Field(None)
     target_pct: Optional[float] = Field(None)
+    trailing_stop_pct: Optional[float] = Field(None)
     slippage_pct: float = Field(0.05)
     brokerage_per_trade: float = Field(20.0)
     segment: str = Field("delivery")
     direction: str = Field("longonly")
+    is_split_pct: float = Field(70.0, description="In-Sample % split for automatic Out-of-Sample validation")
 
 
 class UniverseStartRequest(BaseModel):
@@ -90,6 +95,9 @@ async def run_backtest(req: BacktestRunRequest):
             position_size_pct=req.position_size_pct,
             stop_loss_pct=req.stop_loss_pct,
             target_pct=req.target_pct,
+            trailing_stop_pct=req.trailing_stop_pct,
+            breakeven_trigger_pct=req.breakeven_trigger_pct,
+            fill_model=req.fill_model,
             slippage_pct=req.slippage_pct,
             brokerage_per_trade=req.brokerage_per_trade,
             params=req.params,
@@ -163,10 +171,12 @@ async def optimize_parameters_endpoint(req: OptimizeRequest):
             initial_capital=req.initial_capital,
             stop_loss_pct=req.stop_loss_pct,
             target_pct=req.target_pct,
+            trailing_stop_pct=req.trailing_stop_pct,
             slippage_pct=req.slippage_pct,
             brokerage_per_trade=req.brokerage_per_trade,
             segment=req.segment,
             direction=req.direction,
+            is_split_pct=req.is_split_pct,
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])
