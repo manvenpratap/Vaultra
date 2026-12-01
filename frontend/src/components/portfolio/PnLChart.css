@@ -2,7 +2,7 @@
 
 .valuation-growth-card {
   height: 100%;
-  min-height: 420px;
+  min-height: 360px;
   background: var(--color-paper, rgba(15, 23, 42, 0.95));
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   border-top: 1px solid oklch(77% 0.10 274 / 0.35);
@@ -241,7 +241,7 @@
 /* ── Chart Canvas Stage ── */
 .valuation-chart-canvas-wrap {
   flex: 1;
-  min-height: 230px;
+  min-height: 190px;
   position: relative;
   width: 100%;
 }

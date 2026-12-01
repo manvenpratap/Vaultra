@@ -1752,18 +1752,12 @@
   }
 }
 
-/* ── Colourful & Compact Home Insights Bento Strip ──────────────────────── */
-.dash-colorful-bento {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-@media (max-width: 1180px) {
-  .dash-colorful-bento {
-    grid-template-columns: 1fr;
-  }
+/* ── Colourful & Compact Home Live Widgets ──────────────────────────────── */
+.dash-widget-studio button,
+.dash-widget-studio [role="button"],
+.dash-widget-card button {
+  min-height: 0;
+  min-width: 0;
 }
 
 .dash-widget-card {
@@ -1772,8 +1766,8 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 12px 14px;
+  gap: 7px;
+  padding: 10px 13px;
   background:
     radial-gradient(circle at 96% 4%, color-mix(in srgb, var(--w-accent) 13%, transparent), transparent 62%),
     radial-gradient(circle at 4% 96%, color-mix(in srgb, var(--w-accent) 6%, transparent), transparent 55%),
@@ -1851,18 +1845,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .dash-widget-kicker {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   color: var(--w-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .dash-widget-pill {
@@ -1901,12 +1900,12 @@
 .dash-donut-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .dash-donut-svg {
-  width: 92px;
-  height: 92px;
+  width: 88px;
+  height: 88px;
   flex-shrink: 0;
 }
 

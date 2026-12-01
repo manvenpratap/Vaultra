@@ -15,7 +15,6 @@ import { BrokerLogo } from '../components/accounts/BrokerLogo';
 import { ReturnBreakdownModal } from '../components/portfolio/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/DashboardDetailDrawer';
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
-import { DashboardSpectrumBento } from '../components/portfolio/DashboardSpectrumBento';
 import { WidgetContextMenu } from '../components/common/WidgetContextMenu';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 
@@ -342,17 +341,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      {/* ── COLOURFUL ENTRY-POINT SUMMARY WIDGETS ── */}
-      <DashboardSpectrumBento
-        eqVal={eqVal}
-        mfVal={mfVal}
-        totalAvailableCash={totalAvailableCash}
-        totalUsedMargin={totalUsedMargin}
-        liveHoldings={liveHoldings}
-        fiiDiiData={fiiDiiData}
-        marketMoodData={marketMoodData}
-      />
-
+      {/* ── UNIFIED LIVE WIDGET DECK ── */}
       <DashboardAdvancedWidgets
         holdings={liveHoldings}
         accounts={accounts}
@@ -361,6 +350,12 @@ export function Dashboard() {
         paperPositions={paperPositions}
         markovRegime={markovRegime}
         analyzerData={analyzerData}
+        eqVal={eqVal}
+        mfVal={mfVal}
+        totalAvailableCash={totalAvailableCash}
+        totalUsedMargin={totalUsedMargin}
+        fiiDiiData={fiiDiiData}
+        marketMoodData={marketMoodData}
       />
       <WidgetContextMenu />
 

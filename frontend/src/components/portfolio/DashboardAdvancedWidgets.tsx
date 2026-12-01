@@ -22,6 +22,11 @@ import {
 } from 'lucide-react';
 import { Account, MarginInfo } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
+import {
+  CapitalSpectrumCardContent,
+  MoodFlowCardContent,
+  PortfolioMoversCardContent,
+} from './DashboardSpectrumBento';
 import './DashboardAdvancedWidgets.css';
 
 interface HoldingItem {
@@ -54,9 +59,18 @@ interface DashboardAdvancedWidgetsProps {
   paperPositions?: any | null;
   markovRegime?: any | null;
   analyzerData?: any | null;
+  eqVal?: number;
+  mfVal?: number;
+  totalAvailableCash?: number;
+  totalUsedMargin?: number;
+  fiiDiiData?: any | null;
+  marketMoodData?: any | null;
 }
 
 type WidgetId =
+  | 'capital_spectrum'
+  | 'portfolio_movers'
+  | 'mood_flow'
   | 'heatmap'
   | 'orbit'
   | 'momentum'
@@ -74,6 +88,9 @@ interface WidgetConfig {
 }
 
 const DEFAULT_WIDGET_DECK: WidgetConfig[] = [
+  { id: 'capital_spectrum', label: 'Capital Spectrum', color: '#6366f1', visible: true },
+  { id: 'portfolio_movers', label: 'Portfolio Movers', color: '#10b981', visible: true },
+  { id: 'mood_flow', label: 'Mood & FII/DII Flow', color: '#f59e0b', visible: true },
   { id: 'heatmap', label: 'Holdings Heatmap', color: '#f43f5e', visible: true },
   { id: 'sunburst', label: 'Alpha Tier Sunburst', color: '#f59e0b', visible: true },
   { id: 'momentum', label: 'Alpha Momentum', color: '#8b5cf6', visible: true },
@@ -84,7 +101,7 @@ const DEFAULT_WIDGET_DECK: WidgetConfig[] = [
   { id: 'wealth_tax', label: 'Yield, SIP & Tax Hub', color: '#14b8a6', visible: true },
 ];
 
-const DECK_STORAGE_KEY = 'vaultra_home_widget_deck_v2';
+const DECK_STORAGE_KEY = 'vaultra_home_widget_deck_v3';
 
 const VAULT_PALETTE = [
   '#6366f1', // Indigo
@@ -177,6 +194,12 @@ export function DashboardAdvancedWidgets({
   paperPositions,
   markovRegime,
   analyzerData,
+  eqVal = 0,
+  mfVal = 0,
+  totalAvailableCash = 0,
+  totalUsedMargin = 0,
+  fiiDiiData = null,
+  marketMoodData = null,
 }: DashboardAdvancedWidgetsProps) {
   const navigate = useNavigate();
 
@@ -270,7 +293,7 @@ export function DashboardAdvancedWidgets({
       .sort((a, b) => (b.value || 0) - (a.value || 0));
 
     d3.treemap<{ name: string; value?: number; children?: typeof top }>()
-      .size([320, 144])
+      .size([320, 158])
       .paddingInner(3)
       .round(true)(root);
 
@@ -415,7 +438,7 @@ export function DashboardAdvancedWidgets({
           ? Math.abs(b.pnl) - Math.abs(a.pnl)
           : Math.abs(b.dayPct) - Math.abs(a.dayPct)
       )
-      .slice(0, 6);
+      .slice(0, 8);
 
     const maxAbs = Math.max(
       1,
@@ -619,6 +642,37 @@ export function DashboardAdvancedWidgets({
       </div>
     ) : null;
 
+    if (w.id === 'capital_spectrum') {
+      return (
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {() => (
+            <CapitalSpectrumCardContent
+              eqVal={eqVal}
+              mfVal={mfVal}
+              totalAvailableCash={totalAvailableCash}
+              totalUsedMargin={totalUsedMargin}
+            />
+          )}
+        </WidgetCardShell>
+      );
+    }
+
+    if (w.id === 'portfolio_movers') {
+      return (
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {() => <PortfolioMoversCardContent liveHoldings={holdings} />}
+        </WidgetCardShell>
+      );
+    }
+
+    if (w.id === 'mood_flow') {
+      return (
+        <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+          {() => <MoodFlowCardContent fiiDiiData={fiiDiiData} marketMoodData={marketMoodData} />}
+        </WidgetCardShell>
+      );
+    }
+
     if (w.id === 'heatmap') {
       return (
         <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
@@ -642,7 +696,7 @@ export function DashboardAdvancedWidgets({
             </div>
           ) : (
             <div className="dash-treemap-wrap" ref={treemapRef}>
-              <svg viewBox="0 0 320 144" className="dash-treemap-svg" role="img" aria-label="Holdings Value and P&L Heatmap">
+              <svg viewBox="0 0 320 158" className="dash-treemap-svg" role="img" aria-label="Holdings Value and P&L Heatmap">
                 {treemapRects.map((tile) => {
                   const bg = getHeatColor(tile.pct);
                   const showLabel = tile.w >= 44 && tile.h >= 28;
@@ -695,18 +749,18 @@ export function DashboardAdvancedWidgets({
                   );
                 })}
               </svg>
-              <Link to="/portfolio/holdings" className="dash-adv-foot dash-adv-foot-link">
-                <span className="dash-adv-foot-note">
-                  {hoveredTile
-                    ? `${hoveredTile.sym}: ${formatCurrency(hoveredTile.val)} (${hoveredTile.weight.toFixed(1)}% wt)`
-                    : 'Click tile to trade · Open Holdings'}
-                </span>
-                <span className="dash-adv-foot-action">
-                  Holdings <ArrowUpRight size={11} />
-                </span>
-              </Link>
             </div>
           )}
+          <Link to="/portfolio/holdings" className="dash-adv-foot dash-adv-foot-link">
+            <span className="dash-adv-foot-note">
+              {hoveredTile
+                ? `${hoveredTile.sym}: ${formatCurrency(hoveredTile.val)} (${hoveredTile.weight.toFixed(1)}% wt)`
+                : 'Click tile to trade · Open Holdings'}
+            </span>
+            <span className="dash-adv-foot-action">
+              Holdings <ArrowUpRight size={11} />
+            </span>
+          </Link>
           </>)}
         </WidgetCardShell>
       );
@@ -956,6 +1010,9 @@ export function DashboardAdvancedWidgets({
     }
 
     if (w.id === 'sunburst') {
+      const positiveCount = normalizedHoldings.filter((h) => h.pct > 0).length;
+      const winRatePct = normalizedHoldings.length > 0 ? (positiveCount / normalizedHoldings.length) * 100 : 0;
+      const topTier = sunburstNodes.find((n) => n.depth === 1 && n.name.startsWith('Alpha'));
       return (
         <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
@@ -973,85 +1030,101 @@ export function DashboardAdvancedWidgets({
           {sunburstNodes.length === 0 ? (
             <div className="dash-widget-empty">Live holdings needed to render alpha tier sunburst.</div>
           ) : (
-            <div className="dash-orbit-layout">
-              <svg
-                ref={sunburstRef}
-                viewBox="-72 -72 144 144"
-                className="dash-orbit-svg"
-                role="img"
-                aria-label="Alpha Tier and Holdings Sunburst"
-              >
-                {sunburstNodes.map((node, i) => (
-                  <path
-                    key={`${node.depth}-${node.name}-${i}`}
-                    d={node.path}
-                    className="dash-sunburst-arc"
-                    fill={node.color}
-                    fillOpacity={node.opacity}
-                    stroke="var(--bg-card)"
-                    strokeWidth={0.8}
-                    style={{ cursor: node.isLeaf ? 'pointer' : 'default' }}
-                    onMouseEnter={() => setHoveredArc(node)}
-                    onMouseLeave={() => setHoveredArc(null)}
-                    onClick={() => {
-                      if (node.isLeaf) navigate('/trading/terminal', { state: { symbol: node.name } });
-                    }}
-                  />
-                ))}
-                <text
-                  x="0"
-                  y="-3"
-                  textAnchor="middle"
-                  fill="var(--text-primary)"
-                  fontSize="9.5"
-                  fontWeight="800"
-                  fontFamily="var(--font-mono, monospace)"
+            <div className="dash-orbit-wrap">
+              <div className="dash-orbit-layout">
+                <svg
+                  ref={sunburstRef}
+                  viewBox="-72 -72 144 144"
+                  className="dash-orbit-svg"
+                  role="img"
+                  aria-label="Alpha Tier and Holdings Sunburst"
                 >
-                  {hoveredArc ? hoveredArc.name.slice(0, 8) : 'ALPHA'}
-                </text>
-                <text
-                  x="0"
-                  y="9"
-                  textAnchor="middle"
-                  fill="var(--text-muted)"
-                  fontSize="7"
-                  fontWeight="700"
-                  fontFamily="var(--font-mono, monospace)"
-                >
-                  {hoveredArc
-                    ? `₹${Math.round(hoveredArc.val).toLocaleString('en-IN')}`
-                    : `₹${Math.round(totalHoldingsValue).toLocaleString('en-IN')}`}
-                </text>
-              </svg>
-
-              <div className="dash-orbit-legend">
-                {sunburstNodes
-                  .filter((n) => n.depth === 1)
-                  .slice(0, 4)
-                  .map((b) => (
-                    <div
-                      key={b.name}
-                      className={`dash-orbit-legend-row ${hoveredArc?.name === b.name ? 'active' : ''}`}
-                      onMouseEnter={() => setHoveredArc(b)}
+                  {sunburstNodes.map((node, i) => (
+                    <path
+                      key={`${node.depth}-${node.name}-${i}`}
+                      d={node.path}
+                      className="dash-sunburst-arc"
+                      fill={node.color}
+                      fillOpacity={node.opacity}
+                      stroke="var(--bg-card)"
+                      strokeWidth={0.8}
+                      style={{ cursor: node.isLeaf ? 'pointer' : 'default' }}
+                      onMouseEnter={() => setHoveredArc(node)}
                       onMouseLeave={() => setHoveredArc(null)}
-                      onClick={() => navigate('/portfolio/rebalance')}
-                    >
-                      <div className="dash-orbit-legend-top">
-                        <span className="dash-legend-dot" style={{ background: b.color }} />
-                        <span className="dash-orbit-name">{b.name}</span>
-                        <span className="mono dash-orbit-pct">{b.pct.toFixed(0)}%</span>
-                      </div>
-                      <div className="dash-orbit-bar-bg">
-                        <div
-                          className="dash-orbit-bar-fill"
-                          style={{
-                            width: `${Math.max(4, b.pct)}%`,
-                            background: b.color,
-                          }}
-                        />
-                      </div>
-                    </div>
+                      onClick={() => {
+                        if (node.isLeaf) navigate('/trading/terminal', { state: { symbol: node.name } });
+                      }}
+                    />
                   ))}
+                  <text
+                    x="0"
+                    y="-3"
+                    textAnchor="middle"
+                    fill="var(--text-primary)"
+                    fontSize="9.5"
+                    fontWeight="800"
+                    fontFamily="var(--font-mono, monospace)"
+                  >
+                    {hoveredArc ? hoveredArc.name.slice(0, 8) : 'ALPHA'}
+                  </text>
+                  <text
+                    x="0"
+                    y="9"
+                    textAnchor="middle"
+                    fill="var(--text-muted)"
+                    fontSize="7"
+                    fontWeight="700"
+                    fontFamily="var(--font-mono, monospace)"
+                  >
+                    {hoveredArc
+                      ? `₹${Math.round(hoveredArc.val).toLocaleString('en-IN')}`
+                      : `₹${Math.round(totalHoldingsValue).toLocaleString('en-IN')}`}
+                  </text>
+                </svg>
+
+                <div className="dash-orbit-legend">
+                  {sunburstNodes
+                    .filter((n) => n.depth === 1)
+                    .slice(0, 4)
+                    .map((b) => (
+                      <div
+                        key={b.name}
+                        className={`dash-orbit-legend-row ${hoveredArc?.name === b.name ? 'active' : ''}`}
+                        onMouseEnter={() => setHoveredArc(b)}
+                        onMouseLeave={() => setHoveredArc(null)}
+                        onClick={() => navigate('/portfolio/rebalance')}
+                      >
+                        <div className="dash-orbit-legend-top">
+                          <span className="dash-legend-dot" style={{ background: b.color }} />
+                          <span className="dash-orbit-name">{b.name}</span>
+                          <span className="mono dash-orbit-pct">{b.pct.toFixed(0)}%</span>
+                        </div>
+                        <div className="dash-orbit-bar-bg">
+                          <div
+                            className="dash-orbit-bar-fill"
+                            style={{
+                              width: `${Math.max(4, b.pct)}%`,
+                              background: b.color,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+              <div className="dash-orbit-kpis">
+                <div className="dash-orbit-kpi">
+                  <span>Win Breadth</span>
+                  <strong className="mono" style={{ color: '#10b981' }}>{winRatePct.toFixed(0)}% ({positiveCount}/{normalizedHoldings.length})</strong>
+                </div>
+                <div className="dash-orbit-kpi">
+                  <span>Alpha ≥10%</span>
+                  <strong className="mono" style={{ color: '#f59e0b' }}>{topTier ? `${topTier.pct.toFixed(1)}% wt` : '0.0%'}</strong>
+                </div>
+                <div className="dash-orbit-kpi">
+                  <span>Tracked Val</span>
+                  <strong className="mono">{formatCurrency(totalHoldingsValue)}</strong>
+                </div>
               </div>
             </div>
           )}
@@ -1067,6 +1140,9 @@ export function DashboardAdvancedWidgets({
     }
 
     if (w.id === 'vault_matrix') {
+      const totalFreeAll = vaultSlices.totalFree ?? 0;
+      const totalUsedAll = vaultSlices.totalUsed ?? 0;
+      const utilOverallPct = totalFreeAll + totalUsedAll > 0 ? (totalUsedAll / (totalFreeAll + totalUsedAll)) * 100 : 0;
       return (
         <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
@@ -1081,36 +1157,52 @@ export function DashboardAdvancedWidgets({
           {vaultSlices.arcs.length === 0 ? (
             <div className="dash-widget-empty">Connect accounts to monitor vault cash &amp; margin.</div>
           ) : (
-            <div className="dash-matrix-list" ref={matrixRef}>
-              {vaultSlices.arcs.slice(0, 5).map((v) => {
-                const totalCashPool = Math.max(1, v.freeMargin + v.usedMargin);
-                const utilPct = Math.min(100, Math.round((v.usedMargin / totalCashPool) * 100));
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    className="dash-matrix-row"
-                    onClick={() => navigate('/vaults/vaults')}
-                  >
-                    <div className="dash-matrix-top">
-                      <span className="dash-matrix-name">
-                        <span className="dash-legend-dot" style={{ background: v.color }} />
-                        {v.label}
-                      </span>
-                      <span className="mono dash-matrix-cash">{formatCurrency(v.freeMargin)} free</span>
-                    </div>
-                    <div className="dash-matrix-bar-bg">
-                      <div
-                        className="dash-matrix-bar-fill dash-bar-shimmer"
-                        style={{
-                          width: `${Math.max(8, 100 - utilPct)}%`,
-                          background: `linear-gradient(90deg, ${v.color}, #10b981)`,
-                        }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="dash-orbit-wrap dash-matrix-wrap">
+              <div className="dash-matrix-list dash-matrix-grid-2col" ref={matrixRef}>
+                {vaultSlices.arcs.slice(0, 6).map((v) => {
+                  const totalCashPool = Math.max(1, v.freeMargin + v.usedMargin);
+                  const utilPct = Math.min(100, Math.round((v.usedMargin / totalCashPool) * 100));
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      className="dash-matrix-row"
+                      onClick={() => navigate('/vaults/vaults')}
+                    >
+                      <div className="dash-matrix-top">
+                        <span className="dash-matrix-name">
+                          <span className="dash-legend-dot" style={{ background: v.color }} />
+                          {v.label}
+                        </span>
+                        <span className="mono dash-matrix-cash">{formatCurrency(v.freeMargin)} free</span>
+                      </div>
+                      <div className="dash-matrix-bar-bg">
+                        <div
+                          className="dash-matrix-bar-fill dash-bar-shimmer"
+                          style={{
+                            width: `${Math.max(8, 100 - utilPct)}%`,
+                            background: `linear-gradient(90deg, ${v.color}, #10b981)`,
+                          }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="dash-orbit-kpis">
+                <div className="dash-orbit-kpi">
+                  <span>Pooled Free Cash</span>
+                  <strong className="mono" style={{ color: '#10b981' }}>{formatCurrency(totalFreeAll)}</strong>
+                </div>
+                <div className="dash-orbit-kpi">
+                  <span>Total Used Margin</span>
+                  <strong className="mono" style={{ color: '#f59e0b' }}>{formatCurrency(totalUsedAll)}</strong>
+                </div>
+                <div className="dash-orbit-kpi">
+                  <span>Margin Utilization</span>
+                  <strong className="mono">{utilOverallPct.toFixed(1)}% used</strong>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1129,6 +1221,7 @@ export function DashboardAdvancedWidgets({
       const armed = Boolean(algoStatus?.is_armed);
       const phase = String(algoStatus?.countdown?.phase || 'STANDBY').replace(/_/g, ' ');
       const activeCount = Array.isArray(algoStatus?.today_active_strategies) ? algoStatus.today_active_strategies.length : 0;
+      const activeRatioPct = Math.min(100, Math.round((activeCount / 12) * 100));
       const openPaper = Number(paperPositions?.open_count ?? 0);
       const closedPaper = Number(paperPositions?.closed_count ?? 0);
       const netMtm = Number(paperPositions?.net_mtm ?? 0);
@@ -1144,6 +1237,11 @@ export function DashboardAdvancedWidgets({
               <span className="dash-live-dot" />
               {armed ? 'ARMED' : 'STANDBY'}
             </span>
+          </div>
+
+          <div className="dash-regime-spectrum" title={`Active strategy slots: ${activeCount} / 12`}>
+            <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(4, activeRatioPct)}%`, background: '#6366f1' }} />
+            <div className="dash-regime-seg" style={{ width: `${Math.max(2, 100 - activeRatioPct)}%`, background: 'color-mix(in srgb, var(--text-muted) 22%, transparent)' }} />
           </div>
 
           <div className="dash-summary-kpi-grid">
@@ -1251,6 +1349,10 @@ export function DashboardAdvancedWidgets({
     const eqRetPct = analyzerData?.yield_by_asset_class?.Equities;
     const mfRetPct = analyzerData?.yield_by_asset_class?.['Mutual Funds'];
     const topSector = analyzerData?.sector_breakdown?.[0];
+    const totalWealthPool = Math.max(1, eqVal + mfVal + totalAvailableCash);
+    const eqSharePct = (eqVal / totalWealthPool) * 100;
+    const mfSharePct = (mfVal / totalWealthPool) * 100;
+    const cashSharePct = Math.max(0, 100 - eqSharePct - mfSharePct);
     return (
       <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
         {() => (<>
@@ -1263,6 +1365,12 @@ export function DashboardAdvancedWidgets({
             <span className="dash-live-dot" />
             {analyzerData ? `${totalRetPct >= 0 ? '+' : ''}${totalRetPct.toFixed(1)}% Return` : 'Syncing'}
           </span>
+        </div>
+
+        <div className="dash-regime-spectrum" title={`Eq ${eqSharePct.toFixed(0)}% · MF ${mfSharePct.toFixed(0)}% · Cash ${cashSharePct.toFixed(0)}%`}>
+          <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(4, eqSharePct)}%`, background: '#6366f1' }} />
+          <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(4, mfSharePct)}%`, background: '#14b8a6' }} />
+          <div className="dash-regime-seg" style={{ width: `${Math.max(2, cashSharePct)}%`, background: '#10b981' }} />
         </div>
 
         {analyzerData ? (
