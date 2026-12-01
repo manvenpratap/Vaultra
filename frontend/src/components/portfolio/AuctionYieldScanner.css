@@ -337,6 +337,80 @@
   border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
+.asc-curve-legend-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.asc-legend-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.asc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.asc-dot.held { background: var(--profit-green, #10b981); }
+.asc-dot.unheld { background: var(--accent-amber, #f59e0b); }
+.asc-dot.neg { background: var(--loss-red, #ef4444); }
+
+.asc-curve-focus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  border-radius: 7px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+}
+
+.asc-focus-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.asc-focus-kicker {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.asc-focus-sym {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.asc-focus-tenor {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.asc-focus-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
 .asc-curve-meta {
   font-size: 11px;
   color: var(--text-muted);
@@ -345,6 +419,7 @@
 .asc-curve-svg-wrap {
   position: relative;
   width: 100%;
+  overflow: hidden;
 }
 
 .asc-curve-svg {
@@ -355,8 +430,14 @@
 }
 
 .asc-curve-axis-label {
-  font-size: 10px;
+  font-size: 9.5px;
   fill: var(--text-muted);
+  transition: fill 0.15s ease, font-weight 0.15s ease;
+}
+
+.asc-curve-axis-label.hovered {
+  fill: var(--text-primary);
+  font-weight: 800;
 }
 
 .asc-curve-empty {
@@ -463,11 +544,11 @@
     color: var(--text-muted);
   }
   .asc-table td:nth-child(1)::before { content: "Security"; }
-  .asc-table td:nth-child(2)::before { content: "Exchange"; }
+  .asc-table td:nth-child(2)::before { content: "Session Window"; }
   .asc-table td:nth-child(3)::before { content: "Market LTP"; }
-  .asc-table td:nth-child(4)::before { content: "Est. Auction"; }
-  .asc-table td:nth-child(5)::before { content: "Penalty"; }
-  .asc-table td:nth-child(6)::before { content: "Demat"; }
+  .asc-table td:nth-child(4)::before { content: "Est. Price"; }
+  .asc-table td:nth-child(5)::before { content: "Premium"; }
+  .asc-table td:nth-child(6)::before { content: "Demat Status"; }
   .asc-table td:nth-child(7)::before { content: "Net Yield"; }
   .asc-table td:nth-child(8)::before { content: "Action"; }
 }

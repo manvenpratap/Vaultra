@@ -22,11 +22,12 @@ interface YieldCurvePoint {
   yieldPct: number;
   grossYieldPct: number;
   isHeld: boolean;
+  opp: AuctionOpportunity;
 }
 
-const CURVE_WIDTH = 760;
-const CURVE_HEIGHT = 210;
-const CURVE_MARGIN = { top: 20, right: 24, bottom: 34, left: 48 };
+const CURVE_WIDTH = 920;
+const CURVE_HEIGHT = 250;
+const CURVE_MARGIN = { top: 22, right: 26, bottom: 64, left: 52 };
 
 export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerProps) {
   const [auctionData, setAuctionData] = useState<any>(null);
@@ -88,6 +89,7 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
           yieldPct,
           grossYieldPct,
           isHeld: Boolean(item.is_held_in_demat),
+          opp: item as AuctionOpportunity,
         };
       })
       .sort((a, b) => (a.maturityDays !== b.maturityDays ? a.maturityDays - b.maturityDays : a.yieldPct - b.yieldPct));
@@ -96,7 +98,7 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
       .scalePoint<string>()
       .domain(points.map((p) => p.id))
       .range([CURVE_MARGIN.left, CURVE_WIDTH - CURVE_MARGIN.right])
-      .padding(0.4);
+      .padding(0.45);
 
     const minY = d3.min(points, (d) => d.yieldPct) ?? 0;
     const maxY = d3.max(points, (d) => d.yieldPct) ?? 0;
@@ -108,6 +110,11 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
       .domain([yLower, yUpper])
       .nice(4)
       .range([CURVE_HEIGHT - CURVE_MARGIN.bottom, CURVE_MARGIN.top]);
+
+    const zeroY = yScale(0);
+    const plotTop = CURVE_MARGIN.top;
+    const plotBottom = CURVE_HEIGHT - CURVE_MARGIN.bottom;
+    const zeroOffsetPct = Math.min(100, Math.max(0, ((zeroY - plotTop) / Math.max(1, plotBottom - plotTop)) * 100));
 
     const lineGenerator = d3
       .line<YieldCurvePoint>()
@@ -126,6 +133,8 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
       points,
       xScale,
       yScale,
+      zeroY,
+      zeroOffsetPct,
       yTicks: yScale.ticks(4),
       linePath: lineGenerator(points) || '',
       areaPath: areaGenerator(points) || '',
@@ -184,16 +193,50 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
       <div className="asc-yield-curve-panel">
         <div className="asc-curve-header">
           <div className="asc-curve-title-group">
-            <TrendingUp size={14} color="var(--accent-amber, #f59e0b)" />
+            <TrendingUp size={14} color="var(--profit-green, #10b981)" />
             <span className="asc-curve-title">Auction Yield vs Maturity / Window Curve</span>
             <span className="asc-curve-badge mono">D3 · MonotoneX</span>
           </div>
           {yieldCurve && (
-            <span className="asc-curve-meta mono">
-              {yieldCurve.points.length} active {yieldCurve.points.length === 1 ? 'instrument' : 'instruments'}
-            </span>
+            <div className="asc-curve-legend-group mono">
+              <span className="asc-legend-tag"><span className="asc-dot held" /> Held in Demat</span>
+              <span className="asc-legend-tag"><span className="asc-dot unheld" /> Watch / Auction</span>
+              <span className="asc-legend-tag"><span className="asc-dot neg" /> Discount (&lt;0%)</span>
+              <span className="asc-curve-meta">{yieldCurve.points.length} active</span>
+            </div>
           )}
         </div>
+
+        {/* Dedicated Non-Overlapping Live Focus Telemetry Ribbon */}
+        {yieldCurve && (() => {
+          const focusPoint = hoveredPoint || yieldCurve.points.find((p) => p.isHeld) || yieldCurve.points[0];
+          if (!focusPoint) return null;
+          const netPos = focusPoint.yieldPct >= 0;
+          return (
+            <div className="asc-curve-focus-bar">
+              <div className="asc-focus-left">
+                <span className="asc-focus-kicker">{hoveredPoint ? 'INSPECTING' : 'HIGHLIGHTED'}</span>
+                <strong className="mono asc-focus-sym">{focusPoint.symbol}</strong>
+                <span className="asc-exch-badge">{focusPoint.exchange}</span>
+                <span className="asc-focus-tenor mono">{focusPoint.tenor}</span>
+                {focusPoint.isHeld && <span className="asc-held-pill mono">✓ Demat Eligible</span>}
+              </div>
+              <div className="asc-focus-metrics mono">
+                <span>
+                  Net Yield:{' '}
+                  <strong style={{ color: netPos ? 'var(--profit-green, #10b981)' : 'var(--loss-red, #ef4444)' }}>
+                    {netPos ? '+' : ''}{focusPoint.yieldPct.toFixed(2)}%
+                  </strong>
+                </span>
+                {focusPoint.grossYieldPct !== focusPoint.yieldPct && (
+                  <span>
+                    Gross: <strong>{focusPoint.grossYieldPct >= 0 ? '+' : ''}{focusPoint.grossYieldPct.toFixed(2)}%</strong>
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {!yieldCurve ? (
           <div className="asc-curve-empty">
@@ -211,15 +254,23 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
               aria-label="Auction Yield vs Maturity Curve"
             >
               <defs>
-                <linearGradient id="ascYieldAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent-amber, #f59e0b)" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="var(--accent-amber, #f59e0b)" stopOpacity="0.02" />
+                <linearGradient id="ascYieldAreaGrad" x1="0" y1={CURVE_MARGIN.top} x2="0" y2={CURVE_HEIGHT - CURVE_MARGIN.bottom} gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+                  <stop offset={`${yieldCurve.zeroOffsetPct}%`} stopColor="#10b981" stopOpacity="0.04" />
+                  <stop offset={`${Math.min(100, yieldCurve.zeroOffsetPct + 1)}%`} stopColor="#f43f5e" stopOpacity="0.06" />
+                  <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.25" />
+                </linearGradient>
+                <linearGradient id="ascYieldStrokeGrad" x1="0" y1={CURVE_MARGIN.top} x2="0" y2={CURVE_HEIGHT - CURVE_MARGIN.bottom} gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#10b981" />
+                  <stop offset={`${yieldCurve.zeroOffsetPct}%`} stopColor="#f59e0b" />
+                  <stop offset="100%" stopColor="#f43f5e" />
                 </linearGradient>
               </defs>
 
               {/* Horizontal Gridlines & Y-Axis Ticks */}
               {yieldCurve.yTicks.map((tick) => {
                 const y = yieldCurve.yScale(tick);
+                const isZero = Math.abs(tick) < 1e-6;
                 return (
                   <g key={tick}>
                     <line
@@ -227,9 +278,10 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                       x2={CURVE_WIDTH - CURVE_MARGIN.right}
                       y1={y}
                       y2={y}
-                      stroke="var(--border-subtle)"
-                      strokeDasharray={tick === 0 ? undefined : '3 3'}
-                      strokeWidth={1}
+                      stroke={isZero ? 'var(--text-muted)' : 'var(--border-subtle)'}
+                      strokeOpacity={isZero ? 0.55 : 0.85}
+                      strokeDasharray={isZero ? undefined : '3 3'}
+                      strokeWidth={isZero ? 1.25 : 1}
                     />
                     <text
                       x={CURVE_MARGIN.left - 8}
@@ -237,7 +289,7 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                       textAnchor="end"
                       className="asc-curve-axis-label mono"
                     >
-                      {tick.toFixed(1)}%
+                      {tick > 0 ? `+${tick.toFixed(1)}%` : `${tick.toFixed(1)}%`}
                     </text>
                   </g>
                 );
@@ -249,8 +301,8 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                 <path
                   d={yieldCurve.linePath}
                   fill="none"
-                  stroke="var(--accent-amber, #f59e0b)"
-                  strokeWidth={2.25}
+                  stroke="url(#ascYieldStrokeGrad)"
+                  strokeWidth={2.5}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -267,50 +319,71 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                     y2={CURVE_HEIGHT - CURVE_MARGIN.bottom}
                     stroke="var(--accent-cyan, #38bdf8)"
                     strokeDasharray="3 3"
-                    strokeWidth={1}
-                    opacity={0.75}
+                    strokeWidth={1.25}
+                    opacity={0.85}
                   />
                 );
               })()}
 
-              {/* X-Axis Labels & Interactive Data Points */}
-              {yieldCurve.points.map((pt) => {
+              {/* Slanted Non-Overlapping X-Axis Labels & Interactive Data Points */}
+              {yieldCurve.points.map((pt, idx) => {
                 const cx = yieldCurve.xScale(pt.id) ?? CURVE_MARGIN.left;
                 const cy = yieldCurve.yScale(pt.yieldPct);
                 const isHovered = hoveredId === pt.id;
-                const dotColor = pt.isHeld
-                  ? 'var(--profit-green, #10b981)'
-                  : 'var(--accent-amber, #f59e0b)';
+                const dotColor = pt.yieldPct < 0
+                  ? 'var(--loss-red, #ef4444)'
+                  : pt.isHeld
+                    ? 'var(--profit-green, #10b981)'
+                    : 'var(--accent-amber, #f59e0b)';
+                const tickBaseY = CURVE_HEIGHT - CURVE_MARGIN.bottom + 14;
+                const labelStep = yieldCurve.points.length > 22 ? 2 : 1;
+                const showTick = isHovered || idx % labelStep === 0;
 
                 return (
                   <g key={pt.id}>
-                    <text
-                      x={cx}
-                      y={CURVE_HEIGHT - 10}
-                      textAnchor="middle"
-                      className="asc-curve-axis-label mono"
-                    >
-                      {pt.symbol.length > 10 ? `${pt.symbol.slice(0, 9)}…` : pt.symbol}
-                    </text>
+                    {showTick && (
+                      <text
+                        x={cx}
+                        y={tickBaseY}
+                        textAnchor="end"
+                        transform={`rotate(-32, ${cx}, ${tickBaseY})`}
+                        className={`asc-curve-axis-label mono ${isHovered ? 'hovered' : ''}`}
+                      >
+                        {pt.symbol.length > 11 ? `${pt.symbol.slice(0, 10)}…` : pt.symbol}
+                      </text>
+                    )}
 
-                    {/* Invisible larger hit target for smooth hover */}
+                    {/* Invisible larger hit target for smooth hover & click-to-inspect */}
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={14}
+                      r={16}
                       fill="transparent"
                       style={{ cursor: 'pointer' }}
                       onMouseEnter={() => setHoveredId(pt.id)}
                       onFocus={() => setHoveredId(pt.id)}
                       onBlur={() => setHoveredId(null)}
+                      onClick={() => handleOpenCombo(pt.opp)}
                       tabIndex={0}
                       aria-label={`${pt.symbol}, ${pt.tenor}, yield ${pt.yieldPct.toFixed(2)}%`}
                     />
 
+                    {isHovered && (
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={9}
+                        fill="none"
+                        stroke={dotColor}
+                        strokeWidth={1.5}
+                        opacity={0.5}
+                        pointerEvents="none"
+                      />
+                    )}
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={isHovered ? 6 : 4}
+                      r={isHovered ? 6 : 4.2}
                       fill={dotColor}
                       stroke="var(--bg-card)"
                       strokeWidth={2}
@@ -320,45 +393,6 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                 );
               })}
             </svg>
-
-            {hoveredPoint && (() => {
-              const hx = yieldCurve.xScale(hoveredPoint.id) ?? CURVE_MARGIN.left;
-              const hy = yieldCurve.yScale(hoveredPoint.yieldPct);
-              const leftPct = (hx / CURVE_WIDTH) * 100;
-              const topPct = (hy / CURVE_HEIGHT) * 100;
-              const alignRight = leftPct > 68;
-              return (
-                <div
-                  className="asc-curve-tooltip"
-                  style={{
-                    left: `${leftPct}%`,
-                    top: `${Math.max(8, topPct - 8)}%`,
-                    transform: alignRight ? 'translate(-105%, -50%)' : 'translate(10px, -50%)',
-                  }}
-                >
-                  <div className="asc-tooltip-head">
-                    <strong className="mono">{hoveredPoint.symbol}</strong>
-                    <span className="asc-exch-badge">{hoveredPoint.exchange}</span>
-                  </div>
-                  <div className="asc-tooltip-row">
-                    <span>Tenor / Window</span>
-                    <span className="mono">{hoveredPoint.tenor}</span>
-                  </div>
-                  <div className="asc-tooltip-row">
-                    <span>Indicative / Net Yield</span>
-                    <span className="mono" style={{ color: 'var(--profit-green, #10b981)', fontWeight: 700 }}>
-                      +{hoveredPoint.yieldPct.toFixed(2)}%
-                    </span>
-                  </div>
-                  {hoveredPoint.grossYieldPct !== hoveredPoint.yieldPct && (
-                    <div className="asc-tooltip-row">
-                      <span>Gross Yield</span>
-                      <span className="mono">+{hoveredPoint.grossYieldPct.toFixed(2)}%</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
           </div>
         )}
       </div>
