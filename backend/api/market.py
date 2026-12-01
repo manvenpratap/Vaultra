@@ -1,6 +1,7 @@
 """Market Data API providing live quotes, historical data, fundamental & technical analytics, and master polling toggle controls."""
 from __future__ import annotations
 import asyncio
+import base64
 import json
 import math
 import requests
@@ -3177,6 +3178,10 @@ async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExec
 _LOGO_CACHE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "logo_cache"))
 _LOGO_NEGATIVE_CACHE: Dict[str, float] = {}
 _LOGO_NEG_TTL = 86400.0  # 24 hours
+# 1x1 transparent PNG so unmapped/unavailable logos trigger monogram fallback without browser 404 console errors
+_FALLBACK_1X1_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+)
 
 _AMC_DOMAIN_MAP: Dict[str, str] = {
     "HDFC": "hdfcfund.com",
@@ -3250,6 +3255,11 @@ _EQUITY_DOMAIN_MAP: Dict[str, str] = {
     "BSE": "bseindia.com", "CDSL": "cdslindia.com", "MCX": "mcxindia.com",
     "ANGELONE": "angelone.in", "SWIGGY": "swiggy.com", "PAYTM": "paytm.com",
     "POLICYBZR": "policybazaar.com", "NYKAA": "nykaa.com",
+    "PRAJIND": "praj.net", "RAMCOSYS": "ramco.com", "GRAPHITE": "graphiteindia.com",
+    "TMPV": "tatamotors.com", "GLENMARK": "glenmarkpharma.com", "EMCURE": "emcure.com",
+    "CASTROLIND": "castrol.com", "INDGN": "indegene.com", "GUFICBIO": "gufic.com",
+    "NH": "narayanahealth.org", "NATIONALUM": "nalcoindia.com",
+    "SHRIPISTON": "shrirampistons.com", "LUMAXTECH": "lumaxworld.in",
 }
 
 
@@ -3340,23 +3350,33 @@ async def get_instrument_logo(
     name: str = Query("", max_length=160),
     type: str = Query("equity", max_length=16),
 ):
-    """Serves a disk-cached company or AMC logo PNG for an instrument, or 404 for monogram fallback."""
+    """Serves a disk-cached company or AMC logo PNG, or 1x1 fallback PNG for clean monogram rendering without 404 console noise."""
     from fastapi import Response
+
+    def fallback_response():
+        return Response(
+            content=_FALLBACK_1X1_PNG,
+            media_type="image/png",
+            headers={
+                "Cache-Control": "public, max-age=86400",
+                "X-Logo-Fallback": "monogram",
+            },
+        )
 
     inst_type = (type or "equity").strip().lower()
     cache_key, known_domain = _normalize_logo_symbol(symbol, inst_type, name)
     if not cache_key:
-        raise HTTPException(status_code=404, detail="Invalid symbol")
+        return fallback_response()
 
     neg_ts = _LOGO_NEGATIVE_CACHE.get(cache_key)
     if neg_ts and (time.time() - neg_ts) < _LOGO_NEG_TTL:
-        raise HTTPException(status_code=404, detail="Logo unavailable")
+        return fallback_response()
 
     raw_base = cache_key if not cache_key.startswith("MF_") else ""
     img_bytes = await asyncio.to_thread(_fetch_and_cache_logo_sync, cache_key, known_domain, raw_base)
     if not img_bytes:
         _LOGO_NEGATIVE_CACHE[cache_key] = time.time()
-        raise HTTPException(status_code=404, detail="Logo unavailable")
+        return fallback_response()
 
     return Response(
         content=img_bytes,

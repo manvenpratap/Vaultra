@@ -27,6 +27,8 @@ const PALETTE = [
   '#14b8a6',
 ];
 
+const fallbackLogoUrls = new Set<string>();
+
 function cleanBaseSymbol(raw: string): string {
   let s = (raw || '').trim().toUpperCase();
   for (const suffix of ['.NS', '.BO', '-EQ', '-BE', '-BL', '-BZ']) {
@@ -48,7 +50,6 @@ function getInitials(symbol: string, name?: string, type?: string): string {
 }
 
 export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }: InstrumentLogoProps) {
-  const [imgFailed, setImgFailed] = useState(false);
   const [iconsEnabled, setIconsEnabled] = useState<boolean>(areInstrumentIconsEnabled);
 
   useEffect(() => {
@@ -83,6 +84,12 @@ export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }
     return `${getApiBase()}/market/logo?${params.toString()}`;
   }, [symbol, name, type]);
 
+  const [imgFailed, setImgFailed] = useState<boolean>(() => !logoUrl || fallbackLogoUrls.has(logoUrl));
+
+  useEffect(() => {
+    setImgFailed(!logoUrl || fallbackLogoUrls.has(logoUrl));
+  }, [logoUrl]);
+
   if (!iconsEnabled) return null;
 
   return (
@@ -109,10 +116,14 @@ export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }
           onLoad={(e) => {
             const img = e.currentTarget;
             if (img.naturalWidth < 40 || img.naturalHeight < 40) {
+              fallbackLogoUrls.add(logoUrl);
               setImgFailed(true);
             }
           }}
-          onError={() => setImgFailed(true)}
+          onError={() => {
+            fallbackLogoUrls.add(logoUrl);
+            setImgFailed(true);
+          }}
         />
       )}
     </span>
