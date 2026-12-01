@@ -868,10 +868,11 @@
 
 .backtest-workspace-tabs {
   display: flex;
+  flex-wrap: wrap;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   margin-bottom: 24px;
-  gap: 8px;
-  overflow-x: auto;
+  gap: 2px 6px;
+  overflow-x: visible;
 }
 
 @media (max-width: 768px) {

@@ -101,7 +101,7 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
   const IconComponent = action.includes('BUY') ? TrendingUp : action.includes('SELL') ? TrendingDown : Minus;
 
   return (
-    <div style={{ position: 'relative', display: 'inline-flex' }} ref={tooltipRef}>
+    <div className="ai-rec-pill-wrap" ref={tooltipRef}>
       <button
         onClick={(e) => { e.stopPropagation(); setTooltipVisible(v => !v); }}
         style={{
@@ -226,7 +226,19 @@ export function PortfolioTable({
   selectedAccountId: _selectedAccountId = 'ALL'
 }: PortfolioTableProps) {
   const { showSuccess, showError } = useAppModal();
-  const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
+  const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('vaultra_table_density');
+      if (saved === 'compact' || saved === 'default' || saved === 'comfortable') return saved;
+    }
+    return 'default';
+  });
+  const updateDensity = (next: 'compact' | 'default' | 'comfortable') => {
+    setDensity(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('vaultra_table_density', next);
+    }
+  };
   const [groupBy, setGroupBy] = useState<'account' | 'symbol'>('account');
   const [converting, setConverting] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
@@ -702,28 +714,34 @@ export function PortfolioTable({
           </button>
 
           {/* Density Control */}
-          <div className="density-toggle-group">
+          <div className="density-toggle-group" role="group" aria-label="Table View Style">
             <button
               type="button"
               className={`density-btn ${density === 'compact' ? 'active' : ''}`}
-              onClick={() => setDensity('compact')}
-              title="Compact View"
+              onClick={() => updateDensity('compact')}
+              title="Compact Matrix — Dense Single-Line Tape"
+              data-tooltip="Compact Matrix (Single-Line)"
+              aria-label="Compact Matrix View"
             >
               <AlignJustify size={13} />
             </button>
             <button
               type="button"
               className={`density-btn ${density === 'default' ? 'active' : ''}`}
-              onClick={() => setDensity('default')}
-              title="Default View"
+              onClick={() => updateDensity('default')}
+              title="Default Ledger — Balanced 2-Line View"
+              data-tooltip="Default Ledger (Balanced)"
+              aria-label="Default Ledger View"
             >
               <LayoutList size={13} />
             </button>
             <button
               type="button"
               className={`density-btn ${density === 'comfortable' ? 'active' : ''}`}
-              onClick={() => setDensity('comfortable')}
-              title="Comfortable View"
+              onClick={() => updateDensity('comfortable')}
+              title="Detailed Cards — Expanded Row Cards"
+              data-tooltip="Detailed Cards (Expanded)"
+              aria-label="Detailed Cards View"
             >
               <GanttChart size={13} />
             </button>
@@ -997,39 +1015,45 @@ export function PortfolioTable({
                                 </td>
 
                                 {/* Quantity & Avg Price */}
-                                <td className="mono right-align">
-                                  <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                                    {itemQty}
-                                  </div>
-                                  <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                    @ {formatCurrency(itemAvg)}
+                                <td className="mono right-align cell-metric-stack">
+                                  <div className="cell-metric-pair">
+                                    <div className="mono bold cell-primary">
+                                      {itemQty}
+                                    </div>
+                                    <div className="mono sub-metric">
+                                      @ {formatCurrency(itemAvg)}
+                                    </div>
                                   </div>
                                 </td>
 
                                 {/* LTP with Per-Share Spread */}
-                                <td className="mono right-align">
-                                  <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                                    <ShimmerPrice value={itemCur} />
-                                  </div>
-                                  <div className={`mono ${getPnlClass(spread)}`} style={{ fontSize: '11px' }}>
-                                    {spread > 0 ? '+' : ''}{formatCurrency(spread)} / sh
+                                <td className="mono right-align cell-metric-stack">
+                                  <div className="cell-metric-pair">
+                                    <div className="mono bold cell-primary">
+                                      <ShimmerPrice value={itemCur} />
+                                    </div>
+                                    <div className={`mono sub-metric ${getPnlClass(spread)}`}>
+                                      {spread > 0 ? '+' : ''}{formatCurrency(spread)} / sh
+                                    </div>
                                   </div>
                                 </td>
 
                                 {/* Current Valuation & Invested Capital */}
-                                <td className="mono right-align">
-                                  <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                                    {formatCurrency(itemCurVal)}
-                                  </div>
-                                  <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                                    inv {formatCurrency(itemInvested)}
+                                <td className="mono right-align cell-metric-stack">
+                                  <div className="cell-metric-pair">
+                                    <div className="mono bold cell-primary">
+                                      {formatCurrency(itemCurVal)}
+                                    </div>
+                                    <div className="mono sub-metric">
+                                      inv {formatCurrency(itemInvested)}
+                                    </div>
                                   </div>
                                 </td>
 
                                 {/* Portfolio Weight & Micro Bar */}
                                 <td className="mono right-align">
                                   <div className="weight-cell-flex">
-                                    <span className="mono bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
+                                    <span className="mono bold cell-weight-pct">
                                       {itemWeight.toFixed(1)}%
                                     </span>
                                     <div className="weight-meter-track" title={`${itemWeight.toFixed(2)}% of total portfolio`}>
@@ -1042,12 +1066,14 @@ export function PortfolioTable({
                                 </td>
 
                                 {/* Unrealized P&L & Return % */}
-                                <td className="mono right-align">
-                                  <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '13px' }}>
-                                    {itemPnl > 0 ? '+' : ''}{formatCurrency(itemPnl)}
-                                  </div>
-                                  <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
-                                    {' '}{formatPercent(itemPnlPct)}
+                                <td className="mono right-align cell-metric-stack">
+                                  <div className="cell-metric-pair">
+                                    <div className={`mono bold cell-primary ${getPnlClass(itemPnl)}`}>
+                                      {itemPnl > 0 ? '+' : ''}{formatCurrency(itemPnl)}
+                                    </div>
+                                    <div className={`mono bold sub-metric cell-pnl-pct ${getPnlClass(itemPnl)}`}>
+                                      {formatPercent(itemPnlPct)}
+                                    </div>
                                   </div>
                                 </td>
 
@@ -1215,36 +1241,42 @@ export function PortfolioTable({
                       </td>
 
                       {/* Total Quantity & Weighted Avg Price */}
-                      <td className="mono right-align">
-                        <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                          {group.qty}
-                        </div>
-                        <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                          @ {formatCurrency(group.avgPrice)}
+                      <td className="mono right-align cell-metric-stack">
+                        <div className="cell-metric-pair">
+                          <div className="mono bold cell-primary">
+                            {group.qty}
+                          </div>
+                          <div className="mono sub-metric">
+                            @ {formatCurrency(group.avgPrice)}
+                          </div>
                         </div>
                       </td>
 
                       {/* LTP */}
-                      <td className="mono right-align">
-                        <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                          <ShimmerPrice value={group.currentPrice} />
+                      <td className="mono right-align cell-metric-stack">
+                        <div className="cell-metric-pair">
+                          <div className="mono bold cell-primary">
+                            <ShimmerPrice value={group.currentPrice} />
+                          </div>
                         </div>
                       </td>
 
                       {/* Total Consolidated Valuation & Total Invested */}
-                      <td className="mono right-align">
-                        <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                          {formatCurrency(group.currentValue)}
-                        </div>
-                        <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                          inv {formatCurrency(group.invested)}
+                      <td className="mono right-align cell-metric-stack">
+                        <div className="cell-metric-pair">
+                          <div className="mono bold cell-primary">
+                            {formatCurrency(group.currentValue)}
+                          </div>
+                          <div className="mono sub-metric">
+                            inv {formatCurrency(group.invested)}
+                          </div>
                         </div>
                       </td>
 
                       {/* Portfolio Weight & Micro Bar */}
                       <td className="mono right-align">
                         <div className="weight-cell-flex">
-                          <span className="mono bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
+                          <span className="mono bold cell-weight-pct">
                             {group.weight.toFixed(1)}%
                           </span>
                           <div className="weight-meter-track" title={`${group.weight.toFixed(2)}% of total portfolio`}>
@@ -1257,12 +1289,14 @@ export function PortfolioTable({
                       </td>
 
                       {/* Total Consolidated P&L */}
-                      <td className="mono right-align">
-                        <div className={`mono bold ${getPnlClass(group.pnl)}`} style={{ fontSize: '13px' }}>
-                          {group.pnl > 0 ? '+' : ''}{formatCurrency(group.pnl)}
-                        </div>
-                        <div className={`mono bold ${getPnlClass(group.pnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
-                          {' '}{formatPercent(group.pnlPct)}
+                      <td className="mono right-align cell-metric-stack">
+                        <div className="cell-metric-pair">
+                          <div className={`mono bold cell-primary ${getPnlClass(group.pnl)}`}>
+                            {group.pnl > 0 ? '+' : ''}{formatCurrency(group.pnl)}
+                          </div>
+                          <div className={`mono bold sub-metric cell-pnl-pct ${getPnlClass(group.pnl)}`}>
+                            {formatPercent(group.pnlPct)}
+                          </div>
                         </div>
                       </td>
 
@@ -1397,7 +1431,7 @@ export function PortfolioTable({
       </div>
 
       {/* ── Native Mobile High-Density Cards View (Zero Sideways Scroll) ── */}
-      <div className="mobile-cards-view">
+      <div className={`mobile-cards-view density-${density}`} data-density={density}>
         {data.length === 0 ? (
           <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
             No {isHoldings ? 'stock holdings' : 'open positions'} found in this portfolio view.
@@ -1447,7 +1481,7 @@ export function PortfolioTable({
 
                 {/* Cards List (Rendered when expanded) */}
                 {!isCollapsed && (
-                  <div className="mobile-cards-list">
+                  <div className={`mobile-cards-list density-${density}`}>
                     {(() => {
                       const pageSize = accountPageLimits[accId] || 25;
                       const visibleItems = items.slice(0, pageSize);
@@ -1494,8 +1528,8 @@ export function PortfolioTable({
                                       {formatCurrency(itemCurVal)}
                                     </div>
                                     <div className={`mobile-card-pnl mono bold ${getPnlClass(itemPnl)}`}>
-                                      {itemPnl > 0 ? '+' : ''}{formatCurrency(itemPnl)}
-                                      <span className="mobile-card-pct"> ({formatPercent(itemPnlPct)})</span>
+                                      <span className="mobile-card-pnl-amt">{itemPnl > 0 ? '+' : ''}{formatCurrency(itemPnl)}</span>
+                                      <span className="mobile-card-pct">({formatPercent(itemPnlPct)})</span>
                                     </div>
                                   </div>
                                 </div>
@@ -1643,8 +1677,8 @@ export function PortfolioTable({
                       {formatCurrency(group.currentValue)}
                     </div>
                     <div className={`mobile-card-pnl mono bold ${getPnlClass(group.pnl)}`}>
-                      {group.pnl > 0 ? '+' : ''}{formatCurrency(group.pnl)}
-                      <span className="mobile-card-pct"> ({formatPercent(group.pnlPct)})</span>
+                      <span className="mobile-card-pnl-amt">{group.pnl > 0 ? '+' : ''}{formatCurrency(group.pnl)}</span>
+                      <span className="mobile-card-pct">({formatPercent(group.pnlPct)})</span>
                     </div>
                   </div>
                 </div>

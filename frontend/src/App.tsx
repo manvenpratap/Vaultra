@@ -200,9 +200,14 @@ function AppInner() {
                   <Route path="options" element={<OptionsMatrix />} />
                   <Route path="strategy-builder" element={<DerivativesStrategyBuilder />} />
                   <Route path="backtest" element={<Backtest embedded initialTab="overview" />} />
-                  <Route path="backtest/validation" element={<Backtest embedded initialTab="monte_carlo" />} />
+                  <Route path="backtest/replay" element={<Backtest embedded initialTab="replay" />} />
+                  <Route path="backtest/monte-carlo" element={<Backtest embedded initialTab="monte_carlo" />} />
+                  <Route path="backtest/walk-forward" element={<Backtest embedded initialTab="walk_forward" />} />
+                  <Route path="backtest/validation" element={<Navigate to="/lab/backtest/monte-carlo" replace />} />
                   <Route path="backtest/optimize" element={<Backtest embedded initialTab="optimize" />} />
+                  <Route path="backtest/compare" element={<Backtest embedded initialTab="compare" />} />
                   <Route path="backtest/trades" element={<Backtest embedded initialTab="trades" />} />
+                  <Route path="backtest/monthly" element={<Backtest embedded initialTab="monthly" />} />
                   <Route path="signals" element={<AICommand />} />
                   <Route path="mood" element={<MarketMoodHub />} />
                   <Route path="multibagger" element={<MultibaggerResearchView />} />

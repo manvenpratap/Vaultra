@@ -1150,13 +1150,18 @@
 
 /* Compact Matrix Mode */
 .harvest-lots-table.compact-mode th {
-  padding: 8px 8px;
+  padding: 6px 8px;
   font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
 .harvest-lots-table.compact-mode td {
-  padding: 7px 8px;
-  font-size: 11.5px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.harvest-lots-table.compact-mode tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
 }
 
 /* ── Floating Sticky Batch Action Bar ────────────────────────────────────── */
@@ -2128,6 +2133,31 @@
     display: flex !important;
     flex-direction: column;
     gap: 10px;
+  }
+  .mobile-cards-view.compact-mode {
+    gap: 3px !important;
+  }
+  .mobile-cards-view.compact-mode .report-row-compact,
+  .mobile-cards-view.compact-mode .mobile-report-card {
+    padding: 6px 8px;
+    border-radius: 6px;
+    gap: 2px;
+    background: color-mix(in srgb, var(--text-primary) 2%, transparent);
+    border: 1px solid var(--border-subtle);
+  }
+  .mobile-cards-view.compact-mode .mobile-card-symbol {
+    font-size: 12.5px;
+  }
+  .mobile-cards-view.compact-mode .mobile-card-tag,
+  .mobile-cards-view.compact-mode .mobile-card-metrics-grid .card-metric-label {
+    display: none;
+  }
+  .mobile-cards-view.compact-mode .mobile-card-metrics-grid {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+    gap: 8px;
   }
   .reports-realized-pnl-desc {
     display: none !important;

@@ -271,12 +271,12 @@
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-muted);
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  text-transform: none !important;
-  font-family: inherit !important;
-  letter-spacing: 0.01em !important;
-  padding: 9px 10px !important;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: none;
+  font-family: inherit;
+  letter-spacing: 0.01em;
+  padding: 9px 10px;
   text-align: left;
   white-space: nowrap;
   user-select: none;
@@ -307,7 +307,7 @@
 }
 
 .table-wrapper table td {
-  padding: 8px 10px !important;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-primary);
   vertical-align: middle;
@@ -327,17 +327,205 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Density scaling (Institutional High-Density Data Standards) */
-table[data-density="compact"] th,
-table[data-density="compact"] td {
-  padding: 5px 10px;
+.ai-rec-pill-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.table-wrapper table td.right-align .mono {
+  white-space: nowrap;
+}
+
+.cell-metric-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.cell-primary {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.sub-metric {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.cell-weight-pct {
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+/* ── View Mode Styles (Distinct Visual & Data Representations) ────────────── */
+/* 1. Compact Matrix: Dense Single-Line Financial Tape with Zebra Bands */
+.table-wrapper table[data-density="compact"] th {
+  padding: 6px 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.table-wrapper table[data-density="compact"] td {
+  padding: 4px 8px;
   font-size: 11.5px;
 }
 
-table[data-density="comfortable"] th,
-table[data-density="comfortable"] td {
-  padding: 8px 12px;
+.table-wrapper table[data-density="compact"] tbody tr.holding-data-row:nth-child(even) td {
+  background: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
+}
+
+.table-wrapper table[data-density="compact"] .cell-metric-pair {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.table-wrapper table[data-density="compact"] .cell-primary {
+  font-size: 11.5px;
+}
+
+.table-wrapper table[data-density="compact"] .sub-metric {
+  font-size: 10px;
+  opacity: 0.78;
+}
+
+.table-wrapper table[data-density="compact"] .symbol-flex {
+  gap: 5px;
+}
+
+.table-wrapper table[data-density="compact"] .symbol-flex img,
+.table-wrapper table[data-density="compact"] .symbol-flex svg {
+  transform: scale(0.82);
+  transform-origin: left center;
+}
+
+.table-wrapper table[data-density="compact"] .symbol-name {
   font-size: 12px;
+}
+
+.table-wrapper table[data-density="compact"] .exchange-tag,
+.table-wrapper table[data-density="compact"] .weight-meter-track {
+  display: none;
+}
+
+.table-wrapper table[data-density="compact"] .cell-weight-pct {
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+
+.table-wrapper table[data-density="compact"] .btn-table-action {
+  min-height: 20px;
+  padding: 1px 6px;
+  font-size: 10px;
+  border-radius: 4px;
+}
+
+.table-wrapper table[data-density="compact"] .mf-scheme-stack,
+.table-wrapper table[data-density="compact"] .sip-scheme-stack {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 8px !important;
+}
+
+.table-wrapper table[data-density="compact"] .mf-scheme-name,
+.table-wrapper table[data-density="compact"] .sip-scheme-name {
+  font-size: 12px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+/* 2. Default Ledger: Balanced Institutional 2-Line Stack */
+.table-wrapper table[data-density="default"] th {
+  padding: 9px 10px;
+}
+
+.table-wrapper table[data-density="default"] td {
+  padding: 8px 10px;
+}
+
+/* 3. Detailed Card-Rows: Elevated Separated Analytical Cards */
+.table-wrapper table[data-density="comfortable"] {
+  border-collapse: separate;
+  border-spacing: 0 7px;
+}
+
+.table-wrapper table[data-density="comfortable"] th {
+  padding: 10px 14px;
+  font-size: 12px;
+  border-bottom: none;
+}
+
+.table-wrapper table[data-density="comfortable"] td {
+  padding: 13px 14px;
+  font-size: 13.5px;
+}
+
+.table-wrapper table[data-density="comfortable"] tbody tr.holding-data-row td,
+.table-wrapper table[data-density="comfortable"] tbody tr.group-row td {
+  background: color-mix(in srgb, var(--text-primary) 2%, var(--bg-card));
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.table-wrapper table[data-density="comfortable"] tbody tr.holding-data-row td:first-child,
+.table-wrapper table[data-density="comfortable"] tbody tr.group-row td:first-child {
+  border-left: 3px solid color-mix(in srgb, var(--accent-cyan) 45%, var(--border-subtle));
+  border-radius: 8px 0 0 8px;
+}
+
+.table-wrapper table[data-density="comfortable"] tbody tr.holding-data-row td:last-child,
+.table-wrapper table[data-density="comfortable"] tbody tr.group-row td:last-child {
+  border-right: 1px solid var(--border-subtle);
+  border-radius: 0 8px 8px 0;
+}
+
+.table-wrapper table[data-density="comfortable"] tbody tr.holding-data-row:hover td,
+.table-wrapper table[data-density="comfortable"] tbody tr.group-row:hover td {
+  background: color-mix(in srgb, var(--accent-cyan) 5%, var(--bg-card));
+  border-top-color: color-mix(in srgb, var(--accent-cyan) 28%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--accent-cyan) 28%, transparent);
+}
+
+.table-wrapper table[data-density="comfortable"] .symbol-name {
+  font-size: 14.5px;
+}
+
+.table-wrapper table[data-density="comfortable"] .cell-primary {
+  font-size: 14px;
+}
+
+.table-wrapper table[data-density="comfortable"] .sub-metric {
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.table-wrapper table[data-density="comfortable"] .cell-pnl-pct {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+
+.table-wrapper table[data-density="comfortable"] .weight-meter-track {
+  width: 72px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.table-wrapper table[data-density="comfortable"] .btn-table-action {
+  min-height: 28px;
+  padding: 5px 12px;
+  font-size: 11.5px;
 }
 
 .empty-state {
@@ -982,10 +1170,26 @@ table[data-density="comfortable"] td {
     font-size: 11px;
   }
 
+  .mobile-cards-view.density-compact {
+    gap: 4px;
+  }
+
+  .mobile-cards-view.density-comfortable {
+    gap: 10px;
+  }
+
   .mobile-cards-list {
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+
+  .mobile-cards-list.density-compact {
+    gap: 3px;
+  }
+
+  .mobile-cards-list.density-comfortable {
+    gap: 10px;
   }
 
   /* Sleek High-Density Mobile Holding Card */
@@ -999,7 +1203,7 @@ table[data-density="comfortable"] td {
     flex-direction: column;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
     cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
@@ -1016,16 +1220,97 @@ table[data-density="comfortable"] td {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 10px;
+    padding: 9px 11px;
     gap: 8px;
   }
 
+  /* Compact Mode: Dense Single-Line Ticker Strip (dramatically tighter than Default) */
+  .mobile-holding-card.density-compact {
+    border-radius: 5px;
+    box-shadow: none;
+  }
+
   .mobile-holding-card.density-compact .mobile-card-main-row {
-    padding: 5px 8px;
+    padding: 5px 9px;
+    min-height: 36px;
+    gap: 6px;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-left {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-title-line {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-symbol {
+    font-size: 12px;
+    max-width: 118px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-tag,
+  .mobile-holding-card.density-compact .ai-rec-pill-wrap,
+  .mobile-holding-card.density-compact .dot-sep,
+  .mobile-holding-card.density-compact .ltp-val,
+  .mobile-holding-card.density-compact .mobile-card-hairline-track,
+  .mobile-holding-card.density-compact .mobile-card-pnl-amt {
+    display: none;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-sub-line {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-right {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-val {
+    font-size: 12px;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-pct {
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    opacity: 1;
+  }
+
+  /* Detailed / Comfortable Mode: Elevated Expanded Analytical Card */
+  .mobile-holding-card.density-comfortable {
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    border-color: color-mix(in srgb, var(--glass-border) 70%, var(--accent-cyan) 22%);
   }
 
   .mobile-holding-card.density-comfortable .mobile-card-main-row {
-    padding: 10px 12px;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .mobile-holding-card.density-comfortable .mobile-card-symbol {
+    font-size: 14.5px;
+  }
+
+  .mobile-holding-card.density-comfortable .mobile-card-val {
+    font-size: 15px;
+  }
+
+  .mobile-holding-card.density-comfortable .mobile-card-hairline-track {
+    height: 4px;
   }
 
   .mobile-card-left {

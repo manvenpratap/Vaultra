@@ -1527,7 +1527,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                       </div>
 
                       {/* Mobile Realized P&L Cards */}
-                      <div className="mobile-cards-view">
+                      <div className={`mobile-cards-view ${pnlDensity === 'compact' ? 'compact-mode' : ''}`}>
                         {paginatedPnlList.map((row: any, i: number) => (
                           <div key={i} className="report-row-compact">
                             <div className="mobile-card-row-top">
@@ -1854,7 +1854,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                       </div>
 
                       {/* Mobile Tradebook Cards View */}
-                      <div className="mobile-cards-view">
+                      <div className={`mobile-cards-view ${tradebookDensity === 'compact' ? 'compact-mode' : ''}`}>
                         {paginatedTradebookList.map((row: any, i: number) => (
                           <div key={i} className="report-row-compact">
                             <div className="mobile-card-row-top">
@@ -2242,7 +2242,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                         </div>
 
                         {/* Mobile Ledger Cards View */}
-                        <div className="mobile-cards-view" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div className={`mobile-cards-view ${ledgerDensity === 'compact' ? 'compact-mode' : ''}`}>
                           {paginatedLedgerList.map((row: any, i: number) => (
                             <div key={i} className="report-row-compact">
                               <div className="mobile-card-row-top">
@@ -2603,7 +2603,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                       </div>
 
                       {/* Mobile Cards View for Today's Trades */}
-                      <div className="mobile-cards-view">
+                      <div className={`mobile-cards-view ${todayDensity === 'compact' ? 'compact-mode' : ''}`}>
                         {paginatedTodayList.map((row: any, i: number) => (
                           <div key={i} className="report-row-compact">
                             <div className="mobile-card-row-top">
@@ -3998,7 +3998,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                           />
 
                           {/* Mobile High-Density Cards View */}
-                          <div className="mobile-cards-view">
+                          <div className={`mobile-cards-view ${lotsDensity === 'compact' ? 'compact-mode' : ''}`}>
                             {paginatedLotsList.map((opp: any) => {
                               const key = getLotKey(opp);
                               const isSelected = selectedLotKeys.has(key);
@@ -4643,7 +4643,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                       </div>
 
                       {/* Mobile Cards View */}
-                      <div className="mobile-cards-view">
+                      <div className={`mobile-cards-view ${dividendDensity === 'compact' ? 'compact-mode' : ''}`}>
                         {paginatedDividendList.map((h: any, idx: number) => (
                           <div key={idx} className="mobile-report-card">
                             <div className="mobile-card-main-row">
@@ -4746,7 +4746,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                     </div>
 
                     {/* Mobile Cards View */}
-                    <div className="mobile-cards-view">
+                    <div className={`mobile-cards-view ${dividendDensity === 'compact' ? 'compact-mode' : ''}`}>
                       {dividendData.timeline.map((evt: any, i: number) => (
                         <div key={i} className="mobile-report-card">
                           <div className="mobile-card-main-row">

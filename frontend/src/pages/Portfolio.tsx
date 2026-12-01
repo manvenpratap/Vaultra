@@ -824,7 +824,19 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
       }, 50);
     }
   }, [isDedicatedRoute, navigate, setSearchParams]);
-  const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
+  const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('vaultra_table_density');
+      if (saved === 'compact' || saved === 'default' || saved === 'comfortable') return saved;
+    }
+    return 'default';
+  });
+  const updateDensity = (next: 'compact' | 'default' | 'comfortable') => {
+    setDensity(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('vaultra_table_density', next);
+    }
+  };
   const [expandedMfId, setExpandedMfId] = useState<string | null>(null);
   const [expandedSipId, setExpandedSipId] = useState<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
@@ -1831,28 +1843,34 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                     </button>
 
                     {/* Density Toggle */}
-                    <div className="density-toggle-group">
+                    <div className="density-toggle-group" role="group" aria-label="Mutual Funds View Style">
                       <button
                         type="button"
                         className={`density-btn ${density === 'compact' ? 'active' : ''}`}
-                        onClick={() => setDensity('compact')}
-                        title="Compact View"
+                        onClick={() => updateDensity('compact')}
+                        title="Compact Matrix — Dense Single-Line Tape"
+                        data-tooltip="Compact Matrix (Single-Line)"
+                        aria-label="Compact Matrix View"
                       >
                         <AlignJustify size={13} />
                       </button>
                       <button
                         type="button"
                         className={`density-btn ${density === 'default' ? 'active' : ''}`}
-                        onClick={() => setDensity('default')}
-                        title="Default View"
+                        onClick={() => updateDensity('default')}
+                        title="Default Ledger — Balanced 2-Line View"
+                        data-tooltip="Default Ledger (Balanced)"
+                        aria-label="Default Ledger View"
                       >
                         <LayoutList size={13} />
                       </button>
                       <button
                         type="button"
                         className={`density-btn ${density === 'comfortable' ? 'active' : ''}`}
-                        onClick={() => setDensity('comfortable')}
-                        title="Comfortable View"
+                        onClick={() => updateDensity('comfortable')}
+                        title="Detailed Cards — Expanded Row Cards"
+                        data-tooltip="Detailed Cards (Expanded)"
+                        aria-label="Detailed Cards View"
                       >
                         <GanttChart size={13} />
                       </button>
@@ -2027,15 +2045,15 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                 const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
 
                                 return (
-                                  <tr key={`${accId}-${i}`}>
+                                  <tr key={`${accId}-${i}`} className="holding-data-row">
                                     <td>
-                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                        <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
+                                      <div className="mf-scheme-stack" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                        <strong className="mf-scheme-name" style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
                                           {mf.fund_name || mf.fundName}
                                         </strong>
                                         {(mf.tradingsymbol || mf.symbol || mf.isin) && (
-                                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                            <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                          <div className="exchange-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', width: 'fit-content' }}>
+                                            <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>
                                               {mf.tradingsymbol || mf.symbol || mf.isin}
                                             </span>
                                           </div>
@@ -2050,12 +2068,14 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                     <td className="mono right-align">{formatCurrency(mf.last_nav || (mf as any).lastNav)}</td>
                                     <td className="mono right-align">{formatCurrency(inv)}</td>
                                     <td className="mono right-align bold" style={{ color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
-                                    <td className="mono right-align">
-                                      <div className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12.5px' }}>
-                                        {pnl > 0 ? '+' : ''}{formatCurrency(pnl)}
-                                      </div>
-                                      <div className={`mono ${getPnlClass(pnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
-                                        {formatPercent(pnlPct)}
+                                    <td className="mono right-align cell-metric-stack">
+                                      <div className="cell-metric-pair">
+                                        <div className={`mono bold cell-primary ${getPnlClass(pnl)}`}>
+                                          {pnl > 0 ? '+' : ''}{formatCurrency(pnl)}
+                                        </div>
+                                        <div className={`mono sub-metric cell-pnl-pct ${getPnlClass(pnl)}`}>
+                                          {formatPercent(pnlPct)}
+                                        </div>
                                       </div>
                                     </td>
                                     <td className="right-align">
@@ -2111,7 +2131,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                 </div>
 
                 {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
-                <div className="mobile-cards-view">
+                <div className={`mobile-cards-view density-${density}`} data-density={density}>
                   {filteredMfHoldings.length === 0 ? (
                     <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
                       {mfFilter ? `No mutual fund schemes match "${mfFilter}".` : `No Mutual Fund positions found for ${selectedAccountLabel}.`}
@@ -2162,14 +2182,14 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
 
                           {/* Cards List (Rendered when expanded) */}
                           {!isCollapsed && (
-                            <div className="mobile-cards-list">
+                            <div className={`mobile-cards-list density-${density}`}>
                               {items.map((mf, i) => {
                                 const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0));
                                 const curVal = mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0));
                                 const pnl = mf.pnl;
                                 const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
                                 const cardKey = `mf-${accId}-${i}-${mf.tradingsymbol || mf.isin || i}`;
-                                const isExpanded = expandedMfId === cardKey;
+                                const isExpanded = expandedMfId === cardKey || density === 'comfortable';
                                 const mfWeight = totalMfValue > 0 ? (curVal / totalMfValue) * 100 : 0;
 
                                 return (
@@ -2185,7 +2205,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                           <span className="mobile-card-tag mf">MF</span>
                                         </div>
                                         <div className="mobile-card-sub-line">
-                                          <span>Folio: <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '-'}</span></span>
+                                          <span>{(mf.quantity || (mf as any).units || 0).toFixed(2)}u <span className="dot-sep">·</span> <span className="ltp-val">Folio <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '-'}</span></span></span>
                                           <span className="dot-sep">·</span>
                                           <span className="mono ltp-val">NAV ₹{((mf.last_nav || (mf as any).lastNav) || 0).toFixed(2)}</span>
                                         </div>
@@ -2196,7 +2216,8 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                           {formatCurrency(curVal)}
                                         </div>
                                         <div className={`mobile-card-pnl mono bold ${getPnlClass(pnlPct)}`}>
-                                          {formatPercent(pnlPct)}
+                                          <span className="mobile-card-pnl-amt">{pnl > 0 ? '+' : ''}{formatCurrency(pnl)}</span>
+                                          <span className="mobile-card-pct">({formatPercent(pnlPct)})</span>
                                         </div>
                                       </div>
                                     </div>
@@ -2449,28 +2470,34 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                   </button>
 
                   {/* Density Toggle */}
-                  <div className="density-toggle-group">
+                  <div className="density-toggle-group" role="group" aria-label="SIP View Style">
                     <button
                       type="button"
                       className={`density-btn ${density === 'compact' ? 'active' : ''}`}
-                      onClick={() => setDensity('compact')}
-                      title="Compact View"
+                      onClick={() => updateDensity('compact')}
+                      title="Compact Matrix — Dense Single-Line Tape"
+                      data-tooltip="Compact Matrix (Single-Line)"
+                      aria-label="Compact Matrix View"
                     >
                       <AlignJustify size={13} />
                     </button>
                     <button
                       type="button"
                       className={`density-btn ${density === 'default' ? 'active' : ''}`}
-                      onClick={() => setDensity('default')}
-                      title="Default View"
+                      onClick={() => updateDensity('default')}
+                      title="Default Ledger — Balanced 2-Line View"
+                      data-tooltip="Default Ledger (Balanced)"
+                      aria-label="Default Ledger View"
                     >
                       <LayoutList size={13} />
                     </button>
                     <button
                       type="button"
                       className={`density-btn ${density === 'comfortable' ? 'active' : ''}`}
-                      onClick={() => setDensity('comfortable')}
-                      title="Comfortable View"
+                      onClick={() => updateDensity('comfortable')}
+                      title="Detailed Cards — Expanded Row Cards"
+                      data-tooltip="Detailed Cards (Expanded)"
+                      aria-label="Detailed Cards View"
                     >
                       <GanttChart size={13} />
                     </button>
@@ -2613,13 +2640,13 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                               const inst = sip.completed_installments || sip.completedInstallments || 0;
 
                               return (
-                                <tr key={sip.sip_id || i}>
+                                <tr key={sip.sip_id || i} className="holding-data-row">
                                   <td>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                      <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fundDisplay.displayName}</strong>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <div className="sip-scheme-stack" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                      <strong className="sip-scheme-name" style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fundDisplay.displayName}</strong>
+                                      <div className="exchange-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', width: 'fit-content' }}>
                                         {fundDisplay.showSymbolTag && (
-                                          <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                          <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>
                                             {fundDisplay.displaySymbol}
                                           </span>
                                         )}
@@ -2629,13 +2656,15 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                       </div>
                                     </div>
                                   </td>
-                                  <td className="mono right-align" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
-                                    <div>{formatCurrency(amt)}</div>
-                                    {sip.frequency?.toUpperCase() === 'WEEKLY' && (
-                                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>
-                                        ~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo
-                                      </div>
-                                    )}
+                                  <td className="mono right-align cell-metric-stack" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
+                                    <div className="cell-metric-pair">
+                                      <div className="cell-primary" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(amt)}</div>
+                                      {sip.frequency?.toUpperCase() === 'WEEKLY' && (
+                                        <div className="sub-metric" style={{ fontWeight: 400 }}>
+                                          ~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo
+                                        </div>
+                                      )}
+                                    </div>
                                   </td>
                                   <td className="mono">{sip.frequency}</td>
                                   <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{date}</td>
@@ -2726,7 +2755,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
               </div>
 
               {/* Native Mobile High-Density SIP Cards View (FIXED: Real SIP cards instead of copied MF cards) */}
-              <div className="mobile-cards-view">
+              <div className={`mobile-cards-view density-${density}`} data-density={density}>
                 {filteredSips.length === 0 ? (
                   <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
                     {sipsFilter ? `No SIP commitments match "${sipsFilter}".` : `No active SIP commitments found for ${selectedAccountLabel}.`}
@@ -2777,14 +2806,14 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
 
                         {/* Cards List (Rendered when expanded) */}
                         {!isCollapsed && (
-                          <div className="mobile-cards-list">
+                          <div className={`mobile-cards-list density-${density}`}>
                             {items.map((sip, i) => {
                               const amt = sip.installment_amount || sip.installmentAmount || 0;
                               const fundDisplay = resolveSipFundDisplay(sip, mfHoldings);
                               const date = sip.next_trigger_date || sip.nextTriggerDate;
                               const inst = sip.completed_installments || sip.completedInstallments || 0;
                               const cardKey = `sip-${sip.sip_id || (sip as any).sipId || i}`;
-                              const isExpanded = expandedSipId === cardKey;
+                              const isExpanded = expandedSipId === cardKey || density === 'comfortable';
 
                               return (
                                 <div
@@ -2801,13 +2830,13 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                       <div className="mobile-card-sub-line">
                                         {fundDisplay.showSymbolTag && (
                                           <>
-                                            <span className="mono" style={{ color: 'var(--accent-amber)', fontSize: '11px' }}>{fundDisplay.displaySymbol}</span>
+                                            <span className="mono ltp-val" style={{ color: 'var(--accent-amber)', fontSize: '11px' }}>{fundDisplay.displaySymbol}</span>
                                             <span className="dot-sep">·</span>
                                           </>
                                         )}
                                         <span>{sip.frequency || 'MONTHLY'}</span>
                                         <span className="dot-sep">·</span>
-                                        <span className="mono" style={{ color: 'var(--accent-cyan)' }}>Next: {date || '-'}</span>
+                                        <span className="mono ltp-val" style={{ color: 'var(--accent-cyan)' }}>Next: {date || '-'}</span>
                                       </div>
                                     </div>
 
@@ -2815,7 +2844,7 @@ export function Portfolio({ defaultTab, mfSection }: PortfolioProps = {}) {
                                       <div className="mobile-card-val mono bold" style={{ color: 'var(--accent-amber)' }}>
                                         {formatCurrency(amt)}
                                       </div>
-                                      <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '11px', padding: '1px 5px' }}>
+                                      <span className={`badge mobile-card-pct ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '11px', padding: '1px 5px' }}>
                                         {sip.status}
                                       </span>
                                     </div>

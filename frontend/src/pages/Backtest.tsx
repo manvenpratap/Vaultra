@@ -35,6 +35,17 @@ import { ExternalCsvAnalyzerModal } from '../components/backtest/ExternalCsvAnal
 import { ExcursionAndDrawdownPanel } from '../components/backtest/ExcursionAndDrawdownPanel';
 import './Backtest.css';
 
+const BACKTEST_TAB_ROUTES: Record<string, string> = {
+  overview: '/lab/backtest',
+  replay: '/lab/backtest/replay',
+  monte_carlo: '/lab/backtest/monte-carlo',
+  walk_forward: '/lab/backtest/walk-forward',
+  optimize: '/lab/backtest/optimize',
+  compare: '/lab/backtest/compare',
+  trades: '/lab/backtest/trades',
+  monthly: '/lab/backtest/monthly',
+};
+
 export interface BacktestProps {
   embedded?: boolean;
   initialTab?: 'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly';
@@ -2215,20 +2226,22 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
               {/* Navigation Tabs */}
               <div className="backtest-workspace-tabs">
                 {[
-                  { id: 'overview', label: 'Equity Curve & Benchmark' },
-                  { id: 'replay', label: 'Strategy Replay Studio' },
-                  { id: 'monte_carlo', label: `Monte Carlo Robustness (1,000 Iter)` },
-                  { id: 'walk_forward', label: 'Walk-Forward Validation (70/30)' },
-                  { id: 'optimize', label: '2D Parameter Optimizer' },
-                  { id: 'compare', label: 'Strategy Compare Leaderboard' },
-                  { id: 'trades', label: `Executed Trades Log (${tradeLog.length})` },
-                  { id: 'monthly', label: 'Monthly Returns Heatmap' }
+                  { id: 'overview', label: 'Equity Curve' },
+                  { id: 'replay', label: 'Replay Studio' },
+                  { id: 'monte_carlo', label: 'Monte Carlo (1k)' },
+                  { id: 'walk_forward', label: 'Walk-Forward (70/30)' },
+                  { id: 'optimize', label: '2D Optimizer' },
+                  { id: 'compare', label: 'Compare Leaderboard' },
+                  { id: 'trades', label: `Trades (${tradeLog.length})` },
+                  { id: 'monthly', label: 'Monthly Heatmap' }
                 ].map(tab => (
                   <button
                     key={tab.id}
                     className={`backtest-workspace-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
                     onClick={() => {
                       setActiveTab(tab.id as any);
+                      const route = BACKTEST_TAB_ROUTES[tab.id];
+                      if (route) navigate(route, { replace: true });
                       if (tab.id === 'compare' && !comparisonData) {
                         handleRunComparison();
                       }

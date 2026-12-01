@@ -9,7 +9,7 @@ import {
   ChevronRight,
   Sparkles,
 } from 'lucide-react';
-import { NAV_SECTIONS, SubNavItem, findNavMatch } from '../../navigation/navRoutes';
+import { NAV_SECTIONS, SubNavItem, findNavMatch, hasDescendantPath } from '../../navigation/navRoutes';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { useMobileNav } from '../../context/MobileNavContext';
 import { useCommandPalette } from '../../context/CommandPaletteContext';
@@ -69,10 +69,12 @@ export function Sidebar() {
     };
   });
 
-  // Hover state for collapsed flyout popover & 3rd-level sub-flyout
+  // Hover state for collapsed flyout popover & 3rd/4th-level sub-flyout
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
   const [hoveredSubId, setHoveredSubId] = useState<string | null>(null);
+  const [hoveredChildId, setHoveredChildId] = useState<string | null>(null);
   const [expandedSubSections, setExpandedSubSections] = useState<Record<string, boolean>>({});
+  const [expandedThirdSections, setExpandedThirdSections] = useState<Record<string, boolean>>({});
   const [isNavFocused, setIsNavFocused] = useState(false);
   const hoverCloseTimer = useRef<number | null>(null);
 
@@ -83,6 +85,7 @@ export function Sidebar() {
     }
     if (hoveredPath !== path) {
       setHoveredSubId(null);
+      setHoveredChildId(null);
     }
     setHoveredPath(path);
   };
@@ -94,6 +97,7 @@ export function Sidebar() {
     hoverCloseTimer.current = window.setTimeout(() => {
       setHoveredPath(null);
       setHoveredSubId(null);
+      setHoveredChildId(null);
       hoverCloseTimer.current = null;
     }, 180);
   };
@@ -101,10 +105,13 @@ export function Sidebar() {
   const toggleSubSection = (subId: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setExpandedSubSections(prev => {
-      const nextOpen = !prev[subId];
-      return nextOpen ? { [subId]: true } : {};
-    });
+    setExpandedSubSections(prev => (prev[subId] ? {} : { [subId]: true }));
+  };
+
+  const toggleThirdSection = (childId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setExpandedThirdSections(prev => (prev[childId] ? {} : { [childId]: true }));
   };
 
   useEffect(() => {
@@ -192,6 +199,9 @@ export function Sidebar() {
       }
       if (match?.sub?.children) {
         setExpandedSubSections({ [match.sub.id]: true });
+      }
+      if (match?.child?.children) {
+        setExpandedThirdSections({ [match.child.id]: true });
       }
     }
     closeSidebar();
@@ -371,7 +381,7 @@ export function Sidebar() {
                       {subItems.map((sub) => {
                         const SubIcon = sub.icon;
                         const hasChildren = !!(sub.children && sub.children.length > 0);
-                        const isChildRouteActive = hasChildren && sub.children!.some(c => c.path === location.pathname);
+                        const isChildRouteActive = hasChildren && hasDescendantPath(sub, location.pathname);
                         const isSubActive = hasChildren
                           ? isChildRouteActive
                           : sub.path
@@ -414,21 +424,63 @@ export function Sidebar() {
                               <div className="sidebar-third-nav-list anim-slide-down">
                                 {sub.children!.map((child) => {
                                   const ChildIcon = child.icon;
-                                  const isChildActive = child.path ? location.pathname === child.path : false;
+                                  const hasLeaves = !!(child.children && child.children.length > 0);
+                                  const isLeafDescendantActive = hasLeaves && hasDescendantPath(child, location.pathname);
+                                  const isChildActive = hasLeaves
+                                    ? isLeafDescendantActive
+                                    : (child.path ? location.pathname === child.path : false);
+                                  const isThirdExpanded = expandedThirdSections[child.id] ?? isLeafDescendantActive;
                                   return (
-                                    <button
-                                      key={child.id}
-                                      type="button"
-                                      className={`third-nav-item ${isChildActive ? 'active' : ''}`}
-                                      onClick={() => handleSubItemClick(path, child)}
-                                      title={child.label}
-                                    >
-                                      <ChildIcon size={12} className="third-nav-icon" />
-                                      <span className="third-nav-label">{child.label}</span>
-                                      {child.badge && (
-                                        <span className="sub-nav-badge mono">{child.badge}</span>
+                                    <div key={child.id} className="third-nav-group">
+                                      <div className="third-nav-row">
+                                        <button
+                                          type="button"
+                                          className={`third-nav-item ${isChildActive ? 'active' : ''}`}
+                                          onClick={() => handleSubItemClick(path, child)}
+                                          title={child.label}
+                                        >
+                                          <ChildIcon size={12} className="third-nav-icon" />
+                                          <span className="third-nav-label">{child.label}</span>
+                                          {child.badge && (
+                                            <span className="sub-nav-badge mono">{child.badge}</span>
+                                          )}
+                                        </button>
+                                        {hasLeaves && (
+                                          <button
+                                            type="button"
+                                            className={`sub-nav-chevron-btn third-nav-chevron ${isThirdExpanded ? 'expanded' : ''}`}
+                                            onClick={(e) => toggleThirdSection(child.id, e)}
+                                            aria-label={isThirdExpanded ? `Collapse ${child.label}` : `Expand ${child.label}`}
+                                          >
+                                            <ChevronDown size={11} />
+                                          </button>
+                                        )}
+                                      </div>
+
+                                      {hasLeaves && isThirdExpanded && (
+                                        <div className="sidebar-fourth-nav-list anim-slide-down">
+                                          {child.children!.map((leaf) => {
+                                            const LeafIcon = leaf.icon;
+                                            const isLeafActive = leaf.path ? location.pathname === leaf.path : false;
+                                            return (
+                                              <button
+                                                key={leaf.id}
+                                                type="button"
+                                                className={`fourth-nav-item ${isLeafActive ? 'active' : ''}`}
+                                                onClick={() => handleSubItemClick(path, leaf)}
+                                                title={leaf.label}
+                                              >
+                                                <LeafIcon size={11} className="fourth-nav-icon" />
+                                                <span className="fourth-nav-label">{leaf.label}</span>
+                                                {leaf.badge && (
+                                                  <span className="sub-nav-badge mono">{leaf.badge}</span>
+                                                )}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
                                       )}
-                                    </button>
+                                    </div>
                                   );
                                 })}
                               </div>
@@ -455,7 +507,7 @@ export function Sidebar() {
                           const SubIcon = sub.icon;
                           const hasChildren = !!(sub.children && sub.children.length > 0);
                           const isSubActive = hasChildren
-                            ? sub.children!.some(c => c.path === location.pathname)
+                            ? hasDescendantPath(sub, location.pathname)
                             : sub.path
                               ? location.pathname === sub.path
                               : isParentActive && (
@@ -466,7 +518,10 @@ export function Sidebar() {
                             <div
                               key={sub.id}
                               className="flyout-item-wrap"
-                              onMouseEnter={() => setHoveredSubId(hasChildren ? sub.id : null)}
+                              onMouseEnter={() => {
+                                setHoveredSubId(hasChildren ? sub.id : null);
+                                setHoveredChildId(null);
+                              }}
                             >
                               <button
                                 type="button"
@@ -492,20 +547,55 @@ export function Sidebar() {
                                   <div className="flyout-list">
                                     {sub.children!.map((child) => {
                                       const ChildIcon = child.icon;
-                                      const isChildActive = child.path ? location.pathname === child.path : false;
+                                      const hasLeaves = !!(child.children && child.children.length > 0);
+                                      const isLeafBranchActive = hasLeaves && hasDescendantPath(child, location.pathname);
+                                      const isChildActive = hasLeaves
+                                        ? isLeafBranchActive
+                                        : (child.path ? location.pathname === child.path : false);
+                                      const showLeaves = hasLeaves && (hoveredChildId === child.id || (hoveredChildId === null && isLeafBranchActive));
                                       return (
-                                        <button
+                                        <div
                                           key={child.id}
-                                          type="button"
-                                          className={`flyout-item ${isChildActive ? 'active' : ''}`}
-                                          onClick={() => handleSubItemClick(path, child)}
+                                          className="flyout-child-group"
+                                          onMouseEnter={() => hasLeaves && setHoveredChildId(child.id)}
                                         >
-                                          <ChildIcon size={12} className="flyout-item-icon" />
-                                          <span className="flyout-item-label">{child.label}</span>
-                                          {child.badge && (
-                                            <span className="sub-nav-badge mono">{child.badge}</span>
+                                          <button
+                                            type="button"
+                                            className={`flyout-item ${isChildActive ? 'active' : ''}`}
+                                            onClick={() => handleSubItemClick(path, child)}
+                                          >
+                                            <ChildIcon size={12} className="flyout-item-icon" />
+                                            <span className="flyout-item-label">{child.label}</span>
+                                            {child.badge && (
+                                              <span className="sub-nav-badge mono">{child.badge}</span>
+                                            )}
+                                            {hasLeaves && (
+                                              <ChevronDown size={11} className={`flyout-item-chevron ${showLeaves ? 'rotated' : ''}`} />
+                                            )}
+                                          </button>
+                                          {showLeaves && (
+                                            <div className="flyout-nested-leaves">
+                                              {child.children!.map((leaf) => {
+                                                const LeafIcon = leaf.icon;
+                                                const isLeafActive = leaf.path ? location.pathname === leaf.path : false;
+                                                return (
+                                                  <button
+                                                    key={leaf.id}
+                                                    type="button"
+                                                    className={`flyout-item flyout-leaf-item ${isLeafActive ? 'active' : ''}`}
+                                                    onClick={() => handleSubItemClick(path, leaf)}
+                                                  >
+                                                    <LeafIcon size={11} className="flyout-item-icon" />
+                                                    <span className="flyout-item-label">{leaf.label}</span>
+                                                    {leaf.badge && (
+                                                      <span className="sub-nav-badge mono">{leaf.badge}</span>
+                                                    )}
+                                                  </button>
+                                                );
+                                              })}
+                                            </div>
                                           )}
-                                        </button>
+                                        </div>
                                       );
                                     })}
                                   </div>

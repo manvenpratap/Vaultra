@@ -24,6 +24,7 @@ import {
   ClipboardList,
   ListOrdered,
   Repeat,
+  Shuffle,
   Timer,
   Target,
   Radar,
@@ -327,10 +328,24 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         description: 'Historical backtesting, replay studio, IS/OOS optimizer, brokerage fees & dual cockpit.',
         keywords: ['backtest', 'replay', 'optimizer', 'monte carlo', 'broker charges', 'dual cockpit'],
         children: [
-          { id: 'backtest', tabKey: 'backtest', path: '/lab/backtest', label: 'Backtest & Replay', icon: History, keywords: ['equity curve', 'replay', 'csv'] },
-          { id: 'backtest_validation', tabKey: 'validation', path: '/lab/backtest/validation', label: 'Monte Carlo & WFA', icon: Activity, keywords: ['walk forward', 'monte carlo'] },
-          { id: 'backtest_optimize', tabKey: 'optimize', path: '/lab/backtest/optimize', label: 'IS/OOS Optimizer', icon: Target, keywords: ['optimize', 'sharpe heatmap'] },
-          { id: 'backtest_trades', tabKey: 'trades', path: '/lab/backtest/trades', label: 'Compare & Trade Log', icon: ClipboardList, keywords: ['leaderboard', 'trade log', 'monthly'] },
+          {
+            id: 'backtest_replay',
+            tabKey: 'backtest',
+            path: '/lab/backtest',
+            label: 'Backtest & Replay',
+            icon: History,
+            keywords: ['equity curve', 'replay', 'csv'],
+            children: [
+              { id: 'bt_overview', tabKey: 'overview', path: '/lab/backtest', label: 'Equity & Benchmark', icon: TrendingUp, keywords: ['equity curve', 'benchmark', 'excursion', 'mae', 'mfe'] },
+              { id: 'bt_replay', tabKey: 'replay', path: '/lab/backtest/replay', label: 'Replay Studio', icon: History, badge: 'Replay', keywords: ['replay studio', 'playback', 'candles', 'csv'] },
+              { id: 'bt_monte_carlo', tabKey: 'monte_carlo', path: '/lab/backtest/monte-carlo', label: 'Monte Carlo (1,000)', icon: Shuffle, keywords: ['monte carlo', 'bootstrap', 'drawdown'] },
+              { id: 'bt_walk_forward', tabKey: 'walk_forward', path: '/lab/backtest/walk-forward', label: 'Walk-Forward (70/30)', icon: Activity, keywords: ['walk forward', 'wfa', 'oos'] },
+              { id: 'bt_optimize', tabKey: 'optimize', path: '/lab/backtest/optimize', label: 'IS/OOS Optimizer', icon: Target, keywords: ['optimize', 'sharpe heatmap', '2d grid'] },
+              { id: 'bt_compare', tabKey: 'compare', path: '/lab/backtest/compare', label: 'Compare Leaderboard', icon: GitCompareArrows, keywords: ['compare', 'leaderboard', 'strategies'] },
+              { id: 'bt_trades', tabKey: 'trades', path: '/lab/backtest/trades', label: 'Executed Trades', icon: ClipboardList, keywords: ['trade log', 'fills', 'mae', 'mfe'] },
+              { id: 'bt_monthly', tabKey: 'monthly', path: '/lab/backtest/monthly', label: 'Monthly Heatmap', icon: CalendarDays, keywords: ['monthly returns', 'calendar', 'heatmap'] },
+            ],
+          },
           { id: 'charges', tabKey: 'charges', path: '/lab/charges', label: 'Brokerage Calculator', icon: Calculator, keywords: ['charges', 'fees'] },
           { id: 'cockpit', tabKey: 'mode=cockpit', path: '/lab/cockpit', label: 'Compare Accounts', icon: Columns2, keywords: ['dual cockpit'] },
         ],
@@ -409,17 +424,30 @@ export interface NavMatch {
   section: NavSectionItem;
   sub?: SubNavItem;
   child?: SubNavItem;
+  leaf?: SubNavItem;
 }
 
-/** Matches a pathname against all 3 levels of NAV_SECTIONS. */
+export function hasDescendantPath(item: SubNavItem, pathname: string): boolean {
+  if (item.path === pathname) return true;
+  return item.children ? item.children.some((c) => hasDescendantPath(c, pathname)) : false;
+}
+
+/** Matches a pathname against all 4 levels of NAV_SECTIONS (deepest match first). */
 export function findNavMatch(pathname: string): NavMatch | null {
   for (const section of NAV_SECTIONS) {
     if (section.subItems) {
       for (const sub of section.subItems) {
         if (sub.children) {
-          const child = sub.children.find((c) => c.path === pathname);
-          if (child) {
-            return { section, sub, child };
+          for (const child of sub.children) {
+            if (child.children) {
+              const leaf = child.children.find((l) => l.path === pathname);
+              if (leaf) {
+                return { section, sub, child, leaf };
+              }
+            }
+            if (child.path === pathname) {
+              return { section, sub, child };
+            }
           }
         }
         if (sub.path === pathname) {
@@ -437,7 +465,15 @@ export function findNavMatch(pathname: string): NavMatch | null {
 export function getRouteWayfinding(pathname: string, tabParam?: string | null, taxSectionParam?: string | null) {
   const match = findNavMatch(pathname);
   if (match) {
-    const { section, sub, child } = match;
+    const { section, sub, child, leaf } = match;
+    if (leaf && child && sub) {
+      return {
+        hubLabel: section.label,
+        shortLabel: section.shortLabel,
+        subLabel: child.label,
+        leafLabel: leaf.label,
+      };
+    }
     if (child && sub) {
       return {
         hubLabel: section.label,
