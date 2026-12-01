@@ -2574,3 +2574,46 @@
   gap: 10px;
   padding-top: 4px;
 }
+
+.order-discipline-gate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.odg-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  min-height: 0;
+  white-space: nowrap;
+}
+
+.odg-pill.ok {
+  color: var(--profit-green);
+  background: color-mix(in srgb, var(--profit-green) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profit-green) 30%, transparent);
+}
+
+.odg-pill.warn {
+  color: var(--accent-amber);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 32%, transparent);
+}
+
+.odg-pill.action {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 32%, transparent);
+  cursor: pointer;
+}
+
+.odg-pill.action:hover {
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}

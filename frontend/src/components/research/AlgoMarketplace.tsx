@@ -1420,6 +1420,24 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                     Holiday: {schedulerStatus.holiday}
                   </span>
                 )}
+                {schedulerStatus?.survival_guard && (
+                  <span
+                    className="scheduler-mode-badge"
+                    title={schedulerStatus.survival_guard.reason}
+                    style={{
+                      marginLeft: '6px',
+                      background: schedulerStatus.survival_guard.state === 'SURVIVAL_TRIGGERED'
+                        ? 'var(--loss-red-soft)'
+                        : schedulerStatus.survival_guard.state === 'HEALTHY_POSITIVE_EDGE'
+                        ? 'var(--profit-green-soft)'
+                        : 'var(--bg-section)',
+                      color: 'var(--text-primary)',
+                      border: '1px solid var(--border-color)',
+                    }}
+                  >
+                    Survival Guard: {schedulerStatus.survival_guard.state.replace(/_/g, ' ')}
+                  </span>
+                )}
               </h3>
               <p className="scheduler-desc">
                 Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family'}</strong>

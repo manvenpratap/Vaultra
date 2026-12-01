@@ -552,3 +552,88 @@ async def get_markov_regime(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+class StrategyNoteCreateRequest(BaseModel):
+    title: str
+    thesis_markdown: str
+    strategy_id: Optional[str] = "GENERAL"
+    symbol: Optional[str] = ""
+    tags: List[str] = Field(default_factory=list)
+    robustness_score: Optional[str] = None
+    wfe_ratio: Optional[float] = None
+    post_mortem_verdict: Optional[str] = None
+
+
+class PostMortemRequest(BaseModel):
+    strategy_id: str = "PORTFOLIO_DESK"
+    operating_cost_inr: float = 0.0
+    trades: Optional[List[Dict[str, Any]]] = None
+
+
+@router.get("/global-timezone")
+async def get_global_timezone_macro(force_refresh: bool = Query(False)) -> Dict[str, Any]:
+    """Global Timezone & Cross-Session Macro Lead-Lag Scanner (Feature 2.3)."""
+    try:
+        from orchestrator.macro_timezone import get_global_timezone_scanner
+        return await get_global_timezone_scanner().scan(force_refresh=force_refresh)
+    except Exception as e:
+        logger.error(f"Error scanning global timezone macro: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/strategy-brain")
+async def get_strategy_brain_notes(
+    query: Optional[str] = Query(None),
+    strategy_tag: Optional[str] = Query(None),
+) -> Dict[str, Any]:
+    """AI Strategy Knowledge Base / Second Brain notes (Feature 6.2)."""
+    from orchestrator.strategy_brain import list_brain_notes
+    notes = list_brain_notes(query=query, strategy_tag=strategy_tag)
+    return {"status": "success", "count": len(notes), "notes": notes}
+
+
+@router.post("/strategy-brain")
+async def create_strategy_brain_note(req: StrategyNoteCreateRequest) -> Dict[str, Any]:
+    """Persist a research thesis, parameter insight, or post-mortem into Second Brain."""
+    from orchestrator.strategy_brain import add_brain_note
+    note = add_brain_note(
+        title=req.title,
+        thesis_markdown=req.thesis_markdown,
+        strategy_id=req.strategy_id,
+        symbol=req.symbol,
+        tags=req.tags,
+        robustness_score=req.robustness_score,
+        wfe_ratio=req.wfe_ratio,
+        post_mortem_verdict=req.post_mortem_verdict,
+    )
+    return {"status": "success", "note": note}
+
+
+@router.delete("/strategy-brain/{note_id}")
+async def delete_strategy_brain_note(note_id: str) -> Dict[str, Any]:
+    """Remove a Strategy Second Brain entry."""
+    from orchestrator.strategy_brain import delete_brain_note
+    removed = delete_brain_note(note_id)
+    if not removed:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return {"status": "success", "deleted_id": note_id}
+
+
+@router.post("/strategy-postmortem")
+async def analyze_strategy_postmortem(req: PostMortemRequest) -> Dict[str, Any]:
+    """Closed-Loop Post-Mortem & Bot Survival ROI Audit (Features 5.2 & 5.3)."""
+    from orchestrator.strategy_brain import run_trade_post_mortem
+    trades = list(req.trades or [])
+    if not trades:
+        try:
+            from orchestrator.algo_scheduler import algo_scheduler
+            closed = algo_scheduler.get_paper_positions().get("closed_trades", []) if hasattr(algo_scheduler, "get_paper_positions") else []
+            trades = closed or []
+        except Exception:
+            trades = []
+    return run_trade_post_mortem(
+        trades=trades,
+        strategy_id=req.strategy_id,
+        operating_cost_inr=req.operating_cost_inr,
+    )
+
+

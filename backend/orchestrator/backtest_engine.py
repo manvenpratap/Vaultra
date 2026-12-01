@@ -63,6 +63,7 @@ def sanitize_json_values(obj: Any) -> Any:
 
 
 from .statutory_costs import calculate_indian_statutory_costs
+from .backtest_robustness import run_robustness_battery, build_tearsheet_html
 
 
 class BacktestEngine:
@@ -529,6 +530,53 @@ class BacktestEngine:
 
             buy_cond = (close > chandelier_exit) & (close > ema) & (close.shift(1) <= chandelier_exit.shift(1))
             sell_cond = close < chandelier_exit
+
+        elif strategy == "sda2":
+            # SDA2 Channel Breakout (vectorbt-expert Strategy Catalog)
+            d_p = int(params.get("derived_period", 3))
+            sd_p = int(params.get("sd_period", 7))
+            atr_p = int(params.get("atr_period", 2))
+            open_s = df["OPEN"] if "OPEN" in df else close
+            base = ((high + low) / 2.0) + (open_s - close)
+            weights = np.arange(1, d_p + 1, dtype=float)
+            derived = base.rolling(window=d_p).apply(lambda x: float(np.dot(x, weights) / weights.sum()), raw=True)
+            sd_band = derived.rolling(window=sd_p).std()
+            tr = pd.concat([high - low, (high - close.shift()).abs(), (low - close.shift()).abs()], axis=1).max(axis=1)
+            atr_band = tr.rolling(window=atr_p).mean()
+            upper = derived + sd_band + (atr_band / 1.5)
+            lower = derived - sd_band - atr_band
+            buy_cond = (close > upper) & (close.shift(1) <= upper.shift(1))
+            sell_cond = (close < lower) & (close.shift(1) >= lower.shift(1))
+
+        elif strategy == "double_momentum":
+            # Double Momentum (MOM + MOM-of-MOM breakout from strategy-catalog)
+            length = int(params.get("mom_length", 12))
+            mom0 = close - close.shift(length)
+            mom1 = mom0 - mom0.shift(1)
+            prev_h = high.shift(1)
+            prev_l = low.shift(1)
+            buy_cond = (mom0.shift(1) > 0) & (mom1.shift(1) > 0) & (high >= prev_h + 0.05)
+            sell_cond = (mom0.shift(1) < 0) & (mom1.shift(1) < 0) & (low <= prev_l - 0.05)
+
+        elif strategy == "kama_trend":
+            # Kaufman Adaptive Moving Average (KAMA) Trend + ATR Envelope
+            er_p = int(params.get("er_period", 10))
+            atr_mult = float(params.get("atr_multiplier", 1.2))
+            change = (close - close.shift(er_p)).abs()
+            volatility = close.diff().abs().rolling(er_p).sum()
+            er = (change / (volatility + 1e-9)).fillna(0.0).clip(0.0, 1.0)
+            fast_sc, slow_sc = 2.0 / 3.0, 2.0 / 31.0
+            sc = (er * (fast_sc - slow_sc) + slow_sc) ** 2
+            c_arr = close.to_numpy(dtype=float)
+            sc_arr = sc.to_numpy(dtype=float)
+            kama = np.copy(c_arr)
+            for idx_k in range(1, len(c_arr)):
+                kama[idx_k] = kama[idx_k - 1] + sc_arr[idx_k] * (c_arr[idx_k] - kama[idx_k - 1])
+            df["kama"] = kama
+            tr = pd.concat([high - low, (high - close.shift()).abs(), (low - close.shift()).abs()], axis=1).max(axis=1)
+            atr14 = tr.rolling(14).mean().fillna(0.0)
+            buy_cond = (close > df["kama"] + 0.25 * atr14) & (close.shift(1) <= df["kama"].shift(1) + 0.25 * atr14.shift(1))
+            sell_cond = close < df["kama"] - atr_mult * atr14
 
         # Apply noise reduction filter if enabled
         if noise_filter:
@@ -1009,7 +1057,7 @@ class BacktestEngine:
         long_trades = sum(1 for t in trade_log if t.get("side") == "BUY")
         short_trades = sum(1 for t in trade_log if t.get("side") == "SELL")
 
-        # Kelly Criterion: K% = W - (1-W)/R
+        # Kelly Criterion & OpenStatz-parity risk ratios (Adjusted Sortino, Gain-to-Pain, Info Ratio, Risk of Ruin, Streaks)
         avg_win = (gross_profit / win_count) if win_count > 0 else 0.0
         avg_loss = (gross_loss / loss_count) if loss_count > 0 else 1e-9
         win_loss_ratio = avg_win / avg_loss if avg_loss > 0 else 1.0
@@ -1018,6 +1066,51 @@ class BacktestEngine:
         kelly_info = compute_kelly_sizing(win_rate, avg_win, avg_loss, capital=float(initial_capital), fraction=0.5)
         diag = compute_sharpe_diagnostics(daily_returns, equity_series=eq_series, n_trials=1)
 
+        adjusted_sortino = float(sortino_ratio / math.sqrt(2.0))
+        downside_sum = abs(float(np.sum(downside_rets))) if len(downside_rets) > 0 else 0.0
+        gain_to_pain_ratio = float(np.sum(daily_returns) / downside_sum) if downside_sum > 1e-9 else (10.0 if float(np.sum(daily_returns)) > 0 else 0.0)
+
+        bm_series_vals = np.array([float(b.get("benchmark_value", initial_capital)) for b in benchmark_curve]) if benchmark_curve else np.array([])
+        if len(bm_series_vals) == len(eq_series) and len(bm_series_vals) > 5:
+            bm_daily = np.diff(bm_series_vals) / np.maximum(bm_series_vals[:-1], 1e-9)
+            active_diff = daily_returns - bm_daily
+            diff_std = float(np.std(active_diff))
+            information_ratio = float((np.mean(active_diff) / diff_std) * np.sqrt(252)) if diff_std > 1e-8 and total_trades > 0 else 0.0
+        else:
+            information_ratio = 0.0
+
+        max_consec_wins = 0
+        max_consec_losses = 0
+        cur_w = 0
+        cur_l = 0
+        for t in trade_log:
+            if float(t.get("pnl", 0.0)) > 0:
+                cur_w += 1
+                cur_l = 0
+                max_consec_wins = max(max_consec_wins, cur_w)
+            else:
+                cur_l += 1
+                cur_w = 0
+                max_consec_losses = max(max_consec_losses, cur_l)
+
+        # Parametric Risk of Ruin over 10 equity risk units
+        edge_b = (w_frac * min(win_loss_ratio, 10.0)) - (1.0 - w_frac)
+        if total_trades < 3:
+            risk_of_ruin_pct = 0.0
+        elif edge_b <= 0:
+            risk_of_ruin_pct = 99.9
+        else:
+            unit_ratio = max(0.0, (1.0 - edge_b / max(1.0, win_loss_ratio)) / (1.0 + edge_b / max(1.0, win_loss_ratio)))
+            risk_of_ruin_pct = round(min(100.0, max(0.0, (unit_ratio ** 10) * 100.0)), 2)
+
+        alpha_val = round(cagr - bm_cagr, 2)
+        verdict_tone = "outperformed" if alpha_val >= 0 else "trailed"
+        sharpe_tone = "strong institutional" if sharpe_ratio >= 1.5 else ("healthy" if sharpe_ratio >= 0.8 else "modest")
+        plain_summary = (
+            f"Strategy returned {total_return_pct:+.2f}% ({cagr:.2f}% CAGR), and {verdict_tone} NIFTY 50 ({bm_return_pct:+.2f}%) by {alpha_val:+.2f}% CAGR across {total_trades} closed trades after Rs {total_fees_paid:,.0f} Indian statutory fees. "
+            f"Risk-adjusted quality shows {sharpe_tone} efficiency (Sharpe {sharpe_ratio:.2f}, Sortino {sortino_ratio:.2f}, Calmar {calmar_ratio:.2f}) with -{max_drawdown_pct:.2f}% max drawdown, {win_rate:.1f}% win rate, and {kelly_info['recommended_pct']:.1f}% Half-Kelly sizing."
+        )
+
         return {
             "final_value": round(final_value, 2),
             "total_pnl": round(total_pnl, 2),
@@ -1025,12 +1118,18 @@ class BacktestEngine:
             "cagr": round(cagr, 2),
             "benchmark_return_pct": round(bm_return_pct, 2),
             "benchmark_cagr": round(bm_cagr, 2),
-            "alpha": round(cagr - bm_cagr, 2),
+            "alpha": alpha_val,
             "max_drawdown_pct": round(max_drawdown_pct, 2),
             "max_dd_duration_days": max_dd_duration_days,
             "calmar_ratio": round(calmar_ratio, 2),
             "sharpe_ratio": round(sharpe_ratio, 2),
             "sortino_ratio": round(sortino_ratio, 2),
+            "adjusted_sortino": round(adjusted_sortino, 2),
+            "information_ratio": round(information_ratio, 2),
+            "gain_to_pain_ratio": round(min(gain_to_pain_ratio, 25.0), 2),
+            "risk_of_ruin_pct": risk_of_ruin_pct,
+            "max_consecutive_wins": max_consec_wins,
+            "max_consecutive_losses": max_consec_losses,
             "var_95_pct": round(var_95_pct, 2),
             "cvar_95_pct": round(cvar_95_pct, 2),
             "kelly_pct": round(kelly_pct, 1),
@@ -1058,6 +1157,7 @@ class BacktestEngine:
             "long_trades": long_trades,
             "short_trades": short_trades,
             "drawdown_episodes": drawdown_episodes,
+            "plain_language_summary": plain_summary,
         }
 
     # ── Monte Carlo Simulation Engine (1,000 Iterations) ───────────────────────
@@ -1614,6 +1714,9 @@ class BacktestEngine:
             ("bollinger", "Bollinger Bands Mean Reversion", "Mean Reversion", {"period": 20, "std_dev": 2.0}),
             ("ema_cross", "EMA 9/21 Dynamic Cross", "Trend Following", {"fast_period": 9, "slow_period": 21}),
             ("sma_cross", "SMA 20/50 Golden Cross", "Trend Following", {"fast_period": 20, "slow_period": 50}),
+            ("sda2", "SDA2 Channel Trend System", "Trend Following", {"derived_period": 3, "sd_period": 7, "atr_period": 2}),
+            ("double_momentum", "Double Momentum Breakout", "Momentum / Volatility Breakout", {"mom_length": 12}),
+            ("kama_trend", "Kaufman Adaptive MA (KAMA)", "Trend Following", {"er_period": 10, "atr_multiplier": 1.2}),
         ]
 
         leaderboard = []
@@ -1807,6 +1910,16 @@ class BacktestEngine:
             x_vals = [10, 15, 20, 30, 50]
             y_vals = [5, 10, 15, 20]
             combos = [(x, y, {"entry_period": x, "exit_period": y}) for x in x_vals for y in y_vals if y < x]
+        elif strat == "kama_trend":
+            x_name, y_name = "er_period", "atr_multiplier"
+            x_vals = [6, 10, 14, 20]
+            y_vals = [0.8, 1.2, 1.6, 2.2]
+            combos = [(x, y, {"er_period": x, "atr_multiplier": y}) for x in x_vals for y in y_vals]
+        elif strat == "double_momentum":
+            x_name, y_name = "mom_length", "stop_loss_pct"
+            x_vals = [6, 9, 12, 18, 24]
+            y_vals = [2.5, 4.0, 6.0, 8.0]
+            combos = [(x, y, {"mom_length": x, "_sl": y}) for x in x_vals for y in y_vals]
         else:
             x_name, y_name = "stop_loss_pct", "target_pct"
             x_vals = [2.0, 3.5, 5.0, 7.5]
@@ -1948,3 +2061,94 @@ class BacktestEngine:
                 "sharpe_ratio": round(bm_sharpe, 2),
             },
         })
+
+    async def run_robustness_suite(
+        self,
+        symbol: str = "RELIANCE",
+        strategy_type: str = "ema_cross",
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        initial_capital: float = 100000.0,
+        position_size_pct: float = 100.0,
+        stop_loss_pct: Optional[float] = None,
+        target_pct: Optional[float] = None,
+        trailing_stop_pct: Optional[float] = None,
+        slippage_pct: float = 0.05,
+        brokerage_per_trade: float = 20.0,
+        params: Optional[Dict[str, Any]] = None,
+        noise_filter: bool = False,
+        segment: str = "delivery",
+        direction: str = "longonly",
+    ) -> Dict[str, Any]:
+        """Run all 6 vectorbt-expert institutional robustness tests on real OHLCV history."""
+        today = datetime.date.today()
+        to_dt = datetime.datetime.strptime(to_date, "%Y-%m-%d").date() if to_date else today
+        from_dt = datetime.datetime.strptime(from_date, "%Y-%m-%d").date() if from_date else (to_dt - datetime.timedelta(days=3 * 365))
+        product, lot_size = resolve_segment_and_lot(symbol, segment)
+        dir_norm = (direction or "longonly").strip().lower()
+        res = await run_robustness_battery(
+            engine=self,
+            symbol=symbol,
+            strategy_type=strategy_type,
+            from_dt=from_dt,
+            to_dt=to_dt,
+            initial_capital=initial_capital,
+            position_size_pct=position_size_pct,
+            stop_loss_pct=stop_loss_pct,
+            target_pct=target_pct,
+            trailing_stop_pct=trailing_stop_pct,
+            slippage_pct=slippage_pct,
+            brokerage_per_trade=brokerage_per_trade,
+            params=params,
+            noise_filter=noise_filter,
+            product=product,
+            lot_size=lot_size,
+            direction=dir_norm,
+        )
+        return sanitize_json_values(res)
+
+    async def generate_tearsheet_html(
+        self,
+        symbol: str = "RELIANCE",
+        strategy_type: str = "ema_cross",
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        initial_capital: float = 100000.0,
+        position_size_pct: float = 100.0,
+        stop_loss_pct: Optional[float] = None,
+        target_pct: Optional[float] = None,
+        trailing_stop_pct: Optional[float] = None,
+        slippage_pct: float = 0.05,
+        brokerage_per_trade: float = 20.0,
+        params: Optional[Dict[str, Any]] = None,
+        noise_filter: bool = False,
+        segment: str = "delivery",
+        direction: str = "longonly",
+    ) -> Dict[str, Any]:
+        """Run strategy backtest and build self-contained offline interactive HTML tearsheet."""
+        res = await self.run_backtest(
+            symbol=symbol,
+            strategy_type=strategy_type,
+            from_date=from_date,
+            to_date=to_date,
+            initial_capital=initial_capital,
+            position_size_pct=position_size_pct,
+            stop_loss_pct=stop_loss_pct,
+            target_pct=target_pct,
+            trailing_stop_pct=trailing_stop_pct,
+            slippage_pct=slippage_pct,
+            brokerage_per_trade=brokerage_per_trade,
+            params=params,
+            noise_filter=noise_filter,
+            segment=segment,
+            direction=direction,
+        )
+        if "error" in res:
+            return res
+        return {
+            "status": "success",
+            "symbol": symbol,
+            "strategy": strategy_type,
+            "filename": f"{symbol}_{strategy_type}_tearsheet.html",
+            "html": build_tearsheet_html(res),
+        }

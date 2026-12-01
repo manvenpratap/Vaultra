@@ -629,6 +629,73 @@ export function AICommand() {
                 </div>
               </div>
 
+              {searchResult.technical_indicators && (
+                <div className="ai-quant-telemetry-strip" aria-label="Technical DMI ROC and Volatility Telemetry">
+                  <div className="ai-qt-pill" data-tooltip="Directional Movement Index (+DI / -DI) and Trend Strength (ADX)">
+                    <span>DMI / ADX</span>
+                    <strong>
+                      +{searchResult.technical_indicators.plus_di ?? 'N/A'} / -{searchResult.technical_indicators.minus_di ?? 'N/A'} · ADX {searchResult.technical_indicators.adx ?? 'N/A'}
+                    </strong>
+                  </div>
+                  <div className="ai-qt-pill" data-tooltip="12-day & 20-day Price Rate of Change (Momentum Acceleration)">
+                    <span>ROC 12 / 20</span>
+                    <strong>
+                      {searchResult.technical_indicators.roc_12 != null ? `${searchResult.technical_indicators.roc_12 >= 0 ? '+' : ''}${searchResult.technical_indicators.roc_12}%` : 'N/A'}
+                      {' / '}
+                      {searchResult.technical_indicators.roc_20 != null ? `${searchResult.technical_indicators.roc_20 >= 0 ? '+' : ''}${searchResult.technical_indicators.roc_20}%` : 'N/A'}
+                    </strong>
+                  </div>
+                  <div className="ai-qt-pill" data-tooltip="20-day Annualized Historical Volatility & Daily ATR %">
+                    <span>HV 20 / ATR</span>
+                    <strong>
+                      {searchResult.technical_indicators.hv_20 != null ? `${searchResult.technical_indicators.hv_20}%` : 'N/A'} / {searchResult.technical_indicators.atr_pct ?? 'N/A'}%
+                    </strong>
+                  </div>
+                </div>
+              )}
+
+              {searchResult.spotter_closer_pipeline && (
+                <div className="ai-pipeline-box">
+                  <div className="ai-section-mini-title">Spotter → Prior → Edge → Kelly → Taker → Closer Pipeline</div>
+                  <div className="ai-pipeline-grid">
+                    {Object.entries(searchResult.spotter_closer_pipeline).map(([stage, desc]) => (
+                      <div key={stage} className="ai-pipeline-stage">
+                        <span className="ai-stage-key">{stage.toUpperCase()}</span>
+                        <span className="ai-stage-val">{String(desc)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {searchResult.agent_consensus && (
+                <div className="ai-consensus-box">
+                  <div className="ai-consensus-head">
+                    <span className="ai-section-mini-title">6-Agent Consensus Desk</span>
+                    <span className="ai-consensus-score-badge">
+                      {searchResult.agent_consensus.approvals}/{searchResult.agent_consensus.total_agents} Agents Approve •{' '}
+                      {searchResult.agent_consensus.final_decision} ({searchResult.agent_consensus.consensus_score}%)
+                    </span>
+                  </div>
+                  <div className="ai-consensus-grid">
+                    {searchResult.agent_consensus.agents?.map((ag: any) => (
+                      <div key={ag.agent} className="ai-agent-card">
+                        <div className="ai-agent-top">
+                          <div>
+                            <strong>{ag.agent}</strong>
+                            <span className="ai-agent-role">{ag.role}</span>
+                          </div>
+                          <span className={`ai-agent-vote vote-${String(ag.vote || '').toLowerCase()}`}>
+                            {ag.vote} ({ag.score})
+                          </span>
+                        </div>
+                        <p className="ai-agent-rationale">{ag.rationale}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {searchResult.status === 'PENDING' && (
                 <div className="signal-actions">
                   <button className="btn-approve" onClick={() => handleApprove(searchResult.ticket_id)}>
@@ -855,11 +922,19 @@ export function AICommand() {
                   <div>
                     <div className="signal-header">
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
                           {getCategoryBadge(sig.category)}
                           {sig.exchange && (
-                            <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.06)', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--bg-surface)', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
                               {sig.exchange}
+                            </span>
+                          )}
+                          {sig.agent_consensus && (
+                            <span
+                              className="ai-card-consensus-pill"
+                              data-tooltip={`6-Agent Consensus: ${sig.agent_consensus.approvals}/${sig.agent_consensus.total_agents} approve · ${sig.spotter_closer_pipeline?.kelly || ''}`}
+                            >
+                              {sig.agent_consensus.approvals}/{sig.agent_consensus.total_agents} Agents
                             </span>
                           )}
                         </div>

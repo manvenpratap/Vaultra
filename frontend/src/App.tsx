@@ -53,6 +53,8 @@ const BrokerChargesComparison = lazy(() => import('./components/research/BrokerC
 const EventCalendarWidget = lazy(() => import('./components/research/EventCalendarWidget').then(m => ({ default: m.EventCalendarWidget })));
 const DerivativesHedgingConsole = lazy(() => import('./components/research/DerivativesHedgingConsole').then(m => ({ default: m.DerivativesHedgingConsole })));
 const DerivativesStrategyBuilder = lazy(() => import('./components/research/DerivativesStrategyBuilder').then(m => ({ default: m.DerivativesStrategyBuilder })));
+const GlobalTimezoneScanner = lazy(() => import('./components/research/GlobalTimezoneScanner').then(m => ({ default: m.GlobalTimezoneScanner })));
+const StrategySecondBrainPanel = lazy(() => import('./components/research/StrategySecondBrainPanel').then(m => ({ default: m.StrategySecondBrainPanel })));
 
 // Vaults tool routes
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
@@ -220,6 +222,7 @@ function AppInner() {
                   <Route path="backtest/replay" element={<Backtest embedded initialTab="replay" />} />
                   <Route path="backtest/monte-carlo" element={<Backtest embedded initialTab="monte_carlo" />} />
                   <Route path="backtest/walk-forward" element={<Backtest embedded initialTab="walk_forward" />} />
+                  <Route path="backtest/robustness" element={<Backtest embedded initialTab="robustness" />} />
                   <Route path="backtest/validation" element={<Navigate to="/lab/backtest/monte-carlo" replace />} />
                   <Route path="backtest/optimize" element={<Backtest embedded initialTab="optimize" />} />
                   <Route path="backtest/compare" element={<Backtest embedded initialTab="compare" />} />
@@ -229,6 +232,8 @@ function AppInner() {
                   <Route path="mood" element={<MarketMoodHub />} />
                   <Route path="multibagger" element={<MultibaggerResearchView />} />
                   <Route path="news" element={<MarketNewsFeed />} />
+                  <Route path="timezone" element={<GlobalTimezoneScanner />} />
+                  <Route path="brain" element={<StrategySecondBrainPanel />} />
                   <Route path="arbitrage" element={<ArbitrageSpreadScanner />} />
                   <Route path="vcp" element={<AlphaScreeners initialTab="vcp" />} />
                   <Route path="stockbee" element={<AlphaScreeners initialTab="stockbee" />} />

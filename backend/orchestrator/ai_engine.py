@@ -345,14 +345,20 @@ class AIEngine:
         pct_from_low = round((cmp - low_52w) / (low_52w + 1e-9) * 100, 2)
         range_position = round((cmp - low_52w) / (range_52w + 1e-9) * 100, 1)
 
-        # ─── 8. ADX Approximation (Trend Strength) ──────────────────────
+        # ─── 8. DMI, ADX, ROC & Historical Volatility (Feature 2.4) ──────
         plus_dm = pd.Series(high.diff().clip(lower=0))
         minus_dm = pd.Series((-low.diff()).clip(lower=0))
         atr_14 = pd.Series(tr_series.rolling(14).mean())
         plus_di = pd.Series(100.0 * (plus_dm.rolling(14).mean() / (atr_14 + 1e-9)))
         minus_di = pd.Series(100.0 * (minus_dm.rolling(14).mean() / (atr_14 + 1e-9)))
+        plus_di_val = float(plus_di.iloc[-1])
+        minus_di_val = float(minus_di.iloc[-1])
         dx = pd.Series(100.0 * (np.abs(plus_di - minus_di) / (plus_di + minus_di + 1e-9)))
         adx = float(pd.Series(dx.rolling(14).mean()).iloc[-1]) if n >= 28 else 25.0
+        roc_12 = float(((cmp / float(close.iloc[-13])) - 1.0) * 100.0) if n >= 13 and float(close.iloc[-13]) > 0 else 0.0
+        roc_20 = float(((cmp / float(close.iloc[-21])) - 1.0) * 100.0) if n >= 21 and float(close.iloc[-21]) > 0 else 0.0
+        log_rets = np.log(close / close.shift(1)).dropna()
+        hv_20 = float(log_rets.iloc[-20:].std() * math.sqrt(252) * 100.0) if len(log_rets) >= 20 else atr_pct * math.sqrt(252)
 
         # ─── 9. Max Drawdown (last 6 months) ────────────────────────────
         lookback_dd = min(n, 126)
@@ -644,6 +650,96 @@ class AIEngine:
         def _safe_flt(val: float, default: float = 0.0) -> float:
             return default if (math.isnan(val) or math.isinf(val)) else val
 
+        # ─── Feature 1.1 & 1.2: Empirical Prior + Statutory Edge + 6-Agent Consensus ──
+        from .statutory_costs import calculate_indian_statutory_costs
+        from .quant_analytics import compute_kelly_sizing
+
+        fwd20 = ((close.shift(-20) / close) - 1.0) * 100.0
+        valid_fwd = fwd20.dropna()
+        if len(valid_fwd) >= 20:
+            prior_win_rate = round(float((valid_fwd > 0).mean() * 100.0), 1)
+            wins_f = valid_fwd[valid_fwd > 0]
+            loss_f = valid_fwd[valid_fwd <= 0]
+            prior_avg_win = float(wins_f.mean()) if len(wins_f) > 0 else max(roi, 3.0)
+            prior_avg_loss = abs(float(loss_f.mean())) if len(loss_f) > 0 else max(abs((sl - cmp) / cmp * 100.0), 3.0)
+        else:
+            prior_win_rate = 52.0
+            prior_avg_win = max(abs(roi), 5.0)
+            prior_avg_loss = max(abs((sl - cmp) / cmp * 100.0), 4.0)
+
+        sample_qty = max(rec_qty, 10)
+        buy_costs = calculate_indian_statutory_costs(cmp * sample_qty, side="BUY", product="CNC", brokerage_fixed=0.0)
+        sell_costs = calculate_indian_statutory_costs(max(target, cmp * 1.01) * sample_qty, side="SELL", product="CNC", brokerage_fixed=0.0)
+        total_statutory = float(buy_costs.get("total", 0.0)) + float(sell_costs.get("total", 0.0))
+        roundtrip_cost_pct = round((total_statutory / max(cmp * sample_qty, 1.0)) * 100.0, 3)
+        gross_edge_pct = round((prior_win_rate / 100.0) * prior_avg_win - ((100.0 - prior_win_rate) / 100.0) * prior_avg_loss, 2)
+        net_edge_pct = round(gross_edge_pct - roundtrip_cost_pct, 2)
+        kelly_sizing = compute_kelly_sizing(prior_win_rate, prior_avg_win, prior_avg_loss, capital=max(position_risk_budget * 5.0, 500000.0), fraction=0.5)
+
+        scout_score = round(min(100.0, max(10.0, 50.0 + (vol_ratio - 1.0) * 20.0 + (15.0 if abs(roc_12) >= 4.0 else 0.0))), 1)
+        tech_score = round(min(100.0, max(0.0, _safe_flt(confidence, 50.0))), 1)
+        risk_score_agent = round(min(100.0, max(10.0, 90.0 - atr_pct * 10.0 - max(0.0, abs(max_drawdown) - 10.0) * 1.5)), 1)
+        exec_score = round(min(100.0, max(10.0, 65.0 + net_edge_pct * 6.0 - roundtrip_cost_pct * 5.0)), 1)
+        journal_score = round(min(100.0, max(10.0, prior_win_rate + 12.0)), 1)
+
+        agent_votes = [
+            {
+                "agent": "Scout",
+                "role": "Liquidity & Volatility Shock",
+                "vote": "APPROVE" if vol_ratio >= 0.85 and abs(roc_12) >= 1.5 else "WATCH",
+                "score": scout_score,
+                "rationale": f"Volume {vol_ratio:.2f}x 50D avg · ROC(12) {roc_12:+.1f}% · HV(20) {hv_20:.1f}%",
+            },
+            {
+                "agent": "Technical Analyst",
+                "role": "Structure, DMI/ADX & Momentum",
+                "vote": "APPROVE" if bullish_signals > bearish_signals and plus_di_val >= minus_di_val else ("REJECT" if bearish_signals > bullish_signals else "HOLD"),
+                "score": tech_score,
+                "rationale": f"+DI {plus_di_val:.1f} vs -DI {minus_di_val:.1f} · ADX {adx:.1f} · RSI {rsi:.1f} ({bullish_signals}/{total_dimensions} bullish)",
+            },
+            {
+                "agent": "Risk Manager",
+                "role": "Drawdown & Volatility Cap",
+                "vote": "APPROVE" if atr_pct <= 4.0 and max_drawdown > -25.0 else "CAUTION",
+                "score": risk_score_agent,
+                "rationale": f"ATR {atr_pct:.2f}% · 6M MaxDD {max_drawdown:.1f}% · SL ₹{sl:,.1f}",
+            },
+            {
+                "agent": "Execution Officer",
+                "role": "Statutory Friction & Order Routing",
+                "vote": "APPROVE" if net_edge_pct > 0.25 else "CAUTION",
+                "score": exec_score,
+                "rationale": f"2026 STT+Fee drag {roundtrip_cost_pct:.2f}% vs net 20D expectancy {net_edge_pct:+.2f}%",
+            },
+            {
+                "agent": "Journaler",
+                "role": "Empirical Historical Prior",
+                "vote": "APPROVE" if prior_win_rate >= 50.0 else "HOLD",
+                "score": journal_score,
+                "rationale": f"20D forward hit rate {prior_win_rate:.1f}% (avg win +{prior_avg_win:.1f}% / loss -{prior_avg_loss:.1f}%)",
+            },
+        ]
+        approve_cnt = sum(1 for a in agent_votes if a["vote"] == "APPROVE")
+        pm_vote = "APPROVE" if approve_cnt >= 3 and action in ("STRONG_BUY", "BUY") else ("SHORT_EXIT" if action in ("SELL", "STRONG_SELL") else "HOLD")
+        pm_score = round(sum(a["score"] for a in agent_votes) / len(agent_votes), 1)
+        agent_votes.append({
+            "agent": "Portfolio Manager",
+            "role": "Weighted Consensus & Fractional Kelly",
+            "vote": pm_vote,
+            "score": pm_score,
+            "rationale": f"{approve_cnt}/5 specialists approve · Half-Kelly {kelly_sizing['recommended_pct']:.1f}% ({rec_qty} qty)",
+        })
+
+        trailing_trail_pct = round(max(2.0, min(12.0, atr_pct * 2.0)), 1)
+        spotter_closer = {
+            "spotter": f"{vol_ratio:.1f}x vol · ROC12 {roc_12:+.1f}%",
+            "prior": f"{prior_win_rate:.1f}% win prob",
+            "edge": f"{net_edge_pct:+.2f}% net of {roundtrip_cost_pct:.2f}% fees",
+            "kelly": f"{kelly_sizing['recommended_pct']:.1f}% cap (₹{kelly_sizing['recommended_capital']:,.0f})",
+            "taker": f"Limit/CNC @ ₹{cmp:,.1f} · RR {rr}:1",
+            "closer": f"ATR Trailing {trailing_trail_pct}% · SL ₹{sl:,.1f}",
+        }
+
         return {
             "ticket_id": ticket_id,
             "symbol": sym_clean,
@@ -669,9 +765,22 @@ class AIEngine:
                 "net_conviction": net_conviction,
                 "total_dimensions": total_dimensions,
             },
+            "agent_consensus": {
+                "approvals": approve_cnt + (1 if pm_vote == "APPROVE" else 0),
+                "total_agents": 6,
+                "final_decision": pm_vote,
+                "consensus_score": pm_score,
+                "agents": agent_votes,
+            },
+            "spotter_closer_pipeline": spotter_closer,
             "technical_indicators": {
                 "rsi": round(rsi, 1),
                 "adx": round(adx, 1),
+                "plus_di": round(plus_di_val, 1),
+                "minus_di": round(minus_di_val, 1),
+                "roc_12": round(roc_12, 2),
+                "roc_20": round(roc_20, 2),
+                "hv_20": round(hv_20, 1),
                 "macd": "BULLISH" if macd_val > sig_val else "BEARISH",
                 "macd_momentum": macd_momentum,
                 "sma20": round(sma20, 2),

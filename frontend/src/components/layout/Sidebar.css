@@ -996,7 +996,7 @@
   padding: 1px 5px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--color-accent, #0a84ff) 16%, transparent);
-  color: var(--color-accent, #0a84ff);
+  color: var(--color-accent-hi, var(--color-accent, #0a84ff));
   border: 1px solid color-mix(in srgb, var(--color-accent, #0a84ff) 30%, transparent);
   line-height: 1.2;
 }

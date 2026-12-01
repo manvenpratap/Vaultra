@@ -2492,3 +2492,188 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ── Plain-Language Verdict, OpenStatz Strip & 6-Test Robustness Battery ───── */
+.bt-verdict-banner {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--bg-section);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.bt-openstatz-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.bt-openstatz-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-section);
+  border: 1px solid var(--border-subtle);
+}
+
+.bt-openstatz-tile span {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.bt-openstatz-tile strong {
+  font-size: 13px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bt-robustness-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.bt-robustness-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.bt-robustness-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.bt-rob-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--bg-section);
+  border: 1px solid var(--border-color);
+}
+
+.bt-rob-card.is-pass {
+  border-color: color-mix(in srgb, var(--profit-green) 40%, transparent);
+}
+
+.bt-rob-card.is-fail {
+  border-color: color-mix(in srgb, var(--loss-red) 40%, transparent);
+}
+
+.bt-rob-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bt-rob-card-top h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bt-rob-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.bt-rob-badge.pass {
+  background: var(--profit-green-soft);
+  border-color: color-mix(in srgb, var(--profit-green) 42%, transparent);
+}
+
+.bt-rob-badge.fail {
+  background: var(--loss-red-soft);
+  border-color: color-mix(in srgb, var(--loss-red) 42%, transparent);
+}
+
+.bt-rob-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.bt-rob-stats strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bt-rob-summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.bt-rob-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.bt-rob-detail-box {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-section);
+  border: 1px solid var(--border-subtle);
+}
+
+.bt-rob-detail-box h5 {
+  margin: 0 0 8px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bt-rob-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bt-rob-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.bt-rob-mini-row:last-child {
+  border-bottom: none;
+}
+
+.bt-rob-mini-row strong.pos {
+  color: color-mix(in srgb, var(--profit-green) 72%, var(--text-primary));
+}
+
+.bt-rob-mini-row strong.neg {
+  color: color-mix(in srgb, var(--loss-red) 75%, var(--text-primary));
+}

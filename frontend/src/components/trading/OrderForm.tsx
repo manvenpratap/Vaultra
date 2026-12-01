@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useAccounts } from '../../hooks/useAccounts';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
-import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus } from '../../utils/api';
+import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus, fetchExposureCoach, calculatePositionSize, fetchEventCalendar } from '../../utils/api';
 import { getAmoWindowClientStatus, ClientAmoStatus } from '../../utils/marketHours';
 import { OrderRequest } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
@@ -166,6 +166,29 @@ export function OrderForm({
   const [routingMode, setRoutingMode] = useState<'SOR' | 'PRO_RATA' | 'SINGLE'>('SOR');
   const [showAuditDrawer, setShowAuditDrawer] = useState(false);
   const [sorAnalysis, setSorAnalysis] = useState<any | null>(null);
+  const [exposureCoach, setExposureCoach] = useState<any | null>(null);
+  const [optimalSizeHint, setOptimalSizeHint] = useState<{ shares: number; riskAmount: number; warnings: string[] } | null>(null);
+  const [eventCollision, setEventCollision] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchExposureCoach()
+      .then((res) => {
+        if (!cancelled && res) setExposureCoach(res);
+      })
+      .catch(() => {});
+    fetchEventCalendar(10)
+      .then((cal: any) => {
+        if (cancelled || !cal) return;
+        const events = cal?.upcoming_events || cal?.events || [];
+        const highImpact = events.find((ev: any) => String(ev.impact || ev.severity || '').toUpperCase() === 'HIGH');
+        if (highImpact) {
+          setEventCollision(`${highImpact.title || highImpact.name || 'Macro Event'} (${highImpact.date || ''})`);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   // ── 10 States Architecture Additions ───────────────────────────────────────
   // State 8: Session Expired & Draft Preservation
@@ -647,6 +670,35 @@ export function OrderForm({
       return sum + Number(a.cashBalance || 0);
     }, 0);
   }, [isSingleAccountMode, singleAccount, targetAccounts, margins]);
+
+  useEffect(() => {
+    if (!symbol.trim() || effectivePrice <= 0 || spotIndexInfo) {
+      setOptimalSizeHint(null);
+      return;
+    }
+    let cancelled = false;
+    const stopPrice = txType === 'SELL' ? effectivePrice * 1.03 : effectivePrice * 0.97;
+    const capBasis = Math.max(totalAvailableMargin, effectivePrice * Math.max(qty, 1), 100000);
+    calculatePositionSize({
+      account_id: isSingleAccountMode && singleAccount ? singleAccount.id : undefined,
+      symbol: symbol.trim(),
+      entry_price: Number(effectivePrice.toFixed(2)),
+      stop_loss: Number(stopPrice.toFixed(2)),
+      account_capital: Math.round(capBasis),
+      risk_pct: 1.5,
+    })
+      .then((res) => {
+        if (!cancelled && res && typeof res.shares === 'number') {
+          setOptimalSizeHint({
+            shares: Math.max(1, res.shares),
+            riskAmount: Math.round(res.risk_amount || 0),
+            warnings: Array.isArray(res.warnings) ? res.warnings : [],
+          });
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [symbol, effectivePrice, txType, totalAvailableMargin, isSingleAccountMode, singleAccount, spotIndexInfo]);
 
   const marginWarning = useMemo(() => {
     if (effectiveMargin > totalAvailableMargin && totalAvailableMargin > 0) {
@@ -1435,6 +1487,31 @@ export function OrderForm({
             level="warning"
             quickFix={marginWarning.fix}
           />
+        )}
+
+        {(exposureCoach || optimalSizeHint || eventCollision) && (
+          <div className="order-discipline-gate" role="status" aria-label="Pre-Trade Risk & Discipline Gate">
+            {exposureCoach && (
+              <span className={`odg-pill ${exposureCoach.global_posture === 'CAPITAL_PRESERVATION' ? 'warn' : 'ok'}`}>
+                Circuit: {exposureCoach.global_posture?.replace(/_/g, ' ') || 'ARMED'} ({exposureCoach.max_equity_pct ?? 100}% Cap)
+              </span>
+            )}
+            {optimalSizeHint && (
+              <button
+                type="button"
+                className="odg-pill action mono"
+                onClick={() => setQty(optimalSizeHint.shares)}
+                title="Click to size quantity for 1.5% capital risk at 3% stop distance"
+              >
+                ATR/Risk Fit: {optimalSizeHint.shares} SH (₹{optimalSizeHint.riskAmount.toLocaleString('en-IN')})
+              </button>
+            )}
+            {eventCollision && (
+              <span className="odg-pill warn" title="High-impact exchange expiry or macro event within 10-day holding window">
+                Event Collision: {eventCollision}
+              </span>
+            )}
+          </div>
         )}
 
         {/* Real-time Order Placement Toast */}

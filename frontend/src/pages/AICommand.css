@@ -1218,6 +1218,170 @@
   color: var(--loss-red, #f43f5e) !important;
 }
 
+/* ── 6-Agent Consensus, Technical Telemetry & Spotter-Closer Strip ─────────── */
+.ai-quant-telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ai-qt-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-section);
+  border: 1px solid var(--border-subtle);
+}
+
+.ai-qt-pill span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ai-qt-pill strong {
+  font-size: 12.5px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-section-mini-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.ai-pipeline-box,
+.ai-consensus-box {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-section);
+  border: 1px solid var(--border-subtle);
+}
+
+.ai-pipeline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ai-pipeline-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.ai-stage-key {
+  font-size: 10px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--accent-cyan) 55%, var(--text-primary));
+  letter-spacing: 0.05em;
+}
+
+.ai-stage-val {
+  font-size: 11.5px;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.ai-consensus-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ai-consensus-score-badge,
+.ai-card-consensus-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--color-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  color: var(--text-primary);
+}
+
+.ai-consensus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.ai-agent-card {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ai-agent-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ai-agent-top strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.ai-agent-role {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.ai-agent-vote {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg-section);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ai-agent-vote.vote-approve {
+  background: var(--profit-green-soft);
+  border-color: color-mix(in srgb, var(--profit-green) 42%, transparent);
+}
+
+.ai-agent-vote.vote-reject {
+  background: var(--loss-red-soft);
+  border-color: color-mix(in srgb, var(--loss-red) 42%, transparent);
+}
+
+.ai-agent-rationale {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin: 0;
+}
+
 @media (max-width: 768px) {
   .signal-cards-grid {
     grid-template-columns: 1fr !important;

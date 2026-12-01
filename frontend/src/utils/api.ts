@@ -8530,3 +8530,65 @@ export const simulateMarkovTrajectory = (req: MarkovTrajectoryRequest) => {
     0
   );
 };
+
+// ── Backtest 6-Test Robustness & Offline Tearsheet APIs ──────────────────────
+
+export const runBacktestRobustness = (payload: any) =>
+  apiFetch<any>('/backtest/robustness', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }, null, 0);
+
+export const generateBacktestTearsheetHtml = (payload: any) =>
+  apiFetch<{ status: string; symbol: string; strategy: string; filename: string; html: string }>(
+    '/backtest/tearsheet-html',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    undefined,
+    0
+  );
+
+// ── Global Timezone Lead-Lag & Strategy Second Brain APIs ────────────────────
+
+export const fetchGlobalTimezoneMacro = (forceRefresh = false) =>
+  apiFetch<any>(`/market-intel/global-timezone${forceRefresh ? '?force_refresh=true' : ''}`);
+
+export const fetchStrategyBrainNotes = (query = '', strategyTag = 'all') => {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set('query', query.trim());
+  if (strategyTag && strategyTag !== 'all') params.set('strategy_tag', strategyTag);
+  const qs = params.toString();
+  return apiFetch<any>(`/market-intel/strategy-brain${qs ? `?${qs}` : ''}`);
+};
+
+export const createStrategyBrainNote = (payload: {
+  title: string;
+  thesis_markdown: string;
+  strategy_id?: string;
+  symbol?: string;
+  tags?: string[];
+  robustness_score?: string;
+  wfe_ratio?: number;
+  post_mortem_verdict?: string;
+}) =>
+  apiFetch<any>('/market-intel/strategy-brain', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }, undefined, 0);
+
+export const deleteStrategyBrainNote = (noteId: string) =>
+  apiFetch<any>(`/market-intel/strategy-brain/${encodeURIComponent(noteId)}`, {
+    method: 'DELETE',
+  }, undefined, 0);
+
+export const runStrategyPostMortem = (payload: {
+  strategy_id?: string;
+  operating_cost_inr?: number;
+  trades?: any[];
+}) =>
+  apiFetch<any>('/market-intel/strategy-postmortem', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }, undefined, 0);

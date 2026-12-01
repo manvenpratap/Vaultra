@@ -505,6 +505,19 @@ class AlgoScheduler:
                     active_today_strategies.append(s)
 
         holiday = self.is_trading_holiday(now_ist.date())
+        survival_guard: Dict[str, Any] = {"state": "STANDBY", "trades_analyzed": 0, "net_after_cost_inr": 0.0}
+        try:
+            closed_paper = [p for p in self.paper_positions if p.get("status") == "CLOSED"]
+            if closed_paper:
+                from .strategy_brain import run_trade_post_mortem
+                pm = run_trade_post_mortem(closed_paper, strategy_id=str(self.deployment.get("deployment_id") if self.deployment else "PAPER_DESK"))
+                survival_guard = {
+                    **pm.get("survival_status", {}),
+                    "trades_analyzed": pm.get("trades_analyzed", 0),
+                }
+        except Exception:
+            pass
+
         return {
             "is_armed": self.deployment is not None,
             "deployment": self.deployment,
@@ -514,6 +527,7 @@ class AlgoScheduler:
             "is_holiday": holiday is not None,
             "holiday": holiday.get("description") if holiday else None,
             "exchange_holidays_count": len(self._holidays_cache),
+            "survival_guard": survival_guard,
             "telemetry_log": self.telemetry_log[:20]
         }
 
@@ -807,8 +821,10 @@ class AlgoScheduler:
                 loss_count += 1
 
         open_cnt = sum(1 for p in self.paper_positions if p.get("status") == "OPEN")
+        closed_trades = [p for p in self.paper_positions if p.get("status") == "CLOSED"]
         return {
             "positions": self.paper_positions,
+            "closed_trades": closed_trades,
             "net_mtm": round(net_mtm, 2),
             "total_invested": round(total_invested, 2),
             "mtm_pct": round((net_mtm / total_invested * 100), 2) if total_invested > 0 else 0.0,

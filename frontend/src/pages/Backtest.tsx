@@ -7,6 +7,8 @@ import {
   optimizeBacktestParams,
   compareDirections,
   inferStrategy,
+  runBacktestRobustness,
+  generateBacktestTearsheetHtml,
   BacktestRunRequest,
   InferredStrategyResponse,
   InferredStrategyLeaderboardItem,
@@ -40,6 +42,7 @@ const BACKTEST_TAB_ROUTES: Record<string, string> = {
   replay: '/lab/backtest/replay',
   monte_carlo: '/lab/backtest/monte-carlo',
   walk_forward: '/lab/backtest/walk-forward',
+  robustness: '/lab/backtest/robustness',
   optimize: '/lab/backtest/optimize',
   compare: '/lab/backtest/compare',
   trades: '/lab/backtest/trades',
@@ -48,7 +51,7 @@ const BACKTEST_TAB_ROUTES: Record<string, string> = {
 
 export interface BacktestProps {
   embedded?: boolean;
-  initialTab?: 'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly';
+  initialTab?: 'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'robustness' | 'optimize' | 'compare' | 'trades' | 'monthly';
 }
 
 export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
@@ -90,7 +93,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [result, setResult] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [activeTab, setActiveTab] = useState<'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly'>(initialTab || 'overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'robustness' | 'optimize' | 'compare' | 'trades' | 'monthly'>(initialTab || 'overview');
   const [tradeSearch, setTradeSearch] = useState('');
 
   useEffect(() => {
@@ -108,6 +111,11 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [optimizeData, setOptimizeData] = useState<any>(null);
   const [optimizingLoading, setOptimizingLoading] = useState(false);
   const [heatmapMetric, setHeatmapMetric] = useState<'sharpe_ratio' | 'total_return_pct'>('sharpe_ratio');
+
+  // 6-Test Institutional Robustness & Offline Tearsheet State
+  const [robustnessData, setRobustnessData] = useState<any>(null);
+  const [robustnessLoading, setRobustnessLoading] = useState(false);
+  const [tearsheetLoading, setTearsheetLoading] = useState(false);
 
   // Cross-Universe Automated Leaderboard & Pattern Mining State
   const [compareSubTab, setCompareSubTab] = useState<'universe' | 'single'>('universe');
@@ -476,66 +484,106 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
     else if (stId === 'weinstein_stage') { setParamFast(10); setParamSlow(30); }
     else if (stId === 'darvas_box') { setParamFast(55); setParamSlow(20); }
     else if (stId === 'chandelier_trend') { setParamFast(22); setParamSlow(3); }
+    else if (stId === 'sda2') { setParamFast(20); setParamSlow(7); }
+    else if (stId === 'double_momentum') { setParamFast(20); setParamSlow(5); }
+    else if (stId === 'kama_trend') { setParamFast(10); setParamSlow(21); }
   };
+
+  const buildCurrentRequest = (): BacktestRunRequest => ({
+    symbol,
+    strategy_type: strategyType,
+    from_date: fromDate,
+    to_date: toDate,
+    initial_capital: capital,
+    stop_loss_pct: stopLossPct !== "" ? Number(stopLossPct) : undefined,
+    target_pct: targetPct !== "" ? Number(targetPct) : undefined,
+    trailing_stop_pct: trailingStopPct !== "" ? Number(trailingStopPct) : undefined,
+    breakeven_trigger_pct: breakevenTriggerPct !== "" ? Number(breakevenTriggerPct) : undefined,
+    fill_model: fillModel,
+    slippage_pct: slippagePct,
+    brokerage_per_trade: brokerage,
+    noise_filter: noiseFilterEnabled,
+    segment,
+    direction,
+    params: {
+      fast_period: paramFast,
+      slow_period: paramSlow,
+      period: paramFast,
+      rsi_period: strategyType === 'connors_rsi2' ? 2 : paramFast,
+      trend_period: 200,
+      exit_ma_period: 5,
+      oversold: paramRsiOversold,
+      overbought: paramRsiOverbought,
+      signal_period: 9,
+      multiplier: paramSlow,
+      std_dev: paramSlow,
+      entry_period: paramFast,
+      exit_period: paramSlow,
+      lookback: paramFast,
+      bb_mult: 2.0,
+      kc_mult: 1.5,
+      mom_period: 12,
+      medium_period: 30,
+      box_high_period: paramFast,
+      box_low_period: paramSlow,
+      volume_multiplier: 1.5,
+      atr_multiplier: 3.0,
+      ema_period: 21,
+      noise_filter: noiseFilterEnabled
+    }
+  });
 
   const executeBacktest = async () => {
     setLoading(true);
     setErrorMsg("");
     try {
-      const req: BacktestRunRequest = {
-        symbol,
-        strategy_type: strategyType,
-        from_date: fromDate,
-        to_date: toDate,
-        initial_capital: capital,
-        stop_loss_pct: stopLossPct !== "" ? Number(stopLossPct) : undefined,
-        target_pct: targetPct !== "" ? Number(targetPct) : undefined,
-        trailing_stop_pct: trailingStopPct !== "" ? Number(trailingStopPct) : undefined,
-        breakeven_trigger_pct: breakevenTriggerPct !== "" ? Number(breakevenTriggerPct) : undefined,
-        fill_model: fillModel,
-        slippage_pct: slippagePct,
-        brokerage_per_trade: brokerage,
-        noise_filter: noiseFilterEnabled,
-        segment,
-        direction,
-        params: {
-          fast_period: paramFast,
-          slow_period: paramSlow,
-          period: paramFast,
-          rsi_period: strategyType === 'connors_rsi2' ? 2 : paramFast,
-          trend_period: 200,
-          exit_ma_period: 5,
-          oversold: paramRsiOversold,
-          overbought: paramRsiOverbought,
-          signal_period: 9,
-          multiplier: paramSlow,
-          std_dev: paramSlow,
-          entry_period: paramFast,
-          exit_period: paramSlow,
-          lookback: paramFast,
-          bb_mult: 2.0,
-          kc_mult: 1.5,
-          mom_period: 12,
-          medium_period: 30,
-          box_high_period: paramFast,
-          box_low_period: paramSlow,
-          volume_multiplier: 1.5,
-          atr_multiplier: 3.0,
-          ema_period: 21,
-          noise_filter: noiseFilterEnabled
-        }
-      };
-
-      const data = await runBacktest(req);
+      const data = await runBacktest(buildCurrentRequest());
       if (data?.error) {
         setErrorMsg(data.error);
       } else if (data) {
         setResult(data);
+        setRobustnessData(null);
       }
     } catch (err: any) {
       setErrorMsg(err.message || "Failed to execute backtest simulation");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRunRobustness = async () => {
+    setRobustnessLoading(true);
+    try {
+      const rob = await runBacktestRobustness(buildCurrentRequest());
+      if (rob && rob.status === 'success') {
+        setRobustnessData(rob);
+      }
+    } catch (err) {
+      console.error("Robustness battery failed:", err);
+    } finally {
+      setRobustnessLoading(false);
+    }
+  };
+
+  const handleDownloadTearsheet = async () => {
+    setTearsheetLoading(true);
+    try {
+      const res = await generateBacktestTearsheetHtml(buildCurrentRequest());
+      if (res?.html) {
+        const blob = new Blob([res.html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = res.filename || `${symbol}_${strategyType}_tearsheet.html`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error("Tearsheet download failed:", err);
+    } finally {
+      setTearsheetLoading(false);
     }
   };
 
@@ -601,7 +649,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
     }
   };
 
-  // Auto-load comparison / optimizer data when jumping directly to those routes
+  // Auto-load comparison / optimizer / robustness data when jumping directly to those routes
   useEffect(() => {
     if (activeTab === 'compare' && !comparisonData && !comparingLoading) {
       handleRunComparison();
@@ -609,7 +657,10 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
     if (activeTab === 'optimize' && !optimizeData && !optimizingLoading) {
       handleRunOptimization();
     }
-  }, [activeTab]);
+    if (activeTab === 'robustness' && !robustnessData && !robustnessLoading && result) {
+      handleRunRobustness();
+    }
+  }, [activeTab, result]);
 
   // Run initial backtest on load
   useEffect(() => {
@@ -1497,6 +1548,9 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   <option value="weinstein_stage">Stan Weinstein Stage 2 Markup Trend (Triple EMA)</option>
                   <option value="darvas_box">Nicolas Darvas Volume Box Breakout (55-High/1.5x Vol)</option>
                   <option value="chandelier_trend">Chuck LeBeau Chandelier Volatility Trend (3x ATR)</option>
+                  <option value="sda2">SDA2 Channel Trend (WMA/ATR Breakout)</option>
+                  <option value="double_momentum">Double Momentum Breakout (MOM + Accel)</option>
+                  <option value="kama_trend">Kaufman Adaptive MA (KAMA) Trend</option>
                 </select>
               </div>
 
@@ -1626,6 +1680,15 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     title="Analyze external TradingView, Zerodha, or MT5 trade CSV lists locally"
                   >
                     <FileSpreadsheet size={12} color="var(--accent-cyan)" /> Analyze CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary utility-pill-btn"
+                    onClick={handleDownloadTearsheet}
+                    disabled={tearsheetLoading}
+                    title="Generate and download a self-contained offline interactive HTML quantitative tearsheet"
+                  >
+                    <Download size={12} color="var(--accent-amber)" /> {tearsheetLoading ? 'Rendering...' : 'Tearsheet .HTML'}
                   </button>
                   <button
                     type="button"
@@ -2230,6 +2293,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   { id: 'replay', label: 'Replay Studio' },
                   { id: 'monte_carlo', label: 'Monte Carlo (1k)' },
                   { id: 'walk_forward', label: 'Walk-Forward (70/30)' },
+                  { id: 'robustness', label: 'Robustness (6/6)' },
                   { id: 'optimize', label: '2D Optimizer' },
                   { id: 'compare', label: 'Compare Leaderboard' },
                   { id: 'trades', label: `Trades (${tradeLog.length})` },
@@ -2247,6 +2311,9 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                       }
                       if (tab.id === 'optimize' && !optimizeData) {
                         handleRunOptimization();
+                      }
+                      if (tab.id === 'robustness' && !robustnessData && result) {
+                        handleRunRobustness();
                       }
                     }}
                     style={{
@@ -2391,6 +2458,37 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                       </div>
                     );
                   })()}
+
+                  {metrics.plain_language_summary && (
+                    <div className="bt-verdict-banner">
+                      <strong>Quant Verdict:</strong> {metrics.plain_language_summary}
+                    </div>
+                  )}
+
+                  {(metrics.adjusted_sortino != null || metrics.gain_to_pain_ratio != null || metrics.information_ratio != null) && (
+                    <div className="bt-openstatz-strip" aria-label="OpenStatz Institutional Quantitative Metrics">
+                      <div className="bt-openstatz-tile" data-tooltip="Downside-deviation Sortino adjusted by square root of 2">
+                        <span>Adj. Sortino</span>
+                        <strong>{Number(metrics.adjusted_sortino ?? 0).toFixed(2)}</strong>
+                      </div>
+                      <div className="bt-openstatz-tile" data-tooltip="Sum of positive period returns divided by sum of negative losses">
+                        <span>Gain-to-Pain</span>
+                        <strong>{Number(metrics.gain_to_pain_ratio ?? 0).toFixed(2)}</strong>
+                      </div>
+                      <div className="bt-openstatz-tile" data-tooltip="Active annualized return over benchmark tracking error">
+                        <span>Information Ratio</span>
+                        <strong>{Number(metrics.information_ratio ?? 0).toFixed(2)}</strong>
+                      </div>
+                      <div className="bt-openstatz-tile" data-tooltip="Estimated probability of 25% equity drawdown from current edge">
+                        <span>Risk of Ruin</span>
+                        <strong>{Number(metrics.risk_of_ruin_pct ?? 0).toFixed(1)}%</strong>
+                      </div>
+                      <div className="bt-openstatz-tile" data-tooltip="Longest consecutive winning vs losing trade streaks">
+                        <span>Win / Loss Streaks</span>
+                        <strong>{metrics.max_consecutive_wins ?? 0}W / {metrics.max_consecutive_losses ?? 0}L</strong>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Main Interactive SVG Canvas */}
                   {(() => {
@@ -4305,6 +4403,119 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     </div>
                   ) : (
                     <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No monthly return series generated.</div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 7: 6-Test Institutional Robustness Battery */}
+              {activeTab === 'robustness' && (
+                <div className="glass-card" style={{ padding: '24px' }}>
+                  <div className="bt-robustness-head">
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <ShieldCheck size={18} color="var(--profit-green)" />
+                        6-Test Institutional Robustness Battery
+                      </h3>
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        Audits curve-fitting risk across Monte Carlo permutations, ±0.15% OHLC noise, neighbor parameters, +1 bar delay, peer symbols, and rolling market windows
+                      </span>
+                    </div>
+
+                    <div className="bt-robustness-actions">
+                      {robustnessData?.scorecard && (
+                        <span
+                          className={`badge ${robustnessData.scorecard.passed_count >= 5 ? 'badge-success' : robustnessData.scorecard.passed_count >= 3 ? 'badge-warning' : 'badge-danger'} mono`}
+                          style={{ fontSize: '12px', padding: '6px 12px' }}
+                        >
+                          {robustnessData.scorecard.passed_count}/{robustnessData.scorecard.total_tests} Passed · {robustnessData.scorecard.verdict}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="btn-secondary utility-pill-btn"
+                        onClick={handleRunRobustness}
+                        disabled={robustnessLoading}
+                      >
+                        <RefreshCw size={12} className={robustnessLoading ? 'spin' : ''} />
+                        {robustnessLoading ? 'Running 6 Stress Tests...' : 'Run Robustness Battery'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {robustnessLoading ? (
+                    <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                      Evaluating 20 jittered bar paths, neighbor parameter grid, execution lag matrix, and cross-symbol NSE peers...
+                    </div>
+                  ) : robustnessData?.tests ? (
+                    <>
+                      <div className="bt-robustness-grid">
+                        {robustnessData.tests.map((t: any) => (
+                          <div key={t.id} className={`bt-rob-card ${t.passed ? 'is-pass' : 'is-fail'}`}>
+                            <div className="bt-rob-card-top">
+                              <h4>{t.label}</h4>
+                              <span className={`bt-rob-badge ${t.passed ? 'pass' : 'fail'}`}>
+                                {t.passed ? 'PASS' : 'FAIL'}
+                              </span>
+                            </div>
+                            <div className="bt-rob-stats">
+                              <span>Target: <strong>{t.threshold}</strong></span>
+                              <span>Measured: <strong>{t.measured}</strong></span>
+                            </div>
+                            <p className="bt-rob-summary">{t.summary}</p>
+                          </div>
+                        ))}
+                      </div>
+
+                      {robustnessData.details && (
+                        <div className="bt-rob-details-grid">
+                          <div className="bt-rob-detail-box">
+                            <h5>Cross-Symbol Peer Validation</h5>
+                            <div className="bt-rob-mini-list">
+                              {(robustnessData.details.cross_symbol_results || []).map((peer: any) => (
+                                <div key={peer.symbol} className="bt-rob-mini-row">
+                                  <span>{peer.symbol} ({peer.total_trades} trades)</span>
+                                  <strong className={peer.total_return_pct >= 0 ? 'pos' : 'neg'}>
+                                    {peer.total_return_pct >= 0 ? '+' : ''}{peer.total_return_pct}% (SR {peer.sharpe_ratio})
+                                  </strong>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="bt-rob-detail-box">
+                            <h5>Execution Delay Sensitivity (0 to +2 Bars)</h5>
+                            <div className="bt-rob-mini-list">
+                              {(robustnessData.details.delay_matrix || []).map((d: any, idx: number) => (
+                                <div key={idx} className="bt-rob-mini-row">
+                                  <span>Entry +{d.entry_delay} / Exit +{d.exit_delay}</span>
+                                  <strong className={d.total_return_pct >= 0 ? 'pos' : 'neg'}>
+                                    {d.total_return_pct >= 0 ? '+' : ''}{d.total_return_pct}% (SR {d.sharpe_ratio})
+                                  </strong>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="bt-rob-detail-box">
+                            <h5>Parameter Neighborhood ({robustnessData.details.param_key})</h5>
+                            <div className="bt-rob-mini-list">
+                              {(robustnessData.details.neighbor_results || []).map((nb: any, idx: number) => (
+                                <div key={idx} className="bt-rob-mini-row">
+                                  <span>{robustnessData.details.param_key} = {nb.param_value}</span>
+                                  <strong className={nb.total_return_pct >= 0 ? 'pos' : 'neg'}>
+                                    {nb.total_return_pct >= 0 ? '+' : ''}{nb.total_return_pct}% (SR {nb.sharpe_ratio})
+                                  </strong>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div style={{ padding: '28px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                      Click &ldquo;Run Robustness Battery&rdquo; to evaluate curve-fitting resilience across all 6 stress tests.
+                    </div>
                   )}
                 </div>
               )}

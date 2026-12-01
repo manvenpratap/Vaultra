@@ -215,6 +215,68 @@ async def compare_directions_endpoint(req: DirectionCompareRequest):
     return res
 
 
+@router.post("/robustness")
+async def run_robustness_endpoint(req: BacktestRunRequest):
+    """Executes all 6 vectorbt-expert institutional robustness tests (MC, OHLC Noise, Param Neighbor, Delay, Cross-Symbol, Period Stability)."""
+    try:
+        res = await backtest_engine.run_robustness_suite(
+            symbol=req.symbol,
+            strategy_type=req.strategy_type,
+            from_date=req.from_date,
+            to_date=req.to_date,
+            initial_capital=req.initial_capital,
+            position_size_pct=req.position_size_pct,
+            stop_loss_pct=req.stop_loss_pct,
+            target_pct=req.target_pct,
+            trailing_stop_pct=req.trailing_stop_pct,
+            slippage_pct=req.slippage_pct,
+            brokerage_per_trade=req.brokerage_per_trade,
+            params=req.params,
+            noise_filter=req.noise_filter,
+            segment=req.segment,
+            direction=req.direction,
+        )
+        if "error" in res:
+            raise HTTPException(status_code=400, detail=res["error"])
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Robustness suite error: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tearsheet-html")
+async def tearsheet_html_endpoint(req: BacktestRunRequest):
+    """Generate a self-contained offline OpenStatz-parity HTML tearsheet report."""
+    try:
+        res = await backtest_engine.generate_tearsheet_html(
+            symbol=req.symbol,
+            strategy_type=req.strategy_type,
+            from_date=req.from_date,
+            to_date=req.to_date,
+            initial_capital=req.initial_capital,
+            position_size_pct=req.position_size_pct,
+            stop_loss_pct=req.stop_loss_pct,
+            target_pct=req.target_pct,
+            trailing_stop_pct=req.trailing_stop_pct,
+            slippage_pct=req.slippage_pct,
+            brokerage_per_trade=req.brokerage_per_trade,
+            params=req.params,
+            noise_filter=req.noise_filter,
+            segment=req.segment,
+            direction=req.direction,
+        )
+        if "error" in res:
+            raise HTTPException(status_code=400, detail=res["error"])
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Tearsheet generation error: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/quick-stats")
 async def quick_stats_endpoint(symbol: str = "RELIANCE"):
     """Rapid 1Y multi-strategy fit & Half-Kelly sizing stats for a symbol."""
@@ -346,6 +408,24 @@ async def get_preset_strategies():
                 "name": "Chuck LeBeau Chandelier Volatility Trend",
                 "description": "ATR volatility trailing trend: rides primary trends above 21 EMA while trailing stops ratchet upward at 3x ATR below highest highs.",
                 "default_params": {"lookback": 22, "atr_multiplier": 3.0, "ema_period": 21}
+            },
+            {
+                "id": "sda2",
+                "name": "SDA2 Channel Trend System",
+                "description": "Weighted derived price channel with standard deviation and ATR breakout bands (vectorbt-expert catalog).",
+                "default_params": {"derived_period": 3, "sd_period": 7, "atr_period": 2}
+            },
+            {
+                "id": "double_momentum",
+                "name": "Double Momentum (MOM + Acceleration)",
+                "description": "Enters above prior high when 12-period momentum and momentum-of-momentum align positively.",
+                "default_params": {"mom_length": 12}
+            },
+            {
+                "id": "kama_trend",
+                "name": "Kaufman Adaptive MA (KAMA) Trend",
+                "description": "Efficiency-ratio adaptive moving average that tightens in clean trends and filters sideways chop.",
+                "default_params": {"er_period": 10, "atr_multiplier": 1.2}
             }
         ]
     }
