@@ -135,7 +135,7 @@ export function MarketMoodWidget() {
               <path
                 d="M 15 62 A 45 45 0 0 1 105 62"
                 fill="none"
-                stroke="rgba(255, 255, 255, 0.08)"
+                stroke="color-mix(in srgb, var(--text-primary) 12%, transparent)"
                 strokeWidth="8"
                 strokeLinecap="round"
               />

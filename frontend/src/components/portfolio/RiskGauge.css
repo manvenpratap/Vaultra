@@ -1,49 +1,189 @@
 .risk-gauge-container {
+  --w-accent: #10b981;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 18px 22px;
-  background: var(--bg-card);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--card-radius);
-  transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+  gap: 10px;
+  padding: 14px 16px;
   height: 100%;
   box-sizing: border-box;
+  cursor: pointer;
 }
 
-.risk-gauge-container:hover {
-  border-color: var(--glass-border-bright);
+.risk-gauge-loading {
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: default;
 }
 
-.gauge-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 16px;
-  text-align: center;
-}
-
-.gauge-score {
-  font-size: 32px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.gauge-level {
-  font-size: 11px;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  margin-top: 4px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-.gauge-labels {
+.risk-gauge-head {
   display: flex;
   justify-content: space-between;
-  width: 220px;
-  margin-top: 8px;
-  font-size: 10px;
-  font-weight: 600;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.risk-gauge-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.risk-gauge-heading {
+  font-size: 13.5px;
+  font-weight: 800;
+  margin: 0;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.risk-gauge-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.risk-gauge-details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.risk-gauge-details-btn:hover {
+  border-color: var(--w-accent);
+  color: var(--w-accent);
+}
+
+.risk-dial-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.risk-dial-svg {
+  width: 100%;
+  max-width: 268px;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.risk-dial-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 244px;
+  margin-top: 2px;
+  gap: 8px;
+}
+
+.risk-dial-anchor {
+  font-size: 9.5px;
+  font-weight: 700;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.risk-dial-level-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.risk-subscore-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+}
+
+.risk-subscore-card {
+  --sub-accent: var(--w-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sub-accent) 6%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--sub-accent) 18%, var(--border-subtle));
+  border-left: 2.5px solid color-mix(in srgb, var(--sub-accent) 75%, transparent);
+}
+
+.risk-subscore-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.risk-subscore-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.risk-subscore-val {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.risk-subscore-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  overflow: hidden;
+}
+
+.risk-subscore-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sub-accent);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.risk-gauge-cta-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--w-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--w-accent) 10%, transparent);
+  color: var(--w-accent);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.risk-gauge-cta-btn:hover {
+  background: color-mix(in srgb, var(--w-accent) 16%, transparent);
+  border-color: var(--w-accent);
 }

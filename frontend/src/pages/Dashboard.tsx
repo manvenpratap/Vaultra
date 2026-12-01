@@ -434,7 +434,7 @@ export function Dashboard() {
           {/* Cell 2: Portfolio Risk Engine (4 cols) */}
           <div className="bento-cell-gauge">
             <div style={{ height: '100%', flex: 1, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
-              <RiskGauge onOpenDetails={() => openDrawer('risk_gauge')} />
+              <RiskGauge accountId={selectedAccountId} onOpenDetails={() => openDrawer('risk_gauge')} />
             </div>
           </div>
         </div>

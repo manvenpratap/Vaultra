@@ -117,20 +117,23 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
   const normalizedScore = Math.max(0, Math.min(100, Math.round(score || 0)));
   const angle = -180 + (normalizedScore / 100) * 180;
   const rad = (angle * Math.PI) / 180;
-  const needleLength = size === 'lg' ? 62 : size === 'sm' ? 44 : 54;
-  const needleX = 100 + needleLength * Math.cos(rad);
-  const needleY = 95 + needleLength * Math.sin(rad);
+  const beadX = 100 + 72 * Math.cos(rad);
+  const beadY = 95 + 72 * Math.sin(rad);
+  const notchOutX = 100 + 83 * Math.cos(rad);
+  const notchOutY = 95 + 83 * Math.sin(rad);
+  const notchInX = 100 + 62 * Math.cos(rad);
+  const notchInY = 95 + 62 * Math.sin(rad);
 
   const levelColor =
     level === 'HIGH_RISK' || level === 'HIGH' ? 'var(--loss-red, #ef4444)' :
       level === 'MODERATE' ? 'var(--accent-amber, #f59e0b)' : 'var(--profit-green, #10b981)';
 
-  const svgWidth = size === 'lg' ? '170px' : size === 'sm' ? '110px' : '136px';
-  const svgHeight = size === 'lg' ? '105px' : size === 'sm' ? '68px' : '84px';
+  const svgWidth = size === 'lg' ? '184px' : size === 'sm' ? '118px' : '150px';
+  const svgHeight = size === 'lg' ? '110px' : size === 'sm' ? '72px' : '92px';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <svg viewBox="0 0 200 120" style={{ width: svgWidth, height: svgHeight, overflow: 'visible' }}>
+      <svg viewBox="0 0 200 112" style={{ width: svgWidth, height: svgHeight, overflow: 'visible' }}>
         <defs>
           <linearGradient id="speedometerGradient" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#10b981" />
@@ -140,15 +143,23 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
             <stop offset="100%" stopColor="#ef4444" />
           </linearGradient>
           <filter id="gaugeGlow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
             <feComposite in="SourceGraphic" in2="blur" operator="over" />
           </filter>
         </defs>
+        {/* Inner subtle track */}
+        <path
+          d="M 40 95 A 60 60 0 0 1 160 95"
+          fill="none"
+          stroke="var(--border-subtle, rgba(148, 163, 184, 0.25))"
+          strokeWidth="1.2"
+          strokeDasharray="2 3"
+        />
         {/* Background track arc */}
         <path
           d="M 28 95 A 72 72 0 0 1 172 95"
           fill="none"
-          stroke="rgba(255, 255, 255, 0.08)"
+          stroke="color-mix(in srgb, var(--text-primary) 12%, transparent)"
           strokeWidth="11"
           strokeLinecap="round"
         />
@@ -157,7 +168,7 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
           d="M 28 95 A 72 72 0 0 1 172 95"
           fill="none"
           stroke="url(#speedometerGradient)"
-          strokeWidth="10"
+          strokeWidth="11"
           strokeLinecap="round"
           strokeDasharray="226.2"
           strokeDashoffset={226.2 - (normalizedScore / 100) * 226.2}
@@ -167,10 +178,10 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
         {/* Tick marks */}
         {[0, 25, 50, 75, 100].map((t) => {
           const tAngle = (-180 + (t / 100) * 180) * (Math.PI / 180);
-          const x1 = 100 + 64 * Math.cos(tAngle);
-          const y1 = 95 + 64 * Math.sin(tAngle);
-          const x2 = 100 + 78 * Math.cos(tAngle);
-          const y2 = 95 + 78 * Math.sin(tAngle);
+          const x1 = 100 + 81 * Math.cos(tAngle);
+          const y1 = 95 + 81 * Math.sin(tAngle);
+          const x2 = 100 + 87 * Math.cos(tAngle);
+          const y2 = 95 + 87 * Math.sin(tAngle);
           return (
             <line
               key={t}
@@ -178,44 +189,50 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
               y1={y1}
               x2={x2}
               y2={y2}
-              stroke="rgba(255, 255, 255, 0.25)"
-              strokeWidth="1.5"
+              stroke="var(--text-muted, rgba(148, 163, 184, 0.65))"
+              strokeWidth="1.4"
+              strokeLinecap="round"
             />
           );
         })}
-        {/* Needle */}
+        {/* Non-overlapping Track Pointer Notch + Bead (leaves inner well clear) */}
         <line
-          x1="100"
-          y1="95"
-          x2={needleX}
-          y2={needleY}
+          x1={notchInX}
+          y1={notchInY}
+          x2={notchOutX}
+          y2={notchOutY}
           stroke={levelColor}
-          strokeWidth="2.5"
+          strokeWidth="2.4"
           strokeLinecap="round"
-          style={{ transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1)' }}
         />
-        {/* Center pivot hub */}
-        <circle cx="100" cy="95" r="6" fill="#0d1117" stroke={levelColor} strokeWidth="3" />
-        <circle cx="100" cy="95" r="2" fill="#fff" />
-      </svg>
-      <div style={{ textAlign: 'center', marginTop: '-10px' }}>
-        <div className="mono" style={{ fontSize: size === 'lg' ? '34px' : '26px', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1 }}>
+        <circle cx={beadX} cy={beadY} r="5" fill={levelColor} stroke="var(--bg-card)" strokeWidth="2" />
+        {/* Center Score cleanly inside clear semicircular well */}
+        <text
+          x="100"
+          y="85"
+          textAnchor="middle"
+          fill="var(--text-primary)"
+          fontSize={size === 'sm' ? '20' : '24'}
+          fontWeight="800"
+          style={{ fontVariantNumeric: 'tabular-nums' }}
+        >
           {normalizedScore}
-          <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>/100</span>
-        </div>
+          <tspan fontSize="11" fill="var(--text-muted)" fontWeight="600">/100</tspan>
+        </text>
+      </svg>
+      <div style={{ textAlign: 'center', marginTop: '4px' }}>
         <div style={{
           display: 'inline-flex',
           alignItems: 'center',
           gap: '4px',
-          padding: '2px 8px',
-          borderRadius: '4px',
-          background: `${levelColor}18`,
+          padding: '2px 9px',
+          borderRadius: '999px',
+          background: `color-mix(in srgb, ${levelColor} 14%, transparent)`,
           color: levelColor,
-          fontSize: '11px',
+          fontSize: '10.5px',
           fontWeight: 800,
           letterSpacing: '0.6px',
-          marginTop: '4px',
-          border: `1px solid ${levelColor}35`
+          border: `1px solid color-mix(in srgb, ${levelColor} 35%, transparent)`
         }}>
           {level.replace('_', ' ')}
         </div>
