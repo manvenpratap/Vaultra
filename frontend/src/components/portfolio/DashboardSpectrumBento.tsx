@@ -8,7 +8,9 @@ import {
   Zap,
   Layers,
   Terminal,
-  Sliders,
+  Activity,
+  History,
+  ShieldAlert,
   Receipt,
   ArrowUpRight,
 } from 'lucide-react';
@@ -193,9 +195,14 @@ export function DashboardSpectrumBento({
             <PieChart size={13} />
             CAPITAL SPECTRUM
           </span>
-          <span className="dash-widget-pill mono">
-            {formatCurrency(eqVal + mfVal + totalAvailableCash)}
-          </span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span className="dash-widget-pill mono">
+              {formatCurrency(eqVal + mfVal + totalAvailableCash)}
+            </span>
+            <Link to="/portfolio/holdings" className="dash-widget-link">
+              Holdings <ArrowUpRight size={11} />
+            </Link>
+          </div>
         </div>
 
         <div className="dash-donut-row">
@@ -405,17 +412,22 @@ export function DashboardSpectrumBento({
             style={{ color: '#f59e0b', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
             <Zap size={13} />
-            INSTITUTIONAL FLOW &amp; LAUNCHPAD
+            FLOW &amp; LAUNCHPAD
           </span>
-          <span
-            className={`dash-widget-pill mono ${
-              hasFiiDii ? (netCombined >= 0 ? 'spec-pill-pos' : 'spec-pill-neg') : ''
-            }`}
-          >
-            {hasFiiDii
-              ? `Net ${netCombined >= 0 ? '+' : ''}${netCombined.toFixed(0)} Cr`
-              : 'Offline'}
-          </span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span
+              className={`dash-widget-pill mono ${
+                hasFiiDii ? (netCombined >= 0 ? 'spec-pill-pos' : 'spec-pill-neg') : ''
+              }`}
+            >
+              {hasFiiDii
+                ? `Net ${netCombined >= 0 ? '+' : ''}${netCombined.toFixed(0)} Cr`
+                : 'Offline'}
+            </span>
+            <Link to="/lab/mood" className="dash-widget-link">
+              Mood <ArrowUpRight size={11} />
+            </Link>
+          </div>
         </div>
 
         {hasFiiDii ? (
@@ -481,17 +493,25 @@ export function DashboardSpectrumBento({
         )}
 
         <div className="spec-launchpad-grid">
-          <Link to="/lab/strategy-builder" className="spec-launch-tile indigo">
-            <Layers size={13} />
-            <span>Strategy Builder</span>
-          </Link>
           <Link to="/trading/terminal" className="spec-launch-tile emerald">
             <Terminal size={13} />
             <span>Kite Terminal</span>
           </Link>
-          <Link to="/portfolio/rebalance" className="spec-launch-tile cyan">
-            <Sliders size={13} />
-            <span>Rebalance Mix</span>
+          <Link to="/lab/mood" className="spec-launch-tile violet">
+            <Activity size={13} />
+            <span>Market Mood</span>
+          </Link>
+          <Link to="/lab/algos" className="spec-launch-tile indigo">
+            <Layers size={13} />
+            <span>12 Algos</span>
+          </Link>
+          <Link to="/lab/backtest" className="spec-launch-tile cyan">
+            <History size={13} />
+            <span>Backtest Studio</span>
+          </Link>
+          <Link to="/vaults/risk" className="spec-launch-tile rose">
+            <ShieldAlert size={13} />
+            <span>Risk &amp; Markov</span>
           </Link>
           <Link to="/vaults/accounting" className="spec-launch-tile amber">
             <Receipt size={13} />

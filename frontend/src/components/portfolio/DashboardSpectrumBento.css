@@ -273,3 +273,22 @@
   color: #fbbf24;
   border-color: rgba(245, 158, 11, 0.28);
 }
+
+.spec-launch-tile.violet {
+  background: rgba(139, 92, 246, 0.14);
+  color: #a78bfa;
+  border-color: rgba(139, 92, 246, 0.28);
+}
+
+.spec-launch-tile.rose {
+  background: rgba(244, 63, 94, 0.14);
+  color: #fb7185;
+  border-color: rgba(244, 63, 94, 0.28);
+}
+
+[data-theme="light"] .spec-launch-tile.indigo { color: #4338ca; }
+[data-theme="light"] .spec-launch-tile.emerald { color: #047857; }
+[data-theme="light"] .spec-launch-tile.cyan { color: #0e7490; }
+[data-theme="light"] .spec-launch-tile.amber { color: #b45309; }
+[data-theme="light"] .spec-launch-tile.violet { color: #6d28d9; }
+[data-theme="light"] .spec-launch-tile.rose { color: #be123c; }

@@ -45,6 +45,7 @@ const Backtest = lazy(() => import('./pages/Backtest').then(m => ({ default: m.B
 const AICommand = lazy(() => import('./pages/AICommand').then(m => ({ default: m.AICommand })));
 const MultibaggerResearchView = lazy(() => import('./components/research/MultibaggerResearchView').then(m => ({ default: m.MultibaggerResearchView })));
 const MarketNewsFeed = lazy(() => import('./components/research/MarketNewsFeed').then(m => ({ default: m.MarketNewsFeed })));
+const MarketMoodHub = lazy(() => import('./components/research/MarketMoodHub').then(m => ({ default: m.MarketMoodHub })));
 const ArbitrageSpreadScanner = lazy(() => import('./components/research/ArbitrageSpreadScanner').then(m => ({ default: m.ArbitrageSpreadScanner })));
 const AlphaScreeners = lazy(() => import('./components/research/AlphaScreeners').then(m => ({ default: m.AlphaScreeners })));
 const SectorRotationRRG = lazy(() => import('./components/research/SectorRotationRRG').then(m => ({ default: m.SectorRotationRRG })));
@@ -203,6 +204,7 @@ function AppInner() {
                   <Route path="backtest/optimize" element={<Backtest embedded initialTab="optimize" />} />
                   <Route path="backtest/trades" element={<Backtest embedded initialTab="trades" />} />
                   <Route path="signals" element={<AICommand />} />
+                  <Route path="mood" element={<MarketMoodHub />} />
                   <Route path="multibagger" element={<MultibaggerResearchView />} />
                   <Route path="news" element={<MarketNewsFeed />} />
                   <Route path="arbitrage" element={<ArbitrageSpreadScanner />} />

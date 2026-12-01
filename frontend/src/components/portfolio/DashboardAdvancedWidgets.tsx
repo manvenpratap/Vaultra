@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import * as d3 from 'd3';
 import anime from 'animejs';
 import {
@@ -700,7 +700,7 @@ export function DashboardAdvancedWidgets({
                         style={{ cursor: 'pointer' }}
                         onMouseEnter={() => setHoveredVault(arc)}
                         onMouseLeave={() => setHoveredVault(null)}
-                        onClick={() => navigate('/vaults/accounts')}
+                        onClick={() => navigate('/vaults/vaults')}
                       >
                         <path
                           d={arc.path}
@@ -769,7 +769,7 @@ export function DashboardAdvancedWidgets({
                       className={`dash-orbit-legend-row ${hoveredVault?.label === arc.label ? 'active' : ''}`}
                       onMouseEnter={() => setHoveredVault(arc)}
                       onMouseLeave={() => setHoveredVault(null)}
-                      onClick={() => navigate('/vaults/accounts')}
+                      onClick={() => navigate('/vaults/vaults')}
                     >
                       <div className="dash-orbit-legend-top">
                         <span className="dash-legend-dot" style={{ background: arc.color }} />
@@ -830,7 +830,7 @@ export function DashboardAdvancedWidgets({
               <BarChart3 size={13} />
               ALPHA MOMENTUM PULSE
             </span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
               <div className="dash-momentum-toggle" role="group" aria-label="Momentum metric">
                 <button
                   type="button"
@@ -847,6 +847,9 @@ export function DashboardAdvancedWidgets({
                   Day %
                 </button>
               </div>
+              <Link to="/lab/signals" className="dash-widget-link">
+                Signals <ArrowUpRight size={11} />
+              </Link>
             </div>
           </div>
 
@@ -999,8 +1002,11 @@ export function DashboardAdvancedWidgets({
             <Layers size={13} />
             VAULT MARGIN MATRIX
           </span>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <span className="dash-widget-pill mono">Live Liquidity</span>
+            <Link to="/vaults/risk" className="dash-widget-link">
+              Risk &amp; Markov <ArrowUpRight size={11} />
+            </Link>
           </div>
         </div>
 
@@ -1016,7 +1022,7 @@ export function DashboardAdvancedWidgets({
                   key={v.id}
                   type="button"
                   className="dash-matrix-row"
-                  onClick={() => navigate('/vaults/accounts')}
+                  onClick={() => navigate('/vaults/vaults')}
                 >
                   <div className="dash-matrix-top">
                     <span className="dash-matrix-name">

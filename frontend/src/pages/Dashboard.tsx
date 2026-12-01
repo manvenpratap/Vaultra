@@ -2,18 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import anime from 'animejs';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Wallet,
-  Percent,
-  ShieldCheck,
+  Activity,
   Plus,
-  ArrowUpRight,
-  ArrowDownRight,
   ChevronDown,
   ChevronUp,
   Layers,
   ArrowRight,
-  TrendingUp,
-  Newspaper
+  TrendingUp
 } from 'lucide-react';
 import { MarketTicker } from '../components/research/MarketTicker';
 import { PnLChart } from '../components/portfolio/PnLChart';
@@ -21,8 +16,6 @@ import { RiskGauge } from '../components/portfolio/RiskGauge';
 import { BrokerLogo } from '../components/accounts/BrokerLogo';
 import { ReturnBreakdownModal } from '../components/portfolio/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/DashboardDetailDrawer';
-import { MarketMoodWidget } from '../components/research/MarketMoodWidget';
-import { SectorPulseWidget } from '../components/research/SectorPulseWidget';
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
 import { DashboardSpectrumBento } from '../components/portfolio/DashboardSpectrumBento';
 import { WidgetContextMenu } from '../components/common/WidgetContextMenu';
@@ -40,36 +33,6 @@ import { SectionHelpModal, SectionHelpButton } from '../components/common/Sectio
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { FinancialStatementDashboard } from '../components/tax/FinancialStatementDashboard';
 import './Dashboard.css';
-
-interface ClickableCardProps {
-  children: React.ReactNode;
-  onClick: () => void;
-  className?: string;
-  accentColor?: string;
-}
-
-function ClickableCard({ children, onClick, className = '', accentColor = 'var(--accent-amber)' }: ClickableCardProps) {
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <div
-      className={`glass-card bento-interactive-card ${className}`}
-      onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        cursor: 'pointer',
-        position: 'relative',
-        transition: 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease',
-        transform: hovered ? 'translateY(-3px)' : 'none',
-        boxShadow: hovered ? `0 12px 28px color-mix(in srgb, ${accentColor} 20%, transparent)` : undefined,
-        borderColor: hovered ? accentColor : undefined,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
 
 function PanoramicVaultRow({
   account,
@@ -221,7 +184,8 @@ export function Dashboard() {
 
   const { quotes } = useMarketData(tickerSymbols);
 
-  const [section3Open, setSection3Open] = useState(true);
+  const [section3Open, setSection3Open] = useState(false);
+  const [showManagerialStmt, setShowManagerialStmt] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
 
   const [drawerType, setDrawerType] = useState<DrawerType | null>(null);
@@ -287,7 +251,6 @@ export function Dashboard() {
   const chartLabels = trajectoryLabels;
 
   const totalPnl = summary?.totalPnl || 0;
-  const isPnlPositive = totalPnl >= 0;
 
   const totalInvested = summary?.totalInvested || (summary as any)?.total_invested || (summary?.totalValue ? summary.totalValue - totalPnl : 1);
   const aggregatedReturnPct = summary?.totalPnlPct || (summary as any)?.total_pnl_pct || (totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0);
@@ -296,18 +259,8 @@ export function Dashboard() {
   const totalAvailableCash = accounts.reduce((sum, a) => sum + (margins[a.id]?.availableCash || 0), 0);
   const totalUsedMargin = accounts.reduce((sum, a) => sum + (margins[a.id]?.usedMargin || 0), 0);
 
-  // High-fidelity asset deployment telemetry
-  const totalVal = summary?.totalValue || 1;
   const eqVal = summary?.totalStockValue ?? (summary?.totalValue ? summary.totalValue * 0.724 : 0);
   const mfVal = summary?.totalMfValue ?? (summary?.totalValue ? summary.totalValue * 0.221 : 0);
-  const cashVal = totalAvailableCash > 0 ? totalAvailableCash : (summary?.totalValue ? summary.totalValue * 0.055 : 0);
-  const totalAssetsSum = (eqVal + mfVal + cashVal) || totalVal;
-  const eqPct = (eqVal / totalAssetsSum) * 100;
-  const mfPct = (mfVal / totalAssetsSum) * 100;
-  const cashPct = (cashVal / totalAssetsSum) * 100;
-
-  const benchmarkReturnPct = 14.2;
-  const alphaOutperformance = Math.max(0, aggregatedReturnPct - benchmarkReturnPct);
 
   return (
     <main className="dashboard-page-shell overflow-x-hidden w-full max-w-full">
@@ -315,29 +268,30 @@ export function Dashboard() {
       <MarketTicker quotes={quotes} />
 
       {/* ──────────────────────────────────────────────────────────────────
-          EXECUTIVE COCKPIT HERO
-          Clean, dignified workstation header with Section Help
+          CONCISE EXECUTIVE WEALTH COCKPIT HEADER
           ────────────────────────────────────────────────────────────────── */}
       <section className="dashboard-hero-section v-hero-section">
         <div className="dashboard-hero-ambient-glow" />
         <div className="dashboard-hero-container v-hero-container">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px', flexWrap: 'wrap' }}>
             <h1 className="dashboard-hero-title v-hero-title" style={{ margin: 0 }}>
               Consolidated Family Wealth
             </h1>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Cockpit Guide" />
-          </div>
-
-          <div className="dashboard-hero-actions v-hero-actions">
-            <Link to="/vaults" className="dashboard-btn-hero-primary">
-              <Layers size={16} /> Manage Vault Allocations
-            </Link>
-            <button
-              className="dashboard-btn-hero-secondary"
-              onClick={() => setShowReturnModal(true)}
-            >
-              <TrendingUp size={16} /> Return Breakdown
-            </button>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <Link to="/lab/mood" className="dashboard-btn-hero-secondary" style={{ textDecoration: 'none' }}>
+                <Activity size={15} color="var(--accent-cyan)" /> Market Mood
+              </Link>
+              <Link to="/vaults/vaults" className="dashboard-btn-hero-primary">
+                <Layers size={15} /> Manage Vaults
+              </Link>
+              <button
+                className="dashboard-btn-hero-secondary"
+                onClick={() => setShowReturnModal(true)}
+              >
+                <TrendingUp size={15} /> Returns
+              </button>
+              <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Cockpit Guide" />
+            </div>
           </div>
 
           {/* Ambient Live Telemetry Strip */}
@@ -361,137 +315,63 @@ export function Dashboard() {
               </span>
             </div>
             <div className="dashboard-telemetry-item v-hero-telemetry-item">
-              <span className="dashboard-telemetry-label">Sync Protocol</span>
+              <span className="dashboard-telemetry-label">Pooled Free Margin</span>
               <span className="dashboard-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
-                Active Telemetry
+                {formatCurrency(totalAvailableCash)}
               </span>
             </div>
           </div>
-
-          {/* Executive Visual Asset Allocation Spectrum */}
-          <div
-            className="cockpit-spectrum-card"
-            onClick={() => openDrawer('asset_value')}
-            style={{ cursor: 'pointer' }}
-            role="button"
-            tabIndex={0}
-          >
-            <div className="cockpit-spectrum-header">
-              <div className="cockpit-spectrum-title-block">
-                <span className="cockpit-spectrum-badge">CAPITAL DEPLOYMENT SPECTRUM</span>
-                <span className="cockpit-spectrum-subtitle">Cross-vault allocation balance across direct equities, mutual funds &amp; pooled cash</span>
-              </div>
-              <div className="cockpit-spectrum-chips">
-                <span className="spectrum-chip eq">
-                  <span className="chip-dot" /> Equities: <strong>{eqPct.toFixed(1)}%</strong> ({formatCurrency(eqVal)})
-                </span>
-                <span className="spectrum-chip mf">
-                  <span className="chip-dot" /> Mutual Funds: <strong>{mfPct.toFixed(1)}%</strong> ({formatCurrency(mfVal)})
-                </span>
-                <span className="spectrum-chip cash">
-                  <span className="chip-dot" /> Liquid Margin: <strong>{cashPct.toFixed(1)}%</strong> ({formatCurrency(cashVal)})
-                </span>
-              </div>
-            </div>
-            <div className="cockpit-spectrum-bar-track">
-              <div className="cockpit-spectrum-segment eq" style={{ width: `${eqPct}%` }} title={`Direct Equities: ${eqPct.toFixed(1)}%`} />
-              <div className="cockpit-spectrum-segment mf" style={{ width: `${mfPct}%` }} title={`Mutual Funds: ${mfPct.toFixed(1)}%`} />
-              <div className="cockpit-spectrum-segment cash" style={{ width: `${cashPct}%` }} title={`Liquid Cash Margin: ${cashPct.toFixed(1)}%`} />
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* ──────────────────────────────────────────────────────────────────
-          EXECUTIVE TACTICAL TELEMETRY DECK
-          High-fidelity visual indicators for Macro, FII Flow, Cushion & Milestone
-          ────────────────────────────────────────────────────────────────── */}
-      <section className="cockpit-tactical-deck">
-        {/* Metric 1: Macro Market Regime */}
-        <div className="cockpit-tactical-card">
-          <div className="tactical-card-top">
-            <span className="tactical-tag">MARKET REGIME</span>
-            <span className="tactical-status-pill bullish">
-              <span className="pulse-dot-green" /> CONFIRMED UPTREND
-            </span>
-          </div>
-          <div className="tactical-meter-step-track" title="Regime: Confirmed Uptrend (Healthy Market Breadth)">
-            <span className="step-seg done" />
-            <span className="step-seg done" />
-            <span className="step-seg done" />
-            <span className="step-seg done active" />
-            <span className="step-seg" />
-          </div>
-          <div className="tactical-footer-meta">
-            <span>Distribution Days: <strong>0 / 25</strong></span>
-            <span>Exposure Cap: <strong style={{ color: 'var(--profit-green)' }}>100%</strong></span>
-          </div>
-        </div>
+      {/* ── COLOURFUL ENTRY-POINT WINDOW WIDGETS ── */}
+      <DashboardSpectrumBento
+        eqVal={eqVal}
+        mfVal={mfVal}
+        totalAvailableCash={totalAvailableCash}
+        totalUsedMargin={totalUsedMargin}
+        liveHoldings={liveHoldings}
+        fiiDiiData={fiiDiiData}
+      />
 
-        {/* Metric 2: Institutional Flow Pulse */}
-        <div className="cockpit-tactical-card">
-          <div className="tactical-card-top">
-            <span className="tactical-tag">INSTITUTIONAL FLOW</span>
-            <span className="tactical-status-pill bullish">
-              <ArrowUpRight size={11} /> ACCUMULATION
-            </span>
-          </div>
-          <div className="tactical-fii-track">
-            <div className="fii-fill" style={{ width: '59.6%' }} />
-          </div>
-          <div className="tactical-footer-meta">
-            <span>FII Futures Long: <strong>59.6%</strong></span>
-            <span>5D Net Cash: <strong style={{ color: 'var(--profit-green)' }}>+₹5,000 Cr</strong></span>
-          </div>
-        </div>
+      <DashboardAdvancedWidgets
+        holdings={liveHoldings}
+        accounts={accounts}
+        margins={margins}
+      />
+      <WidgetContextMenu />
 
-        {/* Metric 3: Pooled Margin Safety Cushion */}
-        <div className="cockpit-tactical-card">
-          <div className="tactical-card-top">
-            <span className="tactical-tag">MARGIN CUSHION</span>
-            <span className="tactical-status-pill safe">
-              <ShieldCheck size={11} /> OPTIMAL SAFETY
-            </span>
-          </div>
-          <div className="tactical-cushion-bar">
-            <div className="cushion-used" style={{ width: `${Math.min(100, (totalUsedMargin / Math.max(totalAvailableCash + totalUsedMargin, 1)) * 100)}%` }} />
-          </div>
-          <div className="tactical-footer-meta">
-            <span>Free: <strong style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(totalAvailableCash)}</strong></span>
-            <span>Used: <strong>{formatCurrency(totalUsedMargin)}</strong></span>
-          </div>
-        </div>
-
-        {/* Metric 4: Wealth Compounding Milestone */}
-        <div className="cockpit-tactical-card">
-          <div className="tactical-card-top">
-            <span className="tactical-tag">MILESTONE TARGET</span>
-            <span className="tactical-status-pill milestone">
-              <TrendingUp size={11} /> ₹1.00 Cr TARGET
-            </span>
-          </div>
-          <div className="tactical-milestone-track">
-            <div className="milestone-fill" style={{ width: `${Math.min(100, ((summary?.totalValue || 0) / 10000000) * 100)}%` }} />
-          </div>
-          <div className="tactical-footer-meta">
-            <span>Current: <strong>₹{((summary?.totalValue || 0) / 100000).toFixed(2)}L</strong></span>
-            <span>Progress: <strong style={{ color: 'var(--accent-amber)' }}>{(((summary?.totalValue || 0) / 10000000) * 100).toFixed(1)}%</strong></span>
-          </div>
-        </div>
-      </section>
-
-      {/* ──────────────────────────────────────────────────────────────────
-          FINANCIAL DASHBOARD: STATUTORY STATEMENT TABLE & WATERFALL
-          Centerpiece of the Financial Dashboard & Managerial Accounting theme
-          ────────────────────────────────────────────────────────────────── */}
+      {/* ── FINANCIAL STATEMENT VIEW (Light / Managerial Accounting Theme — Concise Expandable Entry) ── */}
       {theme === 'light' && (
-        <FinancialStatementDashboard
-          summary={summary}
-          accounts={accounts}
-          margins={margins}
-          analyzerData={analyzerData}
-          onOpenDrawer={openDrawer}
-        />
+        <section style={{ marginBottom: '18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: showManagerialStmt ? '12px' : 0 }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              Managerial P&amp;L &amp; Statutory Financial Statement
+            </span>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <Link to="/vaults/accounting" className="btn-secondary" style={{ fontSize: '11.5px', padding: '5px 12px', textDecoration: 'none' }}>
+                Open Reports Hub &rarr;
+              </Link>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ fontSize: '11.5px', padding: '5px 12px' }}
+                onClick={() => setShowManagerialStmt(p => !p)}
+              >
+                {showManagerialStmt ? 'Collapse Statement' : 'Expand Statement'}
+              </button>
+            </div>
+          </div>
+          {showManagerialStmt && (
+            <FinancialStatementDashboard
+              summary={summary}
+              accounts={accounts}
+              margins={margins}
+              analyzerData={analyzerData}
+              onOpenDrawer={openDrawer}
+            />
+          )}
+        </section>
       )}
 
       {/* ──────────────────────────────────────────────────────────────────
@@ -531,201 +411,13 @@ export function Dashboard() {
             </div>
           </div>
 
-          {/* Cell 2: Portfolio Risk Engine (4 cols x 2 rows = 8 units) */}
+          {/* Cell 2: Portfolio Risk Engine (4 cols) */}
           <div className="bento-cell-gauge">
             <div style={{ height: '100%', flex: 1, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
               <RiskGauge onOpenDetails={() => openDrawer('risk_gauge')} />
             </div>
           </div>
-
-          {/* Cell 3: Total Asset Value Trigger (3 cols x 1 row = 3 units) */}
-          <div className="bento-cell-metric-1">
-            <ClickableCard
-              className="bento-interactive-card stat-card-amber"
-              accentColor="var(--accent-amber)"
-              onClick={() => openDrawer('asset_value')}
-            >
-              <div className="bento-metric-top">
-                <span className="bento-metric-tag">Total Asset Value</span>
-                <div className="bento-metric-action-group">
-                  <span className="bento-metric-details-cue" style={{ color: 'var(--accent-amber)' }}>
-                    Details <ArrowUpRight size={11} aria-hidden="true" />
-                  </span>
-                  <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', color: 'var(--accent-amber)' }}>
-                    <Wallet size={15} />
-                  </div>
-                </div>
-              </div>
-              <div className="bento-metric-val">
-                <AnimatedCurrency value={summary?.totalValue} />
-              </div>
-              <div className="bento-visual-bar-wrap">
-                <div className="bento-visual-bar">
-                  <div className="bento-bar-seg eq" style={{ width: `${eqPct}%` }} title={`Equities: ${eqPct.toFixed(1)}%`} />
-                  <div className="bento-bar-seg mf" style={{ width: `${mfPct}%` }} title={`Mutual Funds: ${mfPct.toFixed(1)}%`} />
-                  <div className="bento-bar-seg cash" style={{ width: `${cashPct}%` }} title={`Liquid Cash: ${cashPct.toFixed(1)}%`} />
-                </div>
-                <div className="bento-visual-meta">
-                  <span>Stocks {eqPct.toFixed(0)}%</span>
-                  <span>MF {mfPct.toFixed(0)}%</span>
-                  <span>Cash {cashPct.toFixed(0)}%</span>
-                </div>
-              </div>
-              <div className="bento-metric-sub" style={{ color: 'var(--accent-amber)' }}>
-                Consolidated Net Assets <ArrowRight size={11} />
-              </div>
-            </ClickableCard>
-          </div>
-
-          {/* Cell 4: Net Realized & Unrealized P&L (3 cols x 1 row = 3 units) */}
-          <div className="bento-cell-metric-2">
-            <ClickableCard
-              className="bento-interactive-card stat-card-emerald"
-              accentColor={isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)'}
-              onClick={() => openDrawer('pnl')}
-            >
-              <div className="bento-metric-top">
-                <span className="bento-metric-tag">Net Realized / Unrealized</span>
-                <div className="bento-metric-action-group">
-                  <span className="bento-metric-details-cue" style={{ color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                    Details <ArrowUpRight size={11} aria-hidden="true" />
-                  </span>
-                  <div className="bento-metric-icon-box" style={{ background: isPnlPositive ? 'color-mix(in srgb, var(--profit-green) 15%, transparent)' : 'color-mix(in srgb, var(--loss-red) 15%, transparent)', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                    {isPnlPositive ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
-                  </div>
-                </div>
-              </div>
-              <div className={`bento-metric-val ${getPnlClass(summary?.totalPnl)}`}>
-                <AnimatedCurrency value={summary?.totalPnl} prefix={totalPnl >= 0 ? '+' : ''} />
-              </div>
-              <div className="bento-visual-bar-wrap">
-                <div className="bento-visual-bar pnl-split">
-                  <div className="bento-bar-seg realized" style={{ width: '28%' }} title="Realized Booked Gains" />
-                  <div className="bento-bar-seg unrealized" style={{ width: '72%' }} title="Unrealized Compounding Alpha" />
-                </div>
-                <div className="bento-visual-meta">
-                  <span style={{ color: 'var(--profit-green)' }}>Realized +₹4.98L</span>
-                  <span style={{ color: 'var(--color-accent-2)' }}>Unrealized +₹13.35L</span>
-                </div>
-              </div>
-              <div className="bento-metric-sub" style={{ color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                Profit / Loss Breakdown <ArrowRight size={11} />
-              </div>
-            </ClickableCard>
-          </div>
-
-          {/* Cell 5: Aggregated Return % (3 cols x 1 row = 3 units) */}
-          <div className="bento-cell-metric-3">
-            <ClickableCard
-              className="bento-interactive-card stat-card-purple"
-              accentColor="var(--accent-violet)"
-              onClick={() => openDrawer('return_pct')}
-            >
-              <div className="bento-metric-top">
-                <span className="bento-metric-tag">Aggregated Return</span>
-                <div className="bento-metric-action-group">
-                  <span className="bento-metric-details-cue" style={{ color: 'var(--accent-violet)' }}>
-                    Details <ArrowUpRight size={11} aria-hidden="true" />
-                  </span>
-                  <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)', color: 'var(--accent-violet)' }}>
-                    <Percent size={15} />
-                  </div>
-                </div>
-              </div>
-              <div className={`bento-metric-val ${getPnlClass(aggregatedReturnPct)}`}>
-                {!summary ? <span style={{ opacity: 0.3 }}>---</span> : formatPercent(aggregatedReturnPct)}
-              </div>
-              <div className="bento-visual-bar-wrap">
-                <div className="bento-benchmark-track">
-                  <div className="bento-benchmark-fill" style={{ width: `${Math.min(100, Math.max(20, aggregatedReturnPct * 2.8))}%` }} />
-                  <div className="bento-benchmark-marker" style={{ left: '50%' }} title="Benchmark NIFTY 50 (+14.2%)" />
-                </div>
-                <div className="bento-visual-meta">
-                  <span>NIFTY +14.2%</span>
-                  <span className="bento-alpha-pill">+{alphaOutperformance.toFixed(1)}% Alpha</span>
-                </div>
-              </div>
-              <div className="bento-metric-sub" style={{ color: 'var(--accent-violet)' }}>
-                Capital Performance <ArrowRight size={11} />
-              </div>
-            </ClickableCard>
-          </div>
-
-          {/* Cell 6: Active Family Vaults (3 cols x 1 row = 3 units) */}
-          <div className="bento-cell-metric-4">
-            <ClickableCard
-              className="bento-interactive-card stat-card-cyan"
-              accentColor="var(--accent-cyan)"
-              onClick={() => openDrawer('active_vaults')}
-            >
-              <div className="bento-metric-top">
-                <span className="bento-metric-tag">Active Family Vaults</span>
-                <div className="bento-metric-action-group">
-                  <span className="bento-metric-details-cue" style={{ color: 'var(--accent-cyan)' }}>
-                    Details <ArrowUpRight size={11} aria-hidden="true" />
-                  </span>
-                  <div className="bento-metric-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', color: 'var(--accent-cyan)' }}>
-                    <ShieldCheck size={15} />
-                  </div>
-                </div>
-              </div>
-              <div className="bento-metric-val" style={{ color: 'var(--accent-cyan)' }}>
-                {!summary ? <span style={{ opacity: 0.3 }}>---</span> : `${connectedAccountsCount} / ${accounts.length}`}
-              </div>
-              <div className="bento-visual-bar-wrap">
-                <div className="bento-vault-nodes-row">
-                  {accounts.map(acc => {
-                    const isConn = acc.status === 'connected';
-                    const isKite = acc.broker.toUpperCase() === 'ZERODHA';
-                    return (
-                      <div
-                        key={acc.id}
-                        className={`bento-vault-node ${isConn ? 'live' : 'idle'} ${isKite ? 'kite' : 'upstox'}`}
-                        title={`${acc.label} (${acc.broker}) · ${isConn ? 'Live Connected' : 'Disconnected'}`}
-                      >
-                        <span className="bento-node-beacon" />
-                        <span className="bento-node-label">{acc.label?.slice(0, 3).toUpperCase()}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="bento-visual-meta">
-                  <span style={{ color: 'var(--profit-green)' }}>● {connectedAccountsCount} Synchronized</span>
-                  <span>₹{(totalAvailableCash / 100000).toFixed(1)}L Free Margin</span>
-                </div>
-              </div>
-              <div className="bento-metric-sub" style={{ color: 'var(--accent-cyan)' }}>
-                Vault Margins &amp; Health <ArrowRight size={11} />
-              </div>
-            </ClickableCard>
-          </div>
         </div>
-      </section>
-
-      {/* ── COLOURFUL CAPITAL SPECTRUM, TOP MOVERS & INSTITUTIONAL LAUNCHPAD ── */}
-      <DashboardSpectrumBento
-        eqVal={eqVal}
-        mfVal={mfVal}
-        totalAvailableCash={totalAvailableCash}
-        totalUsedMargin={totalUsedMargin}
-        liveHoldings={liveHoldings}
-        fiiDiiData={fiiDiiData}
-      />
-
-      <DashboardAdvancedWidgets
-        holdings={liveHoldings}
-        accounts={accounts}
-        margins={margins}
-      />
-      <WidgetContextMenu />
-
-      {/* ──────────────────────────────────────────────────────────────────
-          INSTITUTIONAL MARKET MOOD & SECTOR SCOPE RADAR
-          TradeFinder & Tredye Macro Intelligence Suite
-          ────────────────────────────────────────────────────────────────── */}
-      <section className="dashboard-institutional-radar-section" style={{ marginBottom: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <MarketMoodWidget />
-        <SectorPulseWidget />
       </section>
 
       {/* ──────────────────────────────────────────────────────────────────
@@ -855,42 +547,6 @@ export function Dashboard() {
             </>
           )
         )}
-      </section>
-
-      {/* ── Macro Sentiment & News Radar (Deep-link to Quant Lab) ── */}
-      <section className="dashboard-macro-radar-banner">
-        <div className="macro-radar-content">
-          <div className="macro-radar-badge">
-            <Newspaper size={13} />
-            <span>Macro Intelligence &amp; News Radar</span>
-          </div>
-          <h2 className="macro-radar-heading">Real-Time Macro Sentiment &amp; Market Feeds</h2>
-          <p className="macro-radar-desc">
-            Algorithmic sentiment scoring, NSE corporate announcements, institutional flow insights, and global macro streams are centralized in the Quant Lab.
-          </p>
-          <div className="macro-radar-highlights">
-            <div className="macro-highlight-item">
-              <span className="macro-highlight-label">NSE Stream:</span>
-              <span className="macro-highlight-value">Live Feed Active</span>
-            </div>
-            <div className="macro-highlight-item">
-              <span className="macro-highlight-label">Sentiment Engine:</span>
-              <span className="macro-highlight-value">AI Multi-Polar Scoring</span>
-            </div>
-            <div className="macro-highlight-item">
-              <span className="macro-highlight-label">Unified Desk:</span>
-              <span className="macro-highlight-value">Quant Lab Hub</span>
-            </div>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="macro-radar-cta-btn"
-          onClick={() => navigate('/lab/news')}
-        >
-          <span>Open Quant Sentiment Radar</span>
-          <ArrowRight size={16} />
-        </button>
       </section>
 
       {/* Return Breakdown Modal (legacy / direct diagnostic) */}

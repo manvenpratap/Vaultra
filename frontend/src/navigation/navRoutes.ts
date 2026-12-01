@@ -263,6 +263,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         keywords: ['signals', 'rrg', 'news', 'calendar', 'expiry'],
         children: [
           { id: 'signals', tabKey: 'signals', path: '/lab/signals', label: 'Live AI Signals', icon: Radio, badge: 'Live', keywords: ['quant signals', 'ai'] },
+          { id: 'mood', tabKey: 'mood', path: '/lab/mood', label: 'Market Mood & Pulse', icon: Gauge, badge: 'Live', keywords: ['mood', 'breadth', 'vix', 'sector pulse', 'fii'] },
           { id: 'rrg', tabKey: 'rrg', path: '/lab/rrg', label: 'Sector Rotation (RRG)', icon: Compass, keywords: ['rrg', 'sector rotation'] },
           { id: 'news', tabKey: 'news', path: '/lab/news', label: 'Market News', icon: Newspaper, keywords: ['market news', 'sentiment'] },
           { id: 'calendar', tabKey: 'calendar', path: '/lab/calendar', label: 'Events & Expiry', icon: CalendarDays, keywords: ['event calendar', 'expiry'] },
