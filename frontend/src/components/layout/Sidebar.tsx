@@ -101,7 +101,10 @@ export function Sidebar() {
   const toggleSubSection = (subId: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setExpandedSubSections(prev => ({ ...prev, [subId]: !prev[subId] }));
+    setExpandedSubSections(prev => {
+      const nextOpen = !prev[subId];
+      return nextOpen ? { [subId]: true } : {};
+    });
   };
 
   useEffect(() => {
@@ -175,16 +178,20 @@ export function Sidebar() {
     };
   }, [isSidebarOpen, closeSidebar]);
 
-  // Keep active section expanded on route changes
+  // Keep active section and active 3rd-layer branch synchronized cleanly on route changes
   useEffect(() => {
     const currentPath = location.pathname;
     if (currentPath !== '/') {
-      const matchedParent = findNavMatch(currentPath)?.section;
+      const match = findNavMatch(currentPath);
+      const matchedParent = match?.section;
       if (matchedParent && matchedParent.path !== '/') {
         setExpandedSections(prev => ({
           ...prev,
           [matchedParent.path]: true
         }));
+      }
+      if (match?.sub?.children) {
+        setExpandedSubSections({ [match.sub.id]: true });
       }
     }
     closeSidebar();

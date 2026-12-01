@@ -906,12 +906,20 @@ function CorrelationHeatmapMatrix({
 }
 
 interface AlgoMarketplaceProps {
-  initialSection?: 'engine' | 'strategies' | 'correlation' | 'specs' | 'blotter';
+  initialSection?: 'engine' | 'allocation' | 'strategies' | 'correlation' | 'specs' | 'blotter';
   embedded?: boolean;
 }
 
+const ALGO_SECTION_ROUTES: Record<'engine' | 'allocation' | 'blotter' | 'strategies' | 'correlation', string> = {
+  engine: '/lab/algos',
+  allocation: '/lab/algos/allocation',
+  blotter: '/lab/blotter',
+  strategies: '/lab/algos/strategies',
+  correlation: '/lab/algos/correlation',
+};
+
 export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarketplaceProps = {}) {
-  const [activeSection, setActiveSection] = useState<'engine' | 'strategies' | 'correlation' | 'blotter'>(
+  const [activeSection, setActiveSection] = useState<'engine' | 'allocation' | 'strategies' | 'correlation' | 'blotter'>(
     initialSection === 'specs' ? 'engine' : (initialSection || 'engine')
   );
   const [isProtocolModalOpen, setIsProtocolModalOpen] = useState(initialSection === 'specs');
@@ -979,6 +987,11 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
   // Scheduler & Paper Trading State
   const navigate = useNavigate();
+  const switchAlgoSection = (sec: 'engine' | 'allocation' | 'blotter' | 'strategies' | 'correlation') => {
+    setActiveSection(sec);
+    const dest = ALGO_SECTION_ROUTES[sec];
+    if (dest) navigate(dest);
+  };
   const [rotationMode, setRotationMode] = useState<'PRO_RATA' | 'ROUND_ROBIN' | 'STAGGERED_FAMILY'>('PRO_RATA');
   const [riskGuards, setRiskGuards] = useState({
     max_order_size_lots: 20,
@@ -1936,10 +1949,21 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             role="tab"
             aria-selected={activeSection === 'engine'}
             className={`algo-tab-btn ${activeSection === 'engine' ? 'active' : ''}`}
-            onClick={() => setActiveSection('engine')}
+            onClick={() => switchAlgoSection('engine')}
           >
             <Sliders size={15} />
-            <span>Portfolio Allocation Engine</span>
+            <span>Allocation Engine</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'allocation'}
+            className={`algo-tab-btn ${activeSection === 'allocation' ? 'active' : ''}`}
+            onClick={() => switchAlgoSection('allocation')}
+          >
+            <Layers size={15} />
+            <span>Margin &amp; Sizing</span>
           </button>
 
           <button
@@ -1947,10 +1971,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             role="tab"
             aria-selected={activeSection === 'blotter'}
             className={`algo-tab-btn ${activeSection === 'blotter' ? 'active' : ''}`}
-            onClick={() => setActiveSection('blotter')}
+            onClick={() => switchAlgoSection('blotter')}
           >
             <Activity size={15} />
-            <span>Active Paper Blotter &amp; MTM</span>
+            <span>Paper Blotter &amp; MTM</span>
             {paperPositionsData?.positions && paperPositionsData.positions.length > 0 ? (
               <span className="blotter-active-count-badge">
                 {paperPositionsData.open_count} Open
@@ -1967,10 +1991,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             role="tab"
             aria-selected={activeSection === 'strategies'}
             className={`algo-tab-btn ${activeSection === 'strategies' ? 'active' : ''}`}
-            onClick={() => setActiveSection('strategies')}
+            onClick={() => switchAlgoSection('strategies')}
           >
             <Layers size={15} />
-            <span>The 12 Strategies Directory</span>
+            <span>12 Strategies Directory</span>
           </button>
 
           <button
@@ -1978,10 +2002,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             role="tab"
             aria-selected={activeSection === 'correlation'}
             className={`algo-tab-btn ${activeSection === 'correlation' ? 'active' : ''}`}
-            onClick={() => setActiveSection('correlation')}
+            onClick={() => switchAlgoSection('correlation')}
           >
             <Crosshair size={15} />
-            <span>Same-Day Correlation Matrix</span>
+            <span>Correlation Matrix</span>
           </button>
         </div>
 
@@ -2186,6 +2210,79 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             </div>
           </div>
 
+          {/* Primary Pre-Flight Deploy & Quick Analytics Bar (No Long Scroll Required) */}
+          <div className="algo-bento-card" style={{ padding: '16px 20px' }}>
+            <div className="algo-card-header" style={{ marginBottom: 0 }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                  <h3 className="algo-card-title" style={{ margin: 0 }}>
+                    Deployment Readiness &bull; {formatFullInr(selectedCapital)} ({selectedStyle})
+                  </h3>
+                  <span className={`scope-pill-tag ${scope === 'consolidated' ? 'consolidated' : 'individual'}`}>
+                    {scope === 'consolidated' ? (
+                      <>
+                        <Users size={11} />
+                        <span>Family Consolidated Scope</span>
+                      </>
+                    ) : (
+                      <>
+                        <Shield size={11} />
+                        <span>Single Vault: {activeAccount?.label || selectedAccountId}</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+                <p className="algo-card-desc">
+                  Peak margin <strong className="mono">{formatFullInr(config.peakCapital)}</strong> ({config.peakPctOfCapital}% on {config.peakDay}) &bull;{' '}
+                  Efficiency <strong className="mono text-cyan">~{config.efficiency.toFixed(1)}x</strong> &bull;{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchAlgoSection('allocation')}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', cursor: 'pointer', fontWeight: 600, padding: 0 }}
+                  >
+                    View Margin Timeline &amp; Constituent Matrix &rarr;
+                  </button>
+                </p>
+              </div>
+              <button
+                type="button"
+                className={`algo-deploy-btn ${deployStatus === 'DEPLOYED' || schedulerStatus?.is_armed ? 'deployed' : ''}`}
+                onClick={() => handleOpenPreFlight()}
+                disabled={deployStatus === 'DEPLOYING'}
+              >
+                {deployStatus === 'DEPLOYING' ? (
+                  <span>Arming Broker Gateway...</span>
+                ) : schedulerStatus?.is_armed ? (
+                  <>
+                    <Shield size={14} />
+                    <span>
+                      Portfolio Armed ({schedulerStatus.deployment?.execution_mode || 'PAPER'}) &bull; {schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? 'Single Vault' : 'Family'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Shield size={14} />
+                    <span>
+                      {scope === 'individual'
+                        ? `Deploy to ${activeAccount?.label || 'Single Vault'}`
+                        : 'Deploy Portfolio to Family Vaults'}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Active Scheduler Daemon Monitoring Banner */}
+          {renderSchedulerBanner()}
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════ */}
+      {/* ── SECTION 1B: MARGIN RECYCLING, MONTHLY P&L & SIZING ── */}
+      {/* ══════════════════════════════════════════════════════ */}
+      {activeSection === 'allocation' && (
+        <div className="algo-engine-layout anim-fade-in">
           {/* Daily Margin Recycling & Efficiency Visualizer */}
           <div className="algo-bento-card">
             <div className="algo-card-header">
@@ -2303,13 +2400,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             </div>
           </div>
 
-          {/* Active Scheduler Daemon Monitoring Banner */}
-          {renderSchedulerBanner()}
-
-          {/* Active Paper Positions & Live MTM Monitor */}
-          {renderPaperBlotter(false)}
-
-          {/* Strategy Allocations Table for this Tier */}
+      {/* Constituent Strategy Sizing Table for Active Tier */}
           <div className="algo-bento-card">
             <div className="algo-card-header">
               <div>

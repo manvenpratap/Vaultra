@@ -190,12 +190,18 @@ function AppInner() {
                 {/* ── Quant Lab & Alpha Engine ── */}
                 <Route path="/lab" element={<QuantLabLayout />}>
                   <Route index element={<QuantLabIndex />} />
-                  <Route path="algos" element={<AlgoMarketplace embedded />} />
+                  <Route path="algos" element={<AlgoMarketplace embedded initialSection="engine" />} />
+                  <Route path="algos/allocation" element={<AlgoMarketplace embedded initialSection="allocation" />} />
+                  <Route path="algos/strategies" element={<AlgoMarketplace embedded initialSection="strategies" />} />
+                  <Route path="algos/correlation" element={<AlgoMarketplace embedded initialSection="correlation" />} />
                   <Route path="blotter" element={<AlgoMarketplace embedded initialSection="blotter" />} />
                   <Route path="smc" element={<SMCScanner />} />
                   <Route path="options" element={<OptionsMatrix />} />
                   <Route path="strategy-builder" element={<DerivativesStrategyBuilder />} />
-                  <Route path="backtest" element={<Backtest embedded />} />
+                  <Route path="backtest" element={<Backtest embedded initialTab="overview" />} />
+                  <Route path="backtest/validation" element={<Backtest embedded initialTab="monte_carlo" />} />
+                  <Route path="backtest/optimize" element={<Backtest embedded initialTab="optimize" />} />
+                  <Route path="backtest/trades" element={<Backtest embedded initialTab="trades" />} />
                   <Route path="signals" element={<AICommand />} />
                   <Route path="multibagger" element={<MultibaggerResearchView />} />
                   <Route path="news" element={<MarketNewsFeed />} />

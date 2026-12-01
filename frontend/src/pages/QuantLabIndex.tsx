@@ -47,16 +47,19 @@ export function QuantLabIndex() {
 
           <div className="quant-lab-hero-actions v-hero-actions">
             <Link to="/lab/signals" className="quant-lab-btn-hero-primary">
-              <Activity size={14} /> Market &amp; Scanners
+              <Activity size={14} /> Market Intelligence
             </Link>
-            <Link to="/lab/options" className="quant-lab-btn-hero-secondary">
+            <Link to="/lab/multibagger" className="quant-lab-btn-hero-secondary">
+              <BarChart2 size={14} /> Alpha Screeners
+            </Link>
+            <Link to="/lab/strategy-builder" className="quant-lab-btn-hero-secondary">
               <Clock size={14} /> Options &amp; Hedging
             </Link>
             <Link to="/lab/algos" className="quant-lab-btn-hero-secondary">
-              <Shield size={14} /> Algos &amp; Backtest
+              <Shield size={14} /> 12 Algos Portfolio
             </Link>
-            <Link to="/lab/charges" className="quant-lab-btn-hero-secondary">
-              <BarChart2 size={14} /> Tools &amp; Compare
+            <Link to="/lab/backtest" className="quant-lab-btn-hero-secondary">
+              <BarChart2 size={14} /> Backtest &amp; Tools
             </Link>
           </div>
 

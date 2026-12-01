@@ -37,10 +37,13 @@ import './Backtest.css';
 
 export interface BacktestProps {
   embedded?: boolean;
+  initialTab?: 'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly';
 }
 
-export function Backtest({ embedded = false }: BacktestProps = {}) {
+export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const navigate = useNavigate();
+  const [showBentoOverview, setShowBentoOverview] = useState<boolean>(!embedded);
+  const [showConfigPanel, setShowConfigPanel] = useState<boolean>(() => !initialTab || initialTab === 'overview' || initialTab === 'replay');
   // Config state
   const [symbol, setSymbol] = useState("NIFTY 50");
   const [quickSymbols, setQuickSymbols] = useState<string[]>([
@@ -76,8 +79,15 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   const [result, setResult] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [activeTab, setActiveTab] = useState<'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'optimize' | 'compare' | 'trades' | 'monthly'>(initialTab || 'overview');
   const [tradeSearch, setTradeSearch] = useState('');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+      setShowConfigPanel(initialTab === 'overview' || initialTab === 'replay');
+    }
+  }, [initialTab]);
 
   // Multi-Strategy Comparison State
   const [comparisonData, setComparisonData] = useState<any>(null);
@@ -580,6 +590,16 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
     }
   };
 
+  // Auto-load comparison / optimizer data when jumping directly to those routes
+  useEffect(() => {
+    if (activeTab === 'compare' && !comparisonData && !comparingLoading) {
+      handleRunComparison();
+    }
+    if (activeTab === 'optimize' && !optimizeData && !optimizingLoading) {
+      handleRunOptimization();
+    }
+  }, [activeTab]);
+
   // Run initial backtest on load
   useEffect(() => {
     if (fromDate && toDate) {
@@ -1025,7 +1045,8 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
 
   return (
     <main className={`backtest-page-shell overflow-x-hidden w-full max-w-full ${embedded ? 'embedded-mode' : ''}`}>
-      {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
+      {/* Interest: Optional Overview Matrix (Collapsed by default when embedded so workspace opens above the fold) */}
+      {showBentoOverview && (
       <section className="backtest-bento-section">
         <div className="backtest-section-header">
           <div>
@@ -1365,6 +1386,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
           </div>
         </div>
       </section>
+      )}
 
       {/* Desire: Interactive Quant Workspace */}
       <section id="backtest-workspace" className="backtest-workspace-section">
@@ -1373,10 +1395,28 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
             <div>
               <h2 className="backtest-main-heading" style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 4px 0', letterSpacing: '-0.02em' }}>Strategy Backtest Engine</h2>
               <span className="backtest-header-sub">
-                Quantitative historical simulation with zero look-ahead bias, Monte Carlo robustness & walk-forward validation
+                {symbol} &bull; {strategyType.toUpperCase()} &bull; {fromDate || '3Y'} → {toDate || 'Today'} &bull; Zero look-ahead simulation
               </span>
             </div>
             <div className="backtest-header-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowConfigPanel(p => !p)}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontWeight: 600 }}
+              >
+                <Compass size={14} color="var(--accent-cyan)" />
+                <span>{showConfigPanel ? 'Hide Inputs' : 'Strategy Inputs'}</span>
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowBentoOverview(p => !p)}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontWeight: 600 }}
+              >
+                <Layers size={14} />
+                <span>{showBentoOverview ? 'Hide Summary' : 'Summary Cards'}</span>
+              </button>
               <button
                 type="button"
                 className="btn-infer-strategy"
@@ -1409,7 +1449,8 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
             </div>
           </header>
 
-          {/* Configuration Panel */}
+          {/* Configuration Panel (Collapsible to eliminate forced scroll-down) */}
+          {showConfigPanel && (
           <div className="backtest-config-card">
             {/* Primary Settings Grid */}
             <div className="config-grid-primary">
@@ -1777,6 +1818,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
               </label>
             </div>
           </div>
+          )}
 
           {/* ── Inferring Loading State ── */}
           {inferring && (
