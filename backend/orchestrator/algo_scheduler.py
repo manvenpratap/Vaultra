@@ -812,14 +812,22 @@ class AlgoScheduler:
         }
 
     def get_paper_positions(self) -> Dict[str, Any]:
-        """Returns tracked paper positions with simulated intraday drift and real-time MTM."""
+        """Returns tracked paper positions with explicit realized & unrealized MTM metrics."""
         now_ist = self.get_current_ist_time()
         total_invested = 0.0
-        net_mtm = 0.0
+        open_invested = 0.0
+        closed_invested = 0.0
+        realized_pnl = 0.0
+        unrealized_pnl = 0.0
         win_count = 0
         loss_count = 0
+        open_cnt = 0
+        closed_cnt = 0
 
         for pos in self.paper_positions:
+            pos_cost = pos["entry_price"] * pos["qty"]
+            total_invested += pos_cost
+
             if pos.get("status") == "OPEN":
                 # Deterministic market micro-fluctuation based on code & current minute
                 seed = (hash(pos["strategy_code"]) + now_ist.minute * 7) % 100
@@ -832,46 +840,74 @@ class AlgoScheduler:
                 else:
                     pnl = round((pos["entry_price"] - cur_price) * pos["qty"], 2)
 
-                cost = pos["entry_price"] * pos["qty"]
-                pnl_pct = round((pnl / cost * 100), 2) if cost > 0 else 0.0
+                pnl_pct = round((pnl / pos_cost * 100), 2) if pos_cost > 0 else 0.0
                 pos["pnl"] = pnl
                 pos["pnl_pct"] = pnl_pct
+                pos["unrealized_pnl"] = pnl
+                pos["realized_pnl"] = 0.0
 
-            pos_cost = pos["entry_price"] * pos["qty"]
-            total_invested += pos_cost
-            net_mtm += pos.get("pnl", 0.0)
-            if pos.get("pnl", 0.0) >= 0:
+                open_cnt += 1
+                open_invested += pos_cost
+                unrealized_pnl += pnl
+                row_pnl = pnl
+            else:
+                closed_pnl = round(float(pos.get("pnl", 0.0)), 2)
+                pos["pnl"] = closed_pnl
+                pos["realized_pnl"] = closed_pnl
+                pos["unrealized_pnl"] = 0.0
+                if pos.get("exit_price") is None:
+                    pos["exit_price"] = pos.get("current_price", pos.get("entry_price"))
+
+                closed_cnt += 1
+                closed_invested += pos_cost
+                realized_pnl += closed_pnl
+                row_pnl = closed_pnl
+
+            if row_pnl >= 0:
                 win_count += 1
             else:
                 loss_count += 1
 
-        open_cnt = sum(1 for p in self.paper_positions if p.get("status") == "OPEN")
+        net_mtm = realized_pnl + unrealized_pnl
         closed_trades = [p for p in self.paper_positions if p.get("status") == "CLOSED"]
         return {
             "positions": self.paper_positions,
             "closed_trades": closed_trades,
             "net_mtm": round(net_mtm, 2),
+            "realized_pnl": round(realized_pnl, 2),
+            "unrealized_pnl": round(unrealized_pnl, 2),
             "total_invested": round(total_invested, 2),
+            "open_invested": round(open_invested, 2),
+            "closed_invested": round(closed_invested, 2),
             "mtm_pct": round((net_mtm / total_invested * 100), 2) if total_invested > 0 else 0.0,
+            "realized_pct": round((realized_pnl / closed_invested * 100), 2) if closed_invested > 0 else 0.0,
+            "unrealized_pct": round((unrealized_pnl / open_invested * 100), 2) if open_invested > 0 else 0.0,
             "win_count": win_count,
             "loss_count": loss_count,
             "open_count": open_cnt,
-            "closed_count": len(self.paper_positions) - open_cnt,
+            "closed_count": closed_cnt,
             "timestamp": now_ist.strftime("%H:%M:%S IST")
         }
 
     def square_off_paper_positions(self) -> Dict[str, Any]:
-        """Squares off all active paper positions, locking in final realized MTM."""
+        """Squares off all active paper positions, locking in final realized MTM and persisting state."""
         now_ist = self.get_current_ist_time()
+        squared_count = 0
         for pos in self.paper_positions:
             if pos.get("status") == "OPEN":
+                final_pnl = round(float(pos.get("pnl", 0.0)), 2)
                 pos["status"] = "CLOSED"
                 pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
+                pos["exit_price"] = pos.get("current_price", pos.get("entry_price"))
+                pos["realized_pnl"] = final_pnl
+                pos["unrealized_pnl"] = 0.0
+                squared_count += 1
 
+        self._persist_state()
         self._log_event(
             event_type="PAPER_POSITIONS_SQUARED_OFF",
-            message=f"All {len(self.paper_positions)} paper positions manually squared off at {now_ist.strftime('%H:%M:%S IST')}.",
-            details={"positions_count": len(self.paper_positions)}
+            message=f"All {squared_count} open paper positions squared off at {now_ist.strftime('%H:%M:%S IST')}.",
+            details={"positions_count": len(self.paper_positions), "squared_count": squared_count}
         )
         return self.get_paper_positions()
 

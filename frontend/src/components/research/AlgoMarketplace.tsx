@@ -26,12 +26,19 @@ import {
   AlertOctagon,
   ShieldCheck,
   HelpCircle,
-  ArrowUpDown
+  ArrowUpDown,
+  Search,
+  AlignJustify,
+  LayoutList,
+  GanttChart,
+  Download
 } from 'lucide-react';
 import { SectionHelpModal, SectionHelpButton } from '../common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../../content/sectionHelpData';
 import { useRegisterSectionGuide } from '../../context/guideStore';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
+import { AccountAvatar } from '../common/AccountAvatar';
+import { NoSearchResults } from '../common/StateView';
 import { 
   apiFetch,
   fetchAlgoDeploymentStatus,
@@ -975,7 +982,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   const [filterType, setFilterType] = useState<string>('ALL');
 
   // Scope from global context
-  const { scope, selectedAccountId, activeAccount } = usePortfolioScope();
+  const { scope, selectedAccountId, activeAccount, accounts } = usePortfolioScope();
 
   // Pre-Flight Confirmation Modal State
   const [showPreFlightModal, setShowPreFlightModal] = useState<boolean>(false);
@@ -1026,9 +1033,38 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   const [deployStatus, setDeployStatus] = useState<'IDLE' | 'DEPLOYING' | 'DEPLOYED'>('IDLE');
   const [showPeakInfo, setShowPeakInfo] = useState<boolean>(false);
 
-  // Paper Positions Sorting
-  const [paperSortCol, setPaperSortCol] = useState<'strategy' | 'symbol' | 'account' | 'side' | 'qty' | 'avgPrice' | 'ltp' | 'pnl' | 'status'>('pnl');
+  // Paper Positions Toolbar, Filtering, Sorting & Density
+  const [paperSearchQuery, setPaperSearchQuery] = useState<string>('');
+  const [paperStatusFilter, setPaperStatusFilter] = useState<'ALL' | 'OPEN' | 'CLOSED'>('ALL');
+  const [paperDensity, setPaperDensity] = useState<'compact' | 'default' | 'comfortable'>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('vaultra_table_density');
+      if (saved === 'compact' || saved === 'default' || saved === 'comfortable') return saved;
+    }
+    return 'default';
+  });
+  const [expandedMobilePaperId, setExpandedMobilePaperId] = useState<string | null>(null);
+  const [paperSortCol, setPaperSortCol] = useState<
+    'strategy' | 'symbol' | 'account' | 'side' | 'qty' | 'avgPrice' | 'ltp' | 'unrealizedPnl' | 'realizedPnl' | 'status'
+  >('status');
   const [paperSortAsc, setPaperSortAsc] = useState<boolean>(false);
+
+  const updatePaperDensity = (next: 'compact' | 'default' | 'comfortable') => {
+    setPaperDensity(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('vaultra_table_density', next);
+    }
+  };
+
+  const accountLookup = useMemo(() => {
+    const map = new Map<string, any>();
+    (accounts || []).forEach((acc: any) => {
+      const id = acc.id || acc.account_id || acc.userId;
+      if (id) map.set(id, acc);
+      if (acc.label) map.set(acc.label, acc);
+    });
+    return map;
+  }, [accounts]);
 
   const handlePaperSort = (col: typeof paperSortCol) => {
     if (paperSortCol === col) {
@@ -1039,9 +1075,39 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     }
   };
 
+  const getRowUnrealized = (pos: any): number =>
+    pos?.status === 'OPEN' ? Number(pos?.unrealized_pnl ?? pos?.pnl ?? 0) : 0;
+
+  const getRowRealized = (pos: any): number =>
+    pos?.status === 'CLOSED' ? Number(pos?.realized_pnl ?? pos?.pnl ?? 0) : 0;
+
   const sortedPaperPositions = useMemo(() => {
     if (!paperPositionsData?.positions) return [];
-    return [...paperPositionsData.positions].sort((a: any, b: any) => {
+    const q = paperSearchQuery.trim().toLowerCase();
+
+    const filtered = paperPositionsData.positions.filter((pos: any) => {
+      const rowStatus = (pos.status || 'OPEN').toUpperCase();
+      if (paperStatusFilter !== 'ALL' && rowStatus !== paperStatusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        pos.strategy_name,
+        pos.strategy_code,
+        pos.symbol,
+        pos.index,
+        pos.label,
+        pos.account_id,
+        pos.broker,
+        pos.tx_type,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+
+    return [...filtered].sort((a: any, b: any) => {
       let valA = 0;
       let valB = 0;
       switch (paperSortCol) {
@@ -1053,7 +1119,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
         case 'symbol': {
           const sA = (a.symbol || '').toLowerCase();
           const sB = (b.symbol || '').toLowerCase();
-          return paperSortAsc ? sA.localeCompare(sB) : sB.localeCompare(a.symbol || '');
+          return paperSortAsc ? sA.localeCompare(sB) : sB.localeCompare(sA);
         }
         case 'account': {
           const accA = (a.label || a.account_id || '').toLowerCase();
@@ -1068,7 +1134,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
         case 'status': {
           const stA = (a.status || '').toLowerCase();
           const stB = (b.status || '').toLowerCase();
-          return paperSortAsc ? stA.localeCompare(stB) : stB.localeCompare(stA);
+          if (stA !== stB) {
+            return paperSortAsc ? stA.localeCompare(stB) : stB.localeCompare(stA);
+          }
+          return Number(b.pnl || 0) - Number(a.pnl || 0);
         }
         case 'qty':
           valA = Number(a.qty || a.lots || 0);
@@ -1079,18 +1148,102 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
           valB = Number(b.entry_price || 0);
           break;
         case 'ltp':
-          valA = Number(a.current_price || 0);
-          valB = Number(b.current_price || 0);
+          valA = Number(a.exit_price ?? a.current_price ?? 0);
+          valB = Number(b.exit_price ?? b.current_price ?? 0);
           break;
-        case 'pnl':
+        case 'unrealizedPnl':
+          valA = getRowUnrealized(a);
+          valB = getRowUnrealized(b);
+          break;
+        case 'realizedPnl':
         default:
-          valA = Number(a.pnl || 0);
-          valB = Number(b.pnl || 0);
+          valA = getRowRealized(a);
+          valB = getRowRealized(b);
           break;
       }
       return paperSortAsc ? valA - valB : valB - valA;
     });
-  }, [paperPositionsData?.positions, paperSortCol, paperSortAsc]);
+  }, [paperPositionsData?.positions, paperSearchQuery, paperStatusFilter, paperSortCol, paperSortAsc]);
+
+  const filteredPaperTotals = useMemo(() => {
+    return sortedPaperPositions.reduce(
+      (acc: any, pos: any) => {
+        const qty = Number(pos.qty || 0);
+        const entry = Number(pos.entry_price || 0);
+        const cost = entry * qty;
+        const unreal = getRowUnrealized(pos);
+        const real = getRowRealized(pos);
+        acc.qty += qty;
+        acc.lots += Number(pos.lots || 0);
+        acc.invested += cost;
+        acc.unrealized += unreal;
+        acc.realized += real;
+        acc.net += unreal + real;
+        if (pos.status === 'OPEN') acc.openCount += 1;
+        else acc.closedCount += 1;
+        return acc;
+      },
+      { qty: 0, lots: 0, invested: 0, unrealized: 0, realized: 0, net: 0, openCount: 0, closedCount: 0 }
+    );
+  }, [sortedPaperPositions]);
+
+  const handleExportPaperCsv = () => {
+    if (!sortedPaperPositions.length) return;
+    const esc = (v: unknown) => {
+      const s = String(v ?? '');
+      return /[,"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const headers = [
+      'Position ID',
+      'Strategy Code',
+      'Strategy Name',
+      'Index',
+      'Symbol',
+      'Account',
+      'Broker',
+      'Side',
+      'Lots',
+      'Qty',
+      'Avg Fill Price',
+      'LTP / Exit Price',
+      'Unrealized MTM',
+      'Realized PnL',
+      'Return Pct',
+      'Status',
+      'Entry Time',
+      'Exit Time',
+    ];
+    const rows = sortedPaperPositions.map((pos: any) => [
+      pos.position_id || '',
+      pos.strategy_code || '',
+      pos.strategy_name || '',
+      pos.index || '',
+      pos.symbol || '',
+      pos.label || pos.account_id || '',
+      pos.broker || '',
+      pos.tx_type || '',
+      pos.lots ?? 0,
+      pos.qty ?? 0,
+      Number(pos.entry_price || 0).toFixed(2),
+      Number(pos.status === 'CLOSED' ? (pos.exit_price ?? pos.current_price ?? 0) : (pos.current_price ?? 0)).toFixed(2),
+      getRowUnrealized(pos).toFixed(2),
+      getRowRealized(pos).toFixed(2),
+      Number(pos.pnl_pct || 0).toFixed(2),
+      pos.status || '',
+      pos.entry_time || '',
+      pos.exit_time || '',
+    ]);
+    const csvContent = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vaultra_paper_blotter_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   // Strategy Directory Sorting
   const [strategySortCol, setStrategySortCol] = useState<'code' | 'name' | 'index' | 'session' | 'type' | 'lots' | 'margin' | 'winRate' | 'rr' | 'profit' | 'maxDD'>('profit');
@@ -1641,12 +1794,52 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   };
 
   const renderPaperBlotter = (_showBannerIfArmed: boolean = false) => {
-    const hasPositions = Boolean(paperPositionsData?.positions && paperPositionsData.positions.length > 0);
-    const netMtm = paperPositionsData?.net_mtm ?? 0;
-    const mtmPct = paperPositionsData?.mtm_pct ?? 0;
-    const openCount = paperPositionsData?.open_count ?? 0;
-    const totalCount = paperPositionsData?.positions?.length ?? 0;
-    const totalInvested = paperPositionsData?.total_invested ?? 0;
+    const allPositions = paperPositionsData?.positions || [];
+    const hasPositions = allPositions.length > 0;
+    const netMtm = Number(paperPositionsData?.net_mtm ?? 0);
+    const mtmPct = Number(paperPositionsData?.mtm_pct ?? 0);
+    const realizedPnl = Number(
+      paperPositionsData?.realized_pnl ??
+        allPositions.reduce((acc: number, p: any) => acc + (p.status === 'CLOSED' ? Number(p.realized_pnl ?? p.pnl ?? 0) : 0), 0)
+    );
+    const realizedPct = Number(paperPositionsData?.realized_pct ?? 0);
+    const unrealizedPnl = Number(
+      paperPositionsData?.unrealized_pnl ??
+        allPositions.reduce((acc: number, p: any) => acc + (p.status === 'OPEN' ? Number(p.unrealized_pnl ?? p.pnl ?? 0) : 0), 0)
+    );
+    const unrealizedPct = Number(paperPositionsData?.unrealized_pct ?? 0);
+    const openCount = Number(paperPositionsData?.open_count ?? 0);
+    const closedCount = Number(paperPositionsData?.closed_count ?? Math.max(0, allPositions.length - openCount));
+    const totalCount = allPositions.length;
+    const totalInvested = Number(paperPositionsData?.total_invested ?? 0);
+    const openInvested = Number(paperPositionsData?.open_invested ?? 0);
+    const closedInvested = Number(paperPositionsData?.closed_invested ?? 0);
+    const winCount = Number(paperPositionsData?.win_count ?? 0);
+    const lossCount = Number(paperPositionsData?.loss_count ?? 0);
+    const hasActiveFilter = paperSearchQuery.trim().length > 0 || paperStatusFilter !== 'ALL';
+
+    const formatSignedInr = (val: number) => {
+      const sign = val > 0 ? '+' : val < 0 ? '-' : '';
+      return `${sign}₹${Math.abs(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+
+    const formatCompactTs = (raw?: string) => {
+      if (!raw) return '—';
+      const cleaned = raw.replace(/\s*IST$/i, '').trim();
+      const m = cleaned.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+      if (m) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const mon = months[Number(m[2]) - 1] || m[2];
+        return `${Number(m[3])} ${mon} ${m[4]}`;
+      }
+      return cleaned.slice(0, 14);
+    };
+
+    const resetPaperFilters = () => {
+      setPaperSearchQuery('');
+      setPaperStatusFilter('ALL');
+      paperPositionsPagination.setCurrentPage(1);
+    };
 
     return (
       <div className="paper-monitor-card" id="paper-positions-blotter">
@@ -1666,12 +1859,13 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="paper-header-actions">
             <button
               type="button"
               className="btn-paper-refresh"
               onClick={fetchPaperPositions}
               title="Poll latest mark-to-market prices"
+              data-tooltip="Refresh live paper mark-to-market ticks and realized settlement figures"
             >
               <RefreshCw size={12} />
               <span>Refresh MTM</span>
@@ -1685,6 +1879,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 onClick={handleSquareOffPaper}
                 disabled={isSquaringOff}
                 title="Square off all open paper positions immediately"
+                data-tooltip="Close all open paper contracts immediately and lock MTM into Realized P&L"
               >
                 <AlertOctagon size={12} />
                 <span>{isSquaringOff ? 'Squaring Off...' : 'Square Off All Positions'}</span>
@@ -1697,6 +1892,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 onClick={handleTriggerNow}
                 disabled={isTriggeringNow}
                 title="Simulate 09:20 IST entry immediately"
+                data-tooltip="Trigger simulated 09:20 IST paper option entries right now"
               >
                 <Play size={12} />
                 <span>{isTriggeringNow ? 'Firing Orders...' : 'Test Trigger Now'}</span>
@@ -1707,166 +1903,530 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
         {/* KPI Strip */}
         <div className="paper-kpi-strip">
-          <div className="paper-kpi-cell">
-            <span className="paper-kpi-label">Net Intraday MTM</span>
+          <div className="paper-kpi-cell" data-tooltip="Combined Realized Gain/Loss plus live Unrealized MTM across all blotter contracts">
+            <span className="paper-kpi-label">Net Paper P&amp;L</span>
             <span className={`paper-kpi-value ${netMtm >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
-              {netMtm >= 0 ? '+' : ''}₹{Math.abs(netMtm).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-              <span style={{ fontSize: '11px', marginLeft: '6px', opacity: 0.85 }}>
-                ({mtmPct >= 0 ? '+' : ''}{mtmPct}%)
+              {formatSignedInr(netMtm)}
+              <span className="paper-kpi-pct">
+                ({mtmPct >= 0 ? '+' : ''}{mtmPct.toFixed(2)}%)
               </span>
             </span>
-          </div>
-
-          <div className="paper-kpi-cell">
-            <span className="paper-kpi-label">Active Contracts</span>
-            <span className="paper-kpi-value paper-kpi-value-contracts mono">
-              {openCount} Open <span className="paper-kpi-sub-text">/ {totalCount} Total</span>
+            <span className="paper-kpi-sub-text">
+              {openCount} live · {closedCount} settled contracts
             </span>
           </div>
 
-          <div className="paper-kpi-cell">
-            <span className="paper-kpi-label">Paper Capital Employed</span>
+          <div className="paper-kpi-cell paper-kpi-realized" data-tooltip="Locked profits and losses from squared-off paper contracts persisted in SQLite">
+            <span className="paper-kpi-label">Realized Gain / Loss</span>
+            <span className={`paper-kpi-value ${realizedPnl >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
+              {formatSignedInr(realizedPnl)}
+              <span className="paper-kpi-pct">
+                ({realizedPct >= 0 ? '+' : ''}{realizedPct.toFixed(2)}%)
+              </span>
+            </span>
+            <span className="paper-kpi-sub-text">
+              {closedCount} squared-off · ₹{Math.round(closedInvested).toLocaleString('en-IN')} notional
+            </span>
+          </div>
+
+          <div className="paper-kpi-cell" data-tooltip="Live floating profit and loss across currently OPEN paper positions">
+            <span className="paper-kpi-label">Unrealized MTM</span>
+            <span className={`paper-kpi-value ${unrealizedPnl >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
+              {formatSignedInr(unrealizedPnl)}
+              <span className="paper-kpi-pct">
+                ({unrealizedPct >= 0 ? '+' : ''}{unrealizedPct.toFixed(2)}%)
+              </span>
+            </span>
+            <span className="paper-kpi-sub-text">
+              {openCount} open · ₹{Math.round(openInvested).toLocaleString('en-IN')} active exposure
+            </span>
+          </div>
+
+          <div className="paper-kpi-cell" data-tooltip="Cumulative notional option premium value committed across blotter contracts">
+            <span className="paper-kpi-label">Capital Employed</span>
             <span className="paper-kpi-value paper-kpi-value-capital mono">
               ₹{Math.abs(totalInvested).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </span>
+            <span className="paper-kpi-sub-text">
+              {totalCount} total contracts tracked
+            </span>
           </div>
 
-          <div className="paper-kpi-cell">
-            <span className="paper-kpi-label">Square-Off Window</span>
+          <div className="paper-kpi-cell" data-tooltip="Win/Loss contract split and mandatory auto square-off schedule">
+            <span className="paper-kpi-label">Win / Square-Off</span>
             <span className="paper-kpi-value paper-kpi-value-window mono">
-              15:15 IST <span className="paper-kpi-sub-text">({openCount > 0 ? 'Mandatory' : 'Standby'})</span>
+              {winCount}W / {lossCount}L
+            </span>
+            <span className="paper-kpi-sub-text">
+              15:15 IST ({openCount > 0 ? 'Mandatory' : 'Standby'})
             </span>
           </div>
         </div>
 
-        {/* Table of Open & Closed Contracts OR Informative Empty State */}
+        {/* App-Standard Table Container + Toolbar */}
         {hasPositions ? (
-          <div className="paper-positions-table-wrap">
-            <table className="paper-positions-table">
-              <thead>
-                <tr>
-                  <th onClick={() => handlePaperSort('strategy')} className="sortable">
-                    <div className="th-content">
-                      <span>Strategy</span>
-                      {paperSortCol === 'strategy' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handlePaperSort('symbol')} className="sortable">
-                    <div className="th-content">
-                      <span>Derivative Contract</span>
-                      {paperSortCol === 'symbol' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handlePaperSort('account')} className="sortable">
-                    <div className="th-content">
-                      <span>Target Account</span>
-                      {paperSortCol === 'account' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handlePaperSort('side')} className="sortable">
-                    <div className="th-content">
-                      <span>Side</span>
-                      {paperSortCol === 'side' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handlePaperSort('qty')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Lots / Qty</span>
-                      {paperSortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handlePaperSort('avgPrice')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Avg Fill Price</span>
-                      {paperSortCol === 'avgPrice' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handlePaperSort('ltp')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Live LTP</span>
-                      {paperSortCol === 'ltp' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handlePaperSort('pnl')} className="sortable right-align">
-                    <div className="th-content right-align">
-                      <span>Unrealized MTM</span>
-                      {paperSortCol === 'pnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                  <th onClick={() => handlePaperSort('status')} className="sortable">
-                    <div className="th-content">
-                      <span>Status</span>
-                      {paperSortCol === 'status' && <ArrowUpDown size={11} className="sort-icon-active" />}
-                    </div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {paperPositionsPagination.paginatedItems.map((pos: any, idx: number) => {
-                  const isProfit = (pos.pnl || 0) >= 0;
-                  return (
-                    <tr key={pos.position_id || idx}>
-                      <td>
-                        <strong>{pos.strategy_name}</strong>
-                        <div className="mono text-muted text-xs">{pos.strategy_code} · {pos.index}</div>
-                      </td>
-                      <td>
-                        <span className="mono text-cyan" style={{ fontWeight: 700 }}>
-                          {pos.symbol}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="mono text-xs">
-                          {pos.label || pos.account_id}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`badge ${pos.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
-                          {pos.tx_type}
-                        </span>
-                      </td>
-                      <td className="mono">
-                        {pos.lots} lots ({pos.qty} sh)
-                      </td>
-                      <td className="mono">
-                        ₹{Number(pos.entry_price || 0).toFixed(2)}
-                      </td>
-                      <td className="mono" style={{ fontWeight: 600 }}>
-                        ₹{Number(pos.current_price || 0).toFixed(2)}
-                      </td>
-                      <td className="mono" style={{ fontWeight: 800 }}>
-                        <span className={isProfit ? 'text-emerald' : 'text-rose'}>
-                          {isProfit ? '+' : ''}₹{Math.abs(pos.pnl || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          <span style={{ fontSize: '10px', marginLeft: '4px', opacity: 0.85 }}>
-                            ({isProfit ? '+' : ''}{pos.pnl_pct || 0}%)
-                          </span>
-                        </span>
-                      </td>
-                      <td>
-                        {pos.status === 'OPEN' ? (
-                          <span className="preflight-sec-badge" style={{ fontSize: '10px' }}>
-                            <CheckCircle2 size={10} /> OPEN
-                          </span>
-                        ) : (
-                          <span className="mono text-xs text-muted">
-                            SQUARED OFF ({pos.exit_time || '15:15'})
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {sortedPaperPositions.length > 0 && (
-              <TablePagination
-                currentPage={paperPositionsPagination.currentPage}
-                totalItems={paperPositionsPagination.totalItems}
-                pageSize={paperPositionsPagination.pageSize}
-                onPageChange={paperPositionsPagination.setCurrentPage}
-                onPageSizeChange={paperPositionsPagination.setPageSize}
-                pageSizeOptions={[10, 25, 50, 100]}
-              />
+          <div className="paper-table-container">
+            <div className="paper-table-toolbar">
+              <div className="paper-toolbar-left">
+                <div className="search-box paper-search-box">
+                  <Search size={14} className="search-icon" />
+                  <input
+                    type="text"
+                    value={paperSearchQuery}
+                    onChange={e => {
+                      setPaperSearchQuery(e.target.value);
+                      paperPositionsPagination.setCurrentPage(1);
+                    }}
+                    placeholder="Search strategy, contract, vault..."
+                    aria-label="Search paper blotter contracts"
+                  />
+                  {paperSearchQuery && (
+                    <button
+                      type="button"
+                      className="search-clear-btn"
+                      onClick={() => {
+                        setPaperSearchQuery('');
+                        paperPositionsPagination.setCurrentPage(1);
+                      }}
+                      title="Clear search"
+                      aria-label="Clear search"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+
+                <span className="paper-toolbar-count-badge mono">
+                  {hasActiveFilter ? (
+                    <>
+                      <span className="filtered-tag">Filtered</span>
+                      <span>
+                        {sortedPaperPositions.length} / {totalCount}
+                      </span>
+                    </>
+                  ) : (
+                    <span>{totalCount} {totalCount === 1 ? 'contract' : 'contracts'}</span>
+                  )}
+                </span>
+              </div>
+
+              <div className="paper-toolbar-right">
+                <div className="paper-mode-toggle-group" role="group" aria-label="Filter paper contracts by status">
+                  {(
+                    [
+                      { key: 'ALL', label: `All (${totalCount})` },
+                      { key: 'OPEN', label: `Open (${openCount})` },
+                      { key: 'CLOSED', label: `Closed (${closedCount})` },
+                    ] as const
+                  ).map(opt => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      className={`paper-mode-btn ${paperStatusFilter === opt.key ? 'active' : ''}`}
+                      onClick={() => {
+                        setPaperStatusFilter(opt.key);
+                        paperPositionsPagination.setCurrentPage(1);
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="paper-density-group" role="group" aria-label="Blotter table row density">
+                  <button
+                    type="button"
+                    className={`paper-density-btn ${paperDensity === 'compact' ? 'active' : ''}`}
+                    onClick={() => updatePaperDensity('compact')}
+                    title="Compact Table Density"
+                    aria-label="Compact density"
+                  >
+                    <AlignJustify size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`paper-density-btn ${paperDensity === 'default' ? 'active' : ''}`}
+                    onClick={() => updatePaperDensity('default')}
+                    title="Default Ledger Density"
+                    aria-label="Default density"
+                  >
+                    <LayoutList size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`paper-density-btn ${paperDensity === 'comfortable' ? 'active' : ''}`}
+                    onClick={() => updatePaperDensity('comfortable')}
+                    title="Comfortable Card-Row Density"
+                    aria-label="Comfortable density"
+                  >
+                    <GanttChart size={14} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="paper-export-btn"
+                  onClick={handleExportPaperCsv}
+                  disabled={sortedPaperPositions.length === 0}
+                  title="Export filtered paper blotter to CSV"
+                >
+                  <Download size={13} />
+                  <span>CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {sortedPaperPositions.length === 0 ? (
+              <div className="paper-no-results-wrap">
+                <NoSearchResults
+                  query={paperSearchQuery || paperStatusFilter}
+                  popularCandidates={['NIFTY', 'SENSEX', 'BANKNIFTY', 'CE', 'PE']}
+                  onSelectSuggestion={(sym) => {
+                    setPaperSearchQuery(sym);
+                    setPaperStatusFilter('ALL');
+                    paperPositionsPagination.setCurrentPage(1);
+                  }}
+                  onClear={resetPaperFilters}
+                />
+              </div>
+            ) : (
+              <>
+                {/* Desktop Ledger Table */}
+                <div className="paper-desktop-table-view">
+                  <div className="paper-positions-table-wrap">
+                    <table className="paper-positions-table" data-density={paperDensity}>
+                      <thead>
+                        <tr>
+                          <th onClick={() => handlePaperSort('strategy')} className="sortable">
+                            <div className="th-content">
+                              <span>Strategy</span>
+                              {paperSortCol === 'strategy' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('symbol')} className="sortable">
+                            <div className="th-content">
+                              <span>Derivative Contract</span>
+                              {paperSortCol === 'symbol' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('account')} className="sortable">
+                            <div className="th-content">
+                              <span>Target Account</span>
+                              {paperSortCol === 'account' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('side')} className="sortable">
+                            <div className="th-content">
+                              <span>Side</span>
+                              {paperSortCol === 'side' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('qty')} className="sortable right-align">
+                            <div className="th-content right-align">
+                              <span>Lots / Qty</span>
+                              {paperSortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('avgPrice')} className="sortable right-align">
+                            <div className="th-content right-align">
+                              <span>Avg Fill Price</span>
+                              {paperSortCol === 'avgPrice' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('ltp')} className="sortable right-align">
+                            <div className="th-content right-align">
+                              <span>LTP / Exit Px</span>
+                              {paperSortCol === 'ltp' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('unrealizedPnl')} className="sortable right-align">
+                            <div className="th-content right-align">
+                              <span>Unrealized MTM</span>
+                              {paperSortCol === 'unrealizedPnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('realizedPnl')} className="sortable right-align">
+                            <div className="th-content right-align">
+                              <span>Realized P&amp;L</span>
+                              {paperSortCol === 'realizedPnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                          <th onClick={() => handlePaperSort('status')} className="sortable">
+                            <div className="th-content">
+                              <span>Status</span>
+                              {paperSortCol === 'status' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                            </div>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paperPositionsPagination.paginatedItems.map((pos: any, idx: number) => {
+                          const isClosed = pos.status === 'CLOSED';
+                          const unrealizedVal = getRowUnrealized(pos);
+                          const realizedVal = getRowRealized(pos);
+                          const isUnrealProfit = unrealizedVal >= 0;
+                          const isRealProfit = realizedVal >= 0;
+                          const matchedAcc = accountLookup.get(pos.account_id) || accountLookup.get(pos.label);
+                          const effectivePx = isClosed
+                            ? Number(pos.exit_price ?? pos.current_price ?? 0)
+                            : Number(pos.current_price ?? 0);
+
+                          return (
+                            <tr key={pos.position_id || idx} className="paper-data-row">
+                              <td>
+                                <div className="paper-strategy-cell">
+                                  <strong className="paper-strategy-name">{pos.strategy_name}</strong>
+                                  <div className="mono sub-metric">
+                                    {pos.strategy_code} · {pos.index}
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <span className="mono paper-symbol-text">{pos.symbol}</span>
+                              </td>
+                              <td>
+                                <div className="paper-account-cell">
+                                  <AccountAvatar
+                                    account={matchedAcc}
+                                    label={pos.label || pos.account_id}
+                                    broker={pos.broker}
+                                    size={22}
+                                  />
+                                  <div className="paper-account-meta">
+                                    <span className="paper-account-label">{pos.label || pos.account_id}</span>
+                                    {pos.broker && (
+                                      <span className="mono paper-broker-sub">{String(pos.broker).toUpperCase()}</span>
+                                    )}
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <span className={`badge ${pos.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
+                                  {pos.tx_type}
+                                </span>
+                              </td>
+                              <td className="right-align mono">
+                                <div className="cell-metric-pair">
+                                  <span className="cell-primary">{pos.lots} {Number(pos.lots) === 1 ? 'lot' : 'lots'}</span>
+                                  <span className="sub-metric">{pos.qty} sh</span>
+                                </div>
+                              </td>
+                              <td className="right-align mono">
+                                <div className="cell-metric-pair">
+                                  <span className="cell-primary">₹{Number(pos.entry_price || 0).toFixed(2)}</span>
+                                  <span className="sub-metric" title={pos.entry_time || ''}>
+                                    {formatCompactTs(pos.entry_time || '09:20 IST')}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="right-align mono">
+                                <div className="cell-metric-pair">
+                                  <span className="cell-primary font-bold">₹{effectivePx.toFixed(2)}</span>
+                                  <span className="sub-metric" title={pos.exit_time || ''}>
+                                    {isClosed ? `Exit ${formatCompactTs(pos.exit_time || '15:15')}` : 'Live Tick'}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="right-align mono">
+                                {isClosed ? (
+                                  <span className="paper-pnl-na" title="Settled into Realized P&L">
+                                    —
+                                  </span>
+                                ) : (
+                                  <div className={`cell-metric-pair paper-pnl-cell ${isUnrealProfit ? 'is-profit' : 'is-loss'}`}>
+                                    <span className="paper-pnl-amt">{formatSignedInr(unrealizedVal)}</span>
+                                    <span className="paper-pnl-pct">
+                                      ({isUnrealProfit ? '+' : ''}{Number(pos.pnl_pct || 0).toFixed(2)}%)
+                                    </span>
+                                  </div>
+                                )}
+                              </td>
+                              <td className="right-align mono">
+                                {!isClosed ? (
+                                  <span className="paper-pnl-na" title="Open contract — live in Unrealized MTM">
+                                    —
+                                  </span>
+                                ) : (
+                                  <div className={`cell-metric-pair paper-pnl-cell ${isRealProfit ? 'is-profit' : 'is-loss'}`}>
+                                    <span className="paper-pnl-amt">{formatSignedInr(realizedVal)}</span>
+                                    <span className="paper-pnl-pct">
+                                      ({isRealProfit ? '+' : ''}{Number(pos.pnl_pct || 0).toFixed(2)}%)
+                                    </span>
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                {isClosed ? (
+                                  <div className="paper-status-stack" title={pos.exit_time || ''}>
+                                    <span className="paper-status-pill is-closed">CLOSED</span>
+                                    <span className="paper-status-time sub-metric">
+                                      {formatCompactTs(pos.exit_time || '15:15 IST')}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className="paper-status-pill is-open">
+                                    <CheckCircle2 size={10} /> OPEN
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      <tfoot>
+                        <tr className="paper-totals-row">
+                          <td colSpan={4}>
+                            <span className="paper-totals-label">
+                              Filtered Totals ({sortedPaperPositions.length}{' '}
+                              {sortedPaperPositions.length === 1 ? 'contract' : 'contracts'})
+                            </span>
+                          </td>
+                          <td className="right-align mono">
+                            <div className="cell-metric-pair">
+                              <span className="cell-primary font-bold">{filteredPaperTotals.lots} lots</span>
+                              <span className="sub-metric">{filteredPaperTotals.qty.toLocaleString('en-IN')} sh</span>
+                            </div>
+                          </td>
+                          <td colSpan={2} className="right-align mono">
+                            <div className="cell-metric-pair">
+                              <span className="sub-metric">Notional Deployed</span>
+                              <span className="cell-primary font-bold">
+                                ₹{Math.round(filteredPaperTotals.invested).toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="right-align mono">
+                            <span className={`paper-total-pnl ${filteredPaperTotals.unrealized >= 0 ? 'is-profit' : 'is-loss'}`}>
+                              {formatSignedInr(filteredPaperTotals.unrealized)}
+                            </span>
+                          </td>
+                          <td className="right-align mono">
+                            <span className={`paper-total-pnl ${filteredPaperTotals.realized >= 0 ? 'is-profit' : 'is-loss'}`}>
+                              {formatSignedInr(filteredPaperTotals.realized)}
+                            </span>
+                          </td>
+                          <td className="mono">
+                            <span className={`paper-total-net ${filteredPaperTotals.net >= 0 ? 'is-profit' : 'is-loss'}`}>
+                              Net {formatSignedInr(filteredPaperTotals.net)}
+                            </span>
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Responsive Mobile Card Ledger (<= 768px) */}
+                <div className={`paper-mobile-cards-view density-${paperDensity}`}>
+                  <div className={`paper-mobile-cards-list density-${paperDensity}`}>
+                    {paperPositionsPagination.paginatedItems.map((pos: any, idx: number) => {
+                      const rowId = pos.position_id || `paper-mob-${idx}`;
+                      const isClosed = pos.status === 'CLOSED';
+                      const primaryPnl = isClosed ? getRowRealized(pos) : getRowUnrealized(pos);
+                      const isProfit = primaryPnl >= 0;
+                      const isExpanded = expandedMobilePaperId === rowId;
+                      const matchedAcc = accountLookup.get(pos.account_id) || accountLookup.get(pos.label);
+                      const effectivePx = isClosed
+                        ? Number(pos.exit_price ?? pos.current_price ?? 0)
+                        : Number(pos.current_price ?? 0);
+
+                      return (
+                        <div
+                          key={rowId}
+                          className={`paper-mobile-card density-${paperDensity} ${isExpanded ? 'is-expanded' : ''}`}
+                          onClick={() => setExpandedMobilePaperId(prev => (prev === rowId ? null : rowId))}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setExpandedMobilePaperId(prev => (prev === rowId ? null : rowId));
+                            }
+                          }}
+                          aria-expanded={isExpanded}
+                        >
+                          <div className="paper-mobile-card-main">
+                            <div className="paper-mobile-card-left">
+                              <div className="paper-mobile-title-line">
+                                <span className="paper-mobile-symbol mono">{pos.symbol}</span>
+                                <span className={`badge ${pos.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '9.5px' }}>
+                                  {pos.tx_type}
+                                </span>
+                                <span className={`paper-mobile-status-dot ${isClosed ? 'is-closed' : 'is-open'}`}>
+                                  {isClosed ? 'CLOSED' : 'OPEN'}
+                                </span>
+                              </div>
+                              <div className="paper-mobile-sub-line">
+                                <AccountAvatar
+                                  account={matchedAcc}
+                                  label={pos.label || pos.account_id}
+                                  broker={pos.broker}
+                                  size={16}
+                                />
+                                <span className="paper-mobile-acct">{pos.label || pos.account_id}</span>
+                                <span className="paper-mobile-dot">·</span>
+                                <span className="mono">{pos.qty} sh</span>
+                                <span className="paper-mobile-dot">·</span>
+                                <span className="mono">
+                                  ₹{Number(pos.entry_price || 0).toFixed(1)} → ₹{effectivePx.toFixed(1)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="paper-mobile-card-right">
+                              <span className="paper-mobile-pnl-kind">
+                                {isClosed ? 'Realized P&L' : 'Unrealized MTM'}
+                              </span>
+                              <span className={`paper-mobile-pnl-val mono ${isProfit ? 'is-profit' : 'is-loss'}`}>
+                                {formatSignedInr(primaryPnl)}
+                              </span>
+                              <span className={`paper-mobile-pnl-pct mono ${isProfit ? 'is-profit' : 'is-loss'}`}>
+                                {isProfit ? '+' : ''}{Number(pos.pnl_pct || 0).toFixed(2)}%
+                              </span>
+                            </div>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="paper-mobile-card-details">
+                              <div className="paper-mobile-detail-item">
+                                <span>Strategy</span>
+                                <strong>{pos.strategy_name} ({pos.strategy_code})</strong>
+                              </div>
+                              <div className="paper-mobile-detail-item">
+                                <span>Entry / Exit</span>
+                                <strong className="mono">
+                                  {pos.entry_time || '09:20'} {isClosed ? `→ ${pos.exit_time || '15:15'}` : '(Open)'}
+                                </strong>
+                              </div>
+                              <div className="paper-mobile-detail-item">
+                                <span>Lots / Index</span>
+                                <strong className="mono">{pos.lots} lots · {pos.index}</strong>
+                              </div>
+                              <div className="paper-mobile-detail-item">
+                                <span>Unrealized / Realized</span>
+                                <strong className="mono">
+                                  {isClosed ? `— / ${formatSignedInr(primaryPnl)}` : `${formatSignedInr(primaryPnl)} / —`}
+                                </strong>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {sortedPaperPositions.length > 0 && (
+                  <TablePagination
+                    currentPage={paperPositionsPagination.currentPage}
+                    totalItems={paperPositionsPagination.totalItems}
+                    pageSize={paperPositionsPagination.pageSize}
+                    onPageChange={paperPositionsPagination.setCurrentPage}
+                    onPageSizeChange={paperPositionsPagination.setPageSize}
+                    pageSizeOptions={[10, 25, 50, 100]}
+                  />
+                )}
+              </>
             )}
           </div>
         ) : loadingPaperPositions && !paperPositionsData ? (

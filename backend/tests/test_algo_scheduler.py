@@ -197,8 +197,14 @@ class TestAlgoScheduler(unittest.TestCase):
             paper_data = sched.get_paper_positions()
             self.assertGreater(len(paper_data["positions"]), 0)
             self.assertIn("net_mtm", paper_data)
+            self.assertIn("realized_pnl", paper_data)
+            self.assertIn("unrealized_pnl", paper_data)
+            self.assertIn("realized_pct", paper_data)
+            self.assertIn("unrealized_pct", paper_data)
             self.assertGreater(paper_data["total_invested"], 0)
             self.assertEqual(paper_data["open_count"], len(paper_data["positions"]))
+            self.assertEqual(paper_data["realized_pnl"], 0.0)
+            self.assertAlmostEqual(paper_data["net_mtm"], paper_data["realized_pnl"] + paper_data["unrealized_pnl"], places=2)
 
             # Verify position attributes
             first_pos = paper_data["positions"][0]
@@ -206,15 +212,22 @@ class TestAlgoScheduler(unittest.TestCase):
             self.assertIn("entry_price", first_pos)
             self.assertIn("current_price", first_pos)
             self.assertIn("pnl", first_pos)
+            self.assertIn("unrealized_pnl", first_pos)
+            self.assertEqual(first_pos["realized_pnl"], 0.0)
             self.assertEqual(first_pos["status"], "OPEN")
 
             # Square off
             sq_data = sched.square_off_paper_positions()
             self.assertEqual(sq_data["open_count"], 0)
             self.assertEqual(sq_data["closed_count"], len(sq_data["positions"]))
+            self.assertEqual(sq_data["unrealized_pnl"], 0.0)
+            self.assertAlmostEqual(sq_data["net_mtm"], sq_data["realized_pnl"], places=2)
             for pos in sq_data["positions"]:
                 self.assertEqual(pos["status"], "CLOSED")
                 self.assertIsNotNone(pos["exit_time"])
+                self.assertIsNotNone(pos["exit_price"])
+                self.assertEqual(pos["unrealized_pnl"], 0.0)
+                self.assertAlmostEqual(pos["realized_pnl"], pos["pnl"], places=2)
 
             sched.cancel_deployment()
             sched.stop_background_monitor()

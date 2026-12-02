@@ -370,6 +370,10 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             ("/lab/algos", "algos_tabs", [
                 ".algo-tab-btn, .algo-section-pill, [role='tab']",
             ]),
+            ("/lab/blotter", "paper_blotter_toolbar", [
+                ".paper-mode-btn",
+                ".paper-density-btn",
+            ]),
             ("/lab/signals", "ai_signals_tabs", [
                 ".ai-tab-btn",
             ]),
@@ -480,6 +484,7 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
 
             for m_route, m_sel, m_slug in [
                 ("/lab/cockpit", ".mobile-cockpit-pane-btn", "mobile_cockpit_tabs"),
+                ("/lab/blotter", ".paper-mode-btn, .paper-density-btn", "mobile_paper_blotter"),
                 ("/trading", ".mobile-terminal-tabs .mobile-tab-btn", "mobile_trading_tabs"),
                 ("/trading", ".mobile-bar-tab-btn", "mobile_trading_sheets"),
             ]:
@@ -539,6 +544,84 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             interactive_failures,
             f"Interactive button/tab/modal visual failures ({len(interactive_failures)}): {interactive_failures[:4]}",
         )
+
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_03_paper_blotter_realized_pnl_and_table_standards(self) -> None:
+        """Verify Paper Blotter shows Realized Gain/Loss, table toolbar controls, and mobile cards across themes."""
+        from playwright.sync_api import sync_playwright
+
+        with urllib.request.urlopen("http://127.0.0.1:8001/api/algos/paper-positions", timeout=10) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        for key in ("net_mtm", "realized_pnl", "unrealized_pnl", "realized_pct", "unrealized_pct", "positions"):
+            self.assertIn(key, payload, f"Missing '{key}' on /api/algos/paper-positions")
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            for theme in ("dusk", "light"):
+                ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+                ctx.add_init_script(f"localStorage.setItem('vaultra_theme', '{theme}');")
+                _lock_theme_prefs(ctx, theme)
+                page = ctx.new_page()
+                page._console_errors = []
+                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+                page.goto(f"{BASE_URL}/lab/blotter", wait_until="domcontentloaded", timeout=30000)
+                page.locator("#paper-positions-blotter").wait_for(state="visible", timeout=15000)
+                page.wait_for_timeout(450)
+
+                blotter_text = page.locator("#paper-positions-blotter").inner_text().upper()
+                self.assertIn("REALIZED GAIN / LOSS", blotter_text)
+                self.assertIn("UNREALIZED MTM", blotter_text)
+                self.assertIn("REALIZED P&L", blotter_text)
+
+                if payload.get("positions"):
+                    self.assertTrue(page.locator(".paper-table-toolbar").is_visible())
+                    self.assertTrue(page.locator(".paper-search-box input").is_visible())
+                    self.assertTrue(page.locator(".paper-desktop-table-view table.paper-positions-table").is_visible())
+                    self.assertTrue(page.locator("table.paper-positions-table tfoot .paper-totals-row").is_visible())
+                    # Verify compact density toggle updates table data-density attribute
+                    page.locator(".paper-density-btn").first.click()
+                    page.wait_for_timeout(150)
+                    self.assertEqual(
+                        page.locator("table.paper-positions-table").get_attribute("data-density"),
+                        "compact",
+                    )
+                    # Restore default density before screenshot
+                    page.locator(".paper-density-btn").nth(1).click()
+                    page.wait_for_timeout(150)
+
+                shot = VISUAL_DIR / f"blotter_desktop_{theme}.png"
+                page.screenshot(path=str(shot), full_page=False, animations="disabled")
+                _assert_png_visually_painted(shot)
+                assert_no_critical_errors(page)
+                ctx.close()
+
+            # Mobile viewport card layout check
+            m_ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, user_agent=IPHONE_UA)
+            m_ctx.add_init_script("localStorage.setItem('vaultra_theme', 'dusk');")
+            _lock_theme_prefs(m_ctx, "dusk")
+            m_page = m_ctx.new_page()
+            m_page._console_errors = []
+            m_page.on("console", lambda m: m_page._console_errors.append(m.text) if m.type == "error" else None)
+            m_page.on("pageerror", lambda e: m_page._console_errors.append(f"PAGEERROR: {e}"))
+            m_page.goto(f"{BASE_URL}/lab/blotter", wait_until="domcontentloaded", timeout=30000)
+            m_page.locator("#paper-positions-blotter").wait_for(state="visible", timeout=15000)
+            m_page.wait_for_timeout(450)
+            if payload.get("positions"):
+                self.assertTrue(m_page.locator(".paper-mobile-cards-view").is_visible())
+                self.assertFalse(m_page.locator(".paper-desktop-table-view").is_visible())
+                first_card = m_page.locator(".paper-mobile-card").first
+                first_card.click()
+                m_page.wait_for_timeout(180)
+                self.assertTrue(m_page.locator(".paper-mobile-card-details").first.is_visible())
+            m_shot = VISUAL_DIR / "blotter_mobile_dusk.png"
+            m_page.screenshot(path=str(m_shot), full_page=False, animations="disabled")
+            _assert_png_visually_painted(m_shot)
+            res = m_page.evaluate(VISUAL_CONTENT_CHECK_JS)
+            self.assertFalse(res["horizontalOverflow"], f"Mobile blotter horizontal overflow: {res}")
+            assert_no_critical_errors(m_page)
+            m_ctx.close()
+            browser.close()
 
 
 if __name__ == "__main__":
