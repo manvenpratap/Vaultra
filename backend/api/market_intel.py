@@ -580,6 +580,17 @@ async def get_global_timezone_macro(force_refresh: bool = Query(False)) -> Dict[
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/safety-check/{symbol}")
+async def get_equity_safety_check(symbol: str) -> Dict[str, Any]:
+    """Equity Governance, Promoter/Inst Ownership & Microstructure Trap Risk Shield (Feature 3.2)."""
+    try:
+        from orchestrator.trap_shield import evaluate_equity_safety
+        return await evaluate_equity_safety(symbol)
+    except Exception as e:
+        logger.error(f"Error evaluating safety shield for {symbol}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/strategy-brain")
 async def get_strategy_brain_notes(
     query: Optional[str] = Query(None),

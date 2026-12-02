@@ -239,7 +239,7 @@ class AIEngine:
 
         return self.get_signals_list()
 
-    async def analyze_symbol(self, symbol: str) -> Dict[str, Any]:
+    async def analyze_symbol(self, symbol: str, orchestrator: Any = None, risk_manager: Any = None) -> Dict[str, Any]:
         """
         Deep multi-dimensional analysis for wealth-oriented decision making.
 
@@ -652,7 +652,7 @@ class AIEngine:
 
         # ─── Feature 1.1 & 1.2: Empirical Prior + Statutory Edge + 6-Agent Consensus ──
         from .statutory_costs import calculate_indian_statutory_costs
-        from .quant_analytics import compute_kelly_sizing
+        from .quant_analytics import compute_kelly_sizing, compute_orderflow_imbalance
 
         fwd20 = ((close.shift(-20) / close) - 1.0) * 100.0
         valid_fwd = fwd20.dropna()
@@ -676,9 +676,63 @@ class AIEngine:
         net_edge_pct = round(gross_edge_pct - roundtrip_cost_pct, 2)
         kelly_sizing = compute_kelly_sizing(prior_win_rate, prior_avg_win, prior_avg_loss, capital=max(position_risk_budget * 5.0, 500000.0), fraction=0.5)
 
+        # Average 20D rupee daily liquidity (₹ Cr)
+        avg_turnover_cr = round(float((close.tail(20) * volume.tail(20)).mean()) / 1e7, 2) if n >= 20 else 0.0
+
+        # Feature 1.3: Live L2 Order-Flow Imbalance (7th Agent) from real connected broker quote depth
+        ofi_val = 0.0
+        ofi_bias = "NO_LIVE_L2"
+        l2_vote = "WATCH"
+        l2_score = 50.0
+        l2_rationale = "Live L2 depth standby/off-market; no synthetic order book used."
+        if orchestrator and hasattr(orchestrator, "get_quote"):
+            try:
+                q_obj = await asyncio.wait_for(orchestrator.get_quote(sym_clean, "NSE"), timeout=2.0)
+                depth_raw = getattr(q_obj, "depth", None) if q_obj else None
+                if isinstance(depth_raw, dict) and depth_raw.get("buy") and depth_raw.get("sell"):
+                    bids = [{"price": float(b.get("price", 0)), "qty": float(b.get("quantity", 0))} for b in depth_raw.get("buy", [])]
+                    asks = [{"price": float(a.get("price", 0)), "qty": float(a.get("quantity", 0))} for a in depth_raw.get("sell", [])]
+                    ofi_res = compute_orderflow_imbalance(bids, asks)
+                    ofi_val = float(ofi_res.get("ofi", 0.0))
+                    ofi_bias = str(ofi_res.get("bias", "BALANCED"))
+                    l2_score = round(min(100.0, max(10.0, 55.0 + ofi_val * 45.0)), 1)
+                    l2_vote = "APPROVE" if ofi_val >= 0.15 else ("REJECT" if ofi_val <= -0.2 else "WATCH")
+                    l2_rationale = f"Live L2 OFI {ofi_val:+.2f} ({ofi_bias}) · Bid/Ask pressure ratio {ofi_res.get('pressure_ratio', 1.0):.2f}x"
+            except Exception:
+                pass
+
+        # Feature 4.3: Real-time Catalyst & Event Proximity injection from verified news/calendar cache
+        catalysts: List[Dict[str, str]] = []
+        try:
+            from .news_aggregator import NewsAggregator
+            agg = NewsAggregator()
+            cached_news = list(getattr(agg, "_cached_news", []) or [])
+            if not cached_news:
+                cached_news = await asyncio.wait_for(asyncio.to_thread(agg.fetch_live_news), timeout=2.0)
+            sym_token = sym_clean.split("-")[0].lower()
+            for item in (cached_news or []):
+                text_hay = f"{item.get('title', '')} {item.get('summary', '')}".lower()
+                if sym_token in text_hay:
+                    catalysts.append({
+                        "title": str(item.get("title", "")),
+                        "source": str(item.get("source", "Market Feed")),
+                        "sentiment": str(item.get("sentiment", "NEUTRAL")),
+                    })
+                if len(catalysts) >= 3:
+                    break
+        except Exception:
+            pass
+
+        risk_lockout = False
+        if risk_manager and hasattr(risk_manager, "is_locked_out"):
+            try:
+                risk_lockout = bool(risk_manager.is_locked_out)
+            except Exception:
+                pass
+
         scout_score = round(min(100.0, max(10.0, 50.0 + (vol_ratio - 1.0) * 20.0 + (15.0 if abs(roc_12) >= 4.0 else 0.0))), 1)
         tech_score = round(min(100.0, max(0.0, _safe_flt(confidence, 50.0))), 1)
-        risk_score_agent = round(min(100.0, max(10.0, 90.0 - atr_pct * 10.0 - max(0.0, abs(max_drawdown) - 10.0) * 1.5)), 1)
+        risk_score_agent = 15.0 if risk_lockout else round(min(100.0, max(10.0, 90.0 - atr_pct * 10.0 - max(0.0, abs(max_drawdown) - 10.0) * 1.5)), 1)
         exec_score = round(min(100.0, max(10.0, 65.0 + net_edge_pct * 6.0 - roundtrip_cost_pct * 5.0)), 1)
         journal_score = round(min(100.0, max(10.0, prior_win_rate + 12.0)), 1)
 
@@ -688,7 +742,7 @@ class AIEngine:
                 "role": "Liquidity & Volatility Shock",
                 "vote": "APPROVE" if vol_ratio >= 0.85 and abs(roc_12) >= 1.5 else "WATCH",
                 "score": scout_score,
-                "rationale": f"Volume {vol_ratio:.2f}x 50D avg · ROC(12) {roc_12:+.1f}% · HV(20) {hv_20:.1f}%",
+                "rationale": f"Volume {vol_ratio:.2f}x 50D avg · ₹{avg_turnover_cr:,.1f}Cr/day · ROC(12) {roc_12:+.1f}% · HV(20) {hv_20:.1f}%",
             },
             {
                 "agent": "Technical Analyst",
@@ -698,11 +752,18 @@ class AIEngine:
                 "rationale": f"+DI {plus_di_val:.1f} vs -DI {minus_di_val:.1f} · ADX {adx:.1f} · RSI {rsi:.1f} ({bullish_signals}/{total_dimensions} bullish)",
             },
             {
+                "agent": "L2 Orderflow",
+                "role": "Order Book Imbalance & Microprice",
+                "vote": l2_vote,
+                "score": l2_score,
+                "rationale": l2_rationale,
+            },
+            {
                 "agent": "Risk Manager",
                 "role": "Drawdown & Volatility Cap",
-                "vote": "APPROVE" if atr_pct <= 4.0 and max_drawdown > -25.0 else "CAUTION",
+                "vote": "REJECT" if risk_lockout else ("APPROVE" if atr_pct <= 4.0 and max_drawdown > -25.0 else "CAUTION"),
                 "score": risk_score_agent,
-                "rationale": f"ATR {atr_pct:.2f}% · 6M MaxDD {max_drawdown:.1f}% · SL ₹{sl:,.1f}",
+                "rationale": "Daily risk circuit lockout active — new entries halted." if risk_lockout else f"ATR {atr_pct:.2f}% · 6M MaxDD {max_drawdown:.1f}% · SL ₹{sl:,.1f}",
             },
             {
                 "agent": "Execution Officer",
@@ -713,26 +774,26 @@ class AIEngine:
             },
             {
                 "agent": "Journaler",
-                "role": "Empirical Historical Prior",
+                "role": "Empirical Prior & News Catalyst",
                 "vote": "APPROVE" if prior_win_rate >= 50.0 else "HOLD",
                 "score": journal_score,
-                "rationale": f"20D forward hit rate {prior_win_rate:.1f}% (avg win +{prior_avg_win:.1f}% / loss -{prior_avg_loss:.1f}%)",
+                "rationale": f"20D forward hit {prior_win_rate:.1f}% (+{prior_avg_win:.1f}%/-{prior_avg_loss:.1f}%) · {len(catalysts)} live news matches",
             },
         ]
         approve_cnt = sum(1 for a in agent_votes if a["vote"] == "APPROVE")
-        pm_vote = "APPROVE" if approve_cnt >= 3 and action in ("STRONG_BUY", "BUY") else ("SHORT_EXIT" if action in ("SELL", "STRONG_SELL") else "HOLD")
+        pm_vote = "REJECT" if risk_lockout else ("APPROVE" if approve_cnt >= 3 and action in ("STRONG_BUY", "BUY") else ("SHORT_EXIT" if action in ("SELL", "STRONG_SELL") else "HOLD"))
         pm_score = round(sum(a["score"] for a in agent_votes) / len(agent_votes), 1)
         agent_votes.append({
             "agent": "Portfolio Manager",
             "role": "Weighted Consensus & Fractional Kelly",
             "vote": pm_vote,
             "score": pm_score,
-            "rationale": f"{approve_cnt}/5 specialists approve · Half-Kelly {kelly_sizing['recommended_pct']:.1f}% ({rec_qty} qty)",
+            "rationale": f"{approve_cnt}/6 specialists approve · Half-Kelly {kelly_sizing['recommended_pct']:.1f}% ({rec_qty} qty)",
         })
 
         trailing_trail_pct = round(max(2.0, min(12.0, atr_pct * 2.0)), 1)
         spotter_closer = {
-            "spotter": f"{vol_ratio:.1f}x vol · ROC12 {roc_12:+.1f}%",
+            "spotter": f"{vol_ratio:.1f}x vol · ₹{avg_turnover_cr:,.0f}Cr · ROC12 {roc_12:+.1f}%",
             "prior": f"{prior_win_rate:.1f}% win prob",
             "edge": f"{net_edge_pct:+.2f}% net of {roundtrip_cost_pct:.2f}% fees",
             "kelly": f"{kelly_sizing['recommended_pct']:.1f}% cap (₹{kelly_sizing['recommended_capital']:,.0f})",
@@ -750,6 +811,10 @@ class AIEngine:
             "cmp": round(_safe_flt(cmp, 100.0), 2),
             "target": round(_safe_flt(target, cmp * 1.05), 2),
             "stop_loss": round(_safe_flt(sl, cmp * 0.95), 2),
+            "trailing_stop_pct": trailing_trail_pct,
+            "avg_daily_turnover_cr": avg_turnover_cr,
+            "l2_orderflow": {"ofi": ofi_val, "bias": ofi_bias},
+            "catalysts": catalysts,
             "potential_roi": round(_safe_flt(roi, 0.0), 2),
             "risk_reward": round(_safe_flt(rr, 1.5), 2),
             "recommended_qty": rec_qty,
@@ -767,7 +832,7 @@ class AIEngine:
             },
             "agent_consensus": {
                 "approvals": approve_cnt + (1 if pm_vote == "APPROVE" else 0),
-                "total_agents": 6,
+                "total_agents": 7,
                 "final_decision": pm_vote,
                 "consensus_score": pm_score,
                 "agents": agent_votes,
@@ -862,6 +927,120 @@ class AIEngine:
         logger.info(f"AI Scan complete: {len(scan_targets)} analyzed, {len(new_signals)} quality signals, {len(self.active_signals)} total active.")
         return list(self.active_signals.values())
 
+    async def scan_five_desks(
+        self,
+        min_turnover_cr: float = 10.0,
+        orchestrator: Any = None,
+    ) -> Dict[str, Any]:
+        """Feature 1.4 & 2.1: 5-Desk Parallel Indian Market & Liquidity Scanner."""
+        desks_map: Dict[str, Dict[str, Any]] = {
+            "NIFTY_BLUECHIPS": {
+                "label": "Desk 1 · Nifty Bluechips & Core",
+                "symbols": ["RELIANCE", "LT", "BHARTIARTL", "ITC", "HINDUNILVR", "ULTRACEMCO"],
+            },
+            "BANK_NBFC_FO": {
+                "label": "Desk 2 · Banking & NBFC F&O",
+                "symbols": ["HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "KOTAKBANK", "BAJFINANCE"],
+            },
+            "IT_DIGITAL_EXPORT": {
+                "label": "Desk 3 · IT & Digital Export",
+                "symbols": ["TCS", "INFY", "HCLTECH", "TECHM", "PERSISTENT", "COFORGE"],
+            },
+            "CYCLICAL_INFRA": {
+                "label": "Desk 4 · Cyclicals, Defence & Infra",
+                "symbols": ["HAL", "BEL", "NTPC", "JSWSTEEL", "TATASTEEL", "MARUTI"],
+            },
+            "DEFENSIVE_HEDGES": {
+                "label": "Desk 5 · Pharma, FMCG & Macro ETFs",
+                "symbols": ["SUNPHARMA", "CIPLA", "DRREDDY", "NESTLEIND", "GOLDBEES", "NIFTYBEES"],
+            },
+        }
+        sem = asyncio.Semaphore(8)
+
+        async def _eval(desk_key: str, sym: str):
+            async with sem:
+                try:
+                    res = await self.analyze_symbol(sym, orchestrator=orchestrator)
+                    return desk_key, res
+                except Exception:
+                    return desk_key, None
+
+        tasks = [_eval(dk, sym) for dk, cfg in desks_map.items() for sym in cfg["symbols"]]
+        evaluated = await asyncio.gather(*tasks)
+
+        desks_out: List[Dict[str, Any]] = []
+        grouped: Dict[str, List[Dict[str, Any]]] = {dk: [] for dk in desks_map}
+        for dk, res in evaluated:
+            if not res or res.get("status") in ("error", "unavailable"):
+                continue
+            liq_cr = float(res.get("avg_daily_turnover_cr") or 0.0)
+            if liq_cr < min_turnover_cr and dk != "DEFENSIVE_HEDGES":
+                continue
+            ti = res.get("technical_indicators") or {}
+            cons = res.get("agent_consensus") or {}
+            grouped[dk].append({
+                "symbol": res["symbol"],
+                "action": res["action"],
+                "confidence": res["confidence"],
+                "cmp": res["cmp"],
+                "target": res["target"],
+                "stop_loss": res["stop_loss"],
+                "trailing_stop_pct": res.get("trailing_stop_pct", 4.0),
+                "avg_daily_turnover_cr": liq_cr,
+                "rsi": ti.get("rsi"),
+                "adx": ti.get("adx"),
+                "hv_20": ti.get("hv_20"),
+                "approvals": cons.get("approvals", 0),
+                "total_agents": cons.get("total_agents", 7),
+                "l2_bias": (res.get("l2_orderflow") or {}).get("bias", "NO_LIVE_L2"),
+            })
+
+        for dk, cfg in desks_map.items():
+            items = sorted(grouped[dk], key=lambda x: x["confidence"], reverse=True)
+            desks_out.append({
+                "desk_id": dk,
+                "label": cfg["label"],
+                "qualified_count": len(items),
+                "actionable_count": sum(1 for x in items if "BUY" in x["action"] or "SELL" in x["action"]),
+                "avg_turnover_cr": round(float(np.mean([x["avg_daily_turnover_cr"] for x in items])), 1) if items else 0.0,
+                "tickers": items,
+            })
+
+        return {
+            "status": "success",
+            "min_turnover_cr": min_turnover_cr,
+            "total_qualified": sum(d["qualified_count"] for d in desks_out),
+            "desks": desks_out,
+        }
+
+    def _journal_decision_to_brain(self, sig: Dict[str, Any], decision: str) -> None:
+        """Feature 1.1 & 6.2: Journaler Agent archives signal rationale into Second Brain."""
+        try:
+            from .strategy_brain import add_brain_note
+            cons = sig.get("agent_consensus") or {}
+            pipe = sig.get("spotter_closer_pipeline") or {}
+            rationale_lines = [f"- {note}" for note in (sig.get("reasoning") or [])[:5]]
+            agent_lines = [
+                f"- **{a.get('agent')}** ({a.get('vote')}): {a.get('rationale')}"
+                for a in (cons.get("agents") or [])
+            ]
+            thesis = (
+                f"Decision: **{decision}** ({sig.get('action')} @ ₹{sig.get('cmp', 0):,.2f}, "
+                f"Target ₹{sig.get('target', 0):,.2f}, SL ₹{sig.get('stop_loss', 0):,.2f}).\n"
+                f"Consensus: {cons.get('approvals', 0)}/{cons.get('total_agents', 7)} agents.\n\n"
+                f"Pipeline Edge: {pipe.get('edge', 'N/A')} | Kelly: {pipe.get('kelly', 'N/A')}\n\n"
+                + "\n".join(rationale_lines + agent_lines)
+            )
+            add_brain_note(
+                title=f"Journaler [{decision}]: {sig.get('symbol')} {sig.get('action')}",
+                thesis_markdown=thesis,
+                strategy_id="AI_CONSENSUS_DESK",
+                symbol=str(sig.get("symbol", "")),
+                tags=["ai-journal", decision.lower(), str(sig.get("action", "")).lower()],
+                post_mortem_verdict=decision,
+            )
+        except Exception as exc:
+            logger.debug(f"Journaler archive skipped: {exc}")
 
     def approve_signal(self, ticket_id: str) -> Dict[str, Any]:
         """Approve signal and mark ready for execution."""
@@ -874,6 +1053,7 @@ class AIEngine:
         
         self.signal_history.insert(0, sig)
         del self.active_signals[ticket_id]
+        self._journal_decision_to_brain(sig, "APPROVED")
         
         return sig
 
@@ -888,5 +1068,6 @@ class AIEngine:
         
         self.signal_history.insert(0, sig)
         del self.active_signals[ticket_id]
+        self._journal_decision_to_brain(sig, "REJECTED")
         
         return sig

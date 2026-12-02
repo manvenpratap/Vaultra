@@ -1,15 +1,29 @@
 """Minimal self-check for AlgoScheduler guardrails, turn rotation, live edits, and kill-switch."""
 import asyncio
+import os
+import tempfile
 import unittest
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import state_db
 from orchestrator.algo_scheduler import AlgoScheduler
 
 
 class TestAlgoGuardrails(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._orig_db = state_db.STATE_DB_PATH
+        self._orig_init = state_db._INITIALIZED
+        state_db.STATE_DB_PATH = os.path.join(self._tmp.name, "test_algo_guardrails.db")
+        state_db._INITIALIZED = False
+
+    def tearDown(self):
+        state_db.STATE_DB_PATH = self._orig_db
+        state_db._INITIALIZED = self._orig_init
+        self._tmp.cleanup()
     async def test_guardrails_rotation_live_edit_and_kill_switch(self):
         sched = AlgoScheduler()
         sched.cancel_deployment()

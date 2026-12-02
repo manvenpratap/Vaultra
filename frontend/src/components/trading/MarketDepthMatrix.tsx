@@ -349,6 +349,29 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
           <span className="depth-kpi-label">WEIGHTED MICRO-PRICE</span>
           <span className="depth-kpi-val mono" style={{ color: 'var(--accent-cyan)' }}>
             {formatCurrency(microPrice)}
+            {midPrice > 0 && (
+              <small style={{ marginLeft: '4px', color: 'var(--text-secondary)' }}>
+                ({(((microPrice - midPrice) / midPrice) * 10000).toFixed(1)} bps)
+              </small>
+            )}
+          </span>
+        </div>
+
+        <div className="depth-kpi-item" data-tooltip="Top-5 Order Flow Imbalance (-1 to +1) and Book Pressure Bias">
+          <span className="depth-kpi-label">L2 OFI TOP-5</span>
+          <span
+            className="depth-kpi-val mono"
+            style={{
+              color:
+                (depthData?.ofi_top5 ?? 0) > 0.15
+                  ? 'var(--profit-green)'
+                  : (depthData?.ofi_top5 ?? 0) < -0.15
+                  ? 'var(--loss-red)'
+                  : 'var(--text-primary)',
+            }}
+          >
+            {depthData?.ofi_top5 != null ? `${depthData.ofi_top5 >= 0 ? '+' : ''}${Number(depthData.ofi_top5).toFixed(2)}` : '0.00'}{' '}
+            <small>{depthData?.ofi_bias || imbalanceSide}</small>
           </span>
         </div>
 

@@ -4,14 +4,27 @@ Uses standard library unittest and asyncio.
 """
 import os
 import sys
+import tempfile
 import unittest
 import asyncio
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+import state_db
 from orchestrator.algo_scheduler import AlgoScheduler, apportion_lots
 
 
 class TestAlgoScheduler(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._orig_db = state_db.STATE_DB_PATH
+        self._orig_init = state_db._INITIALIZED
+        state_db.STATE_DB_PATH = os.path.join(self._tmp.name, "test_algo_sched.db")
+        state_db._INITIALIZED = False
+
+    def tearDown(self):
+        state_db.STATE_DB_PATH = self._orig_db
+        state_db._INITIALIZED = self._orig_init
+        self._tmp.cleanup()
 
     def test_hamilton_apportionment(self):
         accounts = [
@@ -85,11 +98,28 @@ class TestAlgoScheduler(unittest.TestCase):
             for order in trig_res["orders"]:
                 self.assertEqual(order["status"], "FILLED")
                 self.assertGreater(order["lots"], 0)
+            pos_count_before = len(sched.paper_positions)
+            self.assertGreater(pos_count_before, 0)
 
-            # Disarm
+            # Disarm: must retain closed paper blotter history instead of wiping it
             cancel_res = sched.cancel_deployment()
             self.assertEqual(cancel_res["status"], "DISARMED")
             self.assertIsNone(sched.deployment)
+            self.assertEqual(len(sched.paper_positions), pos_count_before)
+            self.assertTrue(all(p["status"] == "CLOSED" for p in sched.paper_positions))
+
+            # Re-arming must also retain historical closed paper blotter entries
+            await sched.arm_deployment(
+                capital=500000,
+                style="Balanced",
+                slippage="0%",
+                execution_mode="PAPER",
+                broker_target="ALL_VAULTS",
+                family_allocations=accounts,
+                strategy_allocations=strats,
+            )
+            self.assertEqual(len(sched.paper_positions), pos_count_before)
+            sched.cancel_deployment()
             sched.stop_background_monitor()
 
         asyncio.run(run_test())

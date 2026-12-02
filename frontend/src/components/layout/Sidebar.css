@@ -1002,7 +1002,7 @@
 }
 
 .sub-nav-item.active .sub-nav-badge {
-  background: var(--color-accent, #0a84ff);
+  background: var(--color-accent-deep, var(--color-accent, #0a84ff));
   color: var(--color-accent-ink);
   border-color: var(--color-accent, #0a84ff);
 }

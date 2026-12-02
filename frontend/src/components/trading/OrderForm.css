@@ -2602,9 +2602,15 @@
 }
 
 .odg-pill.warn {
-  color: var(--accent-amber);
+  color: color-mix(in srgb, var(--accent-amber) 65%, var(--text-primary));
   background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-amber) 32%, transparent);
+}
+
+.odg-pill.danger {
+  color: color-mix(in srgb, var(--loss-red) 78%, var(--text-primary));
+  background: var(--loss-red-soft);
+  border: 1px solid color-mix(in srgb, var(--loss-red) 40%, transparent);
 }
 
 .odg-pill.action {

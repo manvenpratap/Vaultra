@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import numpy as np
 import pandas as pd
@@ -16,6 +16,7 @@ import pandas as pd
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import orchestrator.strategy_brain as sb
+import orchestrator.trap_shield as trap_shield
 from orchestrator.ai_engine import AIEngine
 from orchestrator.backtest_engine import BacktestEngine
 from orchestrator.backtest_robustness import build_tearsheet_html, run_robustness_battery
@@ -125,28 +126,87 @@ class TestQuantEnhancementsAndBrain(unittest.TestCase):
         ai = AIEngine()
         df = _make_ohlcv_df(days=300, base=1500.0, drift=0.0012, seed=44)
 
-        async def _run_ai():
-            with patch.object(ai.data_service, "get_stock_history", new=AsyncMock(return_value=df)):
-                report = await ai.analyze_symbol("TCS")
-                self.assertNotEqual(report.get("status"), "error")
-                cons = report.get("agent_consensus")
-                self.assertIsNotNone(cons)
-                self.assertEqual(cons["total_agents"], 6)
-                names = [a["agent"] for a in cons["agents"]]
-                self.assertEqual(
-                    names,
-                    ["Scout", "Technical Analyst", "Risk Manager", "Execution Officer", "Journaler", "Portfolio Manager"],
-                )
-                pipe = report.get("spotter_closer_pipeline")
-                self.assertIsNotNone(pipe)
-                for stage in ("spotter", "prior", "edge", "kelly", "taker", "closer"):
-                    self.assertIn(stage, pipe)
+        mock_quote = MagicMock()
+        mock_quote.depth = {
+            "buy": [{"price": 1500.0, "quantity": 900}, {"price": 1499.5, "quantity": 500}],
+            "sell": [{"price": 1501.0, "quantity": 200}, {"price": 1501.5, "quantity": 150}],
+        }
+        mock_orch = MagicMock()
+        mock_orch.get_quote = AsyncMock(return_value=mock_quote)
 
-                ti = report.get("technical_indicators", {})
-                for key in ("plus_di", "minus_di", "adx", "roc_12", "roc_20", "hv_20"):
-                    self.assertIn(key, ti)
+        async def _run_ai():
+            with tempfile.TemporaryDirectory() as tmpdir:
+                temp_file = Path(tmpdir) / "strategy_brain.json"
+                with patch.object(ai.data_service, "get_stock_history", new=AsyncMock(return_value=df)), \
+                     patch.object(sb, "DATA_DIR", Path(tmpdir)), \
+                     patch.object(sb, "BRAIN_FILE", temp_file):
+                    report = await ai.analyze_symbol("TCS", orchestrator=mock_orch)
+                    self.assertNotEqual(report.get("status"), "error")
+                    cons = report.get("agent_consensus")
+                    self.assertIsNotNone(cons)
+                    self.assertEqual(cons["total_agents"], 7)
+                    names = [a["agent"] for a in cons["agents"]]
+                    self.assertEqual(
+                        names,
+                        ["Scout", "Technical Analyst", "L2 Orderflow", "Risk Manager", "Execution Officer", "Journaler", "Portfolio Manager"],
+                    )
+                    self.assertIn("l2_orderflow", report)
+                    self.assertGreater(report["l2_orderflow"]["ofi"], 0.15)
+
+                    pipe = report.get("spotter_closer_pipeline")
+                    self.assertIsNotNone(pipe)
+                    for stage in ("spotter", "prior", "edge", "kelly", "taker", "closer"):
+                        self.assertIn(stage, pipe)
+
+                    ti = report.get("technical_indicators", {})
+                    for key in ("plus_di", "minus_di", "adx", "roc_12", "roc_20", "hv_20"):
+                        self.assertIn(key, ti)
+
+                    # Verify 5-desk scanner returns structured 5 desks
+                    desks_res = await ai.scan_five_desks(min_turnover_cr=0.0, orchestrator=mock_orch)
+                    self.assertEqual(desks_res["status"], "success")
+                    self.assertEqual(len(desks_res["desks"]), 5)
+
+                    # Verify Journaler auto-archives actioned signals into Second Brain
+                    ai.active_signals[report["ticket_id"]] = report
+                    ai.approve_signal(report["ticket_id"])
+                    journaled = sb.list_brain_notes(strategy_tag="ai-journal")
+                    self.assertEqual(len(journaled), 1)
+                    self.assertEqual(journaled[0]["symbol"], "TCS")
 
         asyncio.run(_run_ai())
+
+    def test_equity_trap_shield(self):
+        df_liquid = _make_ohlcv_df(days=120, base=1500.0, drift=0.0005, seed=91)
+        df_thin = _make_ohlcv_df(days=120, base=12.0, drift=-0.001, seed=92)
+        df_thin["VOLUME"] = 15000.0  # Rs ~0.018 Cr/day illiquid
+
+        mock_ds = MagicMock()
+        trap_shield._SAFETY_CACHE.clear()
+
+        async def _run_trap():
+            mock_ds.get_stock_history = AsyncMock(return_value=df_liquid)
+            with patch.object(
+                trap_shield,
+                "_fetch_yf_fundamentals",
+                return_value={"heldPercentInsiders": 0.52, "heldPercentInstitutions": 0.34, "debtToEquity": 18.0, "freeCashflow": 5e10},
+            ):
+                safe = await trap_shield.evaluate_equity_safety("SAFECO", data_service=mock_ds)
+                self.assertEqual(safe["verdict"], "SAFE")
+                self.assertGreaterEqual(safe["safety_score"], 75)
+
+            mock_ds.get_stock_history = AsyncMock(return_value=df_thin)
+            with patch.object(
+                trap_shield,
+                "_fetch_yf_fundamentals",
+                return_value={"heldPercentInsiders": 0.12, "heldPercentInstitutions": 0.01, "debtToEquity": 240.0, "freeCashflow": -2e8},
+            ):
+                risky = await trap_shield.evaluate_equity_safety("TRAPCO", data_service=mock_ds)
+                self.assertEqual(risky["verdict"], "HIGH_RISK_TRAP")
+                self.assertLess(risky["safety_score"], 50)
+                self.assertGreaterEqual(len(risky["flags"]), 3)
+
+        asyncio.run(_run_trap())
 
     def test_strategy_second_brain_and_post_mortem(self):
         with tempfile.TemporaryDirectory() as tmpdir:

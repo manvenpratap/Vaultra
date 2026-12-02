@@ -8,6 +8,7 @@ import { KiteTerminalWorkspace, TerminalPanelId, PANEL_META } from '../component
 import { useQuickTrade } from '../context/QuickTradeContext';
 import { MultiChartGrid } from '../components/trading/MultiChartGrid';
 import { MarketDepthMatrix } from '../components/trading/MarketDepthMatrix';
+import { TerminalAiBriefPanel } from '../components/trading/TerminalAiBriefPanel';
 import { TickerAutocomplete } from '../components/trading/TickerAutocomplete';
 import { MarketTicker } from '../components/research/MarketTicker';
 import { GTTManager } from '../components/trading/GTTManager';
@@ -2120,6 +2121,14 @@ export function Trading({ section }: TradingProps = {}) {
             onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
           />
         );
+      case 'ai_brief':
+        return (
+          <TerminalAiBriefPanel
+            symbol={tradeSymbol}
+            currentPrice={currentLtp}
+            onQuickTrade={(sym, side, price) => handleQuickTrade(sym, side, price)}
+          />
+        );
       case 'audit_log':
         return renderPositionsAndAuditDock();
       case 'gtt':
@@ -2130,7 +2139,7 @@ export function Trading({ section }: TradingProps = {}) {
   };
 
   if (section === 'popout') {
-    const validPanels: TerminalPanelId[] = ['watchlist', 'charts', 'order_form', 'market_depth', 'audit_log', 'gtt', 'trailing_stop'];
+    const validPanels: TerminalPanelId[] = ['watchlist', 'charts', 'order_form', 'market_depth', 'ai_brief', 'audit_log', 'gtt', 'trailing_stop'];
     const targetPanel: TerminalPanelId = validPanels.includes(popoutPanelParam as TerminalPanelId)
       ? (popoutPanelParam as TerminalPanelId)
       : 'charts';

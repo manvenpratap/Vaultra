@@ -368,7 +368,8 @@ class AlgoScheduler:
 
             self.deployment = deployment_record
             self.today_triggered = False
-            self.paper_positions = []
+            # Preserve closed historical blotter entries when re-arming; only retain open ones if same session
+            self.paper_positions = [p for p in self.paper_positions if p.get("status") == "CLOSED"]
 
             # Add to telemetry log
             is_single = broker_target and broker_target != "ALL_VAULTS"
@@ -403,19 +404,24 @@ class AlgoScheduler:
             return deployment_record
 
     def cancel_deployment(self) -> Dict[str, Any]:
-        """Disarms active deployment."""
+        """Disarms active deployment while closing open paper legs and preserving blotter history."""
         if not self.deployment:
             return {"status": DeploymentState.NO_ACTIVE_DEPLOYMENT.value, "message": "No deployment is currently armed."}
 
         prev = self.deployment
+        now_ist = self.get_current_ist_time()
         self.deployment = None
         self.today_triggered = False
-        self.paper_positions = []
+        for pos in self.paper_positions:
+            if pos.get("status") == "OPEN":
+                pos["status"] = "CLOSED"
+                pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
+                pos["exit_reason"] = "DISARMED"
 
         self._log_event(
             event_type="DEPLOYMENT_CANCELLED",
             message=f"Deployment {prev.get('id')} disarmed by user.",
-            details={"disarmed_at": self.get_current_ist_time().strftime("%H:%M:%S IST")}
+            details={"disarmed_at": now_ist.strftime("%H:%M:%S IST")}
         )
 
         return {"status": DeploymentState.DISARMED.value, "message": "Deployment successfully disarmed."}
@@ -508,15 +514,26 @@ class AlgoScheduler:
         survival_guard: Dict[str, Any] = {"state": "STANDBY", "trades_analyzed": 0, "net_after_cost_inr": 0.0}
         try:
             closed_paper = [p for p in self.paper_positions if p.get("status") == "CLOSED"]
+            promo_ready = False
+            promo_note = "Complete at least 3 closed paper trades with Profit Factor >= 1.1 before LIVE promotion."
             if closed_paper:
                 from .strategy_brain import run_trade_post_mortem
-                pm = run_trade_post_mortem(closed_paper, strategy_id=str(self.deployment.get("deployment_id") if self.deployment else "PAPER_DESK"))
+                pm = run_trade_post_mortem(closed_paper, strategy_id=str(self.deployment.get("id") if self.deployment else "PAPER_DESK"))
                 survival_guard = {
                     **pm.get("survival_status", {}),
                     "trades_analyzed": pm.get("trades_analyzed", 0),
                 }
+                pm_metrics = pm.get("metrics") or {}
+                pf = float(pm_metrics.get("profit_factor", 0.0))
+                promo_ready = len(closed_paper) >= 3 and pf >= 1.1 and survival_guard.get("state") != "SURVIVAL_TRIGGERED"
+                promo_note = (
+                    f"Paper validated ({len(closed_paper)} closed, PF {pf:.2f}); cleared for LIVE promotion."
+                    if promo_ready else
+                    f"{len(closed_paper)}/3 paper trades (PF {pf:.2f}); build >=3 profitable closed executions before LIVE."
+                )
         except Exception:
-            pass
+            promo_ready = False
+            promo_note = "Paper validation ledger unavailable."
 
         return {
             "is_armed": self.deployment is not None,
@@ -528,6 +545,11 @@ class AlgoScheduler:
             "holiday": holiday.get("description") if holiday else None,
             "exchange_holidays_count": len(self._holidays_cache),
             "survival_guard": survival_guard,
+            "promotion_readiness": {
+                "ready": promo_ready,
+                "closed_paper_trades": len([p for p in self.paper_positions if p.get("status") == "CLOSED"]),
+                "note": promo_note,
+            },
             "telemetry_log": self.telemetry_log[:20]
         }
 
@@ -692,8 +714,11 @@ class AlgoScheduler:
 
                 if execution_mode == "PAPER":
                     # Track virtual paper position with real-time MTM capability
-                    pos_id = f"PAPER-POS-{code}-{vd.get('account_id')}"
-                    existing_pos = next((p for p in self.paper_positions if p["position_id"] == pos_id), None)
+                    pos_id = f"PAPER-POS-{code}-{vd.get('account_id')}-{today_date}"
+                    existing_pos = next(
+                        (p for p in self.paper_positions if p.get("position_id") == pos_id and p.get("status") == "OPEN"),
+                        None,
+                    )
                     if existing_pos:
                         existing_pos["lots"] += lots
                         existing_pos["qty"] += total_qty

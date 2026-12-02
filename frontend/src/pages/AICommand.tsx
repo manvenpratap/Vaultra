@@ -6,7 +6,8 @@ import {
   scanAIPortfolio,
   approveAISignal, 
   rejectAISignal,
-  clearAIHistory
+  clearAIHistory,
+  scanFiveMarketDesks
 } from '../utils/api';
 import { 
   Sparkles, 
@@ -35,10 +36,12 @@ import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner'
 import { EmptyState, LoadingState, NoSearchResults } from '../components/common/StateView';
 import { TickerAutocomplete } from '../components/trading/TickerAutocomplete';
 import { useAppModal } from '../context/AppModalContext';
+import { useQuickTrade } from '../context/QuickTradeContext';
 
 export function AICommand() {
   const { profile, setShowWizard } = useProfile();
   const { showConfirm, showSuccess, showError } = useAppModal();
+  const { openQuickTrade } = useQuickTrade();
   const [activeSignals, setActiveSignals] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +53,21 @@ export function AICommand() {
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const [selectedUniverse, setSelectedUniverse] = useState('ALL');
-  const [filterTab, setFilterTab] = useState<'active' | 'history'>('active');
+  const [filterTab, setFilterTab] = useState<'active' | 'history' | 'desks'>('active');
+  const [desksData, setDesksData] = useState<any>(null);
+  const [desksLoading, setDesksLoading] = useState(false);
+
+  const handleScanDesks = async () => {
+    setDesksLoading(true);
+    try {
+      const res = await scanFiveMarketDesks(10.0);
+      if (res?.status === 'success') setDesksData(res);
+    } catch (err) {
+      console.error('5-desk scan failed:', err);
+    } finally {
+      setDesksLoading(false);
+    }
+  };
 
 
 
@@ -668,10 +685,25 @@ export function AICommand() {
                 </div>
               )}
 
+              {searchResult.catalysts?.length > 0 && (
+                <div className="ai-catalyst-strip" aria-label="Matched Live News Catalysts">
+                  <span className="ai-section-mini-title">Live News &amp; Corporate Catalysts</span>
+                  {searchResult.catalysts.map((cat: any, cidx: number) => (
+                    <div key={cidx} className="ai-catalyst-item">
+                      <span className={`ai-agent-vote vote-${cat.sentiment === 'BULLISH' ? 'approve' : cat.sentiment === 'BEARISH' ? 'reject' : 'watch'}`}>
+                        {cat.sentiment}
+                      </span>
+                      <span>{cat.title}</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>({cat.source})</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {searchResult.agent_consensus && (
                 <div className="ai-consensus-box">
                   <div className="ai-consensus-head">
-                    <span className="ai-section-mini-title">6-Agent Consensus Desk</span>
+                    <span className="ai-section-mini-title">7-Agent Consensus Desk (Tech + L2 OFI + Catalysts + Risk)</span>
                     <span className="ai-consensus-score-badge">
                       {searchResult.agent_consensus.approvals}/{searchResult.agent_consensus.total_agents} Agents Approve •{' '}
                       {searchResult.agent_consensus.final_decision} ({searchResult.agent_consensus.consensus_score}%)
@@ -701,6 +733,20 @@ export function AICommand() {
                   <button className="btn-approve" onClick={() => handleApprove(searchResult.ticket_id)}>
                     <CheckCircle2 size={16} /> Approve &amp; Dispatch Order Basket
                   </button>
+                  <button
+                    type="button"
+                    className="ai-btn-secondary"
+                    onClick={() => openQuickTrade({
+                      symbol: searchResult.symbol,
+                      initialTxType: String(searchResult.action || '').includes('SELL') ? 'SELL' : 'BUY',
+                      initialPrice: searchResult.cmp,
+                      initialQuantity: searchResult.recommended_qty || 10,
+                    })}
+                    style={{ padding: '8px 14px', fontSize: '12px' }}
+                    data-tooltip="Stage Limit/Market ticket pre-populated with Spotter-to-Closer Half-Kelly quantity"
+                  >
+                    <TrendingUp size={14} /> Stage Ticket ({searchResult.recommended_qty || 10} SH)
+                  </button>
                 </div>
               )}
             </div>
@@ -716,6 +762,19 @@ export function AICommand() {
               <Sparkles size={15} />
               <span>Active AI Signals</span>
               <span className="ai-tab-badge">{activeSignals.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`ai-tab-btn ${filterTab === 'desks' ? 'active' : ''}`}
+              onClick={() => {
+                setFilterTab('desks');
+                if (!desksData && !desksLoading) handleScanDesks();
+              }}
+            >
+              <BarChart2 size={15} />
+              <span>5-Desk Sector Scanner</span>
+              <span className="ai-tab-badge">{desksData?.desks?.length || 5}</span>
             </button>
 
             <button
@@ -1160,6 +1219,84 @@ export function AICommand() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* 5-Desk Multi-Sector Liquidity & Quantitative Scanner */}
+      {filterTab === 'desks' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="glass-card" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '15.5px', color: 'var(--text-primary)' }}>
+                5-Desk Parallel Indian Market &amp; Liquidity Scanner
+              </h3>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Concurrently screens Nifty Bluechips, Banking F&amp;O, IT Export, Cyclicals/Defence &amp; Defensive Hedges (20D turnover &ge; ₹10 Cr/day)
+              </span>
+            </div>
+            <button
+              type="button"
+              className="ai-btn-primary"
+              onClick={handleScanDesks}
+              disabled={desksLoading}
+              style={{ padding: '8px 16px', fontSize: '12px' }}
+            >
+              <RefreshCw size={13} className={desksLoading ? 'spin' : ''} /> {desksLoading ? 'Scanning 5 Desks...' : 'Refresh 5 Desks'}
+            </button>
+          </div>
+
+          {desksLoading && !desksData ? (
+            <div className="glass-card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+              Running parallel 7-Agent liquidity &amp; momentum scan across 5 sector desks...
+            </div>
+          ) : desksData?.desks ? (
+            <div className="ai-desks-grid">
+              {desksData.desks.map((desk: any) => (
+                <article key={desk.desk_id} className="ai-desk-card">
+                  <div className="ai-desk-head">
+                    <h3>{desk.label}</h3>
+                    <span className="ai-consensus-score-badge">
+                      {desk.actionable_count}/{desk.qualified_count} Active · Avg ₹{desk.avg_turnover_cr}Cr
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {(desk.tickers || []).map((t: any) => (
+                      <div key={t.symbol} className="ai-desk-row">
+                        <div className="ai-desk-row-left">
+                          <strong>
+                            {t.symbol} <span className="mono" style={{ fontWeight: 500 }}>₹{Number(t.cmp).toFixed(1)}</span>
+                          </strong>
+                          <span className="ai-desk-row-meta mono">
+                            ₹{t.avg_daily_turnover_cr}Cr · RSI {t.rsi} · ADX {t.adx} · {t.approvals}/{t.total_agents} Agents
+                          </span>
+                        </div>
+                        <div className="ai-desk-row-right">
+                          <span className={`ai-agent-vote ${String(t.action).includes('BUY') ? 'vote-approve' : String(t.action).includes('SELL') ? 'vote-reject' : ''}`}>
+                            {String(t.action).replace(/_/g, ' ')}
+                          </span>
+                          <button
+                            type="button"
+                            className="ai-btn-secondary"
+                            style={{ padding: '4px 8px', fontSize: '11px' }}
+                            onClick={() => openQuickTrade({
+                              symbol: t.symbol,
+                              initialTxType: String(t.action).includes('SELL') ? 'SELL' : 'BUY',
+                              initialPrice: t.cmp,
+                            })}
+                          >
+                            Trade
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    {(desk.tickers || []).length === 0 && (
+                      <div className="ai-desk-row-meta">No tickers met minimum liquidity criteria.</div>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : null}
         </div>
       )}
 

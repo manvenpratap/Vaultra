@@ -439,6 +439,8 @@ export interface MarketDepthData {
   spread_bps: number;
   mid_price: number;
   micro_price: number;
+  ofi_top5?: number;
+  ofi_bias?: string;
   imbalance_pct: number;
   imbalance_side: 'BUYERS_DOMINANT' | 'SELLERS_DOMINANT' | 'BALANCED';
   large_blocks_count: number;
@@ -8592,3 +8594,11 @@ export const runStrategyPostMortem = (payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   }, undefined, 0);
+
+export const scanFiveMarketDesks = (minTurnoverCr = 10) =>
+  apiFetch<any>(`/ai/scan-desks?min_turnover_cr=${encodeURIComponent(minTurnoverCr)}`, {
+    method: 'POST',
+  }, undefined, 0);
+
+export const fetchEquitySafetyCheck = (symbol: string) =>
+  apiFetch<any>(`/market-intel/safety-check/${encodeURIComponent(symbol.trim().toUpperCase())}`);

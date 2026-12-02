@@ -51,9 +51,11 @@ async def get_signals(request: Request):
 
 
 @router.post("/analyze/{symbol}")
-async def analyze_symbol(symbol: str):
-    """Trigger on-demand deep AI technical analysis for any requested symbol."""
-    res = await ai_engine.analyze_symbol(symbol)
+async def analyze_symbol(symbol: str, request: Request):
+    """Trigger on-demand deep AI technical + 7-agent L2 orderflow analysis for any requested symbol."""
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    risk_manager = getattr(request.app.state, "risk_manager", None)
+    res = await ai_engine.analyze_symbol(symbol, orchestrator=orchestrator, risk_manager=risk_manager)
     if res.get("status") in ("error", "unavailable"):
         return {
             "ticket_id": f"SIG-{symbol.upper()}",
@@ -67,6 +69,13 @@ async def analyze_symbol(symbol: str):
             "message": res.get("message", f"Insufficient historical data for {symbol}")
         }
     return res
+
+
+@router.post("/scan-desks")
+async def scan_five_desks(request: Request, min_turnover_cr: float = 10.0):
+    """Feature 1.4 & 2.1: Parallel 5-Desk NSE Liquidity & Quantitative Setup Scanner."""
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    return await ai_engine.scan_five_desks(min_turnover_cr=min_turnover_cr, orchestrator=orchestrator)
 
 
 @router.post("/scan")

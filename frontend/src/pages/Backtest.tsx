@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as d3 from 'd3';
 import {
   runBacktest,
@@ -9,6 +9,7 @@ import {
   inferStrategy,
   runBacktestRobustness,
   generateBacktestTearsheetHtml,
+  fetchStrategyBrainNotes,
   BacktestRunRequest,
   InferredStrategyResponse,
   InferredStrategyLeaderboardItem,
@@ -116,6 +117,44 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [robustnessData, setRobustnessData] = useState<any>(null);
   const [robustnessLoading, setRobustnessLoading] = useState(false);
   const [tearsheetLoading, setTearsheetLoading] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [linkedBrainNotes, setLinkedBrainNotes] = useState<any[]>([]);
+
+  useEffect(() => {
+    const qStrat = searchParams.get('strategy');
+    const qSl = searchParams.get('sl');
+    const qTarget = searchParams.get('target');
+    const qTrail = searchParams.get('trail');
+    const qNoise = searchParams.get('noise');
+    if (qStrat) {
+      setStrategyType(qStrat);
+      handleStrategyChange(qStrat);
+    }
+    if (qSl && !Number.isNaN(Number(qSl))) setStopLossPct(Number(qSl));
+    if (qTarget && !Number.isNaN(Number(qTarget))) setTargetPct(Number(qTarget));
+    if (qTrail && !Number.isNaN(Number(qTrail))) setTrailingStopPct(Number(qTrail));
+    if (qNoise === '1') setNoiseFilterEnabled(true);
+  }, [searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchStrategyBrainNotes('', strategyType)
+      .then((res) => {
+        if (cancelled) return;
+        const all = Array.isArray(res?.notes) ? res.notes : [];
+        if (all.length > 0) {
+          setLinkedBrainNotes(all.slice(0, 3));
+        } else {
+          fetchStrategyBrainNotes(symbol, 'all')
+            .then((r2) => {
+              if (!cancelled) setLinkedBrainNotes(Array.isArray(r2?.notes) ? r2.notes.slice(0, 3) : []);
+            })
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [strategyType, symbol]);
 
   // Cross-Universe Automated Leaderboard & Pattern Mining State
   const [compareSubTab, setCompareSubTab] = useState<'universe' | 'single'>('universe');
@@ -2462,6 +2501,28 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   {metrics.plain_language_summary && (
                     <div className="bt-verdict-banner">
                       <strong>Quant Verdict:</strong> {metrics.plain_language_summary}
+                    </div>
+                  )}
+
+                  {linkedBrainNotes.length > 0 && (
+                    <div className="bt-verdict-banner" style={{ borderLeft: '3px solid var(--color-accent)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '8px', flexWrap: 'wrap' }}>
+                        <strong>Linked Second Brain Notes ({linkedBrainNotes.length})</strong>
+                        <button
+                          type="button"
+                          className="btn-secondary utility-pill-btn"
+                          onClick={() => navigate('/lab/brain')}
+                        >
+                          Open Second Brain
+                        </button>
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {linkedBrainNotes.map((bn: any) => (
+                          <span key={bn.id} className="odg-pill action" title={bn.thesis_markdown}>
+                            {bn.title}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
 

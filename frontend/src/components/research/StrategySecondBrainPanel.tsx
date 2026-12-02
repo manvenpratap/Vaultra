@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   BookOpen,
@@ -56,6 +57,7 @@ interface PostMortemReport {
 }
 
 export function StrategySecondBrainPanel() {
+  const navigate = useNavigate();
   const [notes, setNotes] = useState<BrainNote[]>([]);
   const [notesLoading, setNotesLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -278,15 +280,36 @@ export function StrategySecondBrainPanel() {
 
               {postMortem.recommendations?.length > 0 && (
                 <div className="sbr-recs">
-                  {postMortem.recommendations.map((rec, idx) => (
-                    <div key={idx} className="sbr-rec-item">
-                      <span className={`sbr-rec-prio prio-${rec.priority.toLowerCase()}`}>{rec.priority}</span>
-                      <div>
-                        <strong>{rec.title}</strong>
-                        <p>{rec.action}</p>
+                  {postMortem.recommendations.map((rec, idx) => {
+                    const lowerTitle = `${rec.title} ${rec.action}`.toLowerCase();
+                    const tuneParams = new URLSearchParams({ strategy: 'sda2', noise: '1' });
+                    if (lowerTitle.includes('stop') || lowerTitle.includes('whipsaw')) {
+                      tuneParams.set('sl', '7');
+                    }
+                    if (lowerTitle.includes('trailing') || lowerTitle.includes('chandelier')) {
+                      tuneParams.set('trail', '4');
+                    }
+                    if (lowerTitle.includes('churn') || lowerTitle.includes('fee drag')) {
+                      tuneParams.set('target', '14');
+                    }
+                    return (
+                      <div key={idx} className="sbr-rec-item">
+                        <span className={`sbr-rec-prio prio-${rec.priority.toLowerCase()}`}>{rec.priority}</span>
+                        <div style={{ flex: 1 }}>
+                          <strong>{rec.title}</strong>
+                          <p>{rec.action}</p>
+                        </div>
+                        <button
+                          type="button"
+                          className="sbr-outline-btn"
+                          onClick={() => navigate(`/lab/backtest?${tuneParams.toString()}`)}
+                          data-tooltip="Closed-loop fine-tune: open tuned risk parameters in Backtester"
+                        >
+                          Tune in Backtester
+                        </button>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 

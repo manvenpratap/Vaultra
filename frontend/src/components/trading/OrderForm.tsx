@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useAccounts } from '../../hooks/useAccounts';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
-import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus, fetchExposureCoach, calculatePositionSize, fetchEventCalendar } from '../../utils/api';
+import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus, fetchExposureCoach, calculatePositionSize, fetchEventCalendar, fetchEquitySafetyCheck } from '../../utils/api';
 import { getAmoWindowClientStatus, ClientAmoStatus } from '../../utils/marketHours';
 import { OrderRequest } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
@@ -169,6 +169,13 @@ export function OrderForm({
   const [exposureCoach, setExposureCoach] = useState<any | null>(null);
   const [optimalSizeHint, setOptimalSizeHint] = useState<{ shares: number; riskAmount: number; warnings: string[] } | null>(null);
   const [eventCollision, setEventCollision] = useState<string | null>(null);
+  const [safetyShield, setSafetyShield] = useState<{
+    safety_score: number;
+    trap_risk_score: number;
+    verdict: string;
+    summary: string;
+    flags?: Array<{ severity: string; code: string; detail: string }>;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -699,6 +706,30 @@ export function OrderForm({
       .catch(() => {});
     return () => { cancelled = true; };
   }, [symbol, effectivePrice, txType, totalAvailableMargin, isSingleAccountMode, singleAccount, spotIndexInfo]);
+
+  useEffect(() => {
+    const clean = symbol?.trim().toUpperCase();
+    if (!clean || clean.length < 2) {
+      setSafetyShield(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetchEquitySafetyCheck(clean)
+        .then((res) => {
+          if (!cancelled && res && res.status === 'success' && typeof res.safety_score === 'number') {
+            setSafetyShield(res);
+          } else if (!cancelled) {
+            setSafetyShield(null);
+          }
+        })
+        .catch(() => { if (!cancelled) setSafetyShield(null); });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [symbol]);
 
   const marginWarning = useMemo(() => {
     if (effectiveMargin > totalAvailableMargin && totalAvailableMargin > 0) {
@@ -1489,11 +1520,25 @@ export function OrderForm({
           />
         )}
 
-        {(exposureCoach || optimalSizeHint || eventCollision) && (
+        {(exposureCoach || optimalSizeHint || eventCollision || safetyShield) && (
           <div className="order-discipline-gate" role="status" aria-label="Pre-Trade Risk & Discipline Gate">
             {exposureCoach && (
               <span className={`odg-pill ${exposureCoach.global_posture === 'CAPITAL_PRESERVATION' ? 'warn' : 'ok'}`}>
                 Circuit: {exposureCoach.global_posture?.replace(/_/g, ' ') || 'ARMED'} ({exposureCoach.max_equity_pct ?? 100}% Cap)
+              </span>
+            )}
+            {safetyShield && (
+              <span
+                className={`odg-pill ${
+                  safetyShield.verdict === 'HIGH_RISK_TRAP' ? 'danger' : safetyShield.verdict === 'CAUTION' ? 'warn' : 'ok'
+                }`}
+                data-tooltip={
+                  safetyShield.flags && safetyShield.flags.length > 0
+                    ? safetyShield.flags.map((f) => f.detail).join(' | ')
+                    : safetyShield.summary
+                }
+              >
+                Shield: {safetyShield.verdict.replace(/_/g, ' ')} ({safetyShield.safety_score}/100)
               </span>
             )}
             {optimalSizeHint && (

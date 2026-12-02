@@ -11,6 +11,7 @@ export type TerminalPanelId =
   | 'charts'
   | 'order_form'
   | 'market_depth'
+  | 'ai_brief'
   | 'audit_log'
   | 'gtt'
   | 'trailing_stop';
@@ -31,6 +32,7 @@ export const PANEL_META: Record<TerminalPanelId, { label: string; shortLabel: st
   charts: { label: 'Live Chart', shortLabel: 'Chart', icon: LineChart },
   order_form: { label: 'Order Router', shortLabel: 'Order', icon: Zap },
   market_depth: { label: 'L2 Market Depth', shortLabel: 'Depth', icon: BarChart2 },
+  ai_brief: { label: 'AI Research Brief', shortLabel: 'AI Brief', icon: Columns },
   audit_log: { label: 'Positions & Orders', shortLabel: 'Positions / Orders', icon: ClipboardList },
   gtt: { label: 'GTT Manager', shortLabel: 'GTT', icon: Activity },
   trailing_stop: { label: 'Trailing Stop', shortLabel: 'Trailing SL', icon: Target },
@@ -41,6 +43,7 @@ const ALL_PANELS: TerminalPanelId[] = [
   'charts',
   'order_form',
   'market_depth',
+  'ai_brief',
   'audit_log',
   'gtt',
   'trailing_stop',
@@ -60,7 +63,7 @@ export const PRESET_LAYOUTS: Record<string, { name: string; state: TerminalLayou
         left: ['watchlist'],
         center: ['charts'],
         bottom: ['audit_log', 'gtt', 'trailing_stop'],
-        right: ['market_depth'],
+        right: ['market_depth', 'ai_brief'],
       },
       activeTab: {
         left: 'watchlist',

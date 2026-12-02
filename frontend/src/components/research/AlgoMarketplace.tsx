@@ -1438,6 +1438,20 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                     Survival Guard: {schedulerStatus.survival_guard.state.replace(/_/g, ' ')}
                   </span>
                 )}
+                {schedulerStatus?.promotion_readiness && (
+                  <span
+                    className="scheduler-mode-badge"
+                    title={schedulerStatus.promotion_readiness.note}
+                    style={{
+                      marginLeft: '6px',
+                      background: schedulerStatus.promotion_readiness.ready ? 'var(--profit-green-soft)' : 'var(--bg-section)',
+                      color: 'var(--text-primary)',
+                      border: '1px solid var(--border-color)',
+                    }}
+                  >
+                    {schedulerStatus.promotion_readiness.ready ? 'LIVE PROMOTION READY' : `SANDBOX GATE (${schedulerStatus.promotion_readiness.closed_paper_trades}/3)`}
+                  </span>
+                )}
               </h3>
               <p className="scheduler-desc">
                 Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family'}</strong>
@@ -1995,7 +2009,9 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             <span>Paper Blotter &amp; MTM</span>
             {paperPositionsData?.positions && paperPositionsData.positions.length > 0 ? (
               <span className="blotter-active-count-badge">
-                {paperPositionsData.open_count} Open
+                {paperPositionsData.open_count > 0
+                  ? `${paperPositionsData.open_count} Open`
+                  : `${paperPositionsData.positions.length} Logged`}
               </span>
             ) : (
               <span className="blotter-active-count-badge idle">

@@ -3,8 +3,10 @@ from unittest.mock import MagicMock
 from fastapi import HTTPException
 import sys
 import os
+import tempfile
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import state_db
 from api.orders import place_order, OrderRequest, is_spot_index
 from orchestrator.multi_broker import MultiBrokerOrchestrator
 
@@ -88,10 +90,19 @@ async def test_orchestrator_rejects_spot_indices():
     assert threw is True
 
 async def main():
-    test_is_spot_index_detection()
-    await test_orders_api_rejects_spot_indices()
-    await test_orchestrator_rejects_spot_indices()
-    print("✓ All spot index rejection tests passed cleanly!")
+    with tempfile.TemporaryDirectory() as tmpdir:
+        orig_db = state_db.STATE_DB_PATH
+        orig_init = state_db._INITIALIZED
+        state_db.STATE_DB_PATH = os.path.join(tmpdir, "test_index_rej.db")
+        state_db._INITIALIZED = False
+        try:
+            test_is_spot_index_detection()
+            await test_orders_api_rejects_spot_indices()
+            await test_orchestrator_rejects_spot_indices()
+            print("✓ All spot index rejection tests passed cleanly!")
+        finally:
+            state_db.STATE_DB_PATH = orig_db
+            state_db._INITIALIZED = orig_init
 
 if __name__ == "__main__":
     asyncio.run(main())

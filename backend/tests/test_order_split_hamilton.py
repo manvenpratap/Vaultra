@@ -2,11 +2,25 @@ import asyncio
 from unittest.mock import MagicMock, AsyncMock
 import sys
 import os
+import tempfile
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import state_db
 from orchestrator.multi_broker import MultiBrokerOrchestrator
 
 async def run_checks():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        orig_db = state_db.STATE_DB_PATH
+        orig_init = state_db._INITIALIZED
+        state_db.STATE_DB_PATH = os.path.join(tmpdir, "test_hamilton.db")
+        state_db._INITIALIZED = False
+        try:
+            await _run_hamilton_inner()
+        finally:
+            state_db.STATE_DB_PATH = orig_db
+            state_db._INITIALIZED = orig_init
+
+async def _run_hamilton_inner():
     mock_token_manager = MagicMock()
     
     # 4 accounts with unequal real-world weights
