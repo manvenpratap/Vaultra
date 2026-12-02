@@ -569,18 +569,348 @@ export function DashboardAdvancedWidgets({
   // ── Widget 5: Deck Cascade, Summary KPI & Regime Bar Animations ─────────
   const matrixRef = useRef<HTMLDivElement | null>(null);
   const deckGridRef = useRef<HTMLDivElement | null>(null);
+  const [marginChartMode, setMarginChartMode] = useState<'stack' | 'liquidity'>('stack');
+  const [hoveredMatrixVault, setHoveredMatrixVault] = useState<string | null>(null);
+  const [algoChartMode, setAlgoChartMode] = useState<'wheel' | 'blotter'>('wheel');
+  const [hoveredAlgoSlot, setHoveredAlgoSlot] = useState<string | null>(null);
+  const [markovChartMode, setMarkovChartMode] = useState<'graph' | 'timeline'>('graph');
+  const [hoveredMarkovState, setHoveredMarkovState] = useState<string | null>(null);
+
+  const vaultMatrixViz = useMemo(() => {
+    const rows = vaultSlices.arcs.slice(0, 6).map((v) => {
+      const liqPool = Math.max(0, v.freeMargin + v.usedMargin);
+      const totalCap = Math.max(0, v.holdingsValue + liqPool);
+      const utilPct = liqPool > 0 ? Math.min(100, (v.usedMargin / liqPool) * 100) : 0;
+      return {
+        ...v,
+        liqPool,
+        totalCap,
+        utilPct,
+      };
+    });
+
+    const maxScale =
+      marginChartMode === 'stack'
+        ? Math.max(1, ...rows.map((r) => r.totalCap))
+        : Math.max(1, ...rows.map((r) => r.liqPool));
+
+    const chartLeft = 74;
+    const chartWidth = 214;
+    const rightLabelX = chartLeft + chartWidth + 8;
+    const rowHeight = 22;
+    const topPad = 14;
+    const xScale = d3.scaleLinear().domain([0, maxScale]).range([0, chartWidth]);
+
+    const totalFree = vaultSlices.totalFree ?? 0;
+    const totalUsed = vaultSlices.totalUsed ?? 0;
+    const pooledPool = Math.max(1, totalFree + totalUsed);
+    const usedRatio = Math.min(1, Math.max(0, totalUsed / pooledPool));
+    const gaugeAngleScale = d3.scaleLinear().domain([0, 1]).range([-Math.PI / 2, Math.PI / 2]);
+    const gaugeBgPath =
+      d3.arc<any>()({ innerRadius: 36, outerRadius: 48, startAngle: -Math.PI / 2, endAngle: Math.PI / 2, cornerRadius: 4 }) || '';
+    const gaugeUsedPath =
+      usedRatio > 0
+        ? d3.arc<any>()({
+            innerRadius: 36,
+            outerRadius: 48,
+            startAngle: -Math.PI / 2,
+            endAngle: gaugeAngleScale(usedRatio),
+            cornerRadius: 4,
+          }) || ''
+        : '';
+
+    return {
+      rows: rows.map((r, i) => {
+        const y = topPad + i * rowHeight;
+        const holdW = marginChartMode === 'stack' ? xScale(Math.max(0, r.holdingsValue)) : 0;
+        const freeW = xScale(Math.max(0, r.freeMargin));
+        const usedW = xScale(Math.max(0, r.usedMargin));
+        return { ...r, y, holdW, freeW, usedW };
+      }),
+      ticks: [0, 0.5, 1].map((t) => ({
+        x: chartLeft + chartWidth * t,
+        val: maxScale * t,
+      })),
+      svgHeight: Math.max(118, topPad + rows.length * rowHeight + 18),
+      chartLeft,
+      chartWidth,
+      rightLabelX,
+      utilOverall: (totalUsed / pooledPool) * 100,
+      gaugeBgPath,
+      gaugeUsedPath,
+    };
+  }, [vaultSlices, marginChartMode]);
+
+  const algoEngineViz = useMemo(() => {
+    const activeCodes = new Set<string>(
+      (Array.isArray(algoStatus?.today_active_strategies) ? algoStatus.today_active_strategies : []).map((s: any) =>
+        typeof s === 'string' ? s : String(s?.code || s?.strategy_code || '')
+      )
+    );
+    const positions = Array.isArray(paperPositions?.positions) ? paperPositions.positions : [];
+    const byCode = new Map<
+      string,
+      {
+        code: string;
+        name: string;
+        index: string;
+        openCount: number;
+        closedCount: number;
+        notional: number;
+        pnl: number;
+        lots: number;
+      }
+    >();
+
+    for (const p of positions) {
+      const code = String(p?.strategy_code || 'UNKNOWN');
+      const cur = byCode.get(code) || {
+        code,
+        name: String(p?.strategy_name || code),
+        index: String(p?.index || ''),
+        openCount: 0,
+        closedCount: 0,
+        notional: 0,
+        pnl: 0,
+        lots: 0,
+      };
+      const cost = Number(p?.entry_price || 0) * Number(p?.qty || 0);
+      cur.notional += cost;
+      cur.lots += Number(p?.lots || 0);
+      cur.pnl += Number(p?.pnl || 0);
+      if (p?.status === 'OPEN') cur.openCount += 1;
+      else cur.closedCount += 1;
+      byCode.set(code, cur);
+    }
+
+    const codes = Array.from({ length: 12 }, (_, i) => `IA-${i + 1}`);
+    const pie = d3.pie<string>().value(() => 1).sort(null);
+    const slotArcGen = d3.arc<d3.PieArcDatum<string>>().innerRadius(42).outerRadius(63).padAngle(0.055).cornerRadius(3);
+
+    const sectors = pie(codes).map((d) => {
+      const code = d.data;
+      const stats = byCode.get(code);
+      const isActive = activeCodes.has(code);
+      let stateLabel = 'Standby';
+      let color = 'color-mix(in srgb, var(--text-muted) 26%, transparent)';
+      let opacity = 0.72;
+      if (stats?.openCount) {
+        stateLabel = `Open (${stats.openCount})`;
+        color = '#06b6d4';
+        opacity = 1;
+      } else if (isActive) {
+        stateLabel = 'Active Today';
+        color = '#3b82f6';
+        opacity = 0.96;
+      } else if (stats) {
+        stateLabel = stats.pnl > 0 ? 'Profit Settled' : stats.pnl < 0 ? 'Loss Settled' : 'Logged Closed';
+        color = stats.pnl > 0 ? '#10b981' : stats.pnl < 0 ? '#f43f5e' : '#6366f1';
+        opacity = 0.92;
+      }
+      return {
+        code,
+        stats,
+        isActive,
+        stateLabel,
+        color,
+        opacity,
+        path: slotArcGen(d) || '',
+        centroid: slotArcGen.centroid(d),
+      };
+    });
+
+    const closedTrades = Number(paperPositions?.closed_count ?? algoStatus?.promotion_readiness?.closed_paper_trades ?? 0);
+    const gatePct = Math.min(1, Math.max(0, closedTrades / 3));
+    const gateTrackPath = d3.arc<any>()({ innerRadius: 34, outerRadius: 37.5, startAngle: 0, endAngle: 2 * Math.PI }) || '';
+    const gateFillPath =
+      gatePct > 0
+        ? d3.arc<any>()({
+            innerRadius: 34,
+            outerRadius: 37.5,
+            startAngle: 0,
+            endAngle: gatePct * 2 * Math.PI,
+            cornerRadius: 2,
+          }) || ''
+        : '';
+
+    const blotterBarsRaw = Array.from(byCode.values())
+      .sort((a, b) => b.notional - a.notional)
+      .slice(0, 5);
+    const maxNotional = Math.max(1, ...blotterBarsRaw.map((b) => b.notional));
+    const blotterScale = d3.scaleLinear().domain([0, maxNotional]).range([6, 100]);
+    const blotterBars = blotterBarsRaw.map((b) => ({
+      ...b,
+      widthPct: blotterScale(b.notional),
+    }));
+
+    return {
+      sectors,
+      loggedCount: byCode.size,
+      activeCount: activeCodes.size,
+      gateTrackPath,
+      gateFillPath,
+      closedTrades,
+      blotterBars,
+    };
+  }, [algoStatus, paperPositions]);
+
+  const markovViz = useMemo(() => {
+    if (!markovRegime?.available) return null;
+    const states: string[] = Array.isArray(markovRegime.states) ? markovRegime.states : ['Bull', 'Chop', 'Bear'];
+    const probsObj = markovRegime.current_probabilities || {};
+    const matrix: number[][] = Array.isArray(markovRegime.transition_matrix) ? markovRegime.transition_matrix : [];
+    const STATE_STYLE: Record<string, { color: string; x: number; y: number; selfLabelX: number; selfLabelY: number; titleY: number }> = {
+      Bull: { color: '#10b981', x: 130, y: 34, selfLabelX: 130, selfLabelY: 11, titleY: 61 },
+      Chop: { color: '#f59e0b', x: 52, y: 114, selfLabelX: 52, selfLabelY: 144, titleY: 88 },
+      Bear: { color: '#f43f5e', x: 208, y: 114, selfLabelX: 208, selfLabelY: 144, titleY: 88 },
+    };
+
+    const ringGen = d3.arc<number>().innerRadius(18).outerRadius(22).startAngle(0).cornerRadius(2);
+    const nodes = states.map((st, idx) => {
+      const cfg = STATE_STYLE[st] || { color: '#6366f1', x: 130, y: 74, selfLabelX: 130, selfLabelY: 48, titleY: 100 };
+      const prob = Math.max(0, Math.min(1, Number(probsObj[st] ?? 0)));
+      const stayProb = Number(matrix[idx]?.[idx] ?? 0);
+      const durDays = Number(markovRegime.expected_durations_days?.[st] ?? 0);
+      const ringBg = ringGen(2 * Math.PI) || '';
+      const ringFill = prob > 0.005 ? ringGen(prob * 2 * Math.PI) || '' : '';
+      return {
+        name: st,
+        idx,
+        ...cfg,
+        prob,
+        stayProb,
+        durDays,
+        ringBg,
+        ringFill,
+        isCurrent: String(markovRegime.current_regime || '').toLowerCase() === st.toLowerCase(),
+      };
+    });
+
+    const edges: Array<{
+      id: string;
+      from: string;
+      to: string;
+      prob: number;
+      pathD: string;
+      color: string;
+      strokeWidth: number;
+    }> = [];
+    const strokeScale = d3.scaleLinear().domain([0.005, 0.08]).range([1.2, 3.6]).clamp(true);
+    for (let i = 0; i < nodes.length; i += 1) {
+      for (let j = 0; j < nodes.length; j += 1) {
+        if (i === j) continue;
+        const p = Number(matrix[i]?.[j] ?? 0);
+        if (p < 0.004) continue;
+        const src = nodes[i];
+        const dst = nodes[j];
+        const dx = dst.x - src.x;
+        const dy = dst.y - src.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const ux = dx / len;
+        const uy = dy / len;
+        const startR = 24;
+        const endR = 25;
+        const sx = src.x + ux * startR;
+        const sy = src.y + uy * startR;
+        const ex = dst.x - ux * endR;
+        const ey = dst.y - uy * endR;
+        // Offset perpendicular right-hand normal so A->B and B->A arcs stay separated
+        const nx = -uy;
+        const ny = ux;
+        const cx = (sx + ex) / 2 + nx * 16;
+        const cy = (sy + ey) / 2 + ny * 16;
+        edges.push({
+          id: `${src.name}-${dst.name}`,
+          from: src.name,
+          to: dst.name,
+          prob: p,
+          pathD: `M ${sx.toFixed(1)},${sy.toFixed(1)} Q ${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`,
+          color: src.color,
+          strokeWidth: strokeScale(p),
+        });
+      }
+    }
+
+    // Recent live timeline D3 stacked probability area + India VIX spark
+    const rawTimeline: any[] = Array.isArray(markovRegime.recent_timeline) ? markovRegime.recent_timeline : [];
+    const slice = rawTimeline.slice(-40);
+    const tlW = 248;
+    const tlH = 92;
+    const tlPadL = 6;
+    const tlPadTop = 10;
+    const tlPadBot = 14;
+    const plotW = tlW - tlPadL * 2;
+    const plotH = tlH - tlPadTop - tlPadBot;
+
+    const areaPaths: Array<{ key: string; color: string; path: string }> = [];
+    let vixPath = '';
+    if (slice.length >= 2) {
+      const stackInput = slice.map((pt, idx) => ({
+        idx,
+        Bull: Number(pt?.probs?.Bull ?? 0),
+        Chop: Number(pt?.probs?.Chop ?? 0),
+        Bear: Number(pt?.probs?.Bear ?? 0),
+        vix: Number(pt?.vix_close ?? 0),
+      }));
+      const xS = d3.scaleLinear().domain([0, stackInput.length - 1]).range([tlPadL, tlPadL + plotW]);
+      const yS = d3.scaleLinear().domain([0, 1]).range([tlPadTop + plotH, tlPadTop]);
+      const stacked = d3.stack<any>().keys(['Bull', 'Chop', 'Bear'])(stackInput);
+      const areaGen = d3
+        .area<any>()
+        .x((d) => xS(d.data.idx))
+        .y0((d) => yS(d[0]))
+        .y1((d) => yS(d[1]))
+        .curve(d3.curveMonotoneX);
+      const COLORS: Record<string, string> = { Bull: '#10b981', Chop: '#f59e0b', Bear: '#f43f5e' };
+      for (const s of stacked) {
+        areaPaths.push({
+          key: s.key,
+          color: COLORS[s.key] || '#6366f1',
+          path: areaGen(s) || '',
+        });
+      }
+      const validVix = stackInput.filter((d) => d.vix > 0);
+      if (validVix.length >= 2) {
+        const [vMin, vMax] = d3.extent(validVix, (d) => d.vix) as [number, number];
+        const vScale = d3
+          .scaleLinear()
+          .domain([Math.max(0, vMin - 0.5), vMax + 0.5])
+          .range([tlPadTop + plotH - 2, tlPadTop + 2]);
+        const lineGen = d3
+          .line<typeof stackInput[number]>()
+          .defined((d) => d.vix > 0)
+          .x((d) => xS(d.idx))
+          .y((d) => vScale(d.vix))
+          .curve(d3.curveMonotoneX);
+        vixPath = lineGen(stackInput) || '';
+      }
+    }
+
+    return {
+      nodes,
+      edges,
+      areaPaths,
+      vixPath,
+      startLabel: slice[0]?.date ? String(slice[0].date).slice(5) : '',
+      endLabel: slice[slice.length - 1]?.date ? String(slice[slice.length - 1].date).slice(5) : '',
+      tlW,
+      tlH,
+    };
+  }, [markovRegime]);
+
   useEffect(() => {
     if (!matrixRef.current || vaultSlices.arcs.length === 0) return;
-    const bars = matrixRef.current.querySelectorAll('.dash-matrix-bar-fill');
+    const bars = matrixRef.current.querySelectorAll('.dash-matrix-svg-bar');
     anime.remove(bars);
     anime({
       targets: bars,
       scaleX: [0, 1],
-      delay: anime.stagger(45),
-      duration: 500,
+      opacity: [0.35, 1],
+      delay: anime.stagger(35),
+      duration: 460,
       easing: 'easeOutQuart',
     });
-  }, [vaultSlices, deck]);
+  }, [vaultSlices, marginChartMode, deck]);
 
   useEffect(() => {
     if (!deckGridRef.current) return;
@@ -1421,7 +1751,8 @@ export function DashboardAdvancedWidgets({
     if (w.id === 'vault_matrix') {
       const totalFreeAll = vaultSlices.totalFree ?? 0;
       const totalUsedAll = vaultSlices.totalUsed ?? 0;
-      const utilOverallPct = totalFreeAll + totalUsedAll > 0 ? (totalUsedAll / (totalFreeAll + totalUsedAll)) * 100 : 0;
+      const utilOverallPct = vaultMatrixViz.utilOverall;
+      const focusedVault = vaultMatrixViz.rows.find((r) => r.id === hoveredMatrixVault) || null;
       return (
         <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
@@ -1430,63 +1761,183 @@ export function DashboardAdvancedWidgets({
               <span className="dash-widget-icon-badge"><Layers size={12} /></span>
               VAULT MARGIN MATRIX
             </span>
-            <span className="dash-widget-pill mono"><span className="dash-live-dot" />Live Liquidity</span>
+            <div className="dash-daily-toggle" role="group" aria-label="Vault Margin Matrix chart mode">
+              <button
+                type="button"
+                className={marginChartMode === 'stack' ? 'active' : ''}
+                onClick={() => setMarginChartMode('stack')}
+              >
+                Exposure
+              </button>
+              <button
+                type="button"
+                className={marginChartMode === 'liquidity' ? 'active' : ''}
+                onClick={() => setMarginChartMode('liquidity')}
+              >
+                Free / Used
+              </button>
+            </div>
           </div>
 
           {vaultSlices.arcs.length === 0 ? (
             <div className="dash-widget-empty">Connect accounts to monitor vault cash &amp; margin.</div>
           ) : (
-            <div className="dash-orbit-wrap dash-matrix-wrap">
-              <div className="dash-matrix-list dash-matrix-grid-2col" ref={matrixRef}>
-                {vaultSlices.arcs.slice(0, 6).map((v) => {
-                  const totalCashPool = Math.max(1, v.freeMargin + v.usedMargin);
-                  const utilPct = Math.min(100, Math.round((v.usedMargin / totalCashPool) * 100));
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      className="dash-matrix-row"
-                      onClick={() => navigate('/vaults/vaults')}
-                    >
-                      <div className="dash-matrix-top">
-                        <span className="dash-matrix-name">
-                          <span className="dash-legend-dot" style={{ background: v.color }} />
+            <div className="dash-matrix-viz-layout" ref={matrixRef}>
+              <div className="dash-matrix-svg-panel">
+                <svg
+                  viewBox={`0 0 400 ${vaultMatrixViz.svgHeight}`}
+                  className="dash-matrix-bar-svg"
+                  role="img"
+                  aria-label="D3 Vault Capital and Margin Distribution Chart"
+                >
+                  {vaultMatrixViz.ticks.map((tk, idx) => (
+                    <g key={idx}>
+                      <line
+                        x1={tk.x}
+                        y1={6}
+                        x2={tk.x}
+                        y2={vaultMatrixViz.svgHeight - 16}
+                        stroke="var(--border-subtle, rgba(148,163,184,0.22))"
+                        strokeDasharray="2 3"
+                      />
+                      <text
+                        x={tk.x}
+                        y={vaultMatrixViz.svgHeight - 4}
+                        textAnchor={idx === 2 ? 'end' : idx === 0 ? 'start' : 'middle'}
+                        className="dash-svg-axis-label mono"
+                      >
+                        {tk.val === 0 ? '₹0' : formatCurrency(tk.val)}
+                      </text>
+                    </g>
+                  ))}
+
+                  {vaultMatrixViz.rows.map((v) => {
+                    const dimmed = hoveredMatrixVault && hoveredMatrixVault !== v.id;
+                    const freeX = vaultMatrixViz.chartLeft + v.holdW;
+                    const usedX = freeX + v.freeW;
+                    return (
+                      <g
+                        key={v.id}
+                        className="dash-matrix-svg-row"
+                        style={{ opacity: dimmed ? 0.35 : 1, cursor: 'pointer' }}
+                        onMouseEnter={() => setHoveredMatrixVault(v.id)}
+                        onMouseLeave={() => setHoveredMatrixVault(null)}
+                        onClick={() => navigate('/vaults/vaults')}
+                      >
+                        <circle cx={6} cy={v.y + 6} r={3.5} fill={v.color} />
+                        <text x={14} y={v.y + 9.5} className="dash-svg-row-label">
                           {v.label}
-                        </span>
-                        <span className="mono dash-matrix-cash">{formatCurrency(v.freeMargin)} free</span>
-                      </div>
-                      <div className="dash-matrix-bar-bg">
-                        <div
-                          className="dash-matrix-bar-fill dash-bar-shimmer"
-                          style={{
-                            width: `${Math.max(8, 100 - utilPct)}%`,
-                            background: `linear-gradient(90deg, ${v.color}, #10b981)`,
-                          }}
+                        </text>
+                        <rect
+                          x={vaultMatrixViz.chartLeft}
+                          y={v.y + 1}
+                          width={vaultMatrixViz.chartWidth}
+                          height={10}
+                          rx={5}
+                          fill="var(--bg-surface)"
                         />
-                      </div>
-                    </button>
-                  );
-                })}
+                        {marginChartMode === 'stack' && v.holdW > 0.5 && (
+                          <rect
+                            x={vaultMatrixViz.chartLeft}
+                            y={v.y + 1}
+                            width={Math.max(2, v.holdW)}
+                            height={10}
+                            rx={3}
+                            fill={v.color}
+                            className="dash-matrix-svg-bar"
+                          />
+                        )}
+                        {v.freeW > 0.5 && (
+                          <rect
+                            x={freeX}
+                            y={v.y + 1}
+                            width={Math.max(2, v.freeW)}
+                            height={10}
+                            rx={3}
+                            fill="#10b981"
+                            className="dash-matrix-svg-bar"
+                          />
+                        )}
+                        {v.usedW > 0.5 && (
+                          <rect
+                            x={usedX}
+                            y={v.y + 1}
+                            width={Math.max(2, v.usedW)}
+                            height={10}
+                            rx={3}
+                            fill="#f59e0b"
+                            className="dash-matrix-svg-bar"
+                          />
+                        )}
+                        <text x={vaultMatrixViz.rightLabelX} y={v.y + 9.5} className="dash-svg-val-label mono">
+                          {formatCurrency(v.freeMargin)} free
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+
+                <div className="dash-viz-legend-row">
+                  {marginChartMode === 'stack' && (
+                    <span className="dash-viz-legend-item">
+                      <span className="dash-legend-dot" style={{ background: '#6366f1' }} />
+                      Holdings
+                    </span>
+                  )}
+                  <span className="dash-viz-legend-item">
+                    <span className="dash-legend-dot" style={{ background: '#10b981' }} />
+                    Free Cash
+                  </span>
+                  <span className="dash-viz-legend-item">
+                    <span className="dash-legend-dot" style={{ background: '#f59e0b' }} />
+                    Used Margin
+                  </span>
+                  {focusedVault && (
+                    <span className="dash-viz-legend-focus mono">
+                      {focusedVault.label}: {focusedVault.utilPct.toFixed(1)}% utilized
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="dash-orbit-kpis">
-                <div className="dash-orbit-kpi">
-                  <span>Pooled Free Cash</span>
-                  <strong className="mono" style={{ color: 'var(--profit-green)' }}>{formatCurrency(totalFreeAll)}</strong>
-                </div>
-                <div className="dash-orbit-kpi">
-                  <span>Total Used Margin</span>
-                  <strong className="mono" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(totalUsedAll)}</strong>
-                </div>
-                <div className="dash-orbit-kpi">
-                  <span>Margin Utilization</span>
-                  <strong className="mono">{utilOverallPct.toFixed(1)}% used</strong>
+
+              <div className="dash-matrix-gauge-col">
+                <svg
+                  viewBox="-58 -52 116 68"
+                  className="dash-matrix-gauge-svg"
+                  role="img"
+                  aria-label="Pooled Margin Utilization Arc"
+                >
+                  <path d={vaultMatrixViz.gaugeBgPath} fill="var(--bg-surface)" stroke="var(--border-subtle)" strokeWidth={0.8} />
+                  {vaultMatrixViz.gaugeUsedPath && (
+                    <path
+                      d={vaultMatrixViz.gaugeUsedPath}
+                      fill={utilOverallPct >= 70 ? '#f43f5e' : utilOverallPct >= 40 ? '#f59e0b' : '#10b981'}
+                    />
+                  )}
+                  <text x="0" y="-13" textAnchor="middle" className="dash-viz-gauge-num mono">
+                    {utilOverallPct.toFixed(1)}%
+                  </text>
+                  <text x="0" y="3" textAnchor="middle" className="dash-viz-gauge-label">
+                    Margin Used
+                  </text>
+                </svg>
+
+                <div className="dash-matrix-gauge-kpis">
+                  <div className="dash-summary-kpi">
+                    <span>Pooled Free</span>
+                    <strong className="mono profit">{formatCurrency(totalFreeAll)}</strong>
+                  </div>
+                  <div className="dash-summary-kpi">
+                    <span>Total Used</span>
+                    <strong className="mono">{formatCurrency(totalUsedAll)}</strong>
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
           <Link to="/vaults/guardrails" className="dash-adv-foot dash-adv-foot-link">
-            <span className="dash-adv-foot-note">Click vault row for credentials · Pooled limits</span>
+            <span className="dash-adv-foot-note">Hover vault bar for utilization · Click row for vault details</span>
             <span className="dash-adv-foot-action">
               Trading Limits <ArrowUpRight size={11} />
             </span>
@@ -1499,11 +1950,10 @@ export function DashboardAdvancedWidgets({
     if (w.id === 'algo_engine') {
       const armed = Boolean(algoStatus?.is_armed);
       const phase = String(algoStatus?.countdown?.phase || 'STANDBY').replace(/_/g, ' ');
-      const activeCount = Array.isArray(algoStatus?.today_active_strategies) ? algoStatus.today_active_strategies.length : 0;
-      const activeRatioPct = Math.min(100, Math.round((activeCount / 12) * 100));
       const openPaper = Number(paperPositions?.open_count ?? 0);
       const closedPaper = Number(paperPositions?.closed_count ?? 0);
-      const netMtm = Number(paperPositions?.net_mtm ?? 0);
+      const realizedMtm = Number(paperPositions?.realized_pnl ?? 0);
+      const hoveredSlotObj = algoEngineViz.sectors.find((s) => s.code === hoveredAlgoSlot) || null;
       return (
         <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
@@ -1512,37 +1962,127 @@ export function DashboardAdvancedWidgets({
               <span className="dash-widget-icon-badge"><Cpu size={12} /></span>
               12 ALGOS ENGINE
             </span>
-            <span className={`dash-widget-pill mono ${armed ? 'dash-pill-pos' : ''}`}>
-              <span className="dash-live-dot" />
-              {armed ? 'ARMED' : 'STANDBY'}
-            </span>
+            <div className="dash-daily-toggle" role="group" aria-label="12 Algos view mode">
+              <button
+                type="button"
+                className={algoChartMode === 'wheel' ? 'active' : ''}
+                onClick={() => setAlgoChartMode('wheel')}
+              >
+                12-Slot Dial
+              </button>
+              <button
+                type="button"
+                className={algoChartMode === 'blotter' ? 'active' : ''}
+                onClick={() => setAlgoChartMode('blotter')}
+              >
+                Blotter
+              </button>
+            </div>
           </div>
 
-          <div className="dash-regime-spectrum" title={`Active strategy slots: ${activeCount} / 12`}>
-            <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(4, activeRatioPct)}%`, background: '#6366f1' }} />
-            <div className="dash-regime-seg" style={{ width: `${Math.max(2, 100 - activeRatioPct)}%`, background: 'color-mix(in srgb, var(--text-muted) 22%, transparent)' }} />
-          </div>
+          {algoChartMode === 'wheel' ? (
+            <div className="dash-algo-viz-layout">
+              <div className="dash-algo-wheel-wrap">
+                <svg
+                  viewBox="-70 -70 140 140"
+                  className="dash-algo-wheel-svg"
+                  role="img"
+                  aria-label="12-Algo Execution Radial Dial"
+                >
+                  <path d={algoEngineViz.gateTrackPath} fill="var(--bg-surface)" />
+                  {algoEngineViz.gateFillPath && (
+                    <path d={algoEngineViz.gateFillPath} fill="#10b981" fillOpacity={0.85} />
+                  )}
+                  {algoEngineViz.sectors.map((sec) => {
+                    const dimmed = hoveredAlgoSlot && hoveredAlgoSlot !== sec.code;
+                    return (
+                      <path
+                        key={sec.code}
+                        d={sec.path}
+                        fill={sec.color}
+                        fillOpacity={dimmed ? 0.28 : sec.opacity}
+                        className="dash-algo-wedge"
+                        style={{ cursor: 'pointer' }}
+                        onMouseEnter={() => setHoveredAlgoSlot(sec.code)}
+                        onMouseLeave={() => setHoveredAlgoSlot(null)}
+                        onClick={() => navigate('/lab/blotter')}
+                      />
+                    );
+                  })}
+                  <text x="0" y="-2" textAnchor="middle" className="dash-viz-gauge-num mono">
+                    {hoveredSlotObj ? hoveredSlotObj.code : `${algoEngineViz.loggedCount}/12`}
+                  </text>
+                  <text x="0" y="10" textAnchor="middle" className="dash-viz-gauge-label">
+                    {hoveredSlotObj
+                      ? hoveredSlotObj.stateLabel
+                      : armed
+                        ? `${algoEngineViz.activeCount} ARMED`
+                        : 'SLOTS'}
+                  </text>
+                </svg>
+                <div className="dash-viz-legend-row dash-algo-legend">
+                  <span className="dash-viz-legend-item">
+                    <span className="dash-legend-dot" style={{ background: '#06b6d4' }} />Open
+                  </span>
+                  <span className="dash-viz-legend-item">
+                    <span className="dash-legend-dot" style={{ background: '#10b981' }} />Win
+                  </span>
+                  <span className="dash-viz-legend-item">
+                    <span className="dash-legend-dot" style={{ background: '#6366f1' }} />Settled
+                  </span>
+                  <span className="dash-viz-legend-item">
+                    <span className="dash-legend-dot" style={{ background: '#f43f5e' }} />Loss
+                  </span>
+                </div>
+              </div>
 
-          <div className="dash-summary-kpi-grid">
-            <Link to="/lab/algos" className="dash-summary-kpi dash-summary-kpi-link">
-              <span>Scheduler Phase</span>
-              <strong className="mono">{phase}</strong>
-            </Link>
-            <Link to="/lab/algos" className="dash-summary-kpi dash-summary-kpi-link">
-              <span>Active Strategies</span>
-              <strong className="mono">{activeCount} / 12</strong>
-            </Link>
-            <Link to="/lab/blotter" className="dash-summary-kpi dash-summary-kpi-link">
-              <span>Paper Positions</span>
-              <strong className="mono">{openPaper} open · {closedPaper} closed</strong>
-            </Link>
-            <Link to="/lab/blotter" className="dash-summary-kpi dash-summary-kpi-link">
-              <span>Paper Net MTM</span>
-              <strong className={`mono ${netMtm >= 0 ? 'profit' : 'loss'}`}>
-                {netMtm >= 0 ? '+' : '-'}{formatCurrency(Math.abs(netMtm))}
-              </strong>
-            </Link>
-          </div>
+              <div className="dash-algo-kpis-col">
+                <Link to="/lab/algos" className="dash-summary-kpi dash-summary-kpi-link">
+                  <span>Phase · {armed ? 'Armed' : 'Standby'}</span>
+                  <strong className="mono">{phase}</strong>
+                </Link>
+                <Link to="/lab/blotter" className="dash-summary-kpi dash-summary-kpi-link">
+                  <span>Contracts</span>
+                  <strong className="mono">{openPaper} open · {closedPaper} closed</strong>
+                </Link>
+                <Link to="/lab/blotter" className="dash-summary-kpi dash-summary-kpi-link">
+                  <span>Realized / Gate</span>
+                  <strong className={`mono ${realizedMtm >= 0 ? 'profit' : 'loss'}`}>
+                    {realizedMtm >= 0 ? '+' : '-'}{formatCurrency(Math.abs(realizedMtm))} · {Math.min(3, algoEngineViz.closedTrades)}/3
+                  </strong>
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="dash-algo-blotter-viz">
+              {algoEngineViz.blotterBars.length === 0 ? (
+                <div className="dash-widget-empty">No paper contracts logged yet for strategy attribution.</div>
+              ) : (
+                <div className="dash-momentum-list">
+                  {algoEngineViz.blotterBars.map((b) => (
+                    <button
+                      key={b.code}
+                      type="button"
+                      className="dash-momentum-row"
+                      onClick={() => navigate('/lab/blotter')}
+                    >
+                      <span className="dash-momentum-sym mono">{b.code} · {b.index}</span>
+                      <span className="dash-momentum-track">
+                        <span
+                          className="dash-momentum-fill pos"
+                          style={{
+                            width: `${b.widthPct}%`,
+                            background: b.openCount > 0 ? '#06b6d4' : '#6366f1',
+                          }}
+                        />
+                      </span>
+                      <span className="dash-momentum-val mono">{formatCurrency(b.notional)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <Link to="/lab/algos" className="dash-adv-foot dash-adv-foot-link">
             <span className="dash-adv-foot-note">
@@ -1566,6 +2106,7 @@ export function DashboardAdvancedWidgets({
       const bearPct = Number(probs.Bear ?? 0) * 100;
       const regimeName = String(markovRegime?.current_regime || 'Unavailable');
       const expectedDays = Number(markovRegime?.expected_durations_days?.[regimeName] ?? 0);
+      const inspectedNode = markovViz?.nodes.find((n) => n.name === hoveredMarkovState) || null;
       return (
         <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
           {() => (<>
@@ -1574,39 +2115,175 @@ export function DashboardAdvancedWidgets({
               <span className="dash-widget-icon-badge"><ShieldAlert size={12} /></span>
               MARKOV REGIME &amp; RISK
             </span>
-            <span className="dash-widget-pill mono">
-              <span className="dash-live-dot" />
-              {markovRegime?.available ? `${regimeName.toUpperCase()} HMM` : 'Offline'}
-            </span>
+            <div className="dash-daily-toggle" role="group" aria-label="Markov Regime chart mode">
+              <button
+                type="button"
+                className={markovChartMode === 'graph' ? 'active' : ''}
+                onClick={() => setMarkovChartMode('graph')}
+              >
+                State Graph
+              </button>
+              <button
+                type="button"
+                className={markovChartMode === 'timeline' ? 'active' : ''}
+                onClick={() => setMarkovChartMode('timeline')}
+              >
+                Regime Drift
+              </button>
+            </div>
           </div>
 
-          {markovRegime?.available ? (
-            <>
-              <div className="dash-regime-spectrum" title={`Bull ${bullPct.toFixed(1)}% · Chop ${chopPct.toFixed(1)}% · Bear ${bearPct.toFixed(1)}%`}>
-                <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(2, bullPct)}%`, background: '#10b981' }} />
-                <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(2, chopPct)}%`, background: '#f59e0b' }} />
-                <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(2, bearPct)}%`, background: '#f43f5e' }} />
-              </div>
+          {markovViz ? (
+            <div className="dash-markov-viz-body">
+              {markovChartMode === 'graph' ? (
+                <div className="dash-markov-graph-wrap">
+                  <svg
+                    viewBox="0 0 260 156"
+                    className="dash-markov-svg"
+                    role="img"
+                    aria-label="3-State Markov Regime Transition Network Diagram"
+                  >
+                    <defs>
+                      {['Bull', 'Chop', 'Bear'].map((k) => {
+                        const clr = k === 'Bull' ? '#10b981' : k === 'Chop' ? '#f59e0b' : '#f43f5e';
+                        return (
+                          <marker
+                            key={k}
+                            id={`markovArrow${k}`}
+                            viewBox="0 0 8 8"
+                            refX="6"
+                            refY="4"
+                            markerWidth="5"
+                            markerHeight="5"
+                            orient="auto-start-reverse"
+                          >
+                            <path d="M 0 1 L 7 4 L 0 7 z" fill={clr} />
+                          </marker>
+                        );
+                      })}
+                    </defs>
 
-              <div className="dash-summary-kpi-grid">
-                <div className="dash-summary-kpi">
-                  <span>Bull / Chop / Bear</span>
-                  <strong className="mono">{bullPct.toFixed(0)}% / {chopPct.toFixed(0)}% / {bearPct.toFixed(0)}%</strong>
+                    {markovViz.edges.map((e) => {
+                      const dimmed = hoveredMarkovState && e.from !== hoveredMarkovState && e.to !== hoveredMarkovState;
+                      return (
+                        <path
+                          key={e.id}
+                          d={e.pathD}
+                          fill="none"
+                          stroke={e.color}
+                          strokeOpacity={dimmed ? 0.16 : 0.72}
+                          strokeWidth={e.strokeWidth}
+                          markerEnd={`url(#markovArrow${e.from})`}
+                        />
+                      );
+                    })}
+
+                    {markovViz.nodes.map((node) => {
+                      const dimmed = hoveredMarkovState && hoveredMarkovState !== node.name;
+                      return (
+                        <g
+                          key={node.name}
+                          transform={`translate(${node.x}, ${node.y})`}
+                          style={{ opacity: dimmed ? 0.35 : 1, cursor: 'pointer' }}
+                          onMouseEnter={() => setHoveredMarkovState(node.name)}
+                          onMouseLeave={() => setHoveredMarkovState(null)}
+                          onClick={() => navigate('/vaults/risk')}
+                        >
+                          <path d={node.ringBg} fill="var(--bg-surface)" />
+                          {node.ringFill && <path d={node.ringFill} fill={node.color} />}
+                          <circle
+                            r={16}
+                            fill="var(--bg-card)"
+                            stroke={node.color}
+                            strokeWidth={node.isCurrent ? 2.2 : 1.1}
+                          />
+                          <text x={0} y={-1} textAnchor="middle" className="dash-markov-node-pct mono" fill={node.color}>
+                            {(node.prob * 100).toFixed(0)}%
+                          </text>
+                          <text x={0} y={9} textAnchor="middle" className="dash-markov-node-name">
+                            {node.name.toUpperCase()}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {markovViz.nodes.map((node) => (
+                      <text
+                        key={`stay-${node.name}`}
+                        x={node.selfLabelX}
+                        y={node.selfLabelY}
+                        textAnchor="middle"
+                        className="dash-svg-stay-label mono"
+                      >
+                        P(stay) {(node.stayProb * 100).toFixed(1)}%
+                      </text>
+                    ))}
+                  </svg>
+
+                  <div className="dash-markov-summary-strip mono">
+                    {inspectedNode ? (
+                      <span>
+                        {inspectedNode.name}: {(inspectedNode.prob * 100).toFixed(1)}% prob · E[Dur]{' '}
+                        {inspectedNode.durDays.toFixed(1)}d
+                      </span>
+                    ) : (
+                      <span>
+                        Regime: <strong>{regimeName.toUpperCase()}</strong> ({Math.max(bullPct, chopPct, bearPct).toFixed(1)}%) · VIX{' '}
+                        {markovRegime.latest_vix != null ? Number(markovRegime.latest_vix).toFixed(2) : '--'} · E[D]{' '}
+                        {expectedDays > 0 ? `${expectedDays.toFixed(1)}d` : '--'}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="dash-summary-kpi">
-                  <span>E[Duration]</span>
-                  <strong className="mono">{expectedDays > 0 ? `${expectedDays.toFixed(1)} days` : '--'}</strong>
+              ) : (
+                <div className="dash-markov-timeline-wrap">
+                  {markovViz.areaPaths.length === 0 ? (
+                    <div className="dash-widget-empty">Historical regime probabilities unavailable.</div>
+                  ) : (
+                    <>
+                      <svg
+                        viewBox={`0 0 ${markovViz.tlW} ${markovViz.tlH}`}
+                        className="dash-markov-timeline-svg"
+                        role="img"
+                        aria-label="Historical Markov State Probability Area Chart with India VIX Overlay"
+                      >
+                        {markovViz.areaPaths.map((a) => (
+                          <path key={a.key} d={a.path} fill={a.color} fillOpacity={0.78} className="dash-markov-area" />
+                        ))}
+                        {markovViz.vixPath && (
+                          <path
+                            d={markovViz.vixPath}
+                            fill="none"
+                            stroke="var(--text-primary)"
+                            strokeWidth={1.6}
+                            strokeDasharray="3 2"
+                          />
+                        )}
+                        <text x={6} y={markovViz.tlH - 2} textAnchor="start" className="dash-svg-axis-label mono">
+                          {markovViz.startLabel}
+                        </text>
+                        <text x={markovViz.tlW - 6} y={markovViz.tlH - 2} textAnchor="end" className="dash-svg-axis-label mono">
+                          {markovViz.endLabel} · VIX dashed
+                        </text>
+                      </svg>
+                      <div className="dash-summary-kpi-grid">
+                        <div className="dash-summary-kpi">
+                          <span>1D → 5D Forecast</span>
+                          <strong className="mono">
+                            {Math.round(Number(markovRegime.forecast_1d?.[regimeName] ?? 0) * 100)}% →{' '}
+                            {Math.round(Number(markovRegime.forecast_5d?.[regimeName] ?? 0) * 100)}%
+                          </strong>
+                        </div>
+                        <div className="dash-summary-kpi">
+                          <span>HMM Window</span>
+                          <strong className="mono">{Number(markovRegime.observations ?? 0).toLocaleString('en-IN')}d · VIX {Number(markovRegime.latest_vix ?? 0).toFixed(1)}</strong>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
-                <div className="dash-summary-kpi">
-                  <span>India VIX</span>
-                  <strong className="mono">{markovRegime.latest_vix != null ? Number(markovRegime.latest_vix).toFixed(2) : '--'}</strong>
-                </div>
-                <div className="dash-summary-kpi">
-                  <span>HMM Sample</span>
-                  <strong className="mono">{Number(markovRegime.observations ?? 0).toLocaleString('en-IN')}d</strong>
-                </div>
-              </div>
-            </>
+              )}
+            </div>
           ) : (
             <div className="dash-widget-empty">Gaussian HMM regime telemetry syncing from NSE series.</div>
           )}

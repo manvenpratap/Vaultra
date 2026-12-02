@@ -921,3 +921,234 @@
     min-height: 44px;
   }
 }
+
+/* ── D3 Visualizations for Vault Matrix, 12 Algos Engine & Markov Regime ───── */
+.dash-matrix-viz-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(136px, 0.9fr);
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.dash-matrix-svg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dash-matrix-bar-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.dash-matrix-svg-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.dash-svg-row-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.dash-svg-val-label {
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--text-secondary);
+}
+
+.dash-svg-axis-label {
+  font-size: 8px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.dash-viz-legend-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.dash-viz-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.dash-viz-legend-focus {
+  margin-left: auto;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.dash-matrix-gauge-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.dash-matrix-gauge-svg {
+  width: 100%;
+  max-width: 130px;
+  height: auto;
+  overflow: visible;
+}
+
+.dash-viz-gauge-num {
+  font-size: 13px;
+  font-weight: 800;
+  fill: var(--text-primary);
+}
+
+.dash-viz-gauge-label {
+  font-size: 7.5px;
+  font-weight: 700;
+  fill: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.dash-matrix-gauge-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  width: 100%;
+}
+
+/* 12 Algos Radial Dial & Strategy Blotter */
+.dash-algo-viz-layout {
+  display: grid;
+  grid-template-columns: minmax(126px, 0.95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.dash-algo-wheel-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.dash-algo-wheel-svg {
+  width: 126px;
+  height: 126px;
+  display: block;
+}
+
+.dash-algo-legend {
+  justify-content: center;
+  gap: 6px;
+  font-size: 9.5px;
+}
+
+.dash-algo-kpis-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dash-algo-blotter-viz {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+}
+
+/* Markov Regime Network & Drift */
+.dash-markov-viz-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.dash-markov-graph-wrap,
+.dash-markov-timeline-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.dash-markov-svg {
+  width: 100%;
+  max-height: 146px;
+  display: block;
+  overflow: visible;
+}
+
+.dash-markov-node-pct {
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+.dash-markov-node-name {
+  font-size: 6.5px;
+  font-weight: 700;
+  fill: var(--text-secondary);
+  letter-spacing: 0.04em;
+}
+
+.dash-svg-stay-label {
+  font-size: 7.5px;
+  font-weight: 700;
+  fill: var(--text-muted);
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 2.5px;
+}
+
+.dash-markov-summary-strip {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 5px 8px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-markov-timeline-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+[data-theme="light"] .dash-svg-row-label,
+[data-theme="light"] .dash-svg-val-label,
+[data-theme="light"] .dash-viz-gauge-num {
+  fill: #0f172a;
+}
+
+[data-theme="light"] .dash-svg-stay-label,
+[data-theme="light"] .dash-svg-axis-label,
+[data-theme="light"] .dash-markov-node-name,
+[data-theme="light"] .dash-viz-gauge-label {
+  fill: #334155;
+}
+
+@media (max-width: 768px) {
+  .dash-matrix-viz-layout,
+  .dash-algo-viz-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-matrix-gauge-col {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}

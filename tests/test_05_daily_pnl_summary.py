@@ -224,6 +224,91 @@ class TestDailyPnlSummaryWidget(unittest.TestCase):
 
         self.assertFalse(failures, f"Daily Gain & Loss widget visual checks failed: {failures[:3]}")
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_04_triple_home_viz_widgets_d3_rendering(self) -> None:
+        """Verify Vault Margin Matrix, 12 Algos Engine & Markov Regime widgets render interactive D3 charts."""
+        from playwright.sync_api import sync_playwright
+
+        DAILY_SHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        failures: list[dict[str, Any]] = []
+
+        widget_specs = [
+            ("vaultra-vault_matrix", ".dash-matrix-bar-svg, .dash-matrix-gauge-svg", ("Exposure", "Free / Used")),
+            ("vaultra-algo_engine", ".dash-algo-wheel-svg", ("12-Slot Dial", "Blotter")),
+            ("vaultra-markov_risk", ".dash-markov-svg", ("State Graph", "Regime Drift")),
+        ]
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            for theme_name in ("dusk", "light"):
+                for prof, vp, is_mob, ua in (
+                    ("desktop", {"width": 1440, "height": 900}, False, None),
+                    ("mobile", {"width": 390, "height": 844}, True, IPHONE_UA),
+                ):
+                    ctx_kwargs = {"viewport": vp, "has_touch": is_mob, "is_mobile": is_mob}
+                    if ua:
+                        ctx_kwargs["user_agent"] = ua
+                    ctx = browser.new_context(**ctx_kwargs)
+                    ctx.add_init_script(f"localStorage.setItem('vaultra_theme', '{theme_name}');")
+                    _lock_theme_prefs(ctx, theme_name)
+                    page = ctx.new_page()
+                    page._console_errors = []
+                    page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
+                    page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+
+                    page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=30000)
+                    page.wait_for_function("() => document.querySelectorAll('.loading-state-card').length === 0", timeout=25000)
+                    page.locator('[data-widget-copy="vaultra-vault_matrix"]').first.wait_for(state="visible", timeout=20000)
+                    page.wait_for_timeout(1200)
+
+                    for wid, svg_sel, toggles in widget_specs:
+                        card = page.locator(f'[data-widget-copy="{wid}"]').first
+                        card.scroll_into_view_if_needed()
+                        page.wait_for_timeout(200)
+                        svg_count = card.locator(svg_sel).count()
+                        if svg_count < 1:
+                            failures.append({"case": f"{theme_name}/{prof}/{wid}", "issue": "missing_d3_svg"})
+                        for t_label in toggles:
+                            t_btn = card.locator(".dash-daily-toggle button", has_text=t_label)
+                            if t_btn.count() > 0:
+                                t_btn.first.click()
+                                page.wait_for_timeout(180)
+                        # Return to default view so main SVG diagram stays captured
+                        first_btn = card.locator(".dash-daily-toggle button").first
+                        if first_btn.count() > 0:
+                            first_btn.click()
+                            page.wait_for_timeout(180)
+
+                    if prof == "desktop":
+                        page.locator('[data-widget-copy="vaultra-vault_matrix"]').first.scroll_into_view_if_needed()
+                        page.wait_for_timeout(200)
+                    else:
+                        page.locator('[data-widget-copy="vaultra-markov_risk"]').first.scroll_into_view_if_needed()
+                        page.wait_for_timeout(200)
+
+                    shot = DAILY_SHOTS_DIR / f"home_viz_trio_{theme_name}_{prof}.png"
+                    page.screenshot(path=str(shot), full_page=False, animations="disabled")
+                    _assert_png_visually_painted(shot)
+
+                    # Also capture individual card element screenshots on desktop dusk for crisp inspection
+                    if theme_name == "dusk" and prof == "desktop":
+                        for wid, _, _ in widget_specs:
+                            c_shot = DAILY_SHOTS_DIR / f"widget_{wid}.png"
+                            c_loc = page.locator(f'[data-widget-copy="{wid}"]').first
+                            c_loc.scroll_into_view_if_needed()
+                            page.wait_for_timeout(120)
+                            c_loc.screenshot(path=str(c_shot), animations="disabled")
+                            _assert_png_visually_painted(c_shot)
+
+                    geom = page.evaluate(VISUAL_CONTENT_CHECK_JS)
+                    if geom["horizontalOverflow"] or geom["brokenSvgs"] or geom["unintendedClippedItems"] or geom["siblingOverlaps"]:
+                        failures.append({"case": f"{theme_name}/{prof}", **geom})
+                    assert_no_critical_errors(page)
+                    ctx.close()
+            browser.close()
+
+        self.assertFalse(failures, f"Home D3 viz trio checks failed: {failures[:3]}")
+
 
 if __name__ == "__main__":
     unittest.main()
