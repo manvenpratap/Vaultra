@@ -34,6 +34,7 @@ import {
   fetchAlgoDeploymentStatus,
   fetchAlgoPaperPositions,
   fetchMarkovRegime,
+  fetchTaxLossHarvesting,
 } from '../utils/api';
 import { PortfolioSummary, PortfolioDailySummary, Account } from '../types';
 import { formatCurrency, formatAccountingCurrency, formatPercent, getPnlClass } from '../utils/formatters';
@@ -188,6 +189,7 @@ export function Dashboard() {
   const [algoStatus, setAlgoStatus] = useState<any | null>(null);
   const [paperPositions, setPaperPositions] = useState<any | null>(null);
   const [markovRegime, setMarkovRegime] = useState<any | null>(null);
+  const [taxHarvestData, setTaxHarvestData] = useState<any | null>(null);
   const [dailySummary, setDailySummary] = useState<PortfolioDailySummary | null>(null);
 
   const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
@@ -245,6 +247,9 @@ export function Dashboard() {
       }).catch(() => {}),
       fetchMarkovRegime().then((res: any) => {
         if (!cancelled) setMarkovRegime(res || null);
+      }).catch(() => {}),
+      fetchTaxLossHarvesting(selectedAccountId).then((res: any) => {
+        if (!cancelled) setTaxHarvestData(res || null);
       }).catch(() => {}),
       fetchRiskTrajectory(selectedAccountId)
         .then((trajRes: any) => {
@@ -369,6 +374,7 @@ export function Dashboard() {
         paperPositions={paperPositions}
         markovRegime={markovRegime}
         analyzerData={analyzerData}
+        taxHarvestData={taxHarvestData}
         dailySummary={dailySummary}
         eqVal={eqVal}
         mfVal={mfVal}

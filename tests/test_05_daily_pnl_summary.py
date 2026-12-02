@@ -236,6 +236,7 @@ class TestDailyPnlSummaryWidget(unittest.TestCase):
             ("vaultra-vault_matrix", ".dash-matrix-bar-svg, .dash-matrix-gauge-svg", ("Exposure", "Free / Used")),
             ("vaultra-algo_engine", ".dash-algo-wheel-svg", ("12-Slot Dial", "Blotter")),
             ("vaultra-markov_risk", ".dash-markov-svg", ("State Graph", "Regime Drift")),
+            ("vaultra-wealth_tax", ".dash-wealth-donut-svg", ("Mix & Yield", "SIP & Tax")),
         ]
 
         with sync_playwright() as p:
@@ -299,6 +300,14 @@ class TestDailyPnlSummaryWidget(unittest.TestCase):
                             page.wait_for_timeout(120)
                             c_loc.screenshot(path=str(c_shot), animations="disabled")
                             _assert_png_visually_painted(c_shot)
+                        w_loc = page.locator('[data-widget-copy="vaultra-wealth_tax"]').first
+                        sip_btn = w_loc.locator(".dash-daily-toggle button", has_text="SIP & Tax")
+                        if sip_btn.count() > 0:
+                            sip_btn.first.click()
+                            page.wait_for_timeout(200)
+                            s_shot = DAILY_SHOTS_DIR / "widget_vaultra-wealth_tax_sip.png"
+                            w_loc.screenshot(path=str(s_shot), animations="disabled")
+                            _assert_png_visually_painted(s_shot)
 
                     geom = page.evaluate(VISUAL_CONTENT_CHECK_JS)
                     if geom["horizontalOverflow"] or geom["brokenSvgs"] or geom["unintendedClippedItems"] or geom["siblingOverlaps"]:

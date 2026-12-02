@@ -1141,9 +1141,133 @@
   fill: #334155;
 }
 
+/* Yield, SIP & Tax Hub D3 Visualizations */
+.dash-wealth-viz-layout,
+.dash-wealth-sip-layout {
+  display: grid;
+  grid-template-columns: minmax(146px, 0.85fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.dash-wealth-sip-layout {
+  grid-template-columns: minmax(0, 1.55fr) minmax(150px, 0.95fr);
+}
+
+.dash-wealth-donut-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.dash-wealth-donut-svg {
+  width: 132px;
+  height: 132px;
+  display: block;
+}
+
+.dash-wealth-bars-col,
+.dash-wealth-tax-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dash-wealth-sub-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dash-wealth-sub-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.dash-wealth-sub-hdr .profit {
+  color: var(--profit-green);
+}
+
+.dash-wealth-sub-hdr .loss {
+  color: var(--loss-red);
+}
+
+.dash-wealth-bar-row {
+  grid-template-columns: 82px 1fr auto;
+}
+
+.dash-wealth-sectors-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.dash-wealth-sector-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 5px 7px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+
+.dash-wealth-sector-pill:hover {
+  border-color: var(--w-accent, #14b8a6);
+}
+
+.dash-wealth-sector-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.dash-wealth-sector-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-wealth-sector-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 20%, transparent);
+  overflow: hidden;
+}
+
+.dash-wealth-sector-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #14b8a6 0%, #6366f1 100%);
+}
+
+.dash-wealth-tax-split {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 @media (max-width: 768px) {
   .dash-matrix-viz-layout,
-  .dash-algo-viz-layout {
+  .dash-algo-viz-layout,
+  .dash-wealth-viz-layout,
+  .dash-wealth-sip-layout {
     grid-template-columns: 1fr;
   }
 

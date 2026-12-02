@@ -60,6 +60,7 @@ interface DashboardAdvancedWidgetsProps {
   paperPositions?: any | null;
   markovRegime?: any | null;
   analyzerData?: any | null;
+  taxHarvestData?: any | null;
   dailySummary?: PortfolioDailySummary | null;
   eqVal?: number;
   mfVal?: number;
@@ -198,6 +199,7 @@ export function DashboardAdvancedWidgets({
   paperPositions,
   markovRegime,
   analyzerData,
+  taxHarvestData = null,
   dailySummary = null,
   eqVal = 0,
   mfVal = 0,
@@ -575,6 +577,8 @@ export function DashboardAdvancedWidgets({
   const [hoveredAlgoSlot, setHoveredAlgoSlot] = useState<string | null>(null);
   const [markovChartMode, setMarkovChartMode] = useState<'graph' | 'timeline'>('graph');
   const [hoveredMarkovState, setHoveredMarkovState] = useState<string | null>(null);
+  const [wealthTaxMode, setWealthTaxMode] = useState<'overview' | 'sip_tax'>('overview');
+  const [hoveredWealthSlice, setHoveredWealthSlice] = useState<string | null>(null);
 
   const vaultMatrixViz = useMemo(() => {
     const rows = vaultSlices.arcs.slice(0, 6).map((v) => {
@@ -897,6 +901,98 @@ export function DashboardAdvancedWidgets({
       tlH,
     };
   }, [markovRegime]);
+
+  const wealthTaxViz = useMemo(() => {
+    const alloc = analyzerData?.asset_allocation;
+    const eqAmt = Number(alloc?.stocks ?? eqVal ?? 0);
+    const mfAmt = Number(alloc?.mutual_funds ?? mfVal ?? 0);
+    const cashAmt = Math.max(0, Number(alloc?.cash ?? totalAvailableCash ?? 0));
+    const mixItems = [
+      { key: 'Equities', val: eqAmt, color: '#6366f1', ret: analyzerData?.yield_by_asset_class?.Equities },
+      { key: 'Mutual Funds', val: mfAmt, color: '#14b8a6', ret: analyzerData?.yield_by_asset_class?.['Mutual Funds'] },
+      { key: 'Cash', val: cashAmt, color: '#10b981', ret: null },
+    ].filter((d) => d.val > 0);
+    const totalMix = Math.max(1, mixItems.reduce((s, d) => s + d.val, 0));
+
+    const pie = d3.pie<typeof mixItems[number]>().value((d) => d.val).padAngle(0.03).sort(null);
+    const outerArc = d3.arc<d3.PieArcDatum<typeof mixItems[number]>>().innerRadius(44).outerRadius(63).cornerRadius(3);
+    const innerArc = d3.arc<d3.PieArcDatum<typeof mixItems[number]>>().innerRadius(35).outerRadius(41).cornerRadius(2);
+    const donutSlices = pie(mixItems).map((d) => ({
+      ...d.data,
+      pct: (d.data.val / totalMix) * 100,
+      outerPath: outerArc(d) || '',
+      innerPath: innerArc(d) || '',
+    }));
+
+    const yieldEntries = [
+      { label: 'Equities', pct: analyzerData?.yield_by_asset_class?.Equities, color: '#6366f1' },
+      { label: 'Mutual Funds', pct: analyzerData?.yield_by_asset_class?.['Mutual Funds'], color: '#14b8a6' },
+      { label: 'Portfolio', pct: analyzerData?.family_total_pnl_pct, color: '#10b981' },
+    ].filter((y) => y.pct != null && Number.isFinite(Number(y.pct)));
+    const maxYieldAbs = Math.max(1, ...yieldEntries.map((y) => Math.abs(Number(y.pct))));
+    const yieldScale = d3.scaleLinear().domain([0, maxYieldAbs]).range([8, 100]);
+
+    const rawSectors: any[] = Array.isArray(analyzerData?.sector_breakdown) ? analyzerData.sector_breakdown : [];
+    const topSectors = rawSectors.slice(0, 4).map((s) => ({
+      name: String(s.sector || '').split('/')[0].trim(),
+      fullName: String(s.sector || ''),
+      pct: Number(s.percentage ?? 0),
+      val: Number(s.value ?? 0),
+    }));
+    const maxSectorPct = Math.max(1, ...topSectors.map((s) => s.pct));
+    const sectorScale = d3.scaleLinear().domain([0, maxSectorPct]).range([10, 100]);
+
+    // SIP & Net Gain per vault for View 2
+    const acctList: any[] = Array.isArray(analyzerData?.account_breakdown) ? analyzerData.account_breakdown : [];
+    const sipVaultRows = acctList
+      .filter((a) => Number(a?.total_account_value ?? 0) > 0 || Number(a?.monthly_sip_commitment ?? 0) > 0)
+      .slice(0, 5);
+    const maxSip = Math.max(1, ...sipVaultRows.map((a) => Number(a.monthly_sip_commitment ?? 0)));
+    const maxAbsPnl = Math.max(1, ...sipVaultRows.map((a) => Math.abs(Number(a.total_account_pnl ?? 0))));
+    const sipLeft = 72;
+    const sipBarW = 180;
+    const sipRowH = 24;
+    const sipScale = d3.scaleLinear().domain([0, maxSip]).range([0, sipBarW]);
+    const pnlScale = d3.scaleLinear().domain([0, maxAbsPnl]).range([0, sipBarW]);
+
+    const taxSummary = taxHarvestData?.summary || null;
+    const harvestAccounts: any[] = Array.isArray(taxSummary?.by_account)
+      ? taxSummary.by_account.filter((a: any) => Number(a?.harvestable_losses_total ?? 0) > 0)
+      : [];
+
+    return {
+      donutSlices,
+      yieldBars: yieldEntries.map((y) => ({
+        ...y,
+        val: Number(y.pct),
+        widthPct: yieldScale(Math.abs(Number(y.pct))),
+      })),
+      sectorBars: topSectors.map((s) => ({
+        ...s,
+        widthPct: sectorScale(s.pct),
+      })),
+      sipChart: {
+        rows: sipVaultRows.map((a, idx) => {
+          const sipVal = Number(a.monthly_sip_commitment ?? 0);
+          const pnlVal = Number(a.total_account_pnl ?? 0);
+          return {
+            id: String(a.account_id || idx),
+            label: String(a.label || a.user_id || 'Vault'),
+            sipVal,
+            pnlVal,
+            y: 12 + idx * sipRowH,
+            sipW: sipScale(Math.max(0, sipVal)),
+            pnlW: pnlScale(Math.abs(pnlVal)),
+          };
+        }),
+        svgH: Math.max(96, 12 + sipVaultRows.length * sipRowH + 14),
+        sipLeft,
+        sipBarW,
+      },
+      taxSummary,
+      harvestAccounts,
+    };
+  }, [analyzerData, taxHarvestData, eqVal, mfVal, totalAvailableCash]);
 
   useEffect(() => {
     if (!matrixRef.current || vaultSlices.arcs.length === 0) return;
@@ -2302,13 +2398,13 @@ export function DashboardAdvancedWidgets({
     // wealth_tax
     const totalRetPct = Number(analyzerData?.family_total_pnl_pct ?? 0);
     const monthlySip = Number(analyzerData?.monthly_sip_commitment ?? 0);
-    const eqRetPct = analyzerData?.yield_by_asset_class?.Equities;
-    const mfRetPct = analyzerData?.yield_by_asset_class?.['Mutual Funds'];
-    const topSector = analyzerData?.sector_breakdown?.[0];
-    const totalWealthPool = Math.max(1, eqVal + mfVal + totalAvailableCash);
-    const eqSharePct = (eqVal / totalWealthPool) * 100;
-    const mfSharePct = (mfVal / totalWealthPool) * 100;
-    const cashSharePct = Math.max(0, 100 - eqSharePct - mfSharePct);
+    const familyPnl = Number(analyzerData?.family_total_pnl ?? 0);
+    const hoveredSlice = wealthTaxViz.donutSlices.find((s) => s.key === hoveredWealthSlice) || null;
+    const taxSum = wealthTaxViz.taxSummary;
+    const harvestLoss = Number(taxSum?.harvestable_losses_total ?? 0);
+    const taxSavings = Number(taxSum?.potential_tax_savings ?? 0);
+    const eligibleLots = Number(taxSum?.eligible_lots_count ?? 0);
+
     return (
       <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
         {() => (<>
@@ -2317,43 +2413,234 @@ export function DashboardAdvancedWidgets({
             <span className="dash-widget-icon-badge"><Receipt size={12} /></span>
             YIELD, SIP &amp; TAX HUB
           </span>
-          <span className={`dash-widget-pill mono ${totalRetPct >= 0 ? 'dash-pill-pos' : ''}`}>
-            <span className="dash-live-dot" />
-            {analyzerData ? `${totalRetPct >= 0 ? '+' : ''}${totalRetPct.toFixed(1)}% Return` : 'Syncing'}
-          </span>
-        </div>
-
-        <div className="dash-regime-spectrum" title={`Eq ${eqSharePct.toFixed(0)}% · MF ${mfSharePct.toFixed(0)}% · Cash ${cashSharePct.toFixed(0)}%`}>
-          <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(4, eqSharePct)}%`, background: '#6366f1' }} />
-          <div className="dash-regime-seg dash-bar-shimmer" style={{ width: `${Math.max(4, mfSharePct)}%`, background: '#14b8a6' }} />
-          <div className="dash-regime-seg" style={{ width: `${Math.max(2, cashSharePct)}%`, background: '#10b981' }} />
+          <div className="dash-daily-toggle" role="group" aria-label="Yield, SIP and Tax chart mode">
+            <button
+              type="button"
+              className={wealthTaxMode === 'overview' ? 'active' : ''}
+              onClick={() => setWealthTaxMode('overview')}
+            >
+              Mix &amp; Yield
+            </button>
+            <button
+              type="button"
+              className={wealthTaxMode === 'sip_tax' ? 'active' : ''}
+              onClick={() => setWealthTaxMode('sip_tax')}
+            >
+              SIP &amp; Tax
+            </button>
+          </div>
         </div>
 
         {analyzerData ? (
-          <div className="dash-summary-kpi-grid">
-            <div className="dash-summary-kpi">
-              <span>Equities vs MF Yield</span>
-              <strong className="mono">
-                {eqRetPct != null ? `${Number(eqRetPct).toFixed(1)}%` : '--'} / {mfRetPct != null ? `${Number(mfRetPct).toFixed(1)}%` : '--'}
-              </strong>
+          wealthTaxMode === 'overview' ? (
+            <div className="dash-wealth-viz-layout">
+              <div className="dash-wealth-donut-col">
+                <svg
+                  viewBox="-72 -72 144 144"
+                  className="dash-wealth-donut-svg"
+                  role="img"
+                  aria-label="Family Capital Allocation and Yield Donut Chart"
+                >
+                  {wealthTaxViz.donutSlices.map((sl) => {
+                    const dimmed = hoveredWealthSlice && hoveredWealthSlice !== sl.key;
+                    return (
+                      <g
+                        key={sl.key}
+                        style={{ opacity: dimmed ? 0.3 : 1, cursor: 'pointer' }}
+                        onMouseEnter={() => setHoveredWealthSlice(sl.key)}
+                        onMouseLeave={() => setHoveredWealthSlice(null)}
+                        onClick={() => navigate('/portfolio/analyzer')}
+                      >
+                        <path d={sl.outerPath} fill={sl.color} fillOpacity={0.92} />
+                        <path
+                          d={sl.innerPath}
+                          fill={sl.ret == null ? sl.color : Number(sl.ret) >= 0 ? '#10b981' : '#f43f5e'}
+                          fillOpacity={0.75}
+                        />
+                      </g>
+                    );
+                  })}
+                  <text x="0" y="-3" textAnchor="middle" className="dash-viz-gauge-num mono">
+                    {hoveredSlice
+                      ? `${hoveredSlice.pct.toFixed(1)}%`
+                      : `${totalRetPct >= 0 ? '+' : ''}${totalRetPct.toFixed(1)}%`}
+                  </text>
+                  <text x="0" y="10" textAnchor="middle" className="dash-viz-gauge-label">
+                    {hoveredSlice ? hoveredSlice.key.toUpperCase() : 'NET YIELD'}
+                  </text>
+                </svg>
+
+                <div className="dash-viz-legend-row dash-algo-legend">
+                  {wealthTaxViz.donutSlices.map((sl) => (
+                    <span key={sl.key} className="dash-viz-legend-item">
+                      <span className="dash-legend-dot" style={{ background: sl.color }} />
+                      {sl.key === 'Mutual Funds' ? 'MF' : sl.key} {sl.pct.toFixed(0)}%
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="dash-wealth-bars-col">
+                <div className="dash-wealth-sub-block">
+                  <div className="dash-wealth-sub-hdr">
+                    <span>Return by Asset Class</span>
+                    <span className={`mono ${familyPnl >= 0 ? 'profit' : 'loss'}`}>
+                      {familyPnl >= 0 ? '+' : '-'}{formatCurrency(Math.abs(familyPnl))} net
+                    </span>
+                  </div>
+                  <div className="dash-momentum-list">
+                    {wealthTaxViz.yieldBars.map((yb) => (
+                      <button
+                        key={yb.label}
+                        type="button"
+                        className="dash-momentum-row dash-wealth-bar-row"
+                        onClick={() => navigate('/portfolio/analyzer')}
+                      >
+                        <span className="dash-momentum-sym">{yb.label}</span>
+                        <span className="dash-momentum-track">
+                          <span
+                            className={`dash-momentum-fill ${yb.val >= 0 ? 'pos' : 'neg'}`}
+                            style={{ width: `${yb.widthPct}%`, background: yb.color }}
+                          />
+                        </span>
+                        <span className={`dash-momentum-val mono ${yb.val >= 0 ? 'profit' : 'loss'}`}>
+                          {yb.val >= 0 ? '+' : ''}{yb.val.toFixed(1)}%
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="dash-wealth-sub-block">
+                  <div className="dash-wealth-sub-hdr">
+                    <span>Top Sector Weights</span>
+                    <span className="mono">{formatCurrency(monthlySip)} / mo SIP</span>
+                  </div>
+                  <div className="dash-wealth-sectors-grid">
+                    {wealthTaxViz.sectorBars.map((sb) => (
+                      <button
+                        key={sb.fullName}
+                        type="button"
+                        className="dash-wealth-sector-pill"
+                        onClick={() => navigate('/mf/allocation')}
+                        title={`${sb.fullName}: ${sb.pct.toFixed(2)}%`}
+                      >
+                        <div className="dash-wealth-sector-top">
+                          <span className="dash-wealth-sector-name">{sb.name}</span>
+                          <span className="mono">{sb.pct.toFixed(1)}%</span>
+                        </div>
+                        <div className="dash-wealth-sector-track">
+                          <div className="dash-wealth-sector-fill" style={{ width: `${sb.widthPct}%` }} />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="dash-summary-kpi">
-              <span>Monthly SIP Commitment</span>
-              <strong className="mono">{formatCurrency(monthlySip)} / mo</strong>
+          ) : (
+            <div className="dash-wealth-sip-layout">
+              <div className="dash-matrix-svg-panel">
+                <svg
+                  viewBox={`0 0 360 ${wealthTaxViz.sipChart.svgH}`}
+                  className="dash-matrix-bar-svg"
+                  role="img"
+                  aria-label="Vault Net P&L and Monthly SIP Bar Chart"
+                >
+                  {wealthTaxViz.sipChart.rows.map((r) => (
+                    <g
+                      key={r.id}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => navigate('/vaults/accounting')}
+                    >
+                      <text x={4} y={r.y + 8} className="dash-svg-row-label">
+                        {r.label}
+                      </text>
+                      <rect
+                        x={wealthTaxViz.sipChart.sipLeft}
+                        y={r.y - 1}
+                        width={wealthTaxViz.sipChart.sipBarW}
+                        height={6}
+                        rx={3}
+                        fill="var(--bg-surface)"
+                      />
+                      {r.pnlW > 0.5 && (
+                        <rect
+                          x={wealthTaxViz.sipChart.sipLeft}
+                          y={r.y - 1}
+                          width={Math.max(2, r.pnlW)}
+                          height={6}
+                          rx={3}
+                          fill={r.pnlVal >= 0 ? '#10b981' : '#f43f5e'}
+                        />
+                      )}
+                      <rect
+                        x={wealthTaxViz.sipChart.sipLeft}
+                        y={r.y + 7}
+                        width={wealthTaxViz.sipChart.sipBarW}
+                        height={5}
+                        rx={2.5}
+                        fill="var(--bg-surface)"
+                      />
+                      {r.sipW > 0.5 && (
+                        <rect
+                          x={wealthTaxViz.sipChart.sipLeft}
+                          y={r.y + 7}
+                          width={Math.max(2, r.sipW)}
+                          height={5}
+                          rx={2.5}
+                          fill="#14b8a6"
+                        />
+                      )}
+                      <text x={258} y={r.y + 5} className="dash-svg-val-label mono">
+                        {r.pnlVal >= 0 ? '+' : '-'}{formatCurrency(Math.abs(r.pnlVal))}
+                      </text>
+                      <text x={258} y={r.y + 14} className="dash-svg-axis-label mono">
+                        SIP {formatCurrency(r.sipVal)}/m
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+                <div className="dash-viz-legend-row">
+                  <span className="dash-viz-legend-item">
+                    <span className="dash-legend-dot" style={{ background: '#10b981' }} />Net P&amp;L
+                  </span>
+                  <span className="dash-viz-legend-item">
+                    <span className="dash-legend-dot" style={{ background: '#14b8a6' }} />Monthly SIP
+                  </span>
+                </div>
+              </div>
+
+              <div className="dash-wealth-tax-col">
+                <div className="dash-summary-kpi">
+                  <span>Harvestable Losses</span>
+                  <strong className="mono">{taxSum ? formatCurrency(harvestLoss) : '--'} · {eligibleLots} lots</strong>
+                </div>
+                <div className="dash-summary-kpi">
+                  <span>Est. Tax Savings</span>
+                  <strong className="mono profit">{taxSum ? formatCurrency(taxSavings) : '--'}</strong>
+                </div>
+                {wealthTaxViz.harvestAccounts.length > 0 && (
+                  <div className="dash-wealth-tax-split">
+                    <span className="dash-wealth-sub-hdr">Offset Pool by Vault</span>
+                    <div className="dash-regime-spectrum">
+                      {wealthTaxViz.harvestAccounts.map((ha: any, i: number) => (
+                        <div
+                          key={ha.account_id || i}
+                          className="dash-regime-seg"
+                          title={`${ha.account_label}: ${formatCurrency(Number(ha.harvestable_losses_total ?? 0))}`}
+                          style={{
+                            width: `${Math.max(6, Number(ha.percentage_of_total_loss ?? 0))}%`,
+                            background: i === 0 ? '#14b8a6' : '#f59e0b',
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="dash-summary-kpi">
-              <span>Net Family Gain</span>
-              <strong className={`mono ${Number(analyzerData.family_total_pnl ?? 0) >= 0 ? 'profit' : 'loss'}`}>
-                {Number(analyzerData.family_total_pnl ?? 0) >= 0 ? '+' : '-'}{formatCurrency(Math.abs(Number(analyzerData.family_total_pnl ?? 0)))}
-              </strong>
-            </div>
-            <div className="dash-summary-kpi">
-              <span>Top Sector Exposure</span>
-              <strong className="mono" title={topSector?.sector}>
-                {topSector ? `${String(topSector.sector).split(' ')[0]} ${Number(topSector.percentage).toFixed(1)}%` : '--'}
-              </strong>
-            </div>
-          </div>
+          )
         ) : (
           <div className="dash-widget-empty">Portfolio yield &amp; SIP cashflow summary loading…</div>
         )}
