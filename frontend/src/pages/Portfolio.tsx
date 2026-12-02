@@ -531,7 +531,7 @@ function MFStyleBoxMatrix({
 
 type PortfolioTab = 'holdings' | 'positions' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
 
-type MFSection = 'schemes' | 'overlap' | 'stocks' | 'allocation' | 'mcap' | 'factors' | 'stress' | 'observations' | 'sips' | 'sweep' | 'swp';
+type MFSection = 'schemes' | 'profiles' | 'overlap' | 'stocks' | 'allocation' | 'mcap' | 'factors' | 'stress' | 'observations' | 'sips' | 'sweep' | 'swp';
 
 type AnalyzerSection = 'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey';
 
@@ -2262,12 +2262,13 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
               {(mfSection === 'factors' || mfSection === 'allocation' || mfSection === 'mcap') && (
                 <MFStyleBoxMatrix mfHoldings={mfHoldings} mfConvictionMap={mfConvictionMap} />
               )}
+              {mfSection !== 'schemes' && (
               <MFOverlapAnalyzer
                 accountId={selectedAccountId}
                 accounts={accounts}
                 sips={sips}
                 initialTab={
-                  mfSection === 'schemes' ? 'funds'
+                  mfSection === 'profiles' ? 'funds'
                     : mfSection === 'overlap' ? 'matrix'
                     : mfSection === 'stocks' ? 'stocks'
                     : mfSection === 'allocation' ? 'sectors'
@@ -2279,7 +2280,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                     : undefined
                 }
                 visibleTabs={
-                  mfSection === 'schemes' ? ['funds']
+                  mfSection === 'profiles' ? ['funds']
                     : (mfSection === 'overlap' || mfSection === 'stocks') ? ['matrix', 'stocks']
                     : (mfSection === 'allocation' || mfSection === 'mcap') ? ['sectors', 'mcap']
                     : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? ['factors', 'stress', 'observations']
@@ -2287,7 +2288,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                     : undefined
                 }
                 pageTitle={
-                  mfSection === 'schemes' ? 'Scheme Holdings & Profiles'
+                  mfSection === 'profiles' ? 'Scheme Holdings & Profiles'
                     : (mfSection === 'overlap' || mfSection === 'stocks') ? 'Overlap & Duplication'
                     : (mfSection === 'allocation' || mfSection === 'mcap') ? 'Sector & Cap Drift'
                     : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? 'Factor Radar & Hedging'
@@ -2295,7 +2296,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                     : undefined
                 }
                 pageSubtitle={
-                  mfSection === 'schemes' ? 'Mutual fund folio holdings, TER profiles, factsheet mapping, and top underlying constituents.'
+                  mfSection === 'profiles' ? 'Mutual fund folio holdings, TER profiles, factsheet mapping, and top underlying constituents.'
                     : (mfSection === 'overlap' || mfSection === 'stocks') ? 'Pairwise scheme overlap matrix, concurrent SIP conflict detection, and underlying stock concentration.'
                     : (mfSection === 'allocation' || mfSection === 'mcap') ? 'Look-through sector weights vs Nifty 50 and Large / Mid / Small-Cap drift vs SEBI risk models.'
                     : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? 'Smart Beta factor tilts, tactical ETF hedging blueprints, and historical crisis stress simulation.'
@@ -2304,6 +2305,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                 }
                 hideKpiStrip={mfSection === 'allocation' || mfSection === 'mcap' || mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations' || mfSection === 'sips' || mfSection === 'swp'}
               />
+              )}
             </div>
           )}
 

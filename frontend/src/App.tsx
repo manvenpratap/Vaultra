@@ -159,6 +159,7 @@ function AppInner() {
                 <Route path="/mf">
                   <Route index element={<Navigate to="/mf/schemes" replace />} />
                   <Route path="schemes" element={<Portfolio defaultTab="mf" mfSection="schemes" />} />
+                  <Route path="profiles" element={<Portfolio defaultTab="mf" mfSection="profiles" />} />
                   <Route path="overlap" element={<Portfolio defaultTab="mf" mfSection="overlap" />} />
                   <Route path="stocks" element={<Portfolio defaultTab="mf" mfSection="stocks" />} />
                   <Route path="allocation" element={<Portfolio defaultTab="mf" mfSection="allocation" />} />

@@ -96,6 +96,7 @@ export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }
     <span
       className="instrument-logo-wrap"
       style={{
+        ['--logo-accent' as string]: accentColor,
         width: size,
         height: size,
         minWidth: size,

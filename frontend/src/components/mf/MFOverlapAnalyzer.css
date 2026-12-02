@@ -878,8 +878,13 @@
 .scheme-profile-title-row {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.scheme-profile-title-row .sip-badge {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .scheme-metric-lbl {
@@ -949,6 +954,9 @@
 
 .scheme-profile-title {
   margin: 0;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.35;

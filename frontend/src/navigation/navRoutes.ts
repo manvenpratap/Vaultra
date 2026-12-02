@@ -203,7 +203,8 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         description: 'Your mutual funds, active SIPs, dip-boost sweeps, and SWP.',
         keywords: ['mutual funds', 'mf', 'schemes', 'sip', 'sweep', 'swp'],
         children: [
-          { id: 'schemes', tabKey: 'schemes', path: '/mf/schemes', label: 'My Funds', icon: FolderKanban, keywords: ['schemes', 'holdings', 'ter', 'factsheet'] },
+          { id: 'schemes', tabKey: 'schemes', path: '/mf/schemes', label: 'My Funds', icon: FolderKanban, keywords: ['my funds', 'schemes', 'folios', 'cas', 'direct'] },
+          { id: 'scheme_profiles', tabKey: 'profiles', path: '/mf/profiles', label: 'Scheme Holdings & Profiles', icon: Briefcase, keywords: ['scheme holdings', 'scheme profiles', 'factsheet', 'constituents', 'ter', 'top holdings'] },
           { id: 'sips', tabKey: 'sips', path: '/mf/sips', label: 'My SIPs', icon: CalendarClock, keywords: ['sip', 'dip catcher', 'installment'] },
           { id: 'sweep', tabKey: 'sweep', path: '/mf/sweep', label: 'SIP Sweep', icon: RefreshCw, keywords: ['smart sip sweep', 'auto dip boost'] },
           { id: 'swp', tabKey: 'swp', path: '/mf/swp', label: 'Withdrawals (SWP)', icon: ArrowDownToLine, keywords: ['swp', 'cashflow', 'withdrawal'] },

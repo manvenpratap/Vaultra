@@ -10,6 +10,13 @@
   user-select: none;
 }
 
+[data-theme="light"] .instrument-logo-wrap,
+[data-theme="swiss"] .instrument-logo-wrap {
+  color: color-mix(in srgb, var(--logo-accent, #4f46e5) 50%, #0f172a 50%) !important;
+  border-color: color-mix(in srgb, var(--logo-accent, #4f46e5) 32%, transparent) !important;
+  background: color-mix(in srgb, var(--logo-accent, #4f46e5) 11%, transparent) !important;
+}
+
 .instrument-logo-initials {
   font-weight: 700;
   letter-spacing: -0.02em;
