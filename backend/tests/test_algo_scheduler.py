@@ -276,6 +276,99 @@ class TestAlgoScheduler(unittest.TestCase):
         self.assertIn("Tuesday", cd["status_text"])
         self.assertGreater(cd["seconds_remaining"], 0)
 
+    def test_immediate_close_refreshes_mtm_and_1515_square_off(self):
+        """Immediate square-off / kill-switch / 15:15 IST close must capture MTM instead of locking 0 P&L."""
+        import datetime
+        from zoneinfo import ZoneInfo
+
+        KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
+
+        async def run_test():
+            sched = AlgoScheduler()
+            # Choose an afternoon minute on a Wednesday where simulated drift is guaranteed non-zero
+            non_zero_min = next(m for m in range(15, 55) if (hash("IA-1") + m * 7) % 100 != 42)
+            fake_now = datetime.datetime(2026, 1, 28, 15, non_zero_min, 0, tzinfo=KOLKATA_TZ)
+            sched.get_current_ist_time = lambda: fake_now
+
+            accounts = [
+                {"account_id": "acc_1", "user_id": "TEST_01", "broker": "zerodha", "label": "Alpha", "weight": 1.0},
+            ]
+            strats = [
+                {"code": "IA-1", "name": "Wed Alpha", "index": "SENSEX", "day": "Wednesday", "lots": 2},
+            ]
+            await sched.arm_deployment(
+                capital=500000,
+                style="Balanced",
+                slippage="0%",
+                execution_mode="PAPER",
+                broker_target="ALL_VAULTS",
+                family_allocations=accounts,
+                strategy_allocations=strats,
+            )
+
+            # 1) Immediate kill-switch without calling get_paper_positions() first
+            await sched.execute_trigger(force=True)
+            ks_res = await sched.kill_switch_flatten("Immediate Test")
+            self.assertEqual(ks_res["closed_positions"], 1)
+            ks_pos = ks_res["paper_positions"]["positions"][0]
+            self.assertEqual(ks_pos["exit_reason"], "KILL_SWITCH")
+            self.assertNotEqual(ks_pos["exit_price"], ks_pos["entry_price"])
+            self.assertNotEqual(ks_pos["realized_pnl"], 0.0)
+
+            # 2) Immediate manual square-off without prior polling
+            await sched.arm_deployment(
+                capital=500000,
+                style="Balanced",
+                slippage="0%",
+                execution_mode="PAPER",
+                broker_target="ALL_VAULTS",
+                family_allocations=accounts,
+                strategy_allocations=strats,
+                force_replace=True,
+            )
+            await sched.execute_trigger(force=True)
+            # Clear historical row to isolate fresh square-off assertion
+            sched.paper_positions = [p for p in sched.paper_positions if p.get("status") == "OPEN"]
+            sq_res = sched.square_off_paper_positions()
+            sq_pos = sq_res["positions"][0]
+            self.assertEqual(sq_pos["status"], "CLOSED")
+            self.assertNotEqual(sq_pos["exit_price"], sq_pos["entry_price"])
+            self.assertNotEqual(sq_pos["realized_pnl"], 0.0)
+
+            # 3) 15:15 IST _process_schedule_tick actually squares off open positions once (no duplicate spam)
+            await sched.execute_trigger(force=True)
+            open_before = sum(1 for p in sched.paper_positions if p.get("status") == "OPEN")
+            self.assertGreater(open_before, 0)
+            await sched._process_schedule_tick()
+            await sched._process_schedule_tick()
+            open_after = sum(1 for p in sched.paper_positions if p.get("status") == "OPEN")
+            self.assertEqual(open_after, 0)
+            sq_events = [e for e in sched.telemetry_log if e.get("event_type") == "INTRADAY_SQUARE_OFF"]
+            self.assertEqual(len(sq_events), 1)
+            latest_closed = [p for p in sched.paper_positions if p.get("exit_reason") == "INTRADAY_SQUARE_OFF_1515"]
+            self.assertGreater(len(latest_closed), 0)
+            self.assertNotEqual(latest_closed[0]["exit_price"], latest_closed[0]["entry_price"])
+
+            # 4) Flat 0.0 P&L historical records must not inflate win_count
+            sched.paper_positions = [{
+                "position_id": "FLAT-1",
+                "strategy_code": "IA-99",
+                "symbol": "NIFTY 24NOV 24200 CE",
+                "qty": 25,
+                "entry_price": 168.0,
+                "current_price": 168.0,
+                "exit_price": 168.0,
+                "pnl": 0.0,
+                "pnl_pct": 0.0,
+                "status": "CLOSED",
+            }]
+            flat_summary = sched.get_paper_positions()
+            self.assertEqual(flat_summary["win_count"], 0)
+            self.assertEqual(flat_summary["loss_count"], 0)
+            sched.stop_background_monitor()
+
+        asyncio.run(run_test())
+
 
 if __name__ == "__main__":
     unittest.main()

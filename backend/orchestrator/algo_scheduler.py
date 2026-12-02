@@ -115,6 +115,7 @@ class AlgoScheduler:
         self.telemetry_log: List[Dict[str, Any]] = saved.get("telemetry_log", [])
         self.paper_positions: List[Dict[str, Any]] = saved.get("paper_positions", [])
         self.last_trigger_date: Optional[str] = saved.get("last_trigger_date")
+        self.last_square_off_date: Optional[str] = saved.get("last_square_off_date")
         self.today_triggered: bool = bool(saved.get("today_triggered", False))
         self.rotation_cursor: int = int(saved.get("rotation_cursor", 0))
         self._recent_order_timestamps: List[float] = []
@@ -138,6 +139,7 @@ class AlgoScheduler:
                 "telemetry_log": self.telemetry_log[:100],
                 "paper_positions": self.paper_positions,
                 "last_trigger_date": self.last_trigger_date,
+                "last_square_off_date": self.last_square_off_date,
                 "today_triggered": self.today_triggered,
                 "rotation_cursor": self.rotation_cursor,
             },
@@ -412,11 +414,7 @@ class AlgoScheduler:
         now_ist = self.get_current_ist_time()
         self.deployment = None
         self.today_triggered = False
-        for pos in self.paper_positions:
-            if pos.get("status") == "OPEN":
-                pos["status"] = "CLOSED"
-                pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
-                pos["exit_reason"] = "DISARMED"
+        self._close_open_paper_positions("DISARMED", now_ist)
 
         self._log_event(
             event_type="DEPLOYMENT_CANCELLED",
@@ -458,13 +456,7 @@ class AlgoScheduler:
         """Immediately flattens open paper positions, disarms active bots, and logs audited event."""
         async with self._lock:
             now_ist = self.get_current_ist_time()
-            closed_count = 0
-            for pos in self.paper_positions:
-                if pos.get("status") == "OPEN":
-                    pos["status"] = "CLOSED"
-                    pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
-                    pos["exit_reason"] = "KILL_SWITCH"
-                    closed_count += 1
+            closed_count = self._close_open_paper_positions("KILL_SWITCH", now_ist)
             prev_id = self.deployment.get("id") if self.deployment else None
             self.deployment = None
             self.today_triggered = False
@@ -863,9 +855,9 @@ class AlgoScheduler:
                 realized_pnl += closed_pnl
                 row_pnl = closed_pnl
 
-            if row_pnl >= 0:
+            if row_pnl > 0:
                 win_count += 1
-            else:
+            elif row_pnl < 0:
                 loss_count += 1
 
         net_mtm = realized_pnl + unrealized_pnl
@@ -889,25 +881,40 @@ class AlgoScheduler:
             "timestamp": now_ist.strftime("%H:%M:%S IST")
         }
 
-    def square_off_paper_positions(self) -> Dict[str, Any]:
-        """Squares off all active paper positions, locking in final realized MTM and persisting state."""
-        now_ist = self.get_current_ist_time()
-        squared_count = 0
+    def _close_open_paper_positions(
+        self,
+        exit_reason: str,
+        now_ist: Optional[datetime.datetime] = None,
+    ) -> int:
+        """Refreshes open MTM ticks before locking all OPEN paper positions as CLOSED."""
+        now_ist = now_ist or self.get_current_ist_time()
+        # Refresh simulated/live MTM first so immediate close calls do not freeze entry_price with 0 P&L.
+        if any(pos.get("status") == "OPEN" for pos in self.paper_positions):
+            self.get_paper_positions()
+
+        closed_count = 0
         for pos in self.paper_positions:
             if pos.get("status") == "OPEN":
                 final_pnl = round(float(pos.get("pnl", 0.0)), 2)
                 pos["status"] = "CLOSED"
                 pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
                 pos["exit_price"] = pos.get("current_price", pos.get("entry_price"))
+                pos["exit_reason"] = exit_reason
                 pos["realized_pnl"] = final_pnl
                 pos["unrealized_pnl"] = 0.0
-                squared_count += 1
+                closed_count += 1
+        return closed_count
+
+    def square_off_paper_positions(self, exit_reason: str = "MANUAL_SQUARE_OFF") -> Dict[str, Any]:
+        """Squares off all active paper positions, locking in final realized MTM and persisting state."""
+        now_ist = self.get_current_ist_time()
+        squared_count = self._close_open_paper_positions(exit_reason, now_ist)
 
         self._persist_state()
         self._log_event(
             event_type="PAPER_POSITIONS_SQUARED_OFF",
             message=f"All {squared_count} open paper positions squared off at {now_ist.strftime('%H:%M:%S IST')}.",
-            details={"positions_count": len(self.paper_positions), "squared_count": squared_count}
+            details={"positions_count": len(self.paper_positions), "squared_count": squared_count, "exit_reason": exit_reason}
         )
         return self.get_paper_positions()
 
@@ -926,6 +933,52 @@ class AlgoScheduler:
             self._monitor_task.cancel()
         logger.info("AlgoScheduler background daemon stopped.")
 
+    async def _process_schedule_tick(self) -> None:
+        """Evaluates 09:20 IST entry and 15:15 IST mandatory square-off windows once per tick."""
+        if not self.deployment or self.deployment.get("status") != "ARMED":
+            return
+
+        now_ist = self.get_current_ist_time()
+        today_date = now_ist.date().isoformat()
+
+        # Reset trigger flag at midnight IST
+        if self.last_trigger_date != today_date:
+            self.today_triggered = False
+            self.last_trigger_date = today_date
+            if self.deployment:
+                self.deployment["today_executed"] = False
+
+        # Check if trading day (skip weekend or statutory trading holiday)
+        if now_ist.weekday() >= 5 or self.is_trading_holiday(now_ist.date()):
+            return
+
+        # Check if time matches entry window (09:20 IST)
+        if now_ist.hour == 9 and now_ist.minute >= 20 and not self.today_triggered:
+            logger.info("Entry trigger activated at 09:20 IST.")
+            await self.execute_trigger(force=False)
+
+        # Check if square-off window (15:15 IST) — actually square off open positions once per day
+        if (
+            now_ist.hour == 15
+            and now_ist.minute >= 15
+            and self.today_triggered
+            and self.last_square_off_date != today_date
+        ):
+            self.last_square_off_date = today_date
+            sq_summary = self.square_off_paper_positions(exit_reason="INTRADAY_SQUARE_OFF_1515")
+            self._log_event(
+                event_type="INTRADAY_SQUARE_OFF",
+                message=(
+                    f"15:15 IST Mandatory Intraday Square-off completed "
+                    f"({sq_summary.get('closed_count', 0)} closed, Realized P&L: "
+                    f"₹{float(sq_summary.get('realized_pnl', 0.0)):+,.2f}). Daily margins recycled."
+                ),
+                details={
+                    "square_off_time": now_ist.strftime("%H:%M:%S IST"),
+                    "realized_pnl": sq_summary.get("realized_pnl", 0.0),
+                },
+            )
+
     async def _monitor_loop(self) -> None:
         """
         Main scheduler loop checking time every 15 seconds.
@@ -934,37 +987,7 @@ class AlgoScheduler:
         while self._is_running:
             try:
                 await asyncio.sleep(15)
-                if not self.deployment or self.deployment.get("status") != "ARMED":
-                    continue
-
-                now_ist = self.get_current_ist_time()
-                today_date = now_ist.date().isoformat()
-
-                # Reset trigger flag at midnight IST
-                if self.last_trigger_date != today_date:
-                    self.today_triggered = False
-                    self.last_trigger_date = today_date
-                    if self.deployment:
-                        self.deployment["today_executed"] = False
-
-                # Check if trading day (skip weekend or statutory trading holiday)
-                if now_ist.weekday() >= 5 or self.is_trading_holiday(now_ist.date()):
-                    continue
-
-                # Check if time matches entry window (09:20 IST)
-                if now_ist.hour == 9 and now_ist.minute >= 20 and not self.today_triggered:
-                    logger.info("Entry trigger activated at 09:20 IST.")
-                    await self.execute_trigger(force=False)
-
-                # Check if square-off window (15:15 IST)
-                if now_ist.hour == 15 and now_ist.minute >= 15 and self.today_triggered:
-                    # Intraday square-off
-                    self._log_event(
-                        event_type="INTRADAY_SQUARE_OFF",
-                        message="15:15 IST Mandatory Intraday Square-off completed. Daily margins recycled.",
-                        details={"square_off_time": now_ist.strftime("%H:%M:%S IST")}
-                    )
-
+                await self._process_schedule_tick()
             except asyncio.CancelledError:
                 break
             except Exception as e:

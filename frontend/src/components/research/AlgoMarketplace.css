@@ -2060,6 +2060,15 @@
   color: var(--loss-red);
 }
 
+.paper-kpi-value.pnl-flat,
+.paper-pnl-cell.is-flat,
+.paper-total-pnl.is-flat,
+.paper-total-net.is-flat,
+.paper-mobile-pnl-val.is-flat,
+.paper-mobile-pnl-pct.is-flat {
+  color: var(--text-secondary);
+}
+
 .paper-kpi-value-contracts {
   color: var(--accent-cyan);
 }
@@ -3143,6 +3152,9 @@
 }
 [data-theme="light"] .paper-kpi-value.pnl-red {
   color: var(--loss-red) !important;
+}
+[data-theme="light"] .paper-kpi-value.pnl-flat {
+  color: var(--text-secondary) !important;
 }
 [data-theme="light"] .paper-kpi-value-contracts {
   color: var(--color-accent) !important;

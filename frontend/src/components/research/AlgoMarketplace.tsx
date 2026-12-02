@@ -1823,6 +1823,9 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
       return `${sign}₹${Math.abs(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     };
 
+    const getPnlTone = (val: number, pos = 'is-profit', neg = 'is-loss', flat = 'is-flat') =>
+      val > 0 ? pos : val < 0 ? neg : flat;
+
     const formatCompactTs = (raw?: string) => {
       if (!raw) return '—';
       const cleaned = raw.replace(/\s*IST$/i, '').trim();
@@ -1905,10 +1908,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
         <div className="paper-kpi-strip">
           <div className="paper-kpi-cell" data-tooltip="Combined Realized Gain/Loss plus live Unrealized MTM across all blotter contracts">
             <span className="paper-kpi-label">Net Paper P&amp;L</span>
-            <span className={`paper-kpi-value ${netMtm >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
+            <span className={`paper-kpi-value ${getPnlTone(netMtm, 'pnl-green', 'pnl-red', 'pnl-flat')} mono`}>
               {formatSignedInr(netMtm)}
               <span className="paper-kpi-pct">
-                ({mtmPct >= 0 ? '+' : ''}{mtmPct.toFixed(2)}%)
+                ({mtmPct > 0 ? '+' : ''}{mtmPct.toFixed(2)}%)
               </span>
             </span>
             <span className="paper-kpi-sub-text">
@@ -1918,10 +1921,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
           <div className="paper-kpi-cell paper-kpi-realized" data-tooltip="Locked profits and losses from squared-off paper contracts persisted in SQLite">
             <span className="paper-kpi-label">Realized Gain / Loss</span>
-            <span className={`paper-kpi-value ${realizedPnl >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
+            <span className={`paper-kpi-value ${getPnlTone(realizedPnl, 'pnl-green', 'pnl-red', 'pnl-flat')} mono`}>
               {formatSignedInr(realizedPnl)}
               <span className="paper-kpi-pct">
-                ({realizedPct >= 0 ? '+' : ''}{realizedPct.toFixed(2)}%)
+                ({realizedPct > 0 ? '+' : ''}{realizedPct.toFixed(2)}%)
               </span>
             </span>
             <span className="paper-kpi-sub-text">
@@ -1931,10 +1934,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
           <div className="paper-kpi-cell" data-tooltip="Live floating profit and loss across currently OPEN paper positions">
             <span className="paper-kpi-label">Unrealized MTM</span>
-            <span className={`paper-kpi-value ${unrealizedPnl >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
+            <span className={`paper-kpi-value ${getPnlTone(unrealizedPnl, 'pnl-green', 'pnl-red', 'pnl-flat')} mono`}>
               {formatSignedInr(unrealizedPnl)}
               <span className="paper-kpi-pct">
-                ({unrealizedPct >= 0 ? '+' : ''}{unrealizedPct.toFixed(2)}%)
+                ({unrealizedPct > 0 ? '+' : ''}{unrealizedPct.toFixed(2)}%)
               </span>
             </span>
             <span className="paper-kpi-sub-text">
@@ -2164,8 +2167,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                           const isClosed = pos.status === 'CLOSED';
                           const unrealizedVal = getRowUnrealized(pos);
                           const realizedVal = getRowRealized(pos);
-                          const isUnrealProfit = unrealizedVal >= 0;
-                          const isRealProfit = realizedVal >= 0;
+                          const pnlPctVal = Number(pos.pnl_pct || 0);
                           const matchedAcc = accountLookup.get(pos.account_id) || accountLookup.get(pos.label);
                           const effectivePx = isClosed
                             ? Number(pos.exit_price ?? pos.current_price ?? 0)
@@ -2233,10 +2235,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                                     —
                                   </span>
                                 ) : (
-                                  <div className={`cell-metric-pair paper-pnl-cell ${isUnrealProfit ? 'is-profit' : 'is-loss'}`}>
+                                  <div className={`cell-metric-pair paper-pnl-cell ${getPnlTone(unrealizedVal)}`}>
                                     <span className="paper-pnl-amt">{formatSignedInr(unrealizedVal)}</span>
                                     <span className="paper-pnl-pct">
-                                      ({isUnrealProfit ? '+' : ''}{Number(pos.pnl_pct || 0).toFixed(2)}%)
+                                      ({pnlPctVal > 0 ? '+' : ''}{pnlPctVal.toFixed(2)}%)
                                     </span>
                                   </div>
                                 )}
@@ -2247,10 +2249,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                                     —
                                   </span>
                                 ) : (
-                                  <div className={`cell-metric-pair paper-pnl-cell ${isRealProfit ? 'is-profit' : 'is-loss'}`}>
+                                  <div className={`cell-metric-pair paper-pnl-cell ${getPnlTone(realizedVal)}`}>
                                     <span className="paper-pnl-amt">{formatSignedInr(realizedVal)}</span>
                                     <span className="paper-pnl-pct">
-                                      ({isRealProfit ? '+' : ''}{Number(pos.pnl_pct || 0).toFixed(2)}%)
+                                      ({pnlPctVal > 0 ? '+' : ''}{pnlPctVal.toFixed(2)}%)
                                     </span>
                                   </div>
                                 )}
@@ -2296,17 +2298,17 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                             </div>
                           </td>
                           <td className="right-align mono">
-                            <span className={`paper-total-pnl ${filteredPaperTotals.unrealized >= 0 ? 'is-profit' : 'is-loss'}`}>
+                            <span className={`paper-total-pnl ${getPnlTone(filteredPaperTotals.unrealized)}`}>
                               {formatSignedInr(filteredPaperTotals.unrealized)}
                             </span>
                           </td>
                           <td className="right-align mono">
-                            <span className={`paper-total-pnl ${filteredPaperTotals.realized >= 0 ? 'is-profit' : 'is-loss'}`}>
+                            <span className={`paper-total-pnl ${getPnlTone(filteredPaperTotals.realized)}`}>
                               {formatSignedInr(filteredPaperTotals.realized)}
                             </span>
                           </td>
                           <td className="mono">
-                            <span className={`paper-total-net ${filteredPaperTotals.net >= 0 ? 'is-profit' : 'is-loss'}`}>
+                            <span className={`paper-total-net ${getPnlTone(filteredPaperTotals.net)}`}>
                               Net {formatSignedInr(filteredPaperTotals.net)}
                             </span>
                           </td>
@@ -2323,7 +2325,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                       const rowId = pos.position_id || `paper-mob-${idx}`;
                       const isClosed = pos.status === 'CLOSED';
                       const primaryPnl = isClosed ? getRowRealized(pos) : getRowUnrealized(pos);
-                      const isProfit = primaryPnl >= 0;
+                      const mobPnlPct = Number(pos.pnl_pct || 0);
                       const isExpanded = expandedMobilePaperId === rowId;
                       const matchedAcc = accountLookup.get(pos.account_id) || accountLookup.get(pos.label);
                       const effectivePx = isClosed
@@ -2377,11 +2379,11 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                               <span className="paper-mobile-pnl-kind">
                                 {isClosed ? 'Realized P&L' : 'Unrealized MTM'}
                               </span>
-                              <span className={`paper-mobile-pnl-val mono ${isProfit ? 'is-profit' : 'is-loss'}`}>
+                              <span className={`paper-mobile-pnl-val mono ${getPnlTone(primaryPnl)}`}>
                                 {formatSignedInr(primaryPnl)}
                               </span>
-                              <span className={`paper-mobile-pnl-pct mono ${isProfit ? 'is-profit' : 'is-loss'}`}>
-                                {isProfit ? '+' : ''}{Number(pos.pnl_pct || 0).toFixed(2)}%
+                              <span className={`paper-mobile-pnl-pct mono ${getPnlTone(primaryPnl)}`}>
+                                {mobPnlPct > 0 ? '+' : ''}{mobPnlPct.toFixed(2)}%
                               </span>
                             </div>
                           </div>
