@@ -102,16 +102,16 @@ export function Sidebar() {
     }, 180);
   };
 
-  const toggleSubSection = (subId: string, e: React.MouseEvent) => {
+  const toggleSubSection = (subId: string, currentlyExpanded: boolean, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setExpandedSubSections(prev => (prev[subId] ? {} : { [subId]: true }));
+    setExpandedSubSections(prev => ({ ...prev, [subId]: !currentlyExpanded }));
   };
 
-  const toggleThirdSection = (childId: string, e: React.MouseEvent) => {
+  const toggleThirdSection = (childId: string, currentlyExpanded: boolean, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setExpandedThirdSections(prev => (prev[childId] ? {} : { [childId]: true }));
+    setExpandedThirdSections(prev => ({ ...prev, [childId]: !currentlyExpanded }));
   };
 
   useEffect(() => {
@@ -129,6 +129,10 @@ export function Sidebar() {
     }
     const nextState = !isCollapsed;
     setIsCollapsed(nextState);
+    setHoveredPath(null);
+    setHoveredSubId(null);
+    setHoveredChildId(null);
+    setIsNavFocused(false);
     localStorage.setItem('vaultra_sidebar_collapsed', String(nextState));
     document.documentElement.setAttribute('data-sidebar-collapsed', String(nextState));
   };
@@ -185,7 +189,7 @@ export function Sidebar() {
     };
   }, [isSidebarOpen, closeSidebar]);
 
-  // Keep active section and active 3rd-layer branch synchronized cleanly on route changes
+  // Keep active section and active nested branches synchronized cleanly on route changes
   useEffect(() => {
     const currentPath = location.pathname;
     if (currentPath !== '/') {
@@ -197,12 +201,11 @@ export function Sidebar() {
           [matchedParent.path]: true
         }));
       }
-      if (match?.sub?.children) {
-        setExpandedSubSections({ [match.sub.id]: true });
-      }
-      if (match?.child?.children) {
-        setExpandedThirdSections({ [match.child.id]: true });
-      }
+      setExpandedSubSections(match?.sub?.children ? { [match.sub.id]: true } : {});
+      setExpandedThirdSections(match?.child?.children ? { [match.child.id]: true } : {});
+    } else {
+      setExpandedSubSections({});
+      setExpandedThirdSections({});
     }
     closeSidebar();
   }, [location.pathname]);
@@ -412,7 +415,8 @@ export function Sidebar() {
                                 <button
                                   type="button"
                                   className={`sub-nav-chevron-btn ${isSubExpanded ? 'expanded' : ''}`}
-                                  onClick={(e) => toggleSubSection(sub.id, e)}
+                                  onClick={(e) => toggleSubSection(sub.id, isSubExpanded, e)}
+                                  title={isSubExpanded ? `Collapse ${sub.label}` : `Expand ${sub.label}`}
                                   aria-label={isSubExpanded ? `Collapse ${sub.label}` : `Expand ${sub.label}`}
                                 >
                                   <ChevronDown size={12} />
@@ -449,7 +453,8 @@ export function Sidebar() {
                                           <button
                                             type="button"
                                             className={`sub-nav-chevron-btn third-nav-chevron ${isThirdExpanded ? 'expanded' : ''}`}
-                                            onClick={(e) => toggleThirdSection(child.id, e)}
+                                            onClick={(e) => toggleThirdSection(child.id, isThirdExpanded, e)}
+                                            title={isThirdExpanded ? `Collapse ${child.label}` : `Expand ${child.label}`}
                                             aria-label={isThirdExpanded ? `Collapse ${child.label}` : `Expand ${child.label}`}
                                           >
                                             <ChevronDown size={11} />
