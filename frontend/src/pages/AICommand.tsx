@@ -37,6 +37,7 @@ import { EmptyState, LoadingState, NoSearchResults } from '../components/common/
 import { TickerAutocomplete } from '../components/trading/TickerAutocomplete';
 import { useAppModal } from '../context/AppModalContext';
 import { useQuickTrade } from '../context/QuickTradeContext';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
 
 export function AICommand() {
   const { profile, setShowWizard } = useProfile();
@@ -334,6 +335,7 @@ export function AICommand() {
                 <Cpu size={14} />
                 <span>Diagnostics</span>
               </button>
+              <SectionHelpButton guideKey="labSignals" label="7-Agent Guide" />
             </div>
           </div>
 

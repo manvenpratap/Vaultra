@@ -52,6 +52,7 @@ import { useLiveMTM } from '../hooks/useLiveMTM';
 import { InvestmentProfileWizard } from '../components/accounts/InvestmentProfileWizard';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { useRegisterSectionGuide } from '../context/guideStore';
 import './Settings.css';
 
 interface AppleSwitchProps {
@@ -87,6 +88,12 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
   const isGuardrailsOnly = mode === 'guardrails';
   const isSystemOnly = mode === 'system';
   const isDiagnosticsOnly = mode === 'diagnostics';
+  useRegisterSectionGuide(
+    isDiagnosticsOnly ? 'settingsDiagnostics'
+      : isGuardrailsOnly ? 'settingsGuardrails'
+      : isSystemOnly ? 'settingsSystem'
+      : 'settings'
+  );
   const navigate = useNavigate();
   const { profile, setProfile } = useProfile();
   const { accounts } = useAccounts();
@@ -422,6 +429,10 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
               <span className="settings-status-pip-static purple" />
               <span>{profileCompleteness}% Calibrated</span>
             </div>
+            <SectionHelpButton
+              guideKey={isGuardrailsOnly ? 'settingsGuardrails' : 'settingsSystem'}
+              title={isGuardrailsOnly ? 'Trading Limits & Guardrails Guide' : 'App Settings & System Guide'}
+            />
           </div>
         </div>
 

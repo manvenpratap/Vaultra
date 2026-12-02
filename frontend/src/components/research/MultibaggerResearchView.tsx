@@ -24,6 +24,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { InstrumentLogo } from '../common/InstrumentLogo';
 import { LoadingState } from '../common/StateView';
 import './MultibaggerResearchView.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 type ViewMode = 'deep_dive' | 'portfolio_audit' | 'themes';
 
@@ -438,6 +439,7 @@ export function MultibaggerResearchView() {
             >
               <Sparkles size={14} /> India Themes
             </button>
+            <SectionHelpButton guideKey="labMultibagger" title="Multibagger 8-Dimension Guide" />
           </div>
         </div>
 

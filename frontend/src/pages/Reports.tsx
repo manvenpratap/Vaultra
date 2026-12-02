@@ -54,6 +54,7 @@ import {
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { useRegisterSectionGuide } from '../context/guideStore';
 const Schedule112ATaxExporterView = lazy(() => import('../components/tax/Schedule112ATaxExporterView').then(m => ({ default: m.Schedule112ATaxExporterView })));
 const AisTaxReconciliationView = lazy(() => import('../components/tax/AisTaxReconciliationView').then(m => ({ default: m.AisTaxReconciliationView })));
 const TaxLossCascade = lazy(() => import('../components/common/TaxLossCascade').then(m => ({ default: m.TaxLossCascade })));
@@ -91,6 +92,20 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
     if (defaultTab) return defaultTab;
     return 'pnl';
   });
+
+  const REPORT_GUIDE_MAP: Record<string, string> = {
+    pnl: 'reportsPnl',
+    tradebook: 'reportsTradebook',
+    ledger: 'reportsLedger',
+    today: 'reportsToday',
+    funds: 'reportsFunds',
+    harvesting: 'reportsHarvesting',
+    dividends: 'reportsDividends',
+    schedule112a: 'reportsSchedule112a',
+    ais_reconciliation: 'reportsAis',
+  };
+  const activeReportGuideKey = REPORT_GUIDE_MAP[activeTab] || 'reports';
+  useRegisterSectionGuide(activeReportGuideKey);
 
   useEffect(() => {
     const search = new URLSearchParams(location.search);
@@ -1202,6 +1217,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
               >
                 <RefreshCw size={12} /> Refresh
               </button>
+              <SectionHelpButton guideKey={activeReportGuideKey} label="Guide" />
             </div>
           </div>
 

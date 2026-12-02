@@ -1658,6 +1658,7 @@ export function Trading({ section }: TradingProps = {}) {
                 <RefreshCw size={11} className={isRefreshingPositions ? 'spin-icon' : ''} />
                 <span>Refresh</span>
               </button>
+              <SectionHelpButton guideKey="tradingAuditLog" title="Order Books & Audit Log Guide" />
             </div>
           </div>
         </div>
@@ -2254,6 +2255,7 @@ export function Trading({ section }: TradingProps = {}) {
                           <AlertOctagon size={12} /> Cancel All
                         </button>
                         <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+                        <SectionHelpButton guideKey="tradingOrderForm" title="Order Router & Safety Guide" />
                       </div>
                     </div>
                     <div className="dock-body">
@@ -2294,7 +2296,13 @@ export function Trading({ section }: TradingProps = {}) {
           )}
 
           {section === 'charts' && (
-            <div style={{ width: '100%' }}>
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Interactive Price Chart · {tradeSymbol}
+                </span>
+                <SectionHelpButton guideKey="tradingCharts" title="Live Charting Guide" label="Guide" />
+              </div>
               <MultiChartGrid
                 initialSymbol={tradeSymbol}
                 availableSymbols={availableSymbols}
@@ -2327,6 +2335,7 @@ export function Trading({ section }: TradingProps = {}) {
                     />
                   </div>
                   <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
+                  <SectionHelpButton guideKey="tradingMarketDepth" title="L2 Market Depth & OFI Guide" />
                 </div>
               </div>
               <div className="dock-body">
@@ -2345,6 +2354,7 @@ export function Trading({ section }: TradingProps = {}) {
                 <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
                   <Activity size={15} color="var(--accent-cyan)" /> GTT Orders (Good Till Triggered)
                 </span>
+                <SectionHelpButton guideKey="tradingGtt" title="Multi-Vault GTT Triggers Guide" />
               </div>
               <div className="dock-body">
                 <GTTManager embedded />
@@ -2360,7 +2370,10 @@ export function Trading({ section }: TradingProps = {}) {
                     <span style={{ fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '7px' }}>
                       <Target size={15} color="var(--accent-cyan)" /> Smart Trailing Stop
                     </span>
-                    <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="acb-exchange-tag mono">{tradeSymbol} &middot; {formatCurrency(currentLtp)}</span>
+                      <SectionHelpButton guideKey="tradingTrailingStop" title="Ratchet Trailing Stop Guide" />
+                    </div>
                   </div>
                   <div className="dock-body">
                     <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} embedded />

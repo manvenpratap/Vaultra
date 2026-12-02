@@ -22,6 +22,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { generateRebalancePlan } from '../../utils/api';
 import { RebalanceExecutionModal } from './RebalanceExecutionModal';
 import { MultiVaultOrbit } from '../common/MultiVaultOrbit';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 import './FamilyRebalancingSection.css';
 
 export const ACCOUNT_PALETTE = [
@@ -378,6 +379,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                 </>
               )}
             </button>
+            <SectionHelpButton guideKey="rebalance" title="Family Rebalancer Guide" />
           </div>
         </div>
       </div>

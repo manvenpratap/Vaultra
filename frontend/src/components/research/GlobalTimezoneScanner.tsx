@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { fetchGlobalTimezoneMacro } from '../../utils/api';
 import './GlobalTimezoneScanner.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 interface GlobalMarketRow {
   symbol: string;
@@ -129,6 +130,7 @@ export function GlobalTimezoneScanner() {
             <RefreshCw size={14} className={refreshing ? 'gtz-spin' : ''} aria-hidden="true" />
             <span>{refreshing ? 'Refreshing...' : 'Force Sync Live Feeds'}</span>
           </button>
+          <SectionHelpButton guideKey="labTimezone" title="Global Macro Lead-Lag Guide" />
         </div>
       </header>
 

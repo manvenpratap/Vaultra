@@ -7,6 +7,7 @@ import { fetchEventCalendar, EventCalendarReport } from '../../utils/api';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './EventCalendarWidget.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 type SwimlaneName = 'F&O Expiries' | 'RBI MPC & Macro' | 'Earnings' | 'Dividends & Corp';
 
@@ -215,11 +216,14 @@ export function EventCalendarWidget() {
           </p>
         </div>
 
-        <div className={`event-risk-status-pill risk-${report.risk_level.toLowerCase()}`}>
-          {report.risk_level === 'HIGH_VOLATILITY' && <AlertTriangle size={15} />}
-          {report.risk_level === 'CAUTION' && <AlertCircle size={15} />}
-          {report.risk_level === 'NORMAL' && <Clock size={15} />}
-          <span>{report.risk_level}: {report.posture_directive}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div className={`event-risk-status-pill risk-${report.risk_level.toLowerCase()}`}>
+            {report.risk_level === 'HIGH_VOLATILITY' && <AlertTriangle size={15} />}
+            {report.risk_level === 'CAUTION' && <AlertCircle size={15} />}
+            {report.risk_level === 'NORMAL' && <Clock size={15} />}
+            <span>{report.risk_level}: {report.posture_directive}</span>
+          </div>
+          <SectionHelpButton guideKey="labCalendar" title="Event & Expiry Sentinel Guide" />
         </div>
       </div>
 

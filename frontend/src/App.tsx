@@ -9,6 +9,7 @@ import { MobileNavProvider } from './context/MobileNavContext';
 import { AppModalProvider } from './context/AppModalContext';
 import { CommandPaletteProvider } from './context/CommandPaletteContext';
 import { QuickTradeProvider, useQuickTrade } from './context/QuickTradeContext';
+import { GuideProvider } from './context/GuideContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { SessionMonitorBanner } from './components/layout/SessionMonitorBanner';
@@ -290,7 +291,9 @@ function App() {
               <QuickTradeProvider>
                 <Router>
                   <CommandPaletteProvider>
-                    <AppInner />
+                    <GuideProvider>
+                      <AppInner />
+                    </GuideProvider>
                   </CommandPaletteProvider>
                 </Router>
               </QuickTradeProvider>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
 import { Shield, Activity, Clock, BarChart2 } from 'lucide-react';
 import './QuantLab.css';
 
@@ -40,9 +41,12 @@ export function QuantLabIndex() {
             <span>MARKET SCANNERS, OPTIONS &amp; ALGOS</span>
           </div>
 
-          <h1 className="quant-lab-hero-title v-hero-title">
-            Research &amp; Algos
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="quant-lab-hero-title v-hero-title" style={{ margin: 0 }}>
+              Research &amp; Algos
+            </h1>
+            <SectionHelpButton guideKey="quantLabIndex" label="Hub Guide" />
+          </div>
 
           <p className="v-hero-description">
             Scan stocks for breakouts and momentum, inspect live options chains, backtest automated strategies, practice with paper trades, and compare brokerage fees.

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Crosshair, Clock, Columns2, Maximize2, Minimize2, ArrowLeft, ArrowRight } from 'lucide-react';
 import { SMCScanner } from '../components/research/SMCScanner';
 import { OptionsMatrix } from '../components/research/OptionsMatrix';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
 import './QuantLab.css';
 
 type CockpitSplit = '50-50' | '60-40' | '40-60' | 'focus-left' | 'focus-right';
@@ -55,6 +56,7 @@ export function CockpitView() {
                 <Columns2 size={13} className="text-cyan" /><span>DUAL RADAR COCKPIT</span>
               </span>
             </div>
+            <SectionHelpButton guideKey="labCockpit" label="Cockpit Guide" />
           </div>
         </div>
       </section>

@@ -24,6 +24,7 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { getThemeToken } from '../../utils/themeHelper';
 import { formatCompactCurrency, formatCurrency } from '../../utils/formatters';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 import './MarkovRegimePanel.css';
 
 interface MarkovRegimePanelProps {
@@ -1226,6 +1227,7 @@ export const MarkovRegimePanel: React.FC<MarkovRegimePanelProps> = ({
             <RefreshCw size={13} className={loadingRegime ? 'markov-spin' : ''} />
             Refit HMM
           </button>
+          <SectionHelpButton guideKey="markovRegime" title="Markov Regime HMM & MCMC Guide" />
         </div>
       </div>
 

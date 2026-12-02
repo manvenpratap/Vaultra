@@ -28,8 +28,9 @@ import {
   HelpCircle,
   ArrowUpDown
 } from 'lucide-react';
-import { SectionHelpModal } from '../common/SectionHelpModal';
+import { SectionHelpModal, SectionHelpButton } from '../common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../../content/sectionHelpData';
+import { useRegisterSectionGuide } from '../../context/guideStore';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { 
   apiFetch,
@@ -922,6 +923,15 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   const [activeSection, setActiveSection] = useState<'engine' | 'allocation' | 'strategies' | 'correlation' | 'blotter'>(
     initialSection === 'specs' ? 'engine' : (initialSection || 'engine')
   );
+  const algoGuideMap: Record<typeof activeSection, string> = {
+    engine: 'labAlgos',
+    allocation: 'labAlgosAllocation',
+    strategies: 'labAlgosStrategies',
+    correlation: 'labAlgosCorrelation',
+    blotter: 'labBlotter',
+  };
+  const currentAlgoGuideKey = algoGuideMap[activeSection] || 'labAlgos';
+  useRegisterSectionGuide(currentAlgoGuideKey);
   const [isProtocolModalOpen, setIsProtocolModalOpen] = useState(initialSection === 'specs');
   const [isCorrHelpOpen, setIsCorrHelpOpen] = useState(false);
 
@@ -1666,6 +1676,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               <RefreshCw size={12} />
               <span>Refresh MTM</span>
             </button>
+            <SectionHelpButton guideKey="labBlotter" title="12-Algo Paper MTM Blotter Guide" />
 
             {openCount > 0 ? (
               <button
@@ -2265,6 +2276,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                       </>
                     )}
                   </span>
+                  <SectionHelpButton guideKey="labAlgos" title="12-Algo Execution Engine Guide" />
                 </div>
                 <p className="algo-card-desc">
                   Peak margin <strong className="mono">{formatFullInr(config.peakCapital)}</strong> ({config.peakPctOfCapital}% on {config.peakDay}) &bull;{' '}
@@ -2328,8 +2340,11 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                   achieving <strong className="mono text-cyan">~{config.efficiency.toFixed(2)}x capital efficiency</strong>.
                 </p>
               </div>
-              <div className="algo-efficiency-badge mono">
-                ~{config.efficiency.toFixed(1)}x Efficiency
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="algo-efficiency-badge mono">
+                  ~{config.efficiency.toFixed(1)}x Efficiency
+                </div>
+                <SectionHelpButton guideKey="labAlgosAllocation" title="Margin Recycling & Allocation Guide" />
               </div>
             </div>
 
@@ -2455,6 +2470,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                       </>
                     )}
                   </span>
+                  <SectionHelpButton guideKey="labAlgos" title="12-Algo Execution Engine Guide" />
                 </div>
                 <p className="algo-card-desc">
                   Active lot sizing, total profit contribution, and standalone max drawdown under current allocation.
@@ -2673,6 +2689,9 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               >
                 Option Spreads (4)
               </button>
+            </div>
+            <div style={{ marginLeft: 'auto' }}>
+              <SectionHelpButton guideKey="labAlgosStrategies" label="12 Algos Guide" />
             </div>
           </div>
 

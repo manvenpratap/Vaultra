@@ -19,6 +19,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './MarketNewsFeed.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 interface NewsItem {
   id: string;
@@ -230,9 +231,12 @@ export function MarketNewsFeed() {
           </h2>
         </div>
 
-        <button onClick={loadNews} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '12px' }}>
-          <RotateCw size={14} /> Refresh News Feed
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button onClick={loadNews} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '12px' }}>
+            <RotateCw size={14} /> Refresh News Feed
+          </button>
+          <SectionHelpButton guideKey="labNews" title="Market News & Sentiment Guide" />
+        </div>
       </div>
 
       {/* Toast Notification */}

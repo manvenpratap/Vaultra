@@ -6,6 +6,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { AuctionComboModal } from './AuctionComboModal';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 import './AuctionYieldScanner.css';
 
 interface AuctionYieldScannerProps {
@@ -186,6 +187,7 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
           >
             <RefreshCw size={13} className={loading ? 'spin-icon' : ''} />
           </button>
+          <SectionHelpButton guideKey="auctions" title="Auction & Buyback Yield Guide" />
         </div>
       </div>
 

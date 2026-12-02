@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Activity, Compass, Newspaper, Radio } from 'lucide-react';
 import { MarketMoodWidget } from './MarketMoodWidget';
 import { SectorPulseWidget } from './SectorPulseWidget';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 export function MarketMoodHub() {
   return (
@@ -40,6 +41,7 @@ export function MarketMoodHub() {
           <Link to="/lab/news" className="btn-secondary" style={{ fontSize: '11.5px', padding: '6px 12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             <Newspaper size={13} color="var(--accent-amber)" /> Market News
           </Link>
+          <SectionHelpButton guideKey="labMood" label="Guide" />
         </div>
       </div>
 

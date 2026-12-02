@@ -16,6 +16,7 @@ import { useQuickTrade } from '../../context/QuickTradeContext';
 import { VolatilitySurface3D } from '../common/VolatilitySurface3D';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 import './OptionsMatrix.css';
 
 type MatrixSubView = 'clock' | 'apex' | 'chain' | 'carry' | 'rsi' | 'volsurf';
@@ -391,6 +392,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                 <RefreshCw size={14} className={loading ? 'spinning' : ''} />
                 <span>{lastRefreshed || 'Update'}</span>
               </button>
+              <SectionHelpButton guideKey="labOptions" title="Option Clock & Max Pain Guide" />
             </div>
           </div>
 

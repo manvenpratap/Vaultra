@@ -9,6 +9,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { useQuickTrade } from '../../context/QuickTradeContext';
 import { useTablePagination, useTableSort } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 import './SMCScanner.css';
 
 export interface SMCSetup {
@@ -403,7 +404,10 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
           <div className="smc-telemetry-header">
             <div className="smc-header-left">
               <div className="smc-badge-pill">INSTITUTIONAL SMC SCANNER</div>
-              <h2 className="smc-title">Smart Money Concepts & Order Blocks</h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <h2 className="smc-title" style={{ margin: 0 }}>Smart Money Concepts & Order Blocks</h2>
+                <SectionHelpButton guideKey="labSmc" title="SMC & Order Block Scanner Guide" />
+              </div>
               <p className="smc-subtitle">
                 Algorithmic detection of institutional demand/supply order blocks, fair value gaps, and liquidity sweeps across NSE F&amp;O.
               </p>

@@ -33,6 +33,7 @@ import {
 import { formatCurrency, resolveSipFundDisplay } from '../../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../../content/sectionHelpData';
+import { useRegisterSectionGuide } from '../../context/guideStore';
 import { DirectConflictResolverModal } from './DirectConflictResolverModal';
 import { CrisisStressSimulator } from '../portfolio/CrisisStressSimulator';
 import { SmartSIPSweepModal } from './SmartSIPSweepModal';
@@ -726,6 +727,20 @@ export function MFOverlapAnalyzer({
       setActiveTab(initialTab);
     }
   }, [initialTab]);
+
+  const activeGuideKey =
+    activeTab === 'funds' ? 'mfSchemes'
+      : activeTab === 'stocks' ? 'mfStocks'
+      : activeTab === 'sectors' ? 'mfAllocation'
+      : activeTab === 'mcap' ? 'mfMcap'
+      : activeTab === 'factors' ? 'mfFactors'
+      : activeTab === 'stress' ? 'mfStress'
+      : activeTab === 'observations' ? 'mfObservations'
+      : activeTab === 'smart_sip' ? 'mfSips'
+      : activeTab === 'smart_swp' ? 'mfSwp'
+      : 'mfOverlap';
+
+  useRegisterSectionGuide(activeGuideKey);
   const [stockSearch, setStockSearch] = useState(() => searchParams.get('q') || '');
 
   useEffect(() => {
@@ -1107,15 +1122,8 @@ export function MFOverlapAnalyzer({
       <div className="mf-overlap-header">
         <div className="mf-header-help-corner">
           <SectionHelpButton
-            onClick={() => setShowHelpModal(true)}
-            title={
-              activeTab === 'funds' ? SECTION_HELP_DATA.mfSchemes.title
-                : (activeTab === 'sectors' || activeTab === 'mcap') ? SECTION_HELP_DATA.mfAllocation.title
-                : (activeTab === 'factors' || activeTab === 'stress' || activeTab === 'observations') ? SECTION_HELP_DATA.mfFactors.title
-                : activeTab === 'smart_sip' ? SECTION_HELP_DATA.mfSips.title
-                : activeTab === 'smart_swp' ? SECTION_HELP_DATA.mfSwp.title
-                : SECTION_HELP_DATA.mfOverlap.title
-            }
+            guideKey={activeGuideKey}
+            title={(SECTION_HELP_DATA[activeGuideKey] || SECTION_HELP_DATA.mfOverlap).title}
           />
         </div>
         <div className="mf-header-title-stack">
@@ -4129,14 +4137,7 @@ export function MFOverlapAnalyzer({
       <SectionHelpModal
         isOpen={showHelpModal}
         onClose={() => setShowHelpModal(false)}
-        content={
-          activeTab === 'funds' ? SECTION_HELP_DATA.mfSchemes
-            : (activeTab === 'sectors' || activeTab === 'mcap') ? SECTION_HELP_DATA.mfAllocation
-            : (activeTab === 'factors' || activeTab === 'stress' || activeTab === 'observations') ? SECTION_HELP_DATA.mfFactors
-            : activeTab === 'smart_sip' ? SECTION_HELP_DATA.mfSips
-            : activeTab === 'smart_swp' ? SECTION_HELP_DATA.mfSwp
-            : SECTION_HELP_DATA.mfOverlap
-        }
+        content={SECTION_HELP_DATA[activeGuideKey] || SECTION_HELP_DATA.mfOverlap}
       />
 
       {/* ── Direct Stock vs MF Conflict Resolver Modal ── */}

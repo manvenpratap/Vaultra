@@ -7,6 +7,7 @@ import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './ArbitrageSpreadScanner.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 interface ArbitrageSpreadScannerProps {
   accountId?: string;
@@ -215,6 +216,7 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
             <RefreshCw size={13} className={loading ? 'spin-icon' : ''} />
             Scan Quotes
           </button>
+          <SectionHelpButton guideKey="labArbitrage" title="Cash-Futures Basis Arbitrage Guide" />
         </div>
       </div>
 

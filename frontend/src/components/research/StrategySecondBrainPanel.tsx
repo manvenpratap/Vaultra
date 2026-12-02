@@ -17,6 +17,7 @@ import {
   runStrategyPostMortem,
 } from '../../utils/api';
 import './StrategySecondBrainPanel.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 interface BrainNote {
   id: string;
@@ -190,10 +191,15 @@ export function StrategySecondBrainPanel() {
             <BookOpen size={14} aria-hidden="true" />
             <span>CLOSED-LOOP POST-MORTEM &amp; STRATEGY SECOND BRAIN</span>
           </div>
-          <h1 className="sbr-title">Strategy Knowledge Base &amp; Edge Survival Audit</h1>
-          <p className="sbr-subtitle">
-            Audits actual closed blotter executions after Indian statutory fees &amp; operating drag, diagnoses whipsaw/giveback failure modes, and stores structured quantitative research theses.
-          </p>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+            <div>
+              <h1 className="sbr-title">Strategy Knowledge Base &amp; Edge Survival Audit</h1>
+              <p className="sbr-subtitle">
+                Audits actual closed blotter executions after Indian statutory fees &amp; operating drag, diagnoses whipsaw/giveback failure modes, and stores structured quantitative research theses.
+              </p>
+            </div>
+            <SectionHelpButton guideKey="labBrain" title="Strategy Second Brain & Survival Audit Guide" label="Guide" />
+          </div>
         </div>
       </header>
 

@@ -1,10 +1,10 @@
-/* SectionHelpModal.css - Clean, Hallmark Dusk Contextual Help Modal */
+/* SectionHelpModal.css - Interactive Guides with Diagrams, Calculations & Worked Examples */
 
 .section-help-overlay {
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: rgba(3, 7, 18, 0.76);
+  background: rgba(3, 7, 18, 0.78);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   display: flex;
@@ -17,61 +17,30 @@
 
 .section-help-container {
   width: 100%;
-  max-width: 620px;
-  max-height: 85vh;
-  max-height: 85dvh;
-  background: var(--bg-card, #0e1526);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  max-width: 780px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  background: var(--glass-opaque, #111726);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
   border-radius: 16px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--glass-border-bright, rgba(255, 255, 255, 0.08));
   display: flex;
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
-  animation: sectionHelpModalIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sectionHelpModalIn 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes sectionHelpModalIn {
-  0% { transform: scale(0.96) translateY(6px); opacity: 0; }
+  0% { transform: scale(0.97) translateY(4px); opacity: 0.65; }
   100% { transform: scale(1) translateY(0); opacity: 1; }
-}
-
-.section-help-feature-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--text-secondary, #94a3b8);
-  animation: helpItemStagger 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@supports (animation-delay: calc(sibling-index() * 0.1s)) {
-  .section-help-feature-list .section-help-feature-item {
-    animation-delay: calc(sibling-index() * 0.03s);
-  }
-}
-
-@supports not (animation-delay: calc(sibling-index() * 0.1s)) {
-  .section-help-feature-list .section-help-feature-item:nth-child(1) { animation-delay: 0.03s; }
-  .section-help-feature-list .section-help-feature-item:nth-child(2) { animation-delay: 0.06s; }
-  .section-help-feature-list .section-help-feature-item:nth-child(3) { animation-delay: 0.09s; }
-  .section-help-feature-list .section-help-feature-item:nth-child(4) { animation-delay: 0.12s; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .section-help-feature-list .section-help-feature-item { animation: none; }
-}
-
-@keyframes helpItemStagger {
-  0% { opacity: 0; transform: translateX(8px); }
-  100% { opacity: 1; transform: translateX(0); }
 }
 
 .section-help-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 18px 24px 14px;
   border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   background: rgba(255, 255, 255, 0.02);
@@ -81,6 +50,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .section-help-badge {
@@ -89,7 +59,7 @@
   gap: 5px;
   font-size: 10.5px;
   font-weight: 700;
-  color: var(--accent-cyan, #70d6ff);
+  color: var(--accent-cyan, #38bdf8);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -104,19 +74,20 @@
 
 .section-help-close-btn {
   background: transparent;
-  border: none;
-  color: var(--text-muted, #64748b);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  color: var(--text-muted, #94a3b8);
   cursor: pointer;
   padding: 6px;
-  border-radius: 6px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .section-help-close-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary, #f1f5f9);
 }
 
@@ -132,8 +103,8 @@
 .section-help-card.summary-card {
   padding: 14px 18px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
 }
 
 .section-help-summary-text {
@@ -153,13 +124,301 @@
   margin: 0;
   font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: -0.1px;
-  color: var(--text-secondary, #cbd5e1);
+  letter-spacing: 0.01em;
+  color: var(--text-primary, #e2e8f0);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
+.help-icon-cyan { color: var(--accent-cyan, #38bdf8); }
+.help-icon-indigo { color: var(--color-accent, #818cf8); }
+.help-icon-amber { color: var(--accent-amber, #f59e0b); }
+.help-icon-emerald { color: var(--profit-green, #10b981); }
+
+/* ── Vector Flow & Architecture Diagrams ───────────────────────────── */
+.section-help-diagram-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--bg-surface, rgba(15, 23, 42, 0.55));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diagram-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.diagram-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-cyan, #38bdf8);
+}
+
+.diagram-caption {
+  font-size: 11.5px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.diagram-flow-rail {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.diagram-flow-step-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 135px;
+  min-width: 0;
+}
+
+.diagram-node {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  background: var(--bg-card, #111827);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.diagram-node.tone-cyan { border-color: color-mix(in srgb, var(--accent-cyan, #38bdf8) 42%, transparent); }
+.diagram-node.tone-indigo { border-color: color-mix(in srgb, var(--color-accent, #6366f1) 42%, transparent); }
+.diagram-node.tone-emerald { border-color: color-mix(in srgb, var(--profit-green, #10b981) 42%, transparent); }
+.diagram-node.tone-amber { border-color: color-mix(in srgb, var(--accent-amber, #f59e0b) 42%, transparent); }
+.diagram-node.tone-rose { border-color: color-mix(in srgb, var(--loss-red, #fb7185) 42%, transparent); }
+
+.diagram-node-step {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text-muted, #94a3b8);
+}
+
+.diagram-node-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary, #f1f5f9);
+  line-height: 1.3;
+}
+
+.diagram-node-sub {
+  font-size: 11px;
+  color: var(--text-secondary, #cbd5e1);
+  line-height: 1.35;
+}
+
+.diagram-connector {
+  color: var(--text-muted, #94a3b8);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.diagram-connector .connector-vert { display: none; }
+
+@media (max-width: 640px) {
+  .diagram-flow-rail {
+    flex-direction: column;
+  }
+  .diagram-flow-step-wrap {
+    flex-direction: column;
+    flex: none;
+  }
+  .diagram-node {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .diagram-connector .connector-horiz { display: none; }
+  .diagram-connector .connector-vert { display: block; }
+}
+
+.diagram-branches-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.diagram-branch-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  background: var(--bg-card, #111827);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diagram-branch-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-accent, #818cf8);
+}
+
+.diagram-branch-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--text-secondary, #cbd5e1);
+  line-height: 1.4;
+}
+
+.diagram-branch-note {
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+  padding-top: 4px;
+  border-top: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+/* ── Formulas & Worked Calculations ───────────────────────────────── */
+.section-help-calc-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.help-calc-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-surface, rgba(15, 23, 42, 0.5));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-calc-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary, #f1f5f9);
+}
+
+.help-calc-formula {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-accent, #6366f1) 10%, var(--bg-card, #0e1526));
+  border: 1px solid color-mix(in srgb, var(--color-accent, #6366f1) 28%, transparent);
+  color: var(--text-primary, #f8fafc);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.help-calc-vars {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--text-secondary, #cbd5e1);
+  line-height: 1.4;
+}
+
+.help-calc-example {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--profit-green, #10b981) 8%, transparent);
+  border-left: 3px solid var(--profit-green, #10b981);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.help-calc-example-lbl {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--profit-green, #10b981);
+}
+
+.help-calc-example-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-primary, #e2e8f0);
+}
+
+/* ── End-to-End Worked Scenarios ─────────────────────────────────── */
+.section-help-examples-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.help-example-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-surface, rgba(15, 23, 42, 0.5));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-example-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary, #f1f5f9);
+}
+
+.help-example-setup {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.help-example-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.help-example-result {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-cyan, #38bdf8) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #38bdf8) 28%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary, #f1f5f9);
+}
+
+.help-example-result-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent-cyan, #38bdf8);
+  flex-shrink: 0;
+}
+
+/* ── Features, Methodology & Tips ────────────────────────────────── */
 .section-help-feature-list {
   list-style: none;
   padding: 0;
@@ -194,7 +453,7 @@
   padding: 10px 14px;
   border-radius: 8px;
   background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -211,14 +470,14 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-secondary, #cbd5e1);
 }
 
 .section-help-tips-card {
   padding: 12px 16px;
   border-radius: 8px;
-  background: rgba(16, 185, 129, 0.06);
-  border: 1px solid rgba(16, 185, 129, 0.18);
+  background: rgba(16, 185, 129, 0.07);
+  border: 1px solid rgba(16, 185, 129, 0.22);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -252,21 +511,22 @@
 .section-help-dismiss-btn {
   padding: 8px 18px;
   border-radius: 8px;
-  background: var(--color-accent, #70d6ff);
-  color: #031326;
+  background-color: var(--color-accent-deep, #4338ca);
+  background-image: var(--btn-primary-bg, linear-gradient(135deg, #4f46e5 0%, #4338ca 100%));
+  color: #ffffff;
   border: none;
   font-weight: 700;
   font-size: 12.5px;
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
 }
 
 .section-help-dismiss-btn:hover {
-  filter: brightness(1.1);
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
-/* ── Section Help Trigger Button (subtle top-right icon) ── */
+/* ── Section Help Trigger Button ─────────────────────────────────── */
 .section-help-trigger-btn {
   display: inline-flex;
   align-items: center;
@@ -276,18 +536,32 @@
   padding: 0;
   border-radius: 999px;
   background: transparent;
-  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
-  color: var(--text-muted, #94a3b8);
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+  color: var(--text-secondary, #cbd5e1);
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   line-height: 1;
 }
 
+.section-help-trigger-btn.with-label {
+  width: auto;
+  height: 28px;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
+.section-help-trigger-label {
+  white-space: nowrap;
+}
+
 .section-help-trigger-btn:hover {
-  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary, #f8fafc);
-  border-color: color-mix(in srgb, var(--text-primary) 24%, transparent);
+  border-color: color-mix(in srgb, var(--text-primary) 26%, transparent);
 }
 
 .section-help-trigger-btn:focus-visible {
@@ -295,29 +569,83 @@
   outline-offset: 2px;
 }
 
-/* ── Light Theme Adaptations ── */
-[data-theme="light"] .section-help-overlay {
+/* ── Light / Swiss Theme Accessibility Overrides ───────────────────── */
+[data-theme="light"] .section-help-overlay,
+[data-theme="swiss"] .section-help-overlay {
   background: rgba(15, 23, 42, 0.45);
 }
 
-[data-theme="light"] .section-help-container {
+[data-theme="light"] .section-help-container,
+[data-theme="swiss"] .section-help-container {
   background: var(--bg-card);
-  border-color: rgba(0, 0, 0, 0.12);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.15);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16);
 }
 
-[data-theme="light"] .section-help-card.summary-card {
-  background: var(--bg-section);
+[data-theme="light"] .section-help-card.summary-card,
+[data-theme="swiss"] .section-help-card.summary-card,
+[data-theme="light"] .section-help-diagram-card,
+[data-theme="swiss"] .section-help-diagram-card,
+[data-theme="light"] .help-calc-card,
+[data-theme="swiss"] .help-calc-card,
+[data-theme="light"] .help-example-card,
+[data-theme="swiss"] .help-example-card {
+  background: var(--bg-section, #f8fafc);
   border-color: var(--border-color);
 }
 
-[data-theme="light"] .methodology-card {
-  background: var(--bg-primary);
+[data-theme="light"] .diagram-node,
+[data-theme="swiss"] .diagram-node,
+[data-theme="light"] .diagram-branch-box,
+[data-theme="swiss"] .diagram-branch-box,
+[data-theme="light"] .methodology-card,
+[data-theme="swiss"] .methodology-card {
+  background: var(--bg-card, #ffffff);
   border-color: var(--border-color);
 }
 
-[data-theme="light"] .section-help-tips-card {
-  background: rgba(5, 150, 105, 0.06);
-  border-color: rgba(5, 150, 105, 0.18);
+[data-theme="light"] .section-help-badge,
+[data-theme="swiss"] .section-help-badge,
+[data-theme="light"] .diagram-title,
+[data-theme="swiss"] .diagram-title,
+[data-theme="light"] .help-example-result-lbl,
+[data-theme="swiss"] .help-example-result-lbl,
+[data-theme="light"] .help-icon-cyan,
+[data-theme="swiss"] .help-icon-cyan {
+  color: color-mix(in srgb, var(--accent-cyan, #0284c7) 45%, #0f172a 55%);
 }
 
+[data-theme="light"] .diagram-branch-title,
+[data-theme="swiss"] .diagram-branch-title,
+[data-theme="light"] .help-icon-indigo,
+[data-theme="swiss"] .help-icon-indigo {
+  color: color-mix(in srgb, var(--color-accent, #4f46e5) 65%, #0f172a 35%);
+}
+
+[data-theme="light"] .methodology-label,
+[data-theme="swiss"] .methodology-label,
+[data-theme="light"] .help-icon-amber,
+[data-theme="swiss"] .help-icon-amber {
+  color: #92400e;
+}
+
+[data-theme="light"] .help-calc-example-lbl,
+[data-theme="swiss"] .help-calc-example-lbl,
+[data-theme="light"] .tip-bullet,
+[data-theme="swiss"] .tip-bullet,
+[data-theme="light"] .help-icon-emerald,
+[data-theme="swiss"] .help-icon-emerald {
+  color: #047857;
+}
+
+[data-theme="light"] .section-help-tips-card,
+[data-theme="swiss"] .section-help-tips-card {
+  background: rgba(5, 150, 105, 0.07);
+  border-color: rgba(5, 150, 105, 0.22);
+}
+
+[data-theme="light"] .section-help-trigger-btn,
+[data-theme="swiss"] .section-help-trigger-btn {
+  color: var(--text-secondary);
+  border-color: rgba(15, 23, 42, 0.2);
+}

@@ -8,6 +8,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency, formatCompactCurrency } from '../../utils/formatters';
 import './BrokerChargesComparison.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 type SegmentType = 'delivery' | 'intraday' | 'futures' | 'options';
 type BrokerId = 'zerodha' | 'groww' | 'angelone' | 'upstox' | 'dhan';
@@ -381,14 +382,17 @@ export function BrokerChargesComparison({
           </p>
         </div>
 
-        <div className="broker-stt-notice">
-          <ShieldCheck size={16} />
-          <span>
-            {segment === 'futures' && 'Futures STT: 0.02% on Sell Turnover (Budget Schedule)'}
-            {segment === 'options' && 'Options STT: 0.1% on Sell Premium Turnover'}
-            {segment === 'delivery' && 'Delivery STT: 0.1% on Buy & Sell + DP Charges on Sell'}
-            {segment === 'intraday' && 'Intraday STT: 0.025% on Sell Side Only'}
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="broker-stt-notice">
+            <ShieldCheck size={16} />
+            <span>
+              {segment === 'futures' && 'Futures STT: 0.02% on Sell Turnover (Budget Schedule)'}
+              {segment === 'options' && 'Options STT: 0.1% on Sell Premium Turnover'}
+              {segment === 'delivery' && 'Delivery STT: 0.1% on Buy & Sell + DP Charges on Sell'}
+              {segment === 'intraday' && 'Intraday STT: 0.025% on Sell Side Only'}
+            </span>
+          </div>
+          <SectionHelpButton guideKey="labCharges" title="2026 Broker Statutory Charges Guide" />
         </div>
       </div>
 

@@ -11,6 +11,7 @@ import {
   ArrowUpRight, 
   Clock, 
   RefreshCw,
+  BookOpen,
   X 
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
@@ -20,6 +21,7 @@ import { getRouteWayfinding } from '../../navigation/navRoutes';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { useMobileNav } from '../../context/MobileNavContext';
 import { useQuickTrade } from '../../context/QuickTradeContext';
+import { useGuide } from '../../context/guideStore';
 import { 
   fetchMarketRegime, 
   fetchInstitutionalFlow, 
@@ -53,6 +55,7 @@ export function Header() {
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
   const { openQuickTrade } = useQuickTrade();
+  const { openGuide } = useGuide();
   const marketPulseRef = useRef<HTMLDivElement>(null);
 
   // Live time updater for Market Popover
@@ -536,8 +539,21 @@ export function Header() {
           {/* Subtle Hairline Divider */}
           <div className="header-divider" aria-hidden="true" />
 
-          {/* Curated Utility Actions: Theme + Mobile QR + Notifications */}
+          {/* Curated Utility Actions: Guide + Theme + Mobile QR + Notifications */}
           <div className="header-utility-cluster">
+            {/* Page & Section Documentation Guide (Diagrams, Math & Examples) */}
+            <button
+              type="button"
+              className="header-guide-btn spell-haptic"
+              onClick={() => openGuide()}
+              title="Open detailed guide for this screen (diagrams, formulas & worked examples)"
+              data-tooltip="Detailed Guide (Diagrams, Formulas & Examples)"
+              aria-label="Open Page Guide"
+            >
+              <BookOpen size={14} />
+              <span className="header-guide-label">Guide</span>
+            </button>
+
             {/* Visual Design System Theme Engine */}
             <HeaderThemeDropdown />
 

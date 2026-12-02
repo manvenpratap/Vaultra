@@ -396,7 +396,7 @@ export function Dashboard() {
         <div className="dashboard-section-header">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <h2 className="dashboard-section-heading">Capital Trajectory &amp; Telemetry</h2>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
+            <SectionHelpButton guideKey="cockpitWidgets" title="Modular Live Intelligence Deck Guide" />
           </div>
         </div>
 

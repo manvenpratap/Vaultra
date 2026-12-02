@@ -1839,6 +1839,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                         <GanttChart size={13} />
                       </button>
                     </div>
+                    <SectionHelpButton guideKey="mfFolioLedger" title="My Funds Folio Ledger Guide" />
                   </div>
                 </div>
 
@@ -2484,6 +2485,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                       <GanttChart size={13} />
                     </button>
                   </div>
+                  <SectionHelpButton guideKey="mfSips" title="My SIPs & Dip-Catcher Guide" />
                 </div>
               </div>
 

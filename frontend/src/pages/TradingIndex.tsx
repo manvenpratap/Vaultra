@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
 import { Send, Target, Repeat, BarChart3, BookOpen } from 'lucide-react';
 import './TradingTerminal.css';
 
@@ -29,9 +30,12 @@ export function TradingIndex() {
             <span>MULTI-BROKER ORDER EXECUTION</span>
           </div>
 
-          <h1 className="trading-hero-title v-hero-title">
-            Trade &amp; Orders
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="trading-hero-title v-hero-title" style={{ margin: 0 }}>
+              Trade &amp; Orders
+            </h1>
+            <SectionHelpButton guideKey="tradingIndex" label="Hub Guide" />
+          </div>
 
           <p className="v-hero-description">
             Place orders across your connected Zerodha, Upstox, Angel One, and Groww accounts with pre-trade safety checks, GTT triggers, trailing stop-losses, and live market depth.

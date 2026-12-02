@@ -11,6 +11,7 @@ import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './DerivativesHedgingConsole.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 interface DerivativesHedgingConsoleProps {
   accountId?: string;
@@ -376,6 +377,7 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
           >
             <RefreshCw size={14} className={loading ? 'spin-icon' : ''} />
           </button>
+          <SectionHelpButton guideKey="labHedge" title="Institutional Beta Hedging Guide" />
         </div>
       </div>
 

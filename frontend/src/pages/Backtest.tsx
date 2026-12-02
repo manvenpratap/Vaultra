@@ -38,6 +38,9 @@ import { ExternalCsvAnalyzerModal } from '../components/backtest/ExternalCsvAnal
 import { ExcursionAndDrawdownPanel } from '../components/backtest/ExcursionAndDrawdownPanel';
 import './Backtest.css';
 
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
+import { useRegisterSectionGuide } from '../context/guideStore';
+
 const BACKTEST_TAB_ROUTES: Record<string, string> = {
   overview: '/lab/backtest',
   replay: '/lab/backtest/replay',
@@ -59,6 +62,17 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const navigate = useNavigate();
   const [showBentoOverview, setShowBentoOverview] = useState<boolean>(!embedded);
   const [showConfigPanel, setShowConfigPanel] = useState<boolean>(() => !initialTab || initialTab === 'overview' || initialTab === 'replay');
+  const btGuideMap: Record<string, string> = {
+    overview: 'backtestOverview',
+    replay: 'backtestReplay',
+    monte_carlo: 'backtestMonteCarlo',
+    walk_forward: 'backtestWalkForward',
+    robustness: 'backtestRobustness',
+    optimize: 'backtestOptimize',
+    compare: 'backtestCompare',
+    trades: 'backtestTrades',
+    monthly: 'backtestMonthly',
+  };
   // Config state
   const [symbol, setSymbol] = useState("NIFTY 50");
   const [quickSymbols, setQuickSymbols] = useState<string[]>([
@@ -95,6 +109,8 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [activeTab, setActiveTab] = useState<'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'robustness' | 'optimize' | 'compare' | 'trades' | 'monthly'>(initialTab || 'overview');
+  const currentBtGuideKey = btGuideMap[activeTab] || 'backtestOverview';
+  useRegisterSectionGuide(currentBtGuideKey);
   const [tradeSearch, setTradeSearch] = useState('');
 
   useEffect(() => {
@@ -2370,6 +2386,9 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     {tab.label}
                   </button>
                 ))}
+                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', padding: '0 8px' }}>
+                  <SectionHelpButton guideKey={currentBtGuideKey} label="Guide" />
+                </div>
               </div>
 
               {/* TAB 1: Equity Curve & Drawdown Chart */}

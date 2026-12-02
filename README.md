@@ -164,6 +164,7 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **Statutory Cost & Brokerage Arbitrage**: Exploits Indian statutory fee differentials (e.g. Zerodha ₹0 equity delivery brokerage vs Upstox flat ₹20/order + 18% GST) to minimize friction on cash investments.
   - **Dynamic Margin-Aware Hybrid Splitting**: Automatically fragments large orders across multiple vaults when a single account lacks sufficient free cash margin, preventing order rejections.
   - **Comprehensive Execution Audit Trail**: Real-time telemetry strip in the execution terminal, pre-flight verification badges, and an interactive audit drawer tracking cumulative price improvement (₹), statutory fee savings (₹), and realized alpha persisted locally.
+- **Interactive Workstation Guides (`GuideContext` & 90 Domain Manuals)**: Global top-bar `Guide` trigger plus inline `? Guide` triggers embedded on every hub, route, tab, and section header, providing interactive visual flow/branch diagrams, explicit mathematical equations, variable definitions, and worked Indian Rupee (`₹`) / NSE/SEBI calculations verified across Daylight, Swiss, and Dusk themes.
 - **Hallmark Dusk Design System**: High-craft financial workstation engineered under Hallmark standards — slate paper ground (`oklch(17.5% 0.014 268)`), smoked glass cards with lit top edges (`var(--glass-hi)`), Wix Madefor Display & Text typography, restrained periwinkle/apricot dual signals, instant focus rings (`:focus-visible`), and zero transition bloat.
 
 ---
@@ -265,7 +266,9 @@ MultiTrader/
 │       ├── index.css                # Premium dark glassmorphism design system
 │       ├── tokens.css               # Hallmark Dusk design tokens & mobile safe areas
 │       ├── App.tsx                  # React Router setup with 5 Core Hubs & backward redirects
-│       ├── components/              # UI components (OrderForm, AccountCard, MFOverlapAnalyzer, etc.)
+│       ├── components/              # UI components (OrderForm, AccountCard, MFOverlapAnalyzer, SectionHelpModal, etc.)
+│       ├── content/                 # Domain guide manuals (90 routes/sections with diagrams, math & examples)
+│       ├── context/                 # App, QuickTrade, and route-synced GuideContext providers
 │       ├── pages/                   # 5 Core Hubs (Cockpit, Portfolio, Trading, QuantLab, VaultsManagement)
 │       ├── hooks/                   # Custom WebSocket & API hooks
 │       ├── types/                   # TypeScript interfaces

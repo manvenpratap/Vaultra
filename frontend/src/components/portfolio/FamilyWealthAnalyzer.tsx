@@ -22,6 +22,8 @@ import { formatCurrency, formatPercent, getPnlClass } from '../../utils/formatte
 import { fetchWealthDashboard } from '../../utils/api';
 import { BrokerLogo } from '../accounts/BrokerLogo';
 import { CapitalSankeyFlow } from '../common/CapitalSankeyFlow';
+import { SectionHelpButton } from '../common/SectionHelpModal';
+import { useRegisterSectionGuide } from '../../context/guideStore';
 import './FamilyWealthAnalyzer.css';
 
 interface FamilyWealthAnalyzerProps {
@@ -64,6 +66,17 @@ export function FamilyWealthAnalyzer({
   onSwitchToAllocationEditor
 }: FamilyWealthAnalyzerProps) {
   const [activeSection, setActiveSection] = useState<'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey'>(initialSection || 'overview');
+
+  const analyzerGuideMap: Record<typeof activeSection, string> = {
+    overview: 'analyzerOverview',
+    allocation: 'analyzerAllocation',
+    vaults: 'analyzerVaults',
+    sectors: 'analyzerSectors',
+    holdings: 'analyzerHoldings',
+    sankey: 'analyzerSankey',
+  };
+  const currentAnalyzerGuideKey = analyzerGuideMap[activeSection] || 'analyzerOverview';
+  useRegisterSectionGuide(currentAnalyzerGuideKey);
 
   useEffect(() => {
     if (initialSection) {
@@ -319,6 +332,9 @@ export function FamilyWealthAnalyzer({
         >
           <GitCommit size={14} /> Kinetic Capital Flow
         </button>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+          <SectionHelpButton guideKey={currentAnalyzerGuideKey} label="Guide" />
+        </div>
       </div>
 
       {/* ── Executive Command Banner (Always Visible) ── */}

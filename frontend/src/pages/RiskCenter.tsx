@@ -49,6 +49,7 @@ import { MFOverlapAnalyzer } from '../components/mf/MFOverlapAnalyzer';
 import { DerivativesHedgingConsole } from '../components/research/DerivativesHedgingConsole';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { useRegisterSectionGuide } from '../context/guideStore';
 import './RiskCenter.css';
 
 ChartJS.register(
@@ -1299,6 +1300,11 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
   const navigate = useNavigate();
 
   const [activeSection, setActiveSection] = useState<RiskSection>(defaultSection);
+  const riskGuideKey =
+    activeSection === 'sectors' ? 'riskSectors'
+      : activeSection === 'stress' ? 'riskStress'
+      : 'riskCenter';
+  useRegisterSectionGuide(riskGuideKey);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -1568,6 +1574,9 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
             </button>
           );
         })}
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
+          <SectionHelpButton guideKey={riskGuideKey} label="Guide" />
+        </div>
       </nav>
 
       {/* 1. Exposure & Attribution Sub-Page */}

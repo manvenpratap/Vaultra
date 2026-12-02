@@ -25,6 +25,7 @@ import {
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import './DerivativesStrategyBuilder.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 type BiasType = 'all' | 'bullish' | 'bearish' | 'neutral' | 'volatile';
 type AnalyticsTab = 'payoff' | 'table' | 'greeks' | 'chain';
@@ -755,6 +756,7 @@ export function DerivativesStrategyBuilder() {
             <Bookmark size={13} />
             <span>Save</span>
           </button>
+          <SectionHelpButton guideKey="labStrategyBuilder" title="Derivatives Strategy Builder Guide" />
         </div>
       </div>
 

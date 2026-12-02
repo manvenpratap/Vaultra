@@ -735,6 +735,38 @@
   outline-offset: 2px;
 }
 
+.header-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--control-radius, 8px);
+  background: var(--bg-card, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  color: var(--text-secondary, #c7c7cc);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform var(--dur-micro, 120ms) ease, background-color var(--dur-micro, 120ms) ease, border-color var(--dur-micro, 120ms) ease, color var(--dur-micro, 120ms) ease;
+  outline: 2px solid transparent;
+}
+
+.header-guide-btn:hover {
+  color: var(--text-primary, #ffffff);
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--glass-border-bright, rgba(255, 255, 255, 0.22));
+}
+
+.header-guide-btn:focus-visible {
+  outline: 2px solid var(--color-focus, #0a84ff);
+  outline-offset: 2px;
+}
+
 .badge-dot {
   position: absolute;
   top: 5px;
@@ -836,6 +868,15 @@
   }
 
   .header-divider {
+    display: none;
+  }
+
+  .header-guide-btn {
+    width: 32px;
+    padding: 0;
+  }
+
+  .header-guide-label {
     display: none;
   }
 

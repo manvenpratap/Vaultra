@@ -15,6 +15,8 @@ import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { formatCurrency } from '../../utils/formatters';
 import { PairBasketModal } from './PairBasketModal';
 import './AlphaScreeners.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
+import { useRegisterSectionGuide } from '../../context/guideStore';
 
 interface PairSpreadPoint {
   date?: string;
@@ -336,6 +338,14 @@ interface AlphaScreenersProps {
 export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScreenersProps) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'vcp' | 'stockbee' | 'pairs' | 'exhaustion'>(initialTab);
+  const alphaGuideMap: Record<typeof activeTab, string> = {
+    vcp: 'labVcp',
+    stockbee: 'labStockbee',
+    pairs: 'labPairs',
+    exhaustion: 'labExhaustion',
+  };
+  const currentAlphaGuideKey = alphaGuideMap[activeTab] || 'labVcp';
+  useRegisterSectionGuide(currentAlphaGuideKey);
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
@@ -546,6 +556,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             <RefreshCw size={13} className={refreshing ? 'spin' : ''} />
             <span>{refreshing ? 'Scanning...' : 'Rescan'}</span>
           </button>
+          <SectionHelpButton guideKey={currentAlphaGuideKey} title="Alpha Screener Methodology & Formulas" />
         </div>
       </div>
 

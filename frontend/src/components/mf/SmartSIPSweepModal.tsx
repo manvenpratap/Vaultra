@@ -15,6 +15,7 @@ import { Account, SIPItem } from '../../types';
 import { BrokerLogo } from '../accounts/BrokerLogo';
 import { formatCurrency, resolveSipFundDisplay } from '../../utils/formatters';
 import { executeSmartSIPSweep, fetchSipSweepAdvisor, SipSweepAdvisorResponse, SmartEtfEvaluation } from '../../utils/api';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 import './SmartSIPSweepModal.css';
 
 export interface IndexETFOption {
@@ -440,17 +441,20 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
             </div>
           </div>
 
-          {!embedded && (
-          <button 
-            type="button" 
-            className="sip-sweep-close-btn" 
-            onClick={onClose}
-            disabled={isExecuting}
-            aria-label="Close Smart SIP Sweep modal"
-          >
-            <X size={16} />
-          </button>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <SectionHelpButton guideKey="mfSweep" title="Smart SIP Sweep Guide" />
+            {!embedded && (
+            <button 
+              type="button" 
+              className="sip-sweep-close-btn" 
+              onClick={onClose}
+              disabled={isExecuting}
+              aria-label="Close Smart SIP Sweep modal"
+            >
+              <X size={16} />
+            </button>
+            )}
+          </div>
         </div>
 
         {/* ── Modal Body ── */}

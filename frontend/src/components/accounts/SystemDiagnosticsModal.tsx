@@ -21,6 +21,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { fetchSystemDiagnostics, SystemDiagnosticsReport } from '../../utils/api';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 import './SystemDiagnosticsModal.css';
 
 interface SystemDiagnosticsModalProps {
@@ -254,6 +255,7 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
             <RefreshCw size={13} className={loading ? 'spin-fast' : ''} />
             <span>{loading ? 'Probing…' : 'Run Probes'}</span>
           </button>
+          <SectionHelpButton guideKey="settingsDiagnostics" title="System Health Diagnostics Guide" />
           {onClose && (
             <button
               type="button"

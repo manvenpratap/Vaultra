@@ -9,6 +9,7 @@ import { playMicroTickSound } from '../../utils/soundService';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './SectorRotationRRG.css';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 
 interface RRGTrailPoint {
   date: string;
@@ -335,6 +336,7 @@ export function SectorRotationRRG() {
             <RefreshCw size={14} className={loading ? 'spin' : ''} />
             <span>Recalculate RRG</span>
           </button>
+          <SectionHelpButton guideKey="labRrg" title="Relative Rotation Graph (RRG) Guide" />
         </div>
       </div>
 

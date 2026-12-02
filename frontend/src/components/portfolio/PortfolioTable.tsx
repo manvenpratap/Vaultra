@@ -16,6 +16,7 @@ import { useAppModal } from '../../context/AppModalContext';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import { ShimmerPrice } from '../common/ShimmerPrice';
+import { SectionHelpButton } from '../common/SectionHelpModal';
 import './PortfolioTable.css';
 
 interface PortfolioTableProps {
@@ -746,6 +747,10 @@ export function PortfolioTable({
               <GanttChart size={13} />
             </button>
           </div>
+          <SectionHelpButton
+            guideKey={_type === 'positions' ? 'openPositions' : 'equityHoldings'}
+            title={_type === 'positions' ? 'Open Positions Guide' : 'Equity Holdings Guide'}
+          />
         </div>
       </div>
 

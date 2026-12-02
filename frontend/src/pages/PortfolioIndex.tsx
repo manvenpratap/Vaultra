@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
 import { Scale, Layers, PieChart, Calendar, BarChart3, Receipt } from 'lucide-react';
 import './Portfolio.css';
 
@@ -30,9 +31,12 @@ export function PortfolioIndex() {
             <span>CONSOLIDATED PORTFOLIO &amp; MUTUAL FUNDS</span>
           </div>
 
-          <h1 className="portfolio-hero-title v-hero-title">
-            Family Portfolio &amp; Mutual Funds
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="portfolio-hero-title v-hero-title" style={{ margin: 0 }}>
+              Family Portfolio &amp; Mutual Funds
+            </h1>
+            <SectionHelpButton guideKey="portfolioIndex" label="Hub Guide" />
+          </div>
 
           <p className="v-hero-description">
             Track stocks, live F&amp;O positions, mutual funds, and SIPs across all connected family accounts. Spot overlapping funds, keep your asset mix balanced, and plan long-term wealth growth in one place.

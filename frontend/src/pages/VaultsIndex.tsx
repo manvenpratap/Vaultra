@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
 import { useAccounts } from '../hooks/useAccounts';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
 import { ShieldCheck, ShieldAlert, Users, Landmark, Sliders } from 'lucide-react';
 import './VaultsManagement.css';
 
@@ -30,9 +31,12 @@ export function VaultsIndex() {
             <span>CONNECTED ACCOUNTS, RISK &amp; TAX</span>
           </div>
 
-          <h1 className="vaults-hero-title v-hero-title">
-            Accounts, Risk &amp; Tax
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="vaults-hero-title v-hero-title" style={{ margin: 0 }}>
+              Accounts, Risk &amp; Tax
+            </h1>
+            <SectionHelpButton guideKey="vaultsIndex" label="Hub Guide" />
+          </div>
 
           <p className="v-hero-description">
             Manage broker logins, monitor portfolio risk and stress tests, export Schedule 112A &amp; AIS tax reports, and configure daily trading limits across all family accounts.

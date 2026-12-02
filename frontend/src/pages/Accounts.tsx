@@ -329,7 +329,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
           <div className="accounts-bento-header">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
               <h2 className="accounts-bento-title" style={{ margin: 0 }}>Vault Health &amp; Margins</h2>
-              <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
+              <SectionHelpButton guideKey="vaults" title="Connected Broker Vaults & Margins Guide" />
             </div>
           </div>
 
