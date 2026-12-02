@@ -2259,7 +2259,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                 </div>
               </div>
               )}
-              {(mfSection === 'factors' || mfSection === 'allocation' || mfSection === 'mcap') && (
+              {mfSection === 'factors' && (
                 <MFStyleBoxMatrix mfHoldings={mfHoldings} mfConvictionMap={mfConvictionMap} />
               )}
               {mfSection !== 'schemes' && (
@@ -2281,26 +2281,38 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                 }
                 visibleTabs={
                   mfSection === 'profiles' ? ['funds']
-                    : (mfSection === 'overlap' || mfSection === 'stocks') ? ['matrix', 'stocks']
-                    : (mfSection === 'allocation' || mfSection === 'mcap') ? ['sectors', 'mcap']
-                    : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? ['factors', 'stress', 'observations']
-                    : mfSection === 'swp' ? ['smart_swp', 'observations']
+                    : mfSection === 'overlap' ? ['matrix']
+                    : mfSection === 'stocks' ? ['stocks']
+                    : mfSection === 'allocation' ? ['sectors']
+                    : mfSection === 'mcap' ? ['mcap']
+                    : mfSection === 'factors' ? ['factors']
+                    : mfSection === 'stress' ? ['stress']
+                    : mfSection === 'observations' ? ['observations']
+                    : mfSection === 'swp' ? ['smart_swp']
                     : undefined
                 }
                 pageTitle={
                   mfSection === 'profiles' ? 'Scheme Holdings & Profiles'
-                    : (mfSection === 'overlap' || mfSection === 'stocks') ? 'Overlap & Duplication'
-                    : (mfSection === 'allocation' || mfSection === 'mcap') ? 'Sector & Cap Drift'
-                    : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? 'Factor Radar & Hedging'
-                    : mfSection === 'swp' ? 'SWP & Cashflow'
+                    : mfSection === 'overlap' ? 'Overlap Matrix'
+                    : mfSection === 'stocks' ? 'Cross-Asset Stocks'
+                    : mfSection === 'allocation' ? 'Sector Mix'
+                    : mfSection === 'mcap' ? 'Market-Cap Drift'
+                    : mfSection === 'factors' ? 'Factor Radar & Box'
+                    : mfSection === 'stress' ? 'Crisis Stress Simulator'
+                    : mfSection === 'observations' ? 'Diagnostic Audit'
+                    : mfSection === 'swp' ? 'Withdrawals (SWP)'
                     : undefined
                 }
                 pageSubtitle={
                   mfSection === 'profiles' ? 'Mutual fund folio holdings, TER profiles, factsheet mapping, and top underlying constituents.'
-                    : (mfSection === 'overlap' || mfSection === 'stocks') ? 'Pairwise scheme overlap matrix, concurrent SIP conflict detection, and underlying stock concentration.'
-                    : (mfSection === 'allocation' || mfSection === 'mcap') ? 'Look-through sector weights vs Nifty 50 and Large / Mid / Small-Cap drift vs SEBI risk models.'
-                    : (mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations') ? 'Smart Beta factor tilts, tactical ETF hedging blueprints, and historical crisis stress simulation.'
-                    : mfSection === 'swp' ? 'Tax-optimized Systematic Withdrawal planner and diagnostic portfolio observations.'
+                    : mfSection === 'overlap' ? 'Pairwise scheme overlap chord matrix, stock-cluster network topology, and high-overlap consolidation.'
+                    : mfSection === 'stocks' ? 'Look-through equity exposure combining direct Demat shares and mutual fund underlying holdings.'
+                    : mfSection === 'allocation' ? 'Consolidated Demat + Mutual Fund industry exposure benchmarked against Nifty 50 sector weights.'
+                    : mfSection === 'mcap' ? 'SEBI Large, Mid, and Small-Cap distribution compared against Conservative, Moderate, and Aggressive risk targets.'
+                    : mfSection === 'factors' ? 'Smart Beta 5-factor Quality / Momentum / Value / Low-Vol / Alpha tilts and tactical ETF hedging blueprints.'
+                    : mfSection === 'stress' ? 'Historical Black Swan & severe market crash simulation across your combined equity and fund exposure.'
+                    : mfSection === 'observations' ? 'Categorized AI diagnostic observations covering dual-SIP fee drag, Demat conflicts, and folio hygiene.'
+                    : mfSection === 'swp' ? 'Tax-minimized FIFO Systematic Withdrawal planner preserving your ₹1.25L annual LTCG exemption.'
                     : undefined
                 }
                 hideKpiStrip={mfSection === 'allocation' || mfSection === 'mcap' || mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations' || mfSection === 'sips' || mfSection === 'swp'}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as d3 from 'd3';
 import { InstrumentLogo } from '../common/InstrumentLogo';
 import {
@@ -707,6 +708,8 @@ export function MFOverlapAnalyzer({
   pageSubtitle,
   hideKpiStrip = false,
 }: MFOverlapAnalyzerProps) {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { openQuickTrade } = useQuickTrade();
   const [sweepTarget, setSweepTarget] = useState<{
     sip: SIPItem;
@@ -723,7 +726,23 @@ export function MFOverlapAnalyzer({
       setActiveTab(initialTab);
     }
   }, [initialTab]);
-  const [stockSearch, setStockSearch] = useState('');
+  const [stockSearch, setStockSearch] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) {
+      setStockSearch(q);
+    }
+  }, [searchParams]);
+
+  const navigateToStocks = (filterQuery?: string) => {
+    if (!visibleTabs || visibleTabs.includes('stocks')) {
+      if (filterQuery !== undefined) setStockSearch(filterQuery);
+      setActiveTab('stocks');
+      return;
+    }
+    navigate(filterQuery ? `/mf/stocks?q=${encodeURIComponent(filterQuery)}` : '/mf/stocks');
+  };
   const [schemeSearch, setSchemeSearch] = useState('');
   const [schemeFilterMode, setSchemeFilterMode] = useState<'all' | 'sip' | 'legacy'>('all');
   const [expandedSchemeIds, setExpandedSchemeIds] = useState<Record<string, boolean>>({});
@@ -1925,10 +1944,7 @@ export function MFOverlapAnalyzer({
                 <button
                   type="button"
                   className="blueprint-action-btn"
-                  onClick={() => {
-                    setActiveTab('stocks');
-                    setStockSearch(sector_rebalancing_blueprint.top_overweight_sector);
-                  }}
+                  onClick={() => navigateToStocks(sector_rebalancing_blueprint.top_overweight_sector)}
                 >
                   <Filter size={12} />
                   <span>Filter {sector_rebalancing_blueprint.top_overweight_sector} in Stock Holdings</span>
@@ -2213,7 +2229,7 @@ export function MFOverlapAnalyzer({
                 <button
                   type="button"
                   className="mcap-blueprint-btn"
-                  onClick={() => setActiveTab('stocks')}
+                  onClick={() => navigateToStocks()}
                 >
                   <Filter size={12} />
                   <span>Review Underlying Small-Caps</span>

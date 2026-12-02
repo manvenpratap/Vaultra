@@ -3690,7 +3690,7 @@ input[type="radio"] {
 /* Light, Swiss & Financial Theme Accessibility Contrast Overrides */
 [data-theme="light"] .text-amber,
 [data-theme="financial"] .text-amber {
-  color: #b45309 !important;
+  color: #92400e !important;
 }
 
 [data-theme="swiss"] .text-amber {
