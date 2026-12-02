@@ -1,4 +1,4 @@
-import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, MarginInfo, Quote, SIPItem, OpenOrder, AmoStatusResponse } from '../types';
+import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, PortfolioDailySummary, OrderRequest, MarginInfo, Quote, SIPItem, OpenOrder, AmoStatusResponse } from '../types';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 export type { Account };
 
@@ -503,6 +503,17 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
   }
 
   return result;
+};
+
+export const fetchPortfolioDailySummary = async (
+  accountId?: string,
+  refresh = false
+): Promise<PortfolioDailySummary | null> => {
+  const params = new URLSearchParams();
+  if (accountId && accountId !== 'ALL') params.set('account_id', accountId);
+  if (refresh) params.set('refresh', 'true');
+  const q = params.toString();
+  return apiFetch<PortfolioDailySummary | null>(`/portfolio/daily-summary${q ? `?${q}` : ''}`, {}, null);
 };
 
 export interface SystemDiagnosticsReport {

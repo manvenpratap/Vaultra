@@ -167,7 +167,7 @@ MOBILE_SCREEN_AUDIT_JS = r"""
     return { x: r.left, y: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
   };
 
-  // --- Color parsing supporting rgb(), rgba(), and CSS Color 4 color(srgb ...) + gradient stops ---
+  // --- Color parsing supporting rgb(), rgba(), color(srgb ...), and oklab(...) ---
   const parseColor = (raw) => {
     if (!raw || raw === 'none' || raw === 'transparent') return null;
     const mRgb = raw.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,/\s]+([\d.]+))?\s*\)/i);
@@ -177,6 +177,24 @@ MOBILE_SCREEN_AUDIT_JS = r"""
     const mSrgb = raw.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/i);
     if (mSrgb) {
       return [Number(mSrgb[1]) * 255, Number(mSrgb[2]) * 255, Number(mSrgb[3]) * 255, mSrgb[4] !== undefined ? Number(mSrgb[4]) : 1];
+    }
+    const mOklab = raw.match(/oklab\(\s*([+-]?[\d.]+%?)\s+([+-]?[\d.]+)\s+([+-]?[\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/i);
+    if (mOklab) {
+      const L = mOklab[1].endsWith('%') ? parseFloat(mOklab[1]) / 100 : Number(mOklab[1]);
+      const a = Number(mOklab[2]), b = Number(mOklab[3]);
+      const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+      const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+      const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+      const l = l_ * l_ * l_, m = m_ * m_ * m_, s = s_ * s_ * s_;
+      const to255 = (lin) => {
+        const clamped = Math.max(0, Math.min(1, lin));
+        const enc = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+        return enc * 255;
+      };
+      const r = to255(+4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+      const g = to255(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+      const bl = to255(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+      return [r, g, bl, mOklab[4] !== undefined ? Number(mOklab[4]) : 1];
     }
     return null;
   };
@@ -218,6 +236,8 @@ MOBILE_SCREEN_AUDIT_JS = r"""
       }
       const bg = parseColor(cst.backgroundColor);
       if (bg && bg[3] > 0.02) chain.push(bg);
+      // Stop walking ancestors once an opaque surface completely paints over any backdrop/gradient behind it
+      if (bg && bg[3] >= 0.99) break;
       cur = cur.parentElement;
     }
     let solid = [rootBg[0], rootBg[1], rootBg[2], 1];

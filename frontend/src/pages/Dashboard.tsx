@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import anime from 'animejs';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -25,6 +25,7 @@ import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTheme } from '../context/ThemeContext';
 import {
   fetchPortfolioSummary,
+  fetchPortfolioDailySummary,
   fetchPortfolioAnalyzer,
   fetchRiskTrajectory,
   fetchHoldings,
@@ -34,7 +35,7 @@ import {
   fetchAlgoPaperPositions,
   fetchMarkovRegime,
 } from '../utils/api';
-import { PortfolioSummary, Account } from '../types';
+import { PortfolioSummary, PortfolioDailySummary, Account } from '../types';
 import { formatCurrency, formatAccountingCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
@@ -187,6 +188,7 @@ export function Dashboard() {
   const [algoStatus, setAlgoStatus] = useState<any | null>(null);
   const [paperPositions, setPaperPositions] = useState<any | null>(null);
   const [markovRegime, setMarkovRegime] = useState<any | null>(null);
+  const [dailySummary, setDailySummary] = useState<PortfolioDailySummary | null>(null);
 
   const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
   const tickerSymbols = dynamicSymbols.length > 0
@@ -224,6 +226,7 @@ export function Dashboard() {
     setTrajectoryLoading(true);
     Promise.all([
       fetchPortfolioSummary(selectedAccountId).then(res => { if (!cancelled) setSummary(res); }),
+      fetchPortfolioDailySummary(selectedAccountId).then(res => { if (!cancelled) setDailySummary(res); }).catch(() => {}),
       fetchPortfolioAnalyzer().then(res => { if (!cancelled) setAnalyzerData(res); }),
       fetchHoldings(selectedAccountId).then((res: any) => {
         if (!cancelled) setLiveHoldings(Array.isArray(res) ? res : (res?.holdings || []));
@@ -281,6 +284,22 @@ export function Dashboard() {
   const connectedAccountsCount = accounts.filter(a => a.status === 'connected').length;
   const totalAvailableCash = accounts.reduce((sum, a) => sum + (margins[a.id]?.availableCash || 0), 0);
   const totalUsedMargin = accounts.reduce((sum, a) => sum + (margins[a.id]?.usedMargin || 0), 0);
+
+  const enrichedHoldings = useMemo(() => {
+    const symMap = dailySummary?.symbol_daily;
+    if (!symMap || liveHoldings.length === 0) return liveHoldings;
+    return liveHoldings.map((h) => {
+      const sym = String(h.symbol || h.tradingsymbol || '').trim().toUpperCase();
+      const d = sym ? symMap[sym] : undefined;
+      if (!d) return h;
+      return {
+        ...h,
+        day_change: h.day_change && Number(h.day_change) !== 0 ? h.day_change : d.day_change,
+        day_change_pct: h.day_change_pct && Number(h.day_change_pct) !== 0 ? h.day_change_pct : d.day_change_pct,
+        prev_close: h.prev_close && Number(h.prev_close) > 0 ? h.prev_close : d.prev_close,
+      };
+    });
+  }, [liveHoldings, dailySummary]);
 
   const eqVal = summary?.totalStockValue ?? (summary?.totalValue ? summary.totalValue * 0.724 : 0);
   const mfVal = summary?.totalMfValue ?? (summary?.totalValue ? summary.totalValue * 0.221 : 0);
@@ -343,13 +362,14 @@ export function Dashboard() {
 
       {/* ── UNIFIED LIVE WIDGET DECK ── */}
       <DashboardAdvancedWidgets
-        holdings={liveHoldings}
+        holdings={enrichedHoldings}
         accounts={accounts}
         margins={margins}
         algoStatus={algoStatus}
         paperPositions={paperPositions}
         markovRegime={markovRegime}
         analyzerData={analyzerData}
+        dailySummary={dailySummary}
         eqVal={eqVal}
         mfVal={mfVal}
         totalAvailableCash={totalAvailableCash}

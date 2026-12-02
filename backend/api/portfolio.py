@@ -123,6 +123,37 @@ async def get_summary(request: Request, account_id: Optional[str] = None, refres
     has_val = isinstance(data, dict) and float(data.get("total_value") or 0) > 0
     return _snapshot_or_persist(f"snapshot_summary_{account_id or 'all'}", data, has_val)
 
+
+@router.get("/daily-summary")
+async def get_daily_summary(request: Request, account_id: Optional[str] = None, refresh: bool = False):
+    pm = request.app.state.portfolio_manager
+    norm_account_id = None if (not account_id or account_id == "ALL") else account_id
+    scope_key = norm_account_id or "all"
+    fallback_holdings = state_db.get_state(f"snapshot_holdings_{scope_key}") or []
+    fallback_mf = state_db.get_state(f"snapshot_mf_{scope_key}") or []
+    account_labels: Dict[str, str] = {}
+    try:
+        from auth.credential_vault import credential_vault
+        for acc in credential_vault.get_accounts():
+            aid = str(acc.get("account_id") or "")
+            lbl = str(acc.get("label") or "")
+            if aid and lbl:
+                account_labels[aid] = lbl
+    except Exception:
+        pass
+    data = await pm.get_daily_pnl_summary(
+        account_id=norm_account_id,
+        force_refresh=refresh,
+        fallback_holdings=fallback_holdings if isinstance(fallback_holdings, list) else [],
+        fallback_mf=fallback_mf if isinstance(fallback_mf, list) else [],
+        account_labels=account_labels,
+    )
+    return _snapshot_or_persist(
+        f"snapshot_daily_summary_{scope_key}",
+        data,
+        isinstance(data, dict) and bool(data.get("available")),
+    )
+
 @router.get("/risk-score")
 async def get_risk_score(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager

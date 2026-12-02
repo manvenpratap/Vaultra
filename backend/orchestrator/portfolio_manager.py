@@ -741,6 +741,9 @@ class PortfolioManager:
                     logger.error(f"Error fetching holdings from broker: {account_holdings}")
                     continue
                 for holding in (account_holdings or []):
+                    close_p = float(getattr(holding, "close_price", 0.0) or 0.0)
+                    day_chg = float(getattr(holding, "day_change", 0.0) or 0.0)
+                    day_pct = float(getattr(holding, "day_change_pct", 0.0) or 0.0)
                     holdings_list.append({
                         "symbol": holding.symbol,
                         "qty": holding.qty,
@@ -749,6 +752,13 @@ class PortfolioManager:
                         "avg_price": holding.avg_price,
                         "currentPrice": holding.current_price,
                         "current_price": holding.current_price,
+                        "closePrice": close_p,
+                        "close_price": close_p,
+                        "prev_close": close_p,
+                        "dayChange": day_chg,
+                        "day_change": day_chg,
+                        "dayChangePct": day_pct,
+                        "day_change_pct": day_pct,
                         "pnl": holding.pnl,
                         "total_pnl": holding.pnl,
                         "pnlPct": holding.pnl_pct,
@@ -1302,3 +1312,267 @@ class PortfolioManager:
             }
 
         return await self._cached_call(key, _fetch, force_refresh=force_refresh)
+
+    async def get_daily_pnl_summary(
+        self,
+        account_id: Optional[str] = None,
+        force_refresh: bool = False,
+        fallback_holdings: Optional[List[Dict[str, Any]]] = None,
+        fallback_positions: Optional[List[Dict[str, Any]]] = None,
+        fallback_mf: Optional[List[Dict[str, Any]]] = None,
+        account_labels: Optional[Dict[str, str]] = None,
+    ) -> Dict[str, Any]:
+        """Compute verified 1-day MTM gain/loss across equities, intraday/F&O positions, and family vaults."""
+        key = f"daily_summary_{account_id or 'ALL'}"
+
+        async def _fetch():
+            import datetime
+            import time as _time
+
+            holdings, positions, mf_holdings = await asyncio.gather(
+                self.get_consolidated_holdings(account_id, force_refresh=force_refresh),
+                self.get_consolidated_positions(account_id, force_refresh=force_refresh),
+                self.get_consolidated_mf_holdings(account_id, force_refresh=force_refresh),
+                return_exceptions=True,
+            )
+
+            live_eq = holdings if isinstance(holdings, list) and holdings else []
+            using_snapshot = False
+            if not live_eq and fallback_holdings:
+                live_eq = list(fallback_holdings)
+                using_snapshot = True
+
+            live_pos = positions if isinstance(positions, list) and positions else list(fallback_positions or [])
+            live_mf = mf_holdings if isinstance(mf_holdings, list) and mf_holdings else list(fallback_mf or [])
+
+            # Build vault label map from registered broker clients + optional caller metadata
+            vault_label_map: Dict[str, str] = dict(account_labels or {})
+            for client in self._get_clients():
+                cid = str(getattr(client, "account_id", "") or "").strip()
+                lbl = str(getattr(getattr(client, "config", None), "label", "") or "").strip()
+                if cid and lbl and cid not in vault_label_map:
+                    vault_label_map[cid] = lbl
+
+            # Identify symbols that still need live quote (ltp + prev_close) resolution
+            symbols_need_quote: List[str] = []
+            seen_syms: set[str] = set()
+            for h in live_eq:
+                sym = str(h.get("symbol") or h.get("tradingsymbol") or "").strip().upper()
+                if not sym or sym in seen_syms:
+                    continue
+                seen_syms.add(sym)
+                prev_c = float(h.get("prev_close") or h.get("close_price") or h.get("closePrice") or 0.0)
+                curr_p = float(h.get("current_price") or h.get("currentPrice") or h.get("last_price") or 0.0)
+                if prev_c <= 0 or curr_p <= 0:
+                    symbols_need_quote.append(sym)
+
+            quote_map: Dict[str, Dict[str, Any]] = {}
+            if symbols_need_quote:
+                try:
+                    from api import market as market_api
+                    now_ts = _time.time()
+                    ttl = 60.0 if not force_refresh else 0.0
+                    fetch_list: List[str] = []
+                    for sym in symbols_need_quote:
+                        cached_q = market_api.QUOTE_CACHE.get(sym)
+                        cached_ts = market_api.QUOTE_TIMESTAMPS.get(sym, 0.0)
+                        if cached_q and float(cached_q.get("close") or 0.0) > 0 and (now_ts - cached_ts) < max(ttl, 300.0):
+                            quote_map[sym] = cached_q
+                        else:
+                            fetch_list.append(sym)
+                    if fetch_list:
+                        fetched = await asyncio.to_thread(market_api._sync_fetch_yf_quotes, fetch_list)
+                        for k, v in (fetched or {}).items():
+                            ku = k.upper()
+                            quote_map[ku] = v
+                            market_api.QUOTE_CACHE[ku] = v
+                            market_api.QUOTE_TIMESTAMPS[ku] = _time.time()
+                except Exception as exc:
+                    logger.warning(f"Daily PnL quote lookup notice: {exc}")
+
+            sym_agg: Dict[str, Dict[str, Any]] = {}
+            symbol_daily: Dict[str, Dict[str, Any]] = {}
+            vault_agg: Dict[str, Dict[str, Any]] = {}
+            equity_day_pnl = 0.0
+            equity_prev_value = 0.0
+            equity_curr_value = 0.0
+            unpriced_symbols: set[str] = set()
+            priced_symbols: set[str] = set()
+
+            for h in live_eq:
+                sym = str(h.get("symbol") or h.get("tradingsymbol") or "").strip().upper()
+                qty = float(h.get("qty") or h.get("total_qty") or 0.0)
+                if not sym or qty <= 0:
+                    continue
+
+                acc_id = str(h.get("account_id") or h.get("accountId") or "VAULT").strip()
+                broker = str(h.get("broker") or "BROKER").strip().upper()
+                acc_label = vault_label_map.get(acc_id, acc_id)
+
+                if acc_id not in vault_agg:
+                    vault_agg[acc_id] = {
+                        "account_id": acc_id,
+                        "label": acc_label,
+                        "broker": broker,
+                        "equity_day_pnl": 0.0,
+                        "positions_day_pnl": 0.0,
+                        "net_day_pnl": 0.0,
+                        "prev_value": 0.0,
+                        "day_pct": None,
+                        "gainers": 0,
+                        "losers": 0,
+                        "priced_count": 0,
+                    }
+
+                q = quote_map.get(sym, {})
+                prev_c = float(h.get("prev_close") or h.get("close_price") or h.get("closePrice") or 0.0)
+                curr_p = float(h.get("current_price") or h.get("currentPrice") or h.get("last_price") or 0.0)
+                unit_chg = float(h.get("day_change") or h.get("dayChange") or 0.0)
+                day_pct = float(h.get("day_change_pct") or h.get("dayChangePct") or 0.0)
+
+                if prev_c <= 0 and q:
+                    prev_c = float(q.get("close") or 0.0)
+                if curr_p <= 0 and q:
+                    curr_p = float(q.get("ltp") or 0.0)
+
+                # When live quote has both ltp & previous_close, prefer unified live market change
+                if q and float(q.get("ltp") or 0.0) > 0 and float(q.get("close") or 0.0) > 0 and (float(h.get("prev_close") or h.get("close_price") or 0.0) <= 0):
+                    curr_p = float(q["ltp"])
+                    prev_c = float(q["close"])
+                    unit_chg = round(curr_p - prev_c, 4)
+                    day_pct = round((unit_chg / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
+                elif prev_c > 0 and curr_p > 0:
+                    if unit_chg == 0.0 and curr_p != prev_c:
+                        unit_chg = round(curr_p - prev_c, 4)
+                    if day_pct == 0.0 and unit_chg != 0.0:
+                        day_pct = round((unit_chg / prev_c) * 100.0, 2)
+                else:
+                    unpriced_symbols.add(sym)
+                    continue
+
+                priced_symbols.add(sym)
+                row_day_pnl = round(qty * unit_chg, 2)
+                row_prev_val = round(qty * prev_c, 2)
+                row_curr_val = round(qty * curr_p, 2)
+
+                equity_day_pnl += row_day_pnl
+                equity_prev_value += row_prev_val
+                equity_curr_value += row_curr_val
+
+                va = vault_agg[acc_id]
+                va["equity_day_pnl"] += row_day_pnl
+                va["prev_value"] += row_prev_val
+                va["priced_count"] += 1
+                if row_day_pnl > 0.01:
+                    va["gainers"] += 1
+                elif row_day_pnl < -0.01:
+                    va["losers"] += 1
+
+                if sym not in sym_agg:
+                    sym_agg[sym] = {
+                        "symbol": sym,
+                        "qty": 0.0,
+                        "ltp": round(curr_p, 2),
+                        "prev_close": round(prev_c, 2),
+                        "day_change": round(unit_chg, 2),
+                        "day_change_pct": round(day_pct, 2),
+                        "day_pnl": 0.0,
+                        "current_value": 0.0,
+                        "prev_value": 0.0,
+                        "broker": broker,
+                    }
+                sa = sym_agg[sym]
+                sa["qty"] += qty
+                sa["day_pnl"] = round(sa["day_pnl"] + row_day_pnl, 2)
+                sa["current_value"] = round(sa["current_value"] + row_curr_val, 2)
+                sa["prev_value"] = round(sa["prev_value"] + row_prev_val, 2)
+
+                symbol_daily[sym] = {
+                    "ltp": round(curr_p, 2),
+                    "prev_close": round(prev_c, 2),
+                    "day_change": round(unit_chg, 2),
+                    "day_change_pct": round(day_pct, 2),
+                }
+
+            positions_day_pnl = 0.0
+            positions_count = len(live_pos)
+            for p in live_pos:
+                pos_pnl = float(p.get("pnl") or p.get("total_pnl") or 0.0)
+                positions_day_pnl += pos_pnl
+                acc_id = str(p.get("account_id") or p.get("accountId") or "VAULT").strip()
+                broker = str(p.get("broker") or "BROKER").strip().upper()
+                if acc_id not in vault_agg:
+                    vault_agg[acc_id] = {
+                        "account_id": acc_id,
+                        "label": vault_label_map.get(acc_id, acc_id),
+                        "broker": broker,
+                        "equity_day_pnl": 0.0,
+                        "positions_day_pnl": 0.0,
+                        "net_day_pnl": 0.0,
+                        "prev_value": 0.0,
+                        "day_pct": None,
+                        "gainers": 0,
+                        "losers": 0,
+                        "priced_count": 0,
+                    }
+                vault_agg[acc_id]["positions_day_pnl"] += pos_pnl
+
+            symbol_rows = list(sym_agg.values())
+            gainers = [r for r in symbol_rows if r["day_pnl"] > 0.01]
+            losers = [r for r in symbol_rows if r["day_pnl"] < -0.01]
+            flat_count = len(symbol_rows) - len(gainers) - len(losers)
+
+            gainers.sort(key=lambda x: x["day_pnl"], reverse=True)
+            losers.sort(key=lambda x: x["day_pnl"])
+
+            gross_gains = round(sum(r["day_pnl"] for r in gainers), 2)
+            gross_losses = round(sum(r["day_pnl"] for r in losers), 2)
+            net_day_pnl = round(equity_day_pnl + positions_day_pnl, 2)
+            equity_day_pct = round((equity_day_pnl / equity_prev_value) * 100.0, 2) if equity_prev_value > 0 else None
+
+            by_vault_list = []
+            for va in vault_agg.values():
+                va_net = round(va["equity_day_pnl"] + va["positions_day_pnl"], 2)
+                va["equity_day_pnl"] = round(va["equity_day_pnl"], 2)
+                va["positions_day_pnl"] = round(va["positions_day_pnl"], 2)
+                va["net_day_pnl"] = va_net
+                va["prev_value"] = round(va["prev_value"], 2)
+                va["day_pct"] = round((va["equity_day_pnl"] / va["prev_value"]) * 100.0, 2) if va["prev_value"] > 0 else None
+                by_vault_list.append(va)
+            by_vault_list.sort(key=lambda x: abs(x["net_day_pnl"]), reverse=True)
+
+            mf_value = round(sum(float(m.get("current_value") or m.get("currentValue") or 0.0) for m in live_mf), 2)
+            total_symbols = len(seen_syms)
+            priced_count = len(priced_symbols)
+            coverage_pct = round((priced_count / total_symbols) * 100.0, 1) if total_symbols > 0 else 0.0
+
+            return {
+                "available": priced_count > 0 or positions_count > 0,
+                "net_day_pnl": net_day_pnl,
+                "equity_day_pnl": round(equity_day_pnl, 2),
+                "equity_day_pct": equity_day_pct,
+                "equity_prev_value": round(equity_prev_value, 2),
+                "equity_curr_value": round(equity_curr_value, 2),
+                "positions_day_pnl": round(positions_day_pnl, 2),
+                "positions_count": positions_count,
+                "gross_gains_inr": gross_gains,
+                "gross_losses_inr": gross_losses,
+                "gainers_count": len(gainers),
+                "losers_count": len(losers),
+                "flat_count": flat_count,
+                "priced_symbols": priced_count,
+                "unpriced_symbols": len(unpriced_symbols),
+                "total_symbols": total_symbols,
+                "coverage_pct": coverage_pct,
+                "mf_count": len(live_mf),
+                "mf_value": mf_value,
+                "mf_note": "Mutual Fund NAV settles T-1 post-market via AMFI" if live_mf else "",
+                "top_gainers": gainers[:4],
+                "top_losers": losers[:4],
+                "by_vault": by_vault_list,
+                "symbol_daily": symbol_daily,
+                "data_source": "Cached Holdings + Exchange Close" if using_snapshot else "Live Broker + Exchange Quotes",
+                "as_of": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            }
+
+        return await self._cached_call(key, _fetch, ttl=60.0, force_refresh=force_refresh)

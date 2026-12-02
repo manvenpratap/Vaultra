@@ -553,9 +553,9 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
 
     const histCount = historyPoints.length;
     const lastHistIndex = histCount - 1;
-    const lastHistVal = historyPoints[lastHistIndex]?.total || currentAssets;
+    const lastHistVal = lastHistIndex >= 0 ? (historyPoints[lastHistIndex]?.total || currentAssets) : currentAssets;
 
-    const nullPadding = new Array(lastHistIndex).fill(null);
+    const nullPadding = new Array(Math.max(0, lastHistIndex)).fill(null);
     const ds: any[] = [];
 
     if (viewMode === 'consolidated') {

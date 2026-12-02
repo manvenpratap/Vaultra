@@ -104,6 +104,53 @@ def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
                 }
             except Exception as ex:
                 logger.debug(f"Could not parse yfinance quote for {orig}: {ex}")
+
+        # Single batched 5d daily history fallback for equity symbols where fast_info missed
+        missed = [
+            (orig, yf_sym)
+            for orig, yf_sym in zip(missing, yf_symbols)
+            if orig.upper() not in result and not yf_sym.startswith("^") and " " not in yf_sym
+        ]
+        if missed:
+            missed_tickers = list(dict.fromkeys(yf_sym for _, yf_sym in missed))
+            dl = yf.download(missed_tickers, period="5d", progress=False, threads=True, auto_adjust=False)
+            for orig, yf_sym in missed:
+                try:
+                    series = None
+                    if isinstance(dl, pd.DataFrame) and not dl.empty:
+                        if isinstance(dl.columns, pd.MultiIndex):
+                            if ("Close", yf_sym) in dl.columns:
+                                series = dl[("Close", yf_sym)]
+                            elif yf_sym in dl.columns.get_level_values(0):
+                                sub = dl[yf_sym]
+                                series = sub["Close"] if isinstance(sub, pd.DataFrame) and "Close" in sub else None
+                        elif "Close" in dl.columns and len(missed_tickers) == 1:
+                            series = dl["Close"]
+                    if series is None:
+                        continue
+                    closes = pd.to_numeric(series, errors="coerce").dropna()
+                    if len(closes) == 0:
+                        continue
+                    ltp = _finite_float(closes.iloc[-1], 0.0)
+                    if ltp <= 0:
+                        continue
+                    prev_close = _finite_float(closes.iloc[-2] if len(closes) >= 2 else closes.iloc[-1], ltp) or ltp
+                    chg_abs = round(ltp - prev_close, 2)
+                    chg_pct = round(((ltp - prev_close) / prev_close) * 100, 2) if prev_close > 0 else 0.0
+                    result[orig.upper()] = {
+                        "symbol": orig.upper(),
+                        "ltp": round(ltp, 2),
+                        "open": round(ltp, 2),
+                        "high": round(ltp, 2),
+                        "low": round(ltp, 2),
+                        "close": round(prev_close, 2),
+                        "volume": 0,
+                        "change": chg_abs,
+                        "changePct": chg_pct,
+                        "change_pct": chg_pct,
+                    }
+                except Exception as ex:
+                    logger.debug(f"Could not resolve fallback history quote for {orig}: {ex}")
     except Exception as e:
         logger.error(f"Error fetching yfinance live quotes: {e}")
     return result
@@ -424,7 +471,15 @@ async def get_quotes(symbols: str, request: Request):
                     QUOTE_TIMESTAMPS[k] = now
 
         _evict_quote_cache_if_needed()
-        payload = {s.upper(): result.get(s.upper(), QUOTE_CACHE.get(s.upper(), {})) for s in sym_list}
+        payload = {}
+        for s in sym_list:
+            su = s.upper()
+            val = result.get(su, QUOTE_CACHE.get(su))
+            if val is None:
+                val = {}
+                QUOTE_CACHE[su] = {}
+                QUOTE_TIMESTAMPS[su] = now
+            payload[su] = val
         if not fut.done():
             fut.set_result(payload)
         return payload
@@ -3310,6 +3365,10 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
         with open(cache_file, "rb") as f:
             return f.read()
 
+    neg_file = os.path.join(_LOGO_CACHE_DIR, f"{cache_key}_v2.neg")
+    if os.path.exists(neg_file) and (time.time() - os.path.getmtime(neg_file)) < 86400:
+        return None
+
     resolved_domain = domain
     if not resolved_domain and raw_sym and not cache_key.startswith("MF_"):
         try:
@@ -3322,6 +3381,11 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
             resolved_domain = None
 
     if not resolved_domain:
+        try:
+            with open(neg_file, "w") as nf:
+                nf.write("0")
+        except Exception:
+            pass
         return None
 
     candidate_urls = [
@@ -3332,7 +3396,7 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
     for url in candidate_urls:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=4.0) as resp:
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
                 ctype = (resp.headers.get("Content-Type") or "").lower()
                 data = resp.read()
                 if "image" in ctype and _is_high_res_image(data):
@@ -3341,6 +3405,11 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
                     return data
         except Exception:
             continue
+    try:
+        with open(neg_file, "w") as nf:
+            nf.write("0")
+    except Exception:
+        pass
     return None
 
 

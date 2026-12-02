@@ -2082,8 +2082,9 @@
 
 @media (max-width: 768px) {
   .dash-widget-card .spec-pill-toggle button,
-  .dash-widget-card .dash-momentum-toggle button {
-    min-height: 28px;
+  .dash-widget-card .dash-momentum-toggle button,
+  .dash-widget-card .dash-daily-toggle button {
+    min-height: 30px;
     min-width: 44px;
     padding: 4px 10px;
   }
@@ -2092,5 +2093,9 @@
   .dash-widget-card .dash-momentum-row {
     min-height: 36px;
     padding: 6px 4px;
+  }
+
+  .dash-widget-card .dash-daily-vault-row {
+    min-height: 44px;
   }
 }

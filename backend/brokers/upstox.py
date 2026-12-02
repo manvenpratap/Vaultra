@@ -933,6 +933,11 @@ class UpstoxClient(BrokerClient):
                             continue
                         avg_price = float(item.get("average_price", 0.0))
                         last_price = float(item.get("last_price", 0.0))
+                        close_price = float(item.get("close_price") or 0.0)
+                        day_chg_raw = item.get("day_change")
+                        day_pct_raw = item.get("day_change_percentage")
+                        day_change = float(day_chg_raw) if day_chg_raw is not None else ((last_price - close_price) if close_price > 0 and last_price > 0 else 0.0)
+                        day_change_pct = float(day_pct_raw) if day_pct_raw is not None else (((day_change / close_price) * 100.0) if close_price > 0 else 0.0)
                         pnl = float(item.get("pnl", (last_price - avg_price) * qty))
                         pnl_pct = (pnl / (qty * avg_price) * 100) if (qty * avg_price) > 0 else 0.0
 
@@ -944,7 +949,10 @@ class UpstoxClient(BrokerClient):
                             pnl=round(pnl, 2),
                             pnl_pct=round(pnl_pct, 2),
                             broker=self.broker_name,
-                            account_id=self.account_id
+                            account_id=self.account_id,
+                            close_price=close_price,
+                            day_change=round(day_change, 2),
+                            day_change_pct=round(day_change_pct, 2),
                         ))
                         # Cache instrument_key mapping from active holdings for instant order routing
                         ts_h = item.get("trading_symbol")

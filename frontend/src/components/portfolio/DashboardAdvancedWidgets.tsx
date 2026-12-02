@@ -11,6 +11,7 @@ import {
   Cpu,
   ShieldAlert,
   Receipt,
+  TrendingUp,
   ArrowUpRight,
   SlidersHorizontal,
   Eye,
@@ -20,7 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { Account, MarginInfo } from '../../types';
+import { Account, MarginInfo, PortfolioDailySummary } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import {
   CapitalSpectrumCardContent,
@@ -59,6 +60,7 @@ interface DashboardAdvancedWidgetsProps {
   paperPositions?: any | null;
   markovRegime?: any | null;
   analyzerData?: any | null;
+  dailySummary?: PortfolioDailySummary | null;
   eqVal?: number;
   mfVal?: number;
   totalAvailableCash?: number;
@@ -68,6 +70,7 @@ interface DashboardAdvancedWidgetsProps {
 }
 
 type WidgetId =
+  | 'daily_pnl'
   | 'capital_spectrum'
   | 'portfolio_movers'
   | 'mood_flow'
@@ -88,6 +91,7 @@ interface WidgetConfig {
 }
 
 const DEFAULT_WIDGET_DECK: WidgetConfig[] = [
+  { id: 'daily_pnl', label: 'Daily Gain & Loss', color: '#10b981', visible: true },
   { id: 'capital_spectrum', label: 'Capital Spectrum', color: '#6366f1', visible: true },
   { id: 'portfolio_movers', label: 'Portfolio Movers', color: '#10b981', visible: true },
   { id: 'mood_flow', label: 'Mood & FII/DII Flow', color: '#f59e0b', visible: true },
@@ -101,7 +105,7 @@ const DEFAULT_WIDGET_DECK: WidgetConfig[] = [
   { id: 'wealth_tax', label: 'Yield, SIP & Tax Hub', color: '#14b8a6', visible: true },
 ];
 
-const DECK_STORAGE_KEY = 'vaultra_home_widget_deck_v3';
+const DECK_STORAGE_KEY = 'vaultra_home_widget_deck_v4';
 
 const VAULT_PALETTE = [
   '#6366f1', // Indigo
@@ -194,6 +198,7 @@ export function DashboardAdvancedWidgets({
   paperPositions,
   markovRegime,
   analyzerData,
+  dailySummary = null,
   eqVal = 0,
   mfVal = 0,
   totalAvailableCash = 0,
@@ -207,6 +212,8 @@ export function DashboardAdvancedWidgets({
   const [deck, setDeck] = useState<WidgetConfig[]>(loadSavedDeck);
   const [customizing, setCustomizing] = useState(false);
   const [draggedId, setDraggedId] = useState<WidgetId | null>(null);
+  const [dailyView, setDailyView] = useState<'movers' | 'vaults'>('movers');
+  const dailyBodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     try {
@@ -612,7 +619,20 @@ export function DashboardAdvancedWidgets({
         easing: 'easeOutQuart',
       });
     }
-  }, [algoStatus, markovRegime, analyzerData, deck]);
+    if (dailyBodyRef.current) {
+      const dailyBars = dailyBodyRef.current.querySelectorAll('.dash-daily-anim-bar');
+      if (dailyBars.length > 0) {
+        anime.remove(dailyBars);
+        anime({
+          targets: dailyBars,
+          scaleX: [0, 1],
+          delay: anime.stagger(30),
+          duration: 460,
+          easing: 'easeOutQuart',
+        });
+      }
+    }
+  }, [algoStatus, markovRegime, analyzerData, dailySummary, dailyView, deck]);
 
   const visibleDeck = deck.filter((w) => w.visible);
 
@@ -641,6 +661,265 @@ export function DashboardAdvancedWidgets({
         </div>
       </div>
     ) : null;
+
+    if (w.id === 'daily_pnl') {
+      const netDay = Number(dailySummary?.net_day_pnl ?? 0);
+      const isDayPos = netDay >= 0;
+      const cardAccent = dailySummary?.available ? (isDayPos ? '#10b981' : '#f43f5e') : w.color;
+      const eqDay = Number(dailySummary?.equity_day_pnl ?? 0);
+      const posDay = Number(dailySummary?.positions_day_pnl ?? 0);
+      const grossGains = Math.max(0, Number(dailySummary?.gross_gains_inr ?? 0));
+      const grossLossesAbs = Math.abs(Number(dailySummary?.gross_losses_inr ?? 0));
+      const grossPool = Math.max(1, grossGains + grossLossesAbs);
+      const gainSplitPct = (grossGains / grossPool) * 100;
+      const lossSplitPct = (grossLossesAbs / grossPool) * 100;
+
+      const gainersList = dailySummary?.top_gainers || [];
+      const losersList = dailySummary?.top_losers || [];
+      const vaultList = dailySummary?.by_vault || [];
+      const maxMoverAbs = Math.max(
+        1,
+        ...gainersList.map((g) => Math.abs(g.day_pnl)),
+        ...losersList.map((l) => Math.abs(l.day_pnl))
+      );
+      const maxVaultAbs = Math.max(1, ...vaultList.map((v) => Math.abs(v.net_day_pnl)));
+      const moverWidthScale = d3.scaleLinear().domain([0, maxMoverAbs]).range([12, 100]);
+      const vaultWidthScale = d3.scaleLinear().domain([0, maxVaultAbs]).range([10, 100]);
+      const totalMoversBreadth = Math.max(1, Number(dailySummary?.gainers_count ?? 0) + Number(dailySummary?.losers_count ?? 0));
+      const winRatioPct = ((Number(dailySummary?.gainers_count ?? 0) / totalMoversBreadth) * 100).toFixed(0);
+
+      return (
+        <WidgetCardShell
+          key={w.id}
+          id={w.id}
+          label={w.label}
+          accentColor={cardAccent}
+          className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`}
+          dragProps={dragProps}
+          reorderBar={reorderBar}
+        >
+          {() => (
+            <>
+              <div className="dash-widget-head">
+                <span className="dash-widget-kicker">
+                  <span className="dash-widget-icon-badge"><TrendingUp size={12} /></span>
+                  DAILY GAIN &amp; LOSS
+                </span>
+                <div className="dash-daily-toggle" role="group" aria-label="Daily P&L view">
+                  <button
+                    type="button"
+                    className={dailyView === 'movers' ? 'active' : ''}
+                    onClick={() => setDailyView('movers')}
+                  >
+                    Movers
+                  </button>
+                  <button
+                    type="button"
+                    className={dailyView === 'vaults' ? 'active' : ''}
+                    onClick={() => setDailyView('vaults')}
+                  >
+                    By Vault
+                  </button>
+                </div>
+              </div>
+
+              {!dailySummary || !dailySummary.available ? (
+                <div className="dash-widget-empty">
+                  Daily mark-to-market summary awaits live broker quotes or prior-close exchange data for active holdings.
+                </div>
+              ) : (
+                <div className="dash-daily-body" ref={dailyBodyRef}>
+                  {/* Headline Net Session Delta + Gross Gain vs Loss Attribution Meter */}
+                  <div className="dash-daily-hero-band">
+                    <div className="dash-daily-hero-primary">
+                      <span className="dash-daily-eyebrow">
+                        Today&apos;s Net MTM Delta · {dailySummary.priced_symbols}/{dailySummary.total_symbols} priced
+                      </span>
+                      <div className="dash-daily-headline-row">
+                        <strong className={`mono dash-daily-net-val ${isDayPos ? 'profit' : 'loss'}`}>
+                          {isDayPos ? '+' : '-'}{formatCurrency(Math.abs(netDay))}
+                        </strong>
+                        {dailySummary.equity_day_pct !== null && (
+                          <span className={`mono dash-daily-pct-badge ${dailySummary.equity_day_pct >= 0 ? 'profit' : 'loss'}`}>
+                            {dailySummary.equity_day_pct >= 0 ? '+' : ''}{dailySummary.equity_day_pct.toFixed(2)}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="dash-daily-attribution">
+                      <div className="dash-daily-attr-labels">
+                        <span className="mono profit">
+                          Gains +{formatCurrency(grossGains)} · {dailySummary.gainers_count}↑
+                        </span>
+                        <span className="mono loss">
+                          Losses -{formatCurrency(grossLossesAbs)} · {dailySummary.losers_count}↓
+                        </span>
+                      </div>
+                      <div className="dash-daily-attr-track" role="img" aria-label={`Gross daily gains ${formatCurrency(grossGains)} vs losses ${formatCurrency(grossLossesAbs)}`}>
+                        <div
+                          className="dash-daily-attr-seg profit dash-daily-anim-bar"
+                          style={{ width: `${Math.max(grossGains > 0 ? 3 : 0, gainSplitPct)}%` }}
+                        />
+                        <div
+                          className="dash-daily-attr-seg loss dash-daily-anim-bar"
+                          style={{ width: `${Math.max(grossLossesAbs > 0 ? 3 : 0, lossSplitPct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 4 Compact Summary KPI Tiles */}
+                  <div className="dash-daily-kpi-strip">
+                    <div className="dash-summary-kpi">
+                      <span>Equities 1D</span>
+                      <strong className={`mono ${eqDay >= 0 ? 'profit' : 'loss'}`}>
+                        {eqDay >= 0 ? '+' : '-'}{formatCurrency(Math.abs(eqDay))}
+                      </strong>
+                    </div>
+                    <div className="dash-summary-kpi">
+                      <span>Intraday / F&amp;O ({dailySummary.positions_count})</span>
+                      <strong className={`mono ${dailySummary.positions_count > 0 ? (posDay >= 0 ? 'profit' : 'loss') : ''}`}>
+                        {dailySummary.positions_count > 0
+                          ? `${posDay >= 0 ? '+' : '-'}${formatCurrency(Math.abs(posDay))}`
+                          : '0 Open'}
+                      </strong>
+                    </div>
+                    <div className="dash-summary-kpi">
+                      <span>Session Breadth</span>
+                      <strong className="mono">
+                        {winRatioPct}% up ({dailySummary.gainers_count}/{dailySummary.priced_symbols})
+                      </strong>
+                    </div>
+                    <div className="dash-summary-kpi">
+                      <span>Mutual Funds ({dailySummary.mf_count})</span>
+                      <strong className="mono" title={dailySummary.mf_note || 'AMFI EOD NAV'}>
+                        {formatCurrency(dailySummary.mf_value)} · EOD
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* View Switch: Top Daily Movers vs Per-Vault Attribution */}
+                  {dailyView === 'movers' ? (
+                    <div className="dash-daily-movers-grid">
+                      <div className="dash-daily-movers-col">
+                        <div className="dash-movers-subhead profit">Today&apos;s Winners</div>
+                        {gainersList.length === 0 ? (
+                          <div className="dash-daily-col-empty">No stocks advancing today.</div>
+                        ) : (
+                          gainersList.map((m) => (
+                            <button
+                              key={`dg-${m.symbol}`}
+                              type="button"
+                              className="spec-mover-row"
+                              title={`${m.symbol}: ${m.qty} sh · Prev ₹${m.prev_close} -> ₹${m.ltp} — Open Terminal`}
+                              onClick={() => navigate('/trading/terminal', { state: { symbol: m.symbol } })}
+                            >
+                              <span className="spec-mover-left">
+                                <span className="spec-mover-sym">{m.symbol}</span>
+                                <span className="spec-mover-val mono">+{m.day_change_pct.toFixed(1)}%</span>
+                              </span>
+                              <span className="spec-mover-bar-wrap">
+                                <span
+                                  className="spec-mover-bar-fill dash-bar-shimmer dash-daily-anim-bar profit"
+                                  style={{ width: `${moverWidthScale(Math.abs(m.day_pnl))}%` }}
+                                />
+                              </span>
+                              <span className="mono spec-mover-pct profit">
+                                +{formatCurrency(m.day_pnl)}
+                              </span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+
+                      <div className="dash-daily-movers-col">
+                        <div className="dash-movers-subhead loss">Today&apos;s Drags</div>
+                        {losersList.length === 0 ? (
+                          <div className="dash-daily-col-empty">Zero declining holdings today.</div>
+                        ) : (
+                          losersList.map((m) => (
+                            <button
+                              key={`dl-${m.symbol}`}
+                              type="button"
+                              className="spec-mover-row"
+                              title={`${m.symbol}: ${m.qty} sh · Prev ₹${m.prev_close} -> ₹${m.ltp} — Open Terminal`}
+                              onClick={() => navigate('/trading/terminal', { state: { symbol: m.symbol } })}
+                            >
+                              <span className="spec-mover-left">
+                                <span className="spec-mover-sym">{m.symbol}</span>
+                                <span className="spec-mover-val mono">{m.day_change_pct.toFixed(1)}%</span>
+                              </span>
+                              <span className="spec-mover-bar-wrap">
+                                <span
+                                  className="spec-mover-bar-fill dash-bar-shimmer dash-daily-anim-bar loss"
+                                  style={{ width: `${moverWidthScale(Math.abs(m.day_pnl))}%` }}
+                                />
+                              </span>
+                              <span className="mono spec-mover-pct loss">
+                                -{formatCurrency(Math.abs(m.day_pnl))}
+                              </span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="dash-daily-vault-list">
+                      {vaultList.map((v) => {
+                        const vPos = v.net_day_pnl >= 0;
+                        return (
+                          <button
+                            key={v.account_id}
+                            type="button"
+                            className="dash-daily-vault-row"
+                            onClick={() => navigate('/portfolio/holdings')}
+                          >
+                            <span className="dash-daily-vault-id">
+                              <strong>{v.label}</strong>
+                              <span className="dash-daily-vault-meta mono">
+                                {v.broker} · {v.gainers}↑ {v.losers}↓
+                              </span>
+                            </span>
+                            <span className="spec-mover-bar-wrap">
+                              <span
+                                className={`spec-mover-bar-fill dash-bar-shimmer dash-daily-anim-bar ${vPos ? 'profit' : 'loss'}`}
+                                style={{ width: `${vaultWidthScale(Math.abs(v.net_day_pnl))}%` }}
+                              />
+                            </span>
+                            <span className="dash-daily-vault-nums mono">
+                              <span className={vPos ? 'profit' : 'loss'}>
+                                {vPos ? '+' : '-'}{formatCurrency(Math.abs(v.net_day_pnl))}
+                              </span>
+                              {v.day_pct !== null && (
+                                <span className="dash-daily-vault-pct">
+                                  {v.day_pct >= 0 ? '+' : ''}{v.day_pct.toFixed(2)}%
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <Link to="/portfolio/holdings" className="dash-adv-foot dash-adv-foot-link">
+                <span className="dash-adv-foot-note">
+                  {dailySummary?.mf_note
+                    ? `${dailySummary.data_source} · ${dailySummary.mf_note}`
+                    : dailySummary?.data_source || 'Prior Close vs Live LTP Attribution'}
+                </span>
+                <span className="dash-adv-foot-action">
+                  Holdings &amp; Day Book <ArrowUpRight size={11} />
+                </span>
+              </Link>
+            </>
+          )}
+        </WidgetCardShell>
+      );
+    }
 
     if (w.id === 'capital_spectrum') {
       return (
@@ -1354,7 +1633,7 @@ export function DashboardAdvancedWidgets({
     const mfSharePct = (mfVal / totalWealthPool) * 100;
     const cashSharePct = Math.max(0, 100 - eqSharePct - mfSharePct);
     return (
-      <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
+      <WidgetCardShell key={w.id} id={w.id} label={w.label} accentColor={w.color} className={`dash-widget-card dash-adv-card dash-adv-card-wide ${customizing ? 'customizing' : ''}`} dragProps={dragProps} reorderBar={reorderBar}>
         {() => (<>
         <div className="dash-widget-head">
           <span className="dash-widget-kicker">

@@ -118,9 +118,10 @@ VISUAL_CONTENT_CHECK_JS = r"""
     }
   });
 
-  // Check images loaded visually
+  // Check images loaded visually (ignore below-fold deferred lazy images until scrolled)
   scanRoot.querySelectorAll('img').forEach((img) => {
     if (!isVisible(img)) return;
+    if (img.loading === 'lazy' && img.getBoundingClientRect().top >= vh) return;
     if (!img.complete || img.naturalWidth === 0) {
       out.brokenImages.push({ src: (img.currentSrc || img.src || '').slice(0, 80) });
     }
@@ -267,6 +268,13 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 for route in self.routes:
                     page._console_errors.clear()
                     _spa_navigate(page, route)
+                    try:
+                        page.wait_for_function(
+                            "() => Array.from(document.querySelectorAll('img')).filter(i => { const r = i.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top < window.innerHeight; }).every(i => i.complete)",
+                            timeout=2500,
+                        )
+                    except Exception:
+                        pass
 
                     slug = _route_slug(route)
                     shot_path = out_dir / f"{slug}.png"
@@ -333,6 +341,7 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
         # Route -> list of CSS selectors whose clickable buttons/tabs should all be activated and visually checked
         INTERACTIVE_FEATURE_FLOWS: list[tuple[str, str, list[str]]] = [
             ("/", "home_features", [
+                ".dash-daily-toggle button",
                 ".spec-pill-toggle button",
                 ".dash-momentum-toggle button",
                 "button.header-guide-btn",

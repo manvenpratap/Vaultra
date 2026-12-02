@@ -55,6 +55,12 @@ export interface Holding {
   avg_price?: number;
   currentPrice: number;
   current_price?: number;
+  closePrice?: number;
+  close_price?: number;
+  dayChange?: number;
+  day_change?: number;
+  dayChangePct?: number;
+  day_change_pct?: number;
   pnl: number;
   pnlPct: number;
   pnl_pct?: number;
@@ -348,4 +354,65 @@ export interface DividendReportResponse {
   holdings: HoldingDividend[];
   monthly_schedule: MonthlyDividendSchedule[];
   timeline: DividendTimelineEvent[];
+}
+
+export interface DailyPnlMoverRow {
+  symbol: string;
+  qty: number;
+  ltp: number;
+  prev_close: number;
+  day_change: number;
+  day_change_pct: number;
+  day_pnl: number;
+  current_value: number;
+  prev_value: number;
+  broker: string;
+}
+
+export interface DailyVaultBreakdown {
+  account_id: string;
+  label: string;
+  broker: string;
+  equity_day_pnl: number;
+  positions_day_pnl: number;
+  net_day_pnl: number;
+  prev_value: number;
+  day_pct: number | null;
+  gainers: number;
+  losers: number;
+  priced_count: number;
+}
+
+export interface PortfolioDailySummary {
+  available: boolean;
+  net_day_pnl: number;
+  equity_day_pnl: number;
+  equity_day_pct: number | null;
+  equity_prev_value: number;
+  equity_curr_value: number;
+  positions_day_pnl: number;
+  positions_count: number;
+  gross_gains_inr: number;
+  gross_losses_inr: number;
+  gainers_count: number;
+  losers_count: number;
+  flat_count: number;
+  priced_symbols: number;
+  unpriced_symbols: number;
+  total_symbols: number;
+  coverage_pct: number;
+  mf_count: number;
+  mf_value: number;
+  mf_note: string;
+  top_gainers: DailyPnlMoverRow[];
+  top_losers: DailyPnlMoverRow[];
+  by_vault: DailyVaultBreakdown[];
+  symbol_daily: Record<string, {
+    ltp: number;
+    prev_close: number;
+    day_change: number;
+    day_change_pct: number;
+  }>;
+  data_source: string;
+  as_of: string;
 }

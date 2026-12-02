@@ -318,6 +318,11 @@ class ZerodhaClient(BrokerClient):
                     continue
                 avg_price = float(h.get("average_price", 0.0))
                 last_price = float(h.get("last_price", 0.0))
+                close_price = float(h.get("close_price") or 0.0)
+                day_chg_raw = h.get("day_change")
+                day_pct_raw = h.get("day_change_percentage")
+                day_change = float(day_chg_raw) if day_chg_raw is not None else ((last_price - close_price) if close_price > 0 and last_price > 0 else 0.0)
+                day_change_pct = float(day_pct_raw) if day_pct_raw is not None else (((day_change / close_price) * 100.0) if close_price > 0 else 0.0)
                 pnl = float(h.get("pnl", 0.0))
                 invested = qty * avg_price
                 pnl_pct = (pnl / invested * 100) if invested > 0 else 0.0
@@ -330,7 +335,10 @@ class ZerodhaClient(BrokerClient):
                     pnl=pnl,
                     pnl_pct=round(pnl_pct, 2),
                     broker=self.broker_name,
-                    account_id=self.account_id
+                    account_id=self.account_id,
+                    close_price=close_price,
+                    day_change=round(day_change, 2),
+                    day_change_pct=round(day_change_pct, 2),
                 ))
             return holdings
         except Exception as e:

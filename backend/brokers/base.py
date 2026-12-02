@@ -51,6 +51,9 @@ class Holding:
     pnl_pct: float
     broker: str
     account_id: str
+    close_price: float = 0.0
+    day_change: float = 0.0
+    day_change_pct: float = 0.0
     
     @classmethod
     def from_dict(cls, data: dict) -> Holding:

@@ -60,16 +60,21 @@ export const CORE_AND_PORTFOLIO_GUIDES: Record<string, SectionHelpContent> = {
     title: 'Modular Live Intelligence Deck',
     badge: 'HOME // INTERACTIVE WIDGETS',
     summary:
-      'Customizable 11-card live overview summarizing Capital Spectrum, Portfolio Movers, Market Mood & FII/DII Flow, Holdings Heatmap, Alpha Sunburst, Vault Margins, 12 Algos, Markov Risk, and Yield/SIP/Tax hubs.',
+      'Customizable 12-card live overview summarizing Daily Gain & Loss (today’s MTM delta, gross gains/losses waterfall, winners/drags, and per-vault attribution), Capital Spectrum, Portfolio Movers, Market Mood & FII/DII Flow, Holdings Heatmap, Alpha Sunburst, Vault Margins, 12 Algos, Markov Risk, and Yield/SIP/Tax hubs.',
     diagram: {
       title: 'Summary-to-Workspace Drilldown Architecture',
       flow: [
-        { title: 'Live Telemetry Feed', sub: 'Quotes, FII/DII, HMM, Algo State', tone: 'cyan' },
+        { title: 'Live Telemetry Feed', sub: 'Day Quotes, FII/DII, HMM, Algo State', tone: 'cyan' },
         { title: 'Reorderable Widget Deck', sub: 'Show / hide & drag priority', tone: 'indigo' },
         { title: 'Deep-Link Navigation', sub: '1 click to full quant page', tone: 'emerald' },
       ],
     },
     calculations: [
+      {
+        name: 'Daily Mark-to-Market Net P&L',
+        formula: 'Net_Day_PnL = Sum((LTP_i - PrevClose_i) * Qty_i) + Intraday_Positions_MTM',
+        example: 'Equities 1D delta -₹21,984 across 56 priced stocks (12 advancing, 44 declining) + ₹0 intraday F&O = -₹21,984 (-0.77%).',
+      },
       {
         name: 'Pooled Algo Margin Recycling Ratio',
         formula: 'Efficiency_Ratio = Sum(Algo_Standalone_Caps) / Peak_Concurrent_Day_Capital',

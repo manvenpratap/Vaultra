@@ -279,6 +279,7 @@ MultiTrader/
 │   ├── test_02_sidebar_fold_collapse.py
 │   ├── test_03_mobile_first_audit.py
 │   ├── test_04_visual_playwright_verification.py
+│   ├── test_05_daily_pnl_summary.py
 │   └── README.md                    # Test coverage map & screenshot gallery paths
 │
 ├── .env.example                     # Environment template for 5 family accounts
