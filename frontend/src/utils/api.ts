@@ -2669,6 +2669,12 @@ export const squareOffPaperPosition = async (posId: string) => {
   });
 };
 
+export const clearClosedPaperPositions = async () => {
+  return apiFetch<any>('/algos/paper-positions/closed', {
+    method: 'DELETE'
+  });
+};
+
 export const cancelAlgoStrategy = async (strategyId: string) => {
   return apiFetch<any>('/algos/cancel', {
     method: 'POST',

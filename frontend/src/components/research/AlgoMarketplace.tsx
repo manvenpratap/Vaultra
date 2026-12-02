@@ -31,7 +31,8 @@ import {
   AlignJustify,
   LayoutList,
   GanttChart,
-  Download
+  Download,
+  Trash2
 } from 'lucide-react';
 import { SectionHelpModal, SectionHelpButton } from '../common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../../content/sectionHelpData';
@@ -47,6 +48,7 @@ import {
   deployAlgoStrategy,
   triggerAlgoNow,
   squareOffPaperPosition,
+  clearClosedPaperPositions,
   cancelAlgoStrategy,
   updateAlgoRiskGuards,
   triggerKillSwitchFlatten
@@ -1025,6 +1027,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   const [schedulerStatus, setSchedulerStatus] = useState<any>(null);
   const [paperPositionsData, setPaperPositionsData] = useState<any>(null);
   const [isSquaringOff, setIsSquaringOff] = useState<boolean>(false);
+  const [isClearingSettled, setIsClearingSettled] = useState<boolean>(false);
   const [showTelemetryDrawer, setShowTelemetryDrawer] = useState<boolean>(false);
   const [isTriggeringNow, setIsTriggeringNow] = useState<boolean>(false);
   const [triggerNotice, setTriggerNotice] = useState<string | null>(null);
@@ -1451,6 +1454,23 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     }
   };
 
+  // Purge historical/settled CLOSED rows while leaving any OPEN paper legs active
+  const handleClearSettledPaper = async () => {
+    setIsClearingSettled(true);
+    try {
+      const data = await clearClosedPaperPositions();
+      if (data) {
+        setPaperPositionsData(data);
+        fetchSchedulerStatus();
+        setTriggerNotice('Cleared settled paper contracts from the blotter.');
+      }
+    } catch (err) {
+      console.error('Clear settled paper blotter failed:', err);
+    } finally {
+      setIsClearingSettled(false);
+    }
+  };
+
   // Cancel / Disarm deployment
   const handleCancelDeployment = async () => {
     try {
@@ -1838,6 +1858,31 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
       return cleaned.slice(0, 14);
     };
 
+    const formatExitReason = (reason?: string) => {
+      switch (reason) {
+        case 'KILL_SWITCH':
+          return 'Kill-Switch';
+        case 'INTRADAY_SQUARE_OFF_1515':
+          return '15:15 Auto';
+        case 'MANUAL_SQUARE_OFF':
+          return 'Squared Off';
+        case 'DISARMED':
+          return 'Disarmed';
+        default:
+          return reason ? reason.replace(/_/g, ' ') : '';
+      }
+    };
+
+    const allSettledWithoutExitTick =
+      openCount === 0 &&
+      closedCount > 0 &&
+      Math.abs(realizedPnl) < 0.005 &&
+      allPositions.every((p: any) => {
+        const entry = Number(p.entry_price || 0);
+        const exitPx = Number(p.exit_price ?? p.current_price ?? 0);
+        return Math.abs(entry - exitPx) < 0.005;
+      });
+
     const resetPaperFilters = () => {
       setPaperSearchQuery('');
       setPaperStatusFilter('ALL');
@@ -1965,6 +2010,28 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             </span>
           </div>
         </div>
+
+        {allSettledWithoutExitTick && (
+          <div className="paper-legacy-flat-banner" role="status">
+            <span className="paper-legacy-flat-copy">
+              <Info size={14} />
+              <span>
+                Showing {closedCount} settled historical contract{closedCount === 1 ? '' : 's'} without recorded exit ticks
+                (entry = exit price, ₹0.00 P&amp;L). Click <strong>Test Trigger Now</strong> to simulate live MTM, or clear settled history.
+              </span>
+            </span>
+            <button
+              type="button"
+              className="btn-paper-clear-settled"
+              onClick={handleClearSettledPaper}
+              disabled={isClearingSettled}
+              data-tooltip="Remove historical ₹0.00 settled rows from the paper ledger"
+            >
+              <Trash2 size={12} />
+              <span>{isClearingSettled ? 'Clearing...' : 'Clear Settled'}</span>
+            </button>
+          </div>
+        )}
 
         {/* App-Standard Table Container + Toolbar */}
         {hasPositions ? (
@@ -2224,8 +2291,15 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                               <td className="right-align mono">
                                 <div className="cell-metric-pair">
                                   <span className="cell-primary font-bold">₹{effectivePx.toFixed(2)}</span>
-                                  <span className="sub-metric" title={pos.exit_time || ''}>
-                                    {isClosed ? `Exit ${formatCompactTs(pos.exit_time || '15:15')}` : 'Live Tick'}
+                                  <span
+                                    className="sub-metric"
+                                    title={pos.exit_reason ? `${pos.exit_reason}${pos.exit_time ? ` · ${pos.exit_time}` : ''}` : (pos.exit_time || '')}
+                                  >
+                                    {isClosed
+                                      ? (Math.abs(realizedVal) < 0.005 && Math.abs(effectivePx - Number(pos.entry_price || 0)) < 0.005
+                                          ? `No Exit Tick · ${formatExitReason(pos.exit_reason) || formatCompactTs(pos.exit_time || '15:15')}`
+                                          : `Exit ${formatCompactTs(pos.exit_time || '15:15')}`)
+                                      : 'Live Tick'}
                                   </span>
                                 </div>
                               </td>
@@ -2263,6 +2337,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                                     <span className="paper-status-pill is-closed">CLOSED</span>
                                     <span className="paper-status-time sub-metric">
                                       {formatCompactTs(pos.exit_time || '15:15 IST')}
+                                      {pos.exit_reason ? ` · ${formatExitReason(pos.exit_reason)}` : ''}
                                     </span>
                                   </div>
                                 ) : (

@@ -2069,6 +2069,61 @@
   color: var(--text-secondary);
 }
 
+.paper-legacy-flat-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-amber, #d97706) 10%, var(--bg-secondary));
+  border: 1px solid color-mix(in srgb, var(--accent-amber, #d97706) 28%, var(--border-subtle));
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  flex-wrap: wrap;
+}
+
+.paper-legacy-flat-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 320px;
+}
+
+.paper-legacy-flat-copy svg {
+  color: var(--accent-amber, #d97706);
+  flex-shrink: 0;
+}
+
+.btn-paper-clear-settled {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary, var(--bg-primary));
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn-paper-clear-settled:hover:not(:disabled) {
+  border-color: var(--accent-cyan);
+  background: color-mix(in srgb, var(--accent-cyan) 10%, var(--bg-tertiary, var(--bg-primary)));
+}
+
+.btn-paper-clear-settled:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .paper-kpi-value-contracts {
   color: var(--accent-cyan);
 }

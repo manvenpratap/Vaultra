@@ -918,6 +918,20 @@ class AlgoScheduler:
         )
         return self.get_paper_positions()
 
+    def clear_closed_paper_positions(self) -> Dict[str, Any]:
+        """Removes settled CLOSED paper blotter entries while preserving any active OPEN legs."""
+        open_legs = [pos for pos in self.paper_positions if pos.get("status") == "OPEN"]
+        removed = len(self.paper_positions) - len(open_legs)
+        self.paper_positions = open_legs
+        self._persist_state()
+        if removed > 0:
+            self._log_event(
+                event_type="PAPER_SETTLED_CLEARED",
+                message=f"Cleared {removed} settled paper position(s); {len(open_legs)} open leg(s) retained.",
+                details={"cleared_count": removed, "remaining_open": len(open_legs)},
+            )
+        return self.get_paper_positions()
+
     def start_background_monitor(self) -> None:
         """Starts asynchronous background monitoring task."""
         if self._is_running:

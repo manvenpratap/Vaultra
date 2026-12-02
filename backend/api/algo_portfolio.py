@@ -671,6 +671,12 @@ async def square_off_paper_positions():
     return algo_scheduler.square_off_paper_positions()
 
 
+@router.delete("/paper-positions/closed")
+async def clear_closed_paper_positions():
+    """Clears settled CLOSED paper blotter rows while keeping active OPEN contracts."""
+    return algo_scheduler.clear_closed_paper_positions()
+
+
 @router.get("/holidays")
 async def get_exchange_holidays():
     """Returns official exchange trading holidays calendar and current day status."""

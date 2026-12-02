@@ -365,6 +365,23 @@ class TestAlgoScheduler(unittest.TestCase):
             flat_summary = sched.get_paper_positions()
             self.assertEqual(flat_summary["win_count"], 0)
             self.assertEqual(flat_summary["loss_count"], 0)
+
+            # 5) Clearing settled closed rows drops CLOSED records cleanly while retaining OPEN ones
+            sched.paper_positions.append({
+                "position_id": "OPEN-1",
+                "strategy_code": "IA-1",
+                "symbol": "SENSEX 24NOV 84000 CE",
+                "qty": 10,
+                "entry_price": 245.5,
+                "current_price": 245.5,
+                "pnl": 0.0,
+                "pnl_pct": 0.0,
+                "status": "OPEN",
+            })
+            cleared_summary = sched.clear_closed_paper_positions()
+            self.assertEqual(cleared_summary["closed_count"], 0)
+            self.assertEqual(cleared_summary["open_count"], 1)
+            self.assertEqual(cleared_summary["positions"][0]["position_id"], "OPEN-1")
             sched.stop_background_monitor()
 
         asyncio.run(run_test())
