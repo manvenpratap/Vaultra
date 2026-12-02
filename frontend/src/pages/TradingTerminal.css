@@ -874,15 +874,15 @@
   }
 
   .mobile-bar-buy-btn {
-    background: linear-gradient(135deg, var(--profit-green) 0%, var(--accent-emerald) 100%);
-    color: var(--color-accent-ink);
+    background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+    color: #ffffff;
     box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
   }
 
   .mobile-bar-sell-btn {
-    background: linear-gradient(135deg, var(--loss-red) 0%, var(--accent-rose) 100%);
-    color: var(--color-accent-ink);
-    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+    background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(185, 28, 28, 0.35);
   }
 
   .mobile-bar-buy-btn:active,

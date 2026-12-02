@@ -2281,9 +2281,9 @@
 }
 
 [data-theme="light"] .blotter-active-count-badge:not(.idle) {
-  background: color-mix(in srgb, var(--profit-green) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--profit-green) 30%, transparent);
-  color: var(--profit-green);
+  background: color-mix(in srgb, #059669 12%, transparent);
+  border: 1px solid color-mix(in srgb, #059669 32%, transparent);
+  color: #065f46;
 }
 
 .algo-blotter-layout {

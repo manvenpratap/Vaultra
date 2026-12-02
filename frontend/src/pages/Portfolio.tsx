@@ -2337,6 +2337,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                 {sips.length > 0 && (
                   <select
                     className="form-input"
+                    aria-label="Select SIP mandate for Smart SIP Sweep"
                     style={{ minWidth: '280px', padding: '7px 10px', fontSize: '12.5px' }}
                     value={String((selectedSweepSip || sips[0])?.sip_id || '')}
                     onChange={(e) => {

@@ -1494,7 +1494,7 @@
 
   .settings-control-row.settings-stacked-row .settings-stepper-box .settings-input-control {
     height: 36px !important;
-    font-size: 13.5px !important;
+    font-size: 16px !important;
     font-weight: 700 !important;
     border: none !important;
     background: transparent !important;
@@ -1506,7 +1506,7 @@
 
   .settings-control-row.settings-stacked-row .settings-time-picker-wrapper input[type="time"] {
     height: 38px !important;
-    font-size: 13px !important;
+    font-size: 16px !important;
     font-weight: 700 !important;
     border-radius: 8px !important;
     padding: 0 10px !important;
@@ -1518,8 +1518,8 @@
 
   .settings-control-row.settings-stacked-row .settings-select-control {
     width: 100% !important;
-    height: 42px !important;
-    font-size: 13.5px !important;
+    height: 44px !important;
+    font-size: 16px !important;
     border-radius: 8px !important;
   }
 

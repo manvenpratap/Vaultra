@@ -2079,3 +2079,18 @@
 .dash-launch-tile.accent-emerald { color: var(--profit-green); background: color-mix(in srgb, var(--profit-green) 12%, transparent); }
 .dash-launch-tile.accent-cyan { color: var(--accent-cyan); background: color-mix(in srgb, var(--accent-cyan) 12%, transparent); }
 .dash-launch-tile.accent-amber { color: var(--accent-amber); background: color-mix(in srgb, var(--accent-amber) 12%, transparent); }
+
+@media (max-width: 768px) {
+  .dash-widget-card .spec-pill-toggle button,
+  .dash-widget-card .dash-momentum-toggle button {
+    min-height: 28px;
+    min-width: 44px;
+    padding: 4px 10px;
+  }
+
+  .dash-widget-card .spec-mover-row,
+  .dash-widget-card .dash-momentum-row {
+    min-height: 36px;
+    padding: 6px 4px;
+  }
+}

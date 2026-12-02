@@ -347,7 +347,7 @@ export function GTTManager({ embedded = false }: GTTManagerProps = {}) {
           </h2>
         )}
         <div style={{ display: 'flex', gap: '10px', marginLeft: embedded ? 'auto' : undefined }}>
-          <button className="btn-secondary" onClick={loadData} disabled={loading}>
+          <button className="btn-secondary" onClick={loadData} disabled={loading} aria-label="Refresh GTT orders" title="Refresh GTT orders">
             <RefreshCw size={16} className={loading ? 'spin' : ''} />
           </button>
           <button className="btn-primary" onClick={() => setShowForm(!showForm)}>

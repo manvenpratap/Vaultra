@@ -297,3 +297,16 @@
   color: var(--w-ink, var(--w-accent, var(--color-accent)));
   white-space: nowrap;
 }
+
+@media (max-width: 768px) {
+  .spec-mover-row {
+    min-height: 36px;
+    padding: 6px 4px;
+  }
+
+  .spec-pill-toggle button {
+    min-height: 30px;
+    min-width: 44px;
+    padding: 4px 10px;
+  }
+}

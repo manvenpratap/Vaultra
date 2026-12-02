@@ -92,6 +92,12 @@ a,
   -webkit-touch-callout: none;
 }
 
+button svg,
+a svg,
+[role="button"] svg {
+  flex-shrink: 0;
+}
+
 /* ── Apple Tactile Response: Kill Latency on Pointer-Down ───────────────── */
 button:active,
 a:active,
@@ -399,7 +405,6 @@ a:hover {
 
   button,
   select,
-  input,
   .nav-item,
   .dock-tab-btn,
   a,
@@ -416,6 +421,19 @@ a:hover {
     touch-action: manipulation !important;
     user-select: none !important;
     -webkit-user-select: none !important;
+  }
+
+  input,
+  textarea {
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent !important;
+    touch-action: manipulation !important;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem) !important;
   }
 
   button:active,

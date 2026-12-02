@@ -26,6 +26,7 @@
 .fa-nav-pill {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 7px;
   padding: 8px 16px;
   border-radius: 20px;
@@ -37,6 +38,10 @@
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fa-nav-pill svg {
+  flex-shrink: 0;
 }
 
 .fa-nav-pill:hover {

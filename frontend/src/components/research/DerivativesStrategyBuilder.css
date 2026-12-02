@@ -495,6 +495,9 @@
 }
 
 @media (pointer: coarse), (max-width: 768px) {
+  .dsb-select {
+    min-width: 110px;
+  }
   .dsb-select,
   .dsb-input,
   .dsb-pill-btn,

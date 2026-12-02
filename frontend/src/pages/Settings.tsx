@@ -706,6 +706,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                 <div className="settings-select-wrapper">
                   <select
                     className="settings-select-control mono"
+                    aria-label="Market Feed Engine"
                     value={feedRate}
                     onChange={(e) => {
                       const val = e.target.value as 'realtime' | 'polling_1s';
@@ -753,8 +754,9 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                   <div className="settings-stepper-box">
                     <input
                       type="number"
+                      aria-label="Max Daily Drawdown Limit Percent"
                       className="settings-input-control mono"
-                      style={{ width: '48px', textAlign: 'right' }}
+                      style={{ width: '56px', textAlign: 'right' }}
                       value={maxDrawdown}
                       step="0.5"
                       min="0.5"
@@ -801,6 +803,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                   <div className="settings-time-picker-wrapper">
                     <input
                       type="time"
+                      aria-label="Auto Square-off Time"
                       className="settings-input-control mono"
                       value={autoSquareOff}
                       onChange={(e) => {

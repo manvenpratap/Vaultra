@@ -2861,6 +2861,7 @@ export function MFOverlapAnalyzer({
                     </div>
                     <input 
                       type="range"
+                      aria-label="Baseline Monthly SIP Amount"
                       min="1000"
                       max="100000"
                       step="1000"
@@ -2901,6 +2902,7 @@ export function MFOverlapAnalyzer({
                     </div>
                     <input 
                       type="range"
+                      aria-label="Baseline Index CAGR"
                       min="8.0"
                       max="18.0"
                       step="0.5"
@@ -3345,6 +3347,7 @@ export function MFOverlapAnalyzer({
                   </div>
                   <input 
                     type="range"
+                    aria-label="Target Monthly SWP Cashflow"
                     min="5000"
                     max="200000"
                     step="5000"
@@ -3392,6 +3395,7 @@ export function MFOverlapAnalyzer({
                   </div>
                   <input 
                     type="range"
+                    aria-label="FY25 Section 112A Exemption Utilized"
                     min="0"
                     max="125000"
                     step="5000"

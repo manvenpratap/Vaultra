@@ -224,6 +224,7 @@ export function TrailingStopPanel({ symbol, currentPrice, embedded = false }: Tr
             </div>
             <input 
               type="number" 
+              aria-label="Initial Trigger Price"
               className="mono"
               step="0.1"
               value={initialStop.toFixed(2)} 
@@ -246,6 +247,7 @@ export function TrailingStopPanel({ symbol, currentPrice, embedded = false }: Tr
             </div>
             <input 
               type="range" 
+              aria-label="Trail Acceleration Factor"
               min="0" 
               max="1" 
               step="0.05"

@@ -380,6 +380,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
   const gridRef = useRef<HTMLDivElement | null>(null);
 
   const [vcpFilter, setVcpFilter] = useState<'ALL' | 'READY' | 'STAGE2'>('ALL');
+  const [vcpShowAll, setVcpShowAll] = useState(false);
   const [stockbeeFilter, setStockbeeFilter] = useState<'ALL' | 'EPISODIC_PIVOT' | 'MOMENTUM_BURST'>('ALL');
   const [pairFilter, setPairFilter] = useState<'ALL' | 'SIGNALS_ONLY' | 'COINTEGRATED'>('ALL');
   const [exhaustionFilter, setExhaustionFilter] = useState<'ALL' | 'CLIMAX_TOP' | 'WASHOUT_BOTTOM'>('ALL');
@@ -826,8 +827,9 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             <p>No symbols currently match the strict 7-point Stage 2 and multi-contraction criteria.</p>
           </div>
         ) : (
+          <>
           <div className="alpha-cards-grid" ref={gridRef}>
-            {filteredVcp.map((c) => {
+            {(vcpShowAll ? filteredVcp : filteredVcp.slice(0, 30)).map((c) => {
               const held = heldMap.get(c.symbol.toUpperCase());
               return (
               <div key={c.symbol} className={`alpha-candidate-card ${held ? 'in-vault' : ''}`}>
@@ -926,6 +928,19 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
               );
             })}
           </div>
+          {filteredVcp.length > 30 && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '14px' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setVcpShowAll((prev) => !prev)}
+                style={{ padding: '8px 18px', fontSize: '12px' }}
+              >
+                {vcpShowAll ? 'Show top 30 VCP setups' : `Load all ${filteredVcp.length} VCP setups (+${filteredVcp.length - 30} more)`}
+              </button>
+            </div>
+          )}
+          </>
         )
       ) : activeTab === 'stockbee' ? (
         filteredStockbee.length === 0 ? (

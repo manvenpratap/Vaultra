@@ -132,21 +132,21 @@ export const BrokerLogo: React.FC<BrokerLogoProps> = ({
 
   const content = (
     <>
-      {!imgError ? (
+      {isZerodha || isUpstox || imgError ? (
+        renderFallbackVector()
+      ) : (
         <img
           src={imageSrc}
           alt={displayName}
           className={`broker-logo-img broker-${key}`}
           style={{
             height: pxSize,
-            width: isZerodha && !useFallback ? pxSize * 1.5 : pxSize,
+            width: pxSize,
             objectFit: 'contain',
           }}
           onError={handleImageError}
           loading="lazy"
         />
-      ) : (
-        renderFallbackVector()
       )}
       {showName && <span className="broker-logo-text">{displayName}</span>}
     </>

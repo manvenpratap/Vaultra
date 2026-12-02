@@ -71,6 +71,13 @@
   color: var(--w-ink, var(--w-accent));
 }
 
+@media (max-width: 768px) {
+  .risk-gauge-details-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+}
+
 .risk-dial-stage {
   display: flex;
   flex-direction: column;
