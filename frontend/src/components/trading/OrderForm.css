@@ -2208,9 +2208,9 @@
 }
 
 .rms-tab.active {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: var(--color-accent-ink);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  border-color: var(--border-color);
+  color: var(--text-primary);
 }
 
 .rms-tab.active.sor {

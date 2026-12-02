@@ -42,7 +42,7 @@
 .adv-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -93,7 +93,7 @@
 
 .adv-btn-secondary:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .adv-btn-mini {
@@ -206,7 +206,7 @@
   font-size: 1.35rem;
   font-weight: 800;
   font-family: var(--font-mono, monospace);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   line-height: 1;
 }
 
@@ -290,7 +290,7 @@
   font-size: 1.15rem;
   font-weight: 700;
   font-family: var(--font-mono, monospace);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 /* ── Upcoming Deadline Alert Card ── */
@@ -344,7 +344,7 @@
 .adv-upcoming-title {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -416,7 +416,7 @@
 .adv-card-header h4 {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -528,7 +528,7 @@
   background: rgba(255, 255, 255, 0.06);
   font-weight: 700;
   font-size: 0.75rem;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .adv-bank-cell {
@@ -604,7 +604,7 @@
 .adv-modal-header h4 {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -627,7 +627,7 @@
 }
 
 .adv-modal-close:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -670,7 +670,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.85rem;
   font-family: inherit;
   outline: 2px solid transparent;

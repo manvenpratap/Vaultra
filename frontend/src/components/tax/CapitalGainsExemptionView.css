@@ -42,7 +42,7 @@
 .cg-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -148,7 +148,7 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.85rem;
   font-family: inherit;
   outline: 2px solid transparent;
@@ -269,7 +269,7 @@
 }
 
 .cg-tab-btn:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -295,7 +295,7 @@
 .cg-card-header h4 {
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -368,7 +368,7 @@
 .cg-issuer-name {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0;
   line-height: 1.35;
 }
@@ -430,7 +430,7 @@
 .cg-stat-box .val {
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .cg-progress-wrap {
@@ -623,7 +623,7 @@
 .cg-strat-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0;
   line-height: 1.35;
 }
@@ -728,7 +728,7 @@
 .cg-modal-header h4 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -748,7 +748,7 @@
 }
 
 .cg-modal-close:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -777,7 +777,7 @@
 }
 
 .cg-sec-btn:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .cg-sec-btn.active {
@@ -811,7 +811,7 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.85rem;
   font-family: inherit;
   outline: 2px solid transparent;

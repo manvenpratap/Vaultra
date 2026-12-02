@@ -455,9 +455,9 @@
 }
 
 .portfolio-link-btn:hover {
-  background: color-mix(in srgb, var(--accent-violet, #9d4edd) 28%, transparent);
+  background: color-mix(in srgb, var(--accent-violet, #9d4edd) 22%, transparent);
   border-color: var(--accent-violet, #9d4edd);
-  color: var(--color-accent-ink, #ffffff);
+  color: var(--text-primary);
   transform: translateY(-1px);
 }
 

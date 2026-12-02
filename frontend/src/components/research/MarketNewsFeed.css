@@ -77,7 +77,7 @@
 
 .news-tab-btn.active .news-tab-count {
   background: rgba(255, 171, 0, 0.22);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   border-color: rgba(255, 171, 0, 0.4);
 }
 

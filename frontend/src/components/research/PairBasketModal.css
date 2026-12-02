@@ -47,7 +47,7 @@
 .pair-basket-header h2 {
   font-size: 18px;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0;
   display: flex;
   align-items: center;
@@ -74,8 +74,8 @@
 }
 
 .pair-basket-close-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-accent-ink);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
 }
 
 .pair-basket-stat-bar {
@@ -182,7 +182,7 @@
 .leg-main-sym {
   font-size: 16px;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .leg-ltp {
@@ -273,7 +273,7 @@
   height: 100%;
   background: none;
   border: none;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -322,10 +322,10 @@
 
 .vault-select {
   height: 32px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: var(--input-bg, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
   border-radius: 6px;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   padding: 0 8px;
   font-size: 11px;
 }
@@ -388,8 +388,8 @@
 }
 
 .pair-basket-btn.secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--color-accent-ink);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
 }
 
 /* Success State */

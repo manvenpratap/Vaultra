@@ -71,7 +71,7 @@
 .tax-vault-header h3 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -128,7 +128,7 @@
 
 .tax-vault-close-btn:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .tax-vault-content {
@@ -220,7 +220,7 @@
 
 .tax-vault-action-download:hover {
   background: rgba(255, 255, 255, 0.12);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .tax-vault-metrics-grid {
@@ -308,7 +308,7 @@
 
 .tax-vault-verify-btn:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .tax-vault-verify-btn.verified {
@@ -382,7 +382,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 6px;
   padding: 0.45rem 0.65rem;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.75rem;
   outline: 2px solid transparent;
 }

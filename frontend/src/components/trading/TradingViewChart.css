@@ -98,7 +98,7 @@
 .dropdown-search-box input {
   background: transparent;
   border: none;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 12px;
   outline: 2px solid transparent;
   width: 100%;
@@ -126,8 +126,8 @@
 }
 
 .cat-chip:hover {
-  color: var(--color-accent-ink);
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 
 .cat-chip.active {
@@ -356,8 +356,8 @@
 }
 
 .icon-action-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--color-accent-ink);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
 }
 
 .icon-action-btn.close:hover {

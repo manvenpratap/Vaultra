@@ -623,6 +623,127 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             m_ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_04_daylight_modal_and_tax_contrast_audit(self) -> None:
+        """Verify Strategy Inspector modal and Tax/Research views pass WCAG AA contrast in Daylight theme."""
+        from playwright.sync_api import sync_playwright
+
+        CONTRAST_CHECK_JS = """(selList) => {
+            function parseRgb(c) {
+                const m = String(c || '').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/);
+                if (!m) return null;
+                return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] !== undefined ? Number(m[4]) : 1];
+            }
+            function relLum(rgb) {
+                return rgb.slice(0, 3).map((v) => {
+                    const s = v / 255;
+                    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+                }).reduce((acc, c, idx) => acc + c * [0.2126, 0.7152, 0.0722][idx], 0);
+            }
+            function effectiveBg(el) {
+                let cur = el;
+                while (cur) {
+                    const rgb = parseRgb(getComputedStyle(cur).backgroundColor);
+                    if (rgb && rgb[3] >= 0.85) return rgb;
+                    cur = cur.parentElement;
+                }
+                return [255, 255, 255, 1];
+            }
+            const failures = [];
+            for (const sel of selList) {
+                document.querySelectorAll(sel).forEach((el) => {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width <= 0 || rect.height <= 0) return;
+                    const st = getComputedStyle(el);
+                    const fg = parseRgb(st.color);
+                    const bg = effectiveBg(el);
+                    if (!fg) return;
+                    const l1 = relLum(fg);
+                    const l2 = relLum(bg);
+                    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+                    if (ratio < 4.5) {
+                        failures.push({
+                            sel,
+                            text: (el.innerText || '').trim().slice(0, 40),
+                            color: st.color,
+                            bg: `rgb(${bg.slice(0, 3).join(',')})`,
+                            ratio: Number(ratio.toFixed(2)),
+                        });
+                    }
+                });
+            }
+            return failures;
+        }"""
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            for theme in ("light", "dusk"):
+                ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+                ctx.add_init_script(f"localStorage.setItem('vaultra_theme', '{theme}');")
+                _lock_theme_prefs(ctx, theme)
+                page = ctx.new_page()
+                page._console_errors = []
+                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+
+                page.goto(f"{BASE_URL}/lab/algos/strategies", wait_until="domcontentloaded", timeout=30000)
+                page.wait_for_function("() => document.querySelectorAll('.loading-state-card').length === 0", timeout=20000)
+                card = page.locator(".algo-strategy-card, .algo-card").filter(has_text="Nifty Trend Rider").first
+                card.wait_for(state="visible", timeout=15000)
+                card.click()
+                modal = page.locator(".algo-modal-sheet").first
+                modal.wait_for(state="visible", timeout=10000)
+                page.wait_for_timeout(250)
+
+                shot = VISUAL_DIR / f"strategy_modal_{theme}.png"
+                modal.screenshot(path=str(shot), animations="disabled")
+                _assert_png_visually_painted(shot)
+
+                bad = page.evaluate(
+                    CONTRAST_CHECK_JS,
+                    [
+                        ".modal-strat-title",
+                        ".modal-strat-mindset",
+                        ".modal-stat .m-val",
+                        ".regime-title",
+                        ".pair-title",
+                        ".highlight-item .h-title",
+                        ".modal-close-btn",
+                    ],
+                )
+                self.assertFalse(bad, f"Strategy modal contrast issues in {theme}: {bad}")
+                assert_no_critical_errors(page)
+                ctx.close()
+
+            # Check key Daylight tax & scope headings for white-on-light regressions
+            l_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            l_ctx.add_init_script("localStorage.setItem('vaultra_theme', 'light');")
+            _lock_theme_prefs(l_ctx, "light")
+            l_page = l_ctx.new_page()
+            l_page._console_errors = []
+            l_page.on("console", lambda m: l_page._console_errors.append(m.text) if m.type == "error" else None)
+            l_page.on("pageerror", lambda e: l_page._console_errors.append(f"PAGEERROR: {e}"))
+            for tax_route in ("/vaults/accounting/advance-tax", "/vaults/accounting/fo-audit", "/vaults/accounting/vda"):
+                l_page.goto(f"{BASE_URL}{tax_route}", wait_until="domcontentloaded", timeout=30000)
+                l_page.wait_for_function("() => document.querySelectorAll('.loading-state-card').length === 0", timeout=20000)
+                l_page.wait_for_timeout(350)
+                bad_tax = l_page.evaluate(
+                    CONTRAST_CHECK_JS,
+                    [
+                        ".adv-header h3",
+                        ".adv-kpi-val",
+                        ".fo-header h3",
+                        ".fo-verdict-val",
+                        ".vda-heading",
+                        ".vda-card-title",
+                        ".scope-badge-count",
+                    ],
+                )
+                self.assertFalse(bad_tax, f"Daylight contrast issues on {tax_route}: {bad_tax}")
+            assert_no_critical_errors(l_page)
+            l_ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

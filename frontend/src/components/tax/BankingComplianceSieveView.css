@@ -468,7 +468,7 @@
 }
 
 .banking-modal-close:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.08);
 }
 

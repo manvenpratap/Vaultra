@@ -42,7 +42,7 @@
 .huf-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -148,7 +148,7 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.85rem;
   font-family: inherit;
   outline: 2px solid transparent;
@@ -269,7 +269,7 @@
 }
 
 .huf-tab-btn:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -326,7 +326,7 @@
 .huf-card-top h4 {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.35rem 0;
 }
 
@@ -384,7 +384,7 @@
 .huf-card-header h4 {
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -552,7 +552,7 @@
 .huf-modal-header h4 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -572,7 +572,7 @@
 }
 
 .huf-modal-close:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -607,7 +607,7 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.85rem;
   font-family: inherit;
   outline: 2px solid transparent;

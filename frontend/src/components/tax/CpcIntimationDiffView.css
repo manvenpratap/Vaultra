@@ -41,7 +41,7 @@
 .cpc-diff-heading {
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -93,7 +93,7 @@
 
 .cpc-diff-btn-secondary:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.09);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 /* ── Selector Bar ── */
@@ -116,11 +116,11 @@
 
 .cpc-selector-select {
   flex: 1;
-  background: rgba(10, 14, 23, 0.8);
+  background: var(--input-bg, var(--bg-surface));
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   padding: 0.4rem 0.75rem;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.82rem;
   outline: 2px solid transparent;
 }
@@ -205,7 +205,7 @@
 }
 
 .cpc-tab-btn:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -237,7 +237,7 @@
 .cpc-card-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -336,7 +336,7 @@
 .cpc-disc-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .cpc-disc-body {

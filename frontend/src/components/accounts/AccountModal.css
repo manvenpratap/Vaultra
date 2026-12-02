@@ -71,8 +71,8 @@
 }
 
 .close-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--color-accent-ink);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
 }
 
 .modal-form-shell {
@@ -615,7 +615,7 @@
 }
 
 .btn-utsp-toggle:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .upstox-oauth-station {
@@ -669,7 +669,7 @@
 
 .btn-uos-login:hover:not(.disabled) {
   background: rgba(6, 182, 212, 0.25);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .btn-uos-login.disabled {

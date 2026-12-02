@@ -149,9 +149,9 @@
 }
 
 .notif-close-btn:hover {
-  color: var(--color-accent-ink);
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  border-color: var(--border-color);
 }
 
 /* Category Filter Tabs */
@@ -338,9 +338,9 @@
 }
 
 .notif-action-btn:hover {
-  background: rgba(0, 212, 255, 0.18);
-  border-color: rgba(0, 212, 255, 0.4);
-  color: var(--color-accent-ink);
+  background: color-mix(in srgb, var(--accent-cyan) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent-cyan) 40%, transparent);
+  color: var(--text-primary);
 }
 
 /* Empty State */

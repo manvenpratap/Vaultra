@@ -77,8 +77,8 @@
 }
 
 .perks-btn-secondary:hover {
-  background: rgba(51, 65, 85, 0.9);
-  color: var(--color-accent-ink);
+  background: var(--bg-card-hover, rgba(51, 65, 85, 0.9));
+  color: var(--text-primary);
 }
 
 .perks-kpi-grid {

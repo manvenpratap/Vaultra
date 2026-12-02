@@ -42,7 +42,7 @@
 .ded-header h3 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -93,7 +93,7 @@
 .ded-income-input {
   background: transparent;
   border: none;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-weight: 700;
   font-family: var(--font-mono, monospace);
   font-size: 0.95rem;
@@ -215,7 +215,7 @@
 .ded-meter-title {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .ded-meter-limit {
@@ -365,7 +365,7 @@
   align-items: center;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   padding-bottom: 0.65rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   margin-bottom: 0.65rem;
@@ -397,7 +397,7 @@
   border-top: 1px dashed rgba(255, 255, 255, 0.08);
   padding-top: 0.45rem;
   margin-top: 0.25rem;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .ded-regime-row.tax-highlight {
@@ -405,7 +405,7 @@
   padding-top: 0.5rem;
   margin-top: 0.35rem;
   font-size: 0.85rem;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .ded-breakeven-banner {
@@ -456,7 +456,7 @@
 .ded-card-title-flex h4 {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -490,12 +490,12 @@
 }
 
 .ded-filter-pill:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .ded-filter-pill.active {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .ded-table-wrap {
@@ -674,7 +674,7 @@
 .ded-modal-header h4 {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.25rem 0;
 }
 
@@ -697,7 +697,7 @@
 }
 
 .ded-modal-close:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -740,7 +740,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.85rem;
   font-family: inherit;
   outline: 2px solid transparent;

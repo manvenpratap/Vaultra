@@ -69,7 +69,7 @@
 .sor-audit-title {
   font-size: 20px;
   font-weight: 800;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 4px;
 }
 
@@ -129,8 +129,8 @@
 }
 
 .sor-btn-close:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--color-accent-ink);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
 }
 
 /* ── Metrics Scoreboard Strip ── */
@@ -178,7 +178,7 @@
 .sor-metric-val {
   font-size: 19px;
   font-weight: 800;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .sor-metric-val.green { color: #00e676; }
@@ -218,8 +218,8 @@
 }
 
 .sor-filter-tab:hover {
-  color: var(--color-accent-ink);
-  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--text-primary);
+  border-color: var(--border-color);
 }
 
 .sor-filter-tab.active {
@@ -305,7 +305,7 @@
 
 .sor-sym-text {
   font-size: 13px;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .sor-side-pill {
@@ -341,7 +341,7 @@
 }
 
 .sor-venue-broker {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 12px;
 }
 
@@ -410,8 +410,13 @@
 .sor-empty-title {
   font-size: 16px;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 14px 0 6px;
+}
+
+[data-theme="light"] .sor-audit-header {
+  background: #f8fafc;
+  border-bottom-color: var(--border-color);
 }
 
 .sor-empty-desc {

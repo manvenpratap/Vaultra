@@ -37,7 +37,7 @@
 .ais-header h2 {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0 0 0.35rem 0;
   letter-spacing: -0.02em;
 }
@@ -75,7 +75,7 @@
 
 .ais-fy-selector select {
   background: transparent;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   border: none;
   font-size: 0.85rem;
   font-weight: 600;
@@ -126,7 +126,7 @@
 
 .ais-btn-ghost:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 /* ── Score Banner ── */
@@ -159,7 +159,7 @@
 .ais-taxpayer-name {
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -284,7 +284,7 @@
 .ais-kpi-amount {
   font-size: 1.65rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-family: ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -331,7 +331,7 @@
 .ais-guidance-header h4 {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -429,7 +429,7 @@
 
 .ais-tab-btn.active, .ais-tab-btn:hover {
   background: rgba(255, 255, 255, 0.12);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   border-color: rgba(255, 255, 255, 0.2);
 }
 
@@ -461,7 +461,7 @@
 
 .ais-toggle-btn.active {
   background: rgba(255, 255, 255, 0.14);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .ais-search-box {
@@ -480,7 +480,7 @@
   background: transparent;
   border: none;
   outline: 2px solid transparent;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
   font-size: 0.8rem;
   width: 170px;
 }
@@ -535,7 +535,7 @@
 
 .ais-entity-name {
   font-weight: 600;
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .ais-entity-id {

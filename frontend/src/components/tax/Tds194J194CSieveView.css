@@ -116,7 +116,7 @@
 
 .action-btn.secondary:hover {
   background: rgba(255, 255, 255, 0.09);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .action-btn.btn-sm {
@@ -472,7 +472,7 @@
 
 .btn-icon-action:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 /* Form 26Q Section */
@@ -640,7 +640,7 @@
 .invoice-chip:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.2);
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .invoice-chip.active {
@@ -724,7 +724,7 @@
 }
 
 .close-btn:hover {
-  color: var(--color-accent-ink);
+  color: var(--text-primary);
 }
 
 .modal-body {
