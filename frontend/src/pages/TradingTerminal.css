@@ -822,13 +822,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding: 8px 12px;
+    gap: 3px;
+    padding: 6px 8px;
     border-radius: 8px;
     border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
     background: var(--bg-surface, rgba(255, 255, 255, 0.05));
     color: var(--text-secondary, #94a3b8);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -849,7 +849,7 @@
   .mobile-bar-trade-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
   }
 
@@ -858,10 +858,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 8px 14px;
+    gap: 3px;
+    padding: 8px 10px;
     border-radius: 8px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     min-height: 44px;
     white-space: nowrap;
@@ -2695,10 +2695,70 @@
     display: none !important;
   }
 
+  .kite-pane-body .watchlist-manager-card,
+  .kite-pane-body .wl-header,
+  .kite-pane-body .wl-toolbar {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
   .kite-pane-body .wl-title-row {
     flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 6px;
+  }
+
+  .kite-pane-body .wl-title-right {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 4px;
+  }
+
+  .kite-pane-body .wl-category-pills {
+    flex-wrap: wrap !important;
+    gap: 3px;
+    width: 100%;
+  }
+
+  .kite-pane-body .wl-cat-btn {
+    padding: 2px 5px;
+    font-size: 9.5px;
+  }
+
+  .kite-pane-body .wl-toolbar {
+    gap: 5px;
+  }
+
+  .kite-pane-body .wl-search-box {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  .kite-pane-body .wl-view-modes {
+    flex: 1 1 100% !important;
+    justify-content: space-between;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .kite-pane-body .wl-view-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 3px 4px;
+  }
+
+  .kite-pane-body .wl-sort-wrapper {
+    flex: 1 1 100% !important;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .kite-pane-body .wl-sort-select {
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
   .kite-pane-body .wl-main-title {

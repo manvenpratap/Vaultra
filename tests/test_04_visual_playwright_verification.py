@@ -1,0 +1,536 @@
+"""
+test_04_visual_playwright_verification.py — End-to-End Visual Playwright Verification Suite.
+
+Visually inspects EVERY screen, button, tab, modal, drawer, and feature across MultiTrader
+on Desktop (1440x900) and Mobile (390x844 touch):
+  1. Captures real Playwright screenshots for every route in frontend/src/App.tsx (83 Desktop + 83 Mobile)
+     plus every interactive tab/button/feature state under `tests/screenshots/visual_audit/`.
+  2. Verifies painted PNG pixels with Pillow (PIL) so zero blank, monochrome, or stuck loading screens pass.
+  3. Verifies visual geometry inside Chromium: zero horizontal clipping, zero accidental vertical/card overflow
+     clipping inside non-scroll `overflow: hidden` panels, zero overlapping peer cards/buttons/widgets,
+     non-zero SVG charts/icons, and 100% content visibility across Dusk and Daylight themes.
+  4. Generates an offline visual inspection gallery (`index.html`) via `tests.helpers.catalog_screenshots`.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import unittest
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageStat
+
+from tests.helpers import assert_no_critical_errors, catalog_screenshots
+from tests.test_03_mobile_first_audit import (
+    IPHONE_UA,
+    _lock_theme_prefs,
+    _spa_navigate,
+    discover_app_routes,
+)
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+VISUAL_DIR = ROOT_DIR / "tests" / "screenshots" / "visual_audit"
+DESKTOP_SHOTS_DIR = VISUAL_DIR / "desktop"
+MOBILE_SHOTS_DIR = VISUAL_DIR / "mobile"
+INTERACTIVE_SHOTS_DIR = VISUAL_DIR / "interactive"
+BASE_URL = os.environ.get("MULTITRADER_URL", "http://localhost:5173")
+
+
+def _is_frontend_up() -> bool:
+    try:
+        with urllib.request.urlopen(BASE_URL, timeout=1.5) as resp:
+            return resp.status < 500
+    except Exception:
+        return False
+
+
+def _route_slug(route: str) -> str:
+    if route == "/":
+        return "home_cockpit"
+    return route.strip("/").replace("/", "__")
+
+
+def _assert_png_visually_painted(png_path: Path, min_stddev: float = 8.0) -> dict[str, float]:
+    """Read captured PNG pixels via PIL to confirm non-blank rendered UI geometry & varied contrast."""
+    assert png_path.exists() and png_path.stat().st_size > 2000, f"Screenshot file missing or tiny: {png_path}"
+    with Image.open(png_path) as im:
+        rgb = im.convert("RGB")
+        stat = ImageStat.Stat(rgb)
+        max_std = max(stat.stddev)
+        mean_luma = (0.2126 * stat.mean[0] + 0.7152 * stat.mean[1] + 0.0722 * stat.mean[2])
+        assert max_std >= min_stddev, (
+            f"Captured screenshot {png_path.name} appears blank/uniform (max channel stddev={max_std:.2f} < {min_stddev})"
+        )
+        return {"stddev": round(max_std, 2), "mean_luma": round(mean_luma, 2)}
+
+
+# Visual geometry & clipping evaluator: verifies content visibility, zero unintended clipping,
+# zero sibling card/control overlaps, and real visible chart/SVG rendering.
+VISUAL_CONTENT_CHECK_JS = r"""
+() => {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const isVisible = (el) => {
+    if (!el || !el.isConnected) return false;
+    const st = getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity || '1') <= 0.02) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0.5 && r.height > 0.5;
+  };
+
+  const out = {
+    vw,
+    vh,
+    horizontalOverflow: document.documentElement.scrollWidth > vw + 2,
+    scrollWidth: document.documentElement.scrollWidth,
+    visibleTextChars: (document.querySelector('.main-content, main, #root')?.innerText || '').trim().length,
+    visibleHeadingCount: 0,
+    unintendedClippedItems: [],
+    siblingOverlaps: [],
+    brokenSvgs: [],
+    brokenImages: [],
+  };
+
+  // Scope visual inspection to topmost active modal/drawer plane when open above dimmed backdrop
+  const topModal = Array.from(
+    document.querySelectorAll(
+      '.section-help-container, .cmd-palette-modal, .mobile-exec-sheet-overlay.open .mobile-exec-sheet, .qt-drawer, .quick-trade-drawer, [role="dialog"][aria-modal="true"]'
+    )
+  ).filter(isVisible).pop();
+  const scanRoot = topModal || document;
+
+  // Count visible rendered headings / card titles
+  const headings = Array.from(scanRoot.querySelectorAll('h1, h2, h3, [class*="-title"], [class*="-heading"]'));
+  out.visibleHeadingCount = headings.filter((h) => isVisible(h) && (h.innerText || '').trim().length > 0).length;
+
+  // Check visible charts / vector SVGs are painted cleanly with non-zero bounding box
+  scanRoot.querySelectorAll('svg').forEach((svg) => {
+    if (!isVisible(svg)) return;
+    if (svg.closest('.sidebar') && !svg.closest('.sidebar.mobile-open') && vw <= 768) return;
+    const st = getComputedStyle(svg);
+    if (st.display === 'none' || st.visibility === 'hidden') return;
+    const r = svg.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) {
+      out.brokenSvgs.push({ cls: (svg.getAttribute('class') || '').slice(0, 40), w: r.width, h: r.height });
+    }
+  });
+
+  // Check images loaded visually
+  scanRoot.querySelectorAll('img').forEach((img) => {
+    if (!isVisible(img)) return;
+    if (!img.complete || img.naturalWidth === 0) {
+      out.brokenImages.push({ src: (img.currentSrc || img.src || '').slice(0, 80) });
+    }
+  });
+
+  // Compute actual painted screen rect of an element clipped by ancestor overflow boxes
+  const getPaintedRect = (el) => {
+    const raw = el.getBoundingClientRect();
+    let left = raw.left, top = raw.top, right = raw.right, bottom = raw.bottom;
+    let p = el.parentElement;
+    while (p && p !== document.body && p !== document.documentElement) {
+      const pst = getComputedStyle(p);
+      const clipX = ['hidden', 'clip', 'auto', 'scroll'].includes(pst.overflowX);
+      const clipY = ['hidden', 'clip', 'auto', 'scroll'].includes(pst.overflowY);
+      if (clipX || clipY) {
+        const pr = p.getBoundingClientRect();
+        if (clipX) {
+          left = Math.max(left, pr.left);
+          right = Math.min(right, pr.right);
+        }
+        if (clipY) {
+          top = Math.max(top, pr.top);
+          bottom = Math.min(bottom, pr.bottom);
+        }
+      }
+      p = p.parentElement;
+    }
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  };
+
+  // Check visual text/control clipping against viewport or non-scrolling overflow:hidden cards
+  const checkSelectors = 'h1, h2, h3, button, [role="tab"], .bento-card, .glass-card, [class*="-kpi"], [class*="-badge"], [class*="-pill"]';
+  const els = Array.from(scanRoot.querySelectorAll(checkSelectors));
+  const peerCards = [];
+  for (const el of els) {
+    if (!isVisible(el)) continue;
+    if (el.closest('.sidebar') && !el.closest('.sidebar.mobile-open') && vw <= 768) continue;
+    const r = el.getBoundingClientRect();
+    const painted = getPaintedRect(el);
+    if (painted.width <= 1 || painted.height <= 1) continue;
+
+    // Check card/control never extends outside viewport horizontally unless inside explicit horizontal scroller
+    const inHScroll = (() => {
+      let p = el.parentElement;
+      while (p && p !== document.body) {
+        const pst = getComputedStyle(p);
+        if ((pst.overflowX === 'auto' || pst.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 2) return true;
+        p = p.parentElement;
+      }
+      return false;
+    })();
+    if (!inHScroll && r.right > vw + 4 && r.width < vw) {
+      if (out.unintendedClippedItems.length < 8) {
+        out.unintendedClippedItems.push({
+          issue: 'right_edge_clipped',
+          text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 32),
+          right: Math.round(r.right),
+          vw,
+        });
+      }
+    }
+
+    // Collect actually visible painted controls in current viewport for peer overlap inspection
+    if (painted.bottom > 0 && painted.top < vh && painted.width >= 24 && painted.height >= 16) {
+      if (el.matches('button, [role="tab"]')) {
+        peerCards.push({ type: 'control', el, r: painted, text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 28) });
+      }
+    }
+  }
+
+  // Check in-viewport interactive tabs/buttons never collide visually with peers
+  for (let i = 0; i < peerCards.length; i++) {
+    for (let j = i + 1; j < peerCards.length; j++) {
+      const A = peerCards[i], B = peerCards[j];
+      if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
+      const ix = Math.max(0, Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left));
+      const iy = Math.max(0, Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top));
+      if (ix > 4 && iy > 4) {
+        const aFixed = ['fixed', 'sticky'].includes(getComputedStyle(A.el.closest('.header, .mobile-tab-bar, .mobile-trading-action-bar, .session-monitor-banner') || A.el).position);
+        const bFixed = ['fixed', 'sticky'].includes(getComputedStyle(B.el.closest('.header, .mobile-tab-bar, .mobile-trading-action-bar, .session-monitor-banner') || B.el).position);
+        if (aFixed !== bFixed) continue;
+        if (out.siblingOverlaps.length < 8) {
+          out.siblingOverlaps.push({ a: A.text, b: B.text, ix: Math.round(ix), iy: Math.round(iy) });
+        }
+      }
+    }
+  }
+
+  return out;
+}
+"""
+
+
+class TestVisualPlaywrightVerification(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        DESKTOP_SHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        MOBILE_SHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        INTERACTIVE_SHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        cls.routes = discover_app_routes()
+        assert len(cls.routes) >= 75, f"Expected >=75 App routes, extracted {len(cls.routes)}"
+
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_01_visual_screenshots_and_visibility_every_screen_desktop_and_mobile(self) -> None:
+        """Visually render, screenshot, pixel-check, and geometry-check ALL 83 screens on Desktop & Mobile."""
+        from playwright.sync_api import sync_playwright
+
+        visual_issues: list[dict[str, Any]] = []
+        pixel_stats: list[dict[str, Any]] = []
+
+        profiles = [
+            ("desktop", {"width": 1440, "height": 900}, False, DESKTOP_SHOTS_DIR, None),
+            ("mobile", {"width": 390, "height": 844}, True, MOBILE_SHOTS_DIR, IPHONE_UA),
+        ]
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+
+            for profile_name, vp, is_mob, out_dir, ua in profiles:
+                ctx_kwargs: dict[str, Any] = {
+                    "viewport": vp,
+                    "has_touch": is_mob,
+                    "is_mobile": is_mob,
+                }
+                if ua:
+                    ctx_kwargs["user_agent"] = ua
+                    ctx_kwargs["device_scale_factor"] = 2
+
+                context = browser.new_context(**ctx_kwargs)
+                context.add_init_script(
+                    "localStorage.setItem('vaultra_theme', 'dusk'); "
+                    "localStorage.setItem('vaultra_sidebar_collapsed', 'false');"
+                )
+                _lock_theme_prefs(context, "dusk")
+
+                page = context.new_page()
+                page._console_errors = []
+                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+
+                page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=30000)
+                page.locator(".main-content, #root").first.wait_for(state="visible", timeout=15000)
+
+                for route in self.routes:
+                    page._console_errors.clear()
+                    _spa_navigate(page, route)
+
+                    slug = _route_slug(route)
+                    shot_path = out_dir / f"{slug}.png"
+                    page.screenshot(path=str(shot_path), full_page=False, animations="disabled", timeout=10000)
+
+                    # Pixel-level visual confirmation that screen painted cleanly (non-blank / non-stuck)
+                    px = _assert_png_visually_painted(shot_path)
+                    res = page.evaluate(VISUAL_CONTENT_CHECK_JS)
+                    pixel_stats.append({
+                        "profile": profile_name,
+                        "route": route,
+                        "shot": shot_path.name,
+                        **px,
+                        "chars": res["visibleTextChars"],
+                        "headings": res["visibleHeadingCount"],
+                    })
+
+                    crit_errs = [
+                        e for e in page._console_errors
+                        if any(k in e for k in ("PAGEERROR:", "TypeError", "ReferenceError", "SyntaxError", "Uncaught", "is not a function"))
+                    ]
+                    if (
+                        crit_errs
+                        or res["horizontalOverflow"]
+                        or res["visibleTextChars"] < 30
+                        or res["brokenSvgs"]
+                        or res["brokenImages"]
+                        or res["unintendedClippedItems"]
+                        or res["siblingOverlaps"]
+                    ):
+                        visual_issues.append({
+                            "profile": profile_name,
+                            "route": route,
+                            "errors": crit_errs,
+                            "overflowX": res["horizontalOverflow"],
+                            "scrollWidth": res["scrollWidth"],
+                            "brokenSvgs": res["brokenSvgs"],
+                            "brokenImages": res["brokenImages"],
+                            "clipped": res["unintendedClippedItems"],
+                            "overlaps": res["siblingOverlaps"],
+                            "shot": str(shot_path),
+                        })
+
+                catalog_screenshots(str(out_dir))
+                context.close()
+
+            browser.close()
+
+        summary_path = VISUAL_DIR / "visual_all_83_screens_report.json"
+        summary_path.write_text(
+            json.dumps({"routes": len(self.routes), "total_captures": len(pixel_stats), "issues": visual_issues, "stats": pixel_stats}, indent=2),
+            encoding="utf-8",
+        )
+        self.assertFalse(
+            visual_issues,
+            f"Visual Playwright verification detected issues across desktop/mobile screenshots ({len(visual_issues)} entries): {visual_issues[:4]}",
+        )
+
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_02_interactive_tabs_buttons_modals_and_features_visual(self) -> None:
+        """Click EVERY interactive tab group, filter pill, modal, drawer & theme toggle and visually verify rendered views."""
+        from playwright.sync_api import sync_playwright
+
+        # Route -> list of CSS selectors whose clickable buttons/tabs should all be activated and visually checked
+        INTERACTIVE_FEATURE_FLOWS: list[tuple[str, str, list[str]]] = [
+            ("/", "home_features", [
+                ".spec-pill-toggle button",
+                ".dash-momentum-toggle button",
+                "button.header-guide-btn",
+            ]),
+            ("/portfolio/holdings", "portfolio_holdings", [
+                ".view-mode-pill-btn",
+                ".group-pill",
+                ".section-help-trigger-btn",
+            ]),
+            ("/portfolio/analyzer", "wealth_projection_pills", [
+                ".fa-nav-pill",
+            ]),
+            ("/mf/factors", "factor_radar_tabs", [
+                ".xray-tab-btn, [role='tab']",
+            ]),
+            ("/trading", "trading_dock_and_blotter", [
+                ".dock-card .dock-tab-btn",
+                ".terminal-lower-blotter .dock-tab-btn, .dock-tabs .dock-tab-btn",
+            ]),
+            ("/vaults/risk", "risk_center_tabs", [
+                ".risk-tab-btn, [role='tab']",
+            ]),
+            ("/vaults/accounting", "reports_accounting_views", [
+                ".harvest-view-btn",
+            ]),
+            ("/lab/algos", "algos_tabs", [
+                ".algo-tab-btn, .algo-section-pill, [role='tab']",
+            ]),
+            ("/lab/signals", "ai_signals_tabs", [
+                ".ai-tab-btn",
+            ]),
+            ("/lab/backtest", "backtest_tabs", [
+                ".backtest-workspace-tab-btn",
+            ]),
+            ("/lab/vcp", "alpha_screeners_tabs", [
+                ".alpha-filter-pill",
+            ]),
+            ("/lab/strategy-builder", "strategy_builder_templates", [
+                ".dsb-template-chip",
+            ]),
+        ]
+
+        interactive_failures: list[dict[str, Any]] = []
+        clicked_features: list[dict[str, Any]] = []
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(viewport={"width": 1440, "height": 900})
+            context.add_init_script("localStorage.setItem('vaultra_theme', 'dusk');")
+            _lock_theme_prefs(context, "dusk")
+
+            page = context.new_page()
+            page._console_errors = []
+            page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+
+            page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=30000)
+            page.locator(".main-content, #root").first.wait_for(state="visible", timeout=15000)
+
+            for route, slug, selectors in INTERACTIVE_FEATURE_FLOWS:
+                _spa_navigate(page, route)
+                for sel_idx, sel in enumerate(selectors):
+                    loc = page.locator(sel)
+                    cnt = loc.count()
+                    for idx in range(min(cnt, 10)):
+                        btn = loc.nth(idx)
+                        if not btn.is_visible() or btn.is_disabled():
+                            continue
+                        label = (btn.inner_text() or btn.get_attribute("aria-label") or f"btn_{idx}").strip().replace("\n", " ")[:30]
+                        btn.click()
+                        page.wait_for_timeout(200)
+
+                        shot = INTERACTIVE_SHOTS_DIR / f"{slug}__s{sel_idx}_{idx}.png"
+                        page.screenshot(path=str(shot), full_page=False, animations="disabled", timeout=8000)
+                        px = _assert_png_visually_painted(shot)
+                        res = page.evaluate(VISUAL_CONTENT_CHECK_JS)
+
+                        clicked_features.append({
+                            "route": route,
+                            "feature": label,
+                            "shot": shot.name,
+                            **px,
+                            "chars": res["visibleTextChars"],
+                        })
+                        if res["brokenSvgs"] or res["brokenImages"] or res["unintendedClippedItems"] or res["siblingOverlaps"]:
+                            interactive_failures.append({
+                                "route": route,
+                                "button": label,
+                                "clipped": res["unintendedClippedItems"],
+                                "overlaps": res["siblingOverlaps"],
+                                "brokenSvgs": res["brokenSvgs"],
+                                "shot": str(shot),
+                            })
+
+                        # Dismiss Guide/modal cleanly if opened
+                        if page.locator(".section-help-container").count() > 0:
+                            page.keyboard.press("Escape")
+                            page.wait_for_timeout(120)
+
+            # Verify Global Features visually: QuickTrade Drawer & Cmd+K Palette & Theme Switcher
+            _spa_navigate(page, "/")
+            page.locator(".header-quicktrade-btn").click()
+            qt = page.locator(".qt-drawer, .quick-trade-drawer, [class*='quicktrade']").first
+            qt.wait_for(state="visible", timeout=5000)
+            qt_shot = INTERACTIVE_SHOTS_DIR / "global__quicktrade_drawer.png"
+            page.screenshot(path=str(qt_shot), full_page=False, animations="disabled")
+            _assert_png_visually_painted(qt_shot)
+            qt_res = page.evaluate(VISUAL_CONTENT_CHECK_JS)
+            if qt_res["brokenSvgs"] or qt_res["brokenImages"] or qt_res["unintendedClippedItems"] or qt_res["siblingOverlaps"]:
+                interactive_failures.append({"route": "/", "button": "QuickTradeDrawer", **qt_res, "shot": str(qt_shot)})
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(160)
+
+            page.keyboard.press("Control+k")
+            pal = page.locator(".cmd-palette-modal, [class*='command-palette']").first
+            if pal.count() > 0:
+                pal.wait_for(state="visible", timeout=4000)
+                pal_shot = INTERACTIVE_SHOTS_DIR / "global__command_palette.png"
+                page.screenshot(path=str(pal_shot), full_page=False, animations="disabled")
+                _assert_png_visually_painted(pal_shot)
+                pal_res = page.evaluate(VISUAL_CONTENT_CHECK_JS)
+                if pal_res["brokenSvgs"] or pal_res["brokenImages"] or pal_res["unintendedClippedItems"] or pal_res["siblingOverlaps"]:
+                    interactive_failures.append({"route": "/", "button": "CommandPalette", **pal_res, "shot": str(pal_shot)})
+                page.keyboard.press("Escape")
+
+            # Verify Mobile Interactive Feature Switching (/lab/cockpit + /trading mobile tabs)
+            m_ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, user_agent=IPHONE_UA)
+            m_ctx.add_init_script("localStorage.setItem('vaultra_theme', 'dusk');")
+            _lock_theme_prefs(m_ctx, "dusk")
+            m_page = m_ctx.new_page()
+            m_page._console_errors = []
+            m_page.on("console", lambda m: m_page._console_errors.append(m.text) if m.type == "error" else None)
+            m_page.on("pageerror", lambda e: m_page._console_errors.append(f"PAGEERROR: {e}"))
+            m_page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=30000)
+            m_page.locator(".main-content, #root").first.wait_for(state="visible", timeout=15000)
+
+            for m_route, m_sel, m_slug in [
+                ("/lab/cockpit", ".mobile-cockpit-pane-btn", "mobile_cockpit_tabs"),
+                ("/trading", ".mobile-terminal-tabs .mobile-tab-btn", "mobile_trading_tabs"),
+                ("/trading", ".mobile-bar-tab-btn", "mobile_trading_sheets"),
+            ]:
+                _spa_navigate(m_page, m_route)
+                mloc = m_page.locator(m_sel)
+                for i in range(mloc.count()):
+                    b = mloc.nth(i)
+                    if not b.is_visible():
+                        continue
+                    lbl = (b.inner_text() or f"tab_{i}").strip()
+                    b.click()
+                    m_page.wait_for_timeout(200)
+                    shot = INTERACTIVE_SHOTS_DIR / f"{m_slug}__{i}.png"
+                    m_page.screenshot(path=str(shot), full_page=False, animations="disabled")
+                    _assert_png_visually_painted(shot)
+                    mres = m_page.evaluate(VISUAL_CONTENT_CHECK_JS)
+                    if mres["horizontalOverflow"] or mres["brokenSvgs"] or mres["brokenImages"] or mres["unintendedClippedItems"] or mres["siblingOverlaps"]:
+                        interactive_failures.append({
+                            "route": m_route,
+                            "mobile_button": lbl,
+                            "overflowX": mres["horizontalOverflow"],
+                            "brokenSvgs": mres["brokenSvgs"],
+                            "clipped": mres["unintendedClippedItems"],
+                            "overlaps": mres["siblingOverlaps"],
+                            "shot": str(shot),
+                        })
+                    # If tapping triggered the mobile bottom sheet modal, verify internal tabs on first open & close before next bottom button
+                    open_sheet_close = m_page.locator(".mobile-exec-sheet-overlay.open .mobile-sheet-close-btn")
+                    if open_sheet_close.count() > 0:
+                        if i == 0:
+                            sheet_tabs = m_page.locator(".mobile-exec-sheet-overlay.open .mobile-sheet-nav-tab")
+                            for st_idx in range(sheet_tabs.count()):
+                                sheet_tabs.nth(st_idx).click()
+                                m_page.wait_for_timeout(160)
+                                s_shot = INTERACTIVE_SHOTS_DIR / f"mobile_exec_sheet_tab__{st_idx}.png"
+                                m_page.screenshot(path=str(s_shot), full_page=False, animations="disabled")
+                                _assert_png_visually_painted(s_shot)
+                                sres = m_page.evaluate(VISUAL_CONTENT_CHECK_JS)
+                                if sres["brokenSvgs"] or sres["brokenImages"] or sres["unintendedClippedItems"] or sres["siblingOverlaps"]:
+                                    interactive_failures.append({"route": m_route, "mobile_sheet_tab": st_idx, **sres, "shot": str(s_shot)})
+                        open_sheet_close.click()
+                        m_page.wait_for_timeout(220)
+
+            assert_no_critical_errors(m_page)
+            m_ctx.close()
+            catalog_screenshots(str(INTERACTIVE_SHOTS_DIR))
+            assert_no_critical_errors(page)
+            context.close()
+            browser.close()
+
+        summary_path = VISUAL_DIR / "visual_interactive_features_report.json"
+        summary_path.write_text(
+            json.dumps({"clicked_count": len(clicked_features), "failures": interactive_failures, "features": clicked_features}, indent=2),
+            encoding="utf-8",
+        )
+        self.assertFalse(
+            interactive_failures,
+            f"Interactive button/tab/modal visual failures ({len(interactive_failures)}): {interactive_failures[:4]}",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -307,8 +307,8 @@
 }
 
 .tx-toggle-btn.buy.active {
-  background: color-mix(in srgb, var(--profit-green, #10b981) 22%, transparent);
-  color: var(--profit-green);
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
   border-color: color-mix(in srgb, var(--profit-green) 60%, transparent);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }

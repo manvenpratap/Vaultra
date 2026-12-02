@@ -3151,7 +3151,7 @@ export function Trading({ section }: TradingProps = {}) {
             }}
           >
             <Layers size={13} />
-            <span>Positions ({activePositions.length})</span>
+            <span>Pos ({activePositions.length})</span>
           </button>
         </div>
 

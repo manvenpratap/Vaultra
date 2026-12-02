@@ -274,6 +274,13 @@ MultiTrader/
 │       ├── types/                   # TypeScript interfaces
 │       └── utils/                   # Currency formatters, native API & WS routers
 │
+├── tests/                           # Consolidated Playwright UI, mobile-first & visual verification suites
+│   ├── test_01_workstation_guides.py
+│   ├── test_02_sidebar_fold_collapse.py
+│   ├── test_03_mobile_first_audit.py
+│   ├── test_04_visual_playwright_verification.py
+│   └── README.md                    # Test coverage map & screenshot gallery paths
+│
 ├── .env.example                     # Environment template for 5 family accounts
 ├── start.sh                         # One-command launch script
 └── README.md

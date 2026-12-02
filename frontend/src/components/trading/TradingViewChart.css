@@ -30,6 +30,15 @@
   margin-bottom: 8px;
 }
 
+.chart-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+
 /* Symbol Badge & Dropdown */
 .symbol-dropdown-wrapper {
   position: relative;
@@ -274,6 +283,9 @@
 /* Timeframe & Controls */
 .chart-timeframe-selector {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  box-sizing: border-box;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
@@ -556,4 +568,16 @@
 [data-theme="light"] .dropdown-opt.active {
   background: rgba(37, 99, 235, 0.12);
   color: var(--color-accent);
+}
+
+@media (max-width: 640px) {
+  .chart-header-controls {
+    width: 100%;
+    gap: 5px;
+  }
+
+  .tf-btn {
+    padding: 4px 6px;
+    font-size: 10.5px;
+  }
 }

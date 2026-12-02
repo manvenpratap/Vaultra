@@ -826,7 +826,7 @@ export function TradingViewChart({
         </div>
 
         {/* Action Controls & Indicators Modal Button */}
-        <div role="presentation" style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="chart-header-controls" onClick={e => e.stopPropagation()}>
           {/* 1-Click SMC Zones Quick Toggle */}
           <button
             className={`tf-btn smc-zone-toggle-btn ${(indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG) ? 'active' : ''}`}

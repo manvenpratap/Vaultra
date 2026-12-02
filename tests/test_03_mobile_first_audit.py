@@ -136,7 +136,7 @@ def _spa_navigate(page: Any, route: str) -> None:
         route,
     )
     page.wait_for_function(
-        "(expected) => window.location.pathname === expected && !document.body.innerText.includes('Loading Terminal Module')",
+        "(expected) => window.location.pathname === expected && document.querySelectorAll('.loading-state-card').length === 0",
         arg=route,
         timeout=25000,
     )

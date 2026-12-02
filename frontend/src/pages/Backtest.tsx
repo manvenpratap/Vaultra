@@ -1669,7 +1669,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
             {/* Quick Symbol Pills + Period Presets + .SET Portability */}
             <div className="quick-symbols-bar" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%', width: '100%' }}>
                 {quickSymbols.length > 0 && (
                   <>
                     <span className="quick-symbols-label">Quick Select:</span>

@@ -405,6 +405,13 @@
     white-space: nowrap;
   }
 
+  .banner-min-text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
   .banner-min-target {
     max-width: 130px;
   }

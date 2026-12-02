@@ -2587,7 +2587,10 @@
 
 .scenario-switcher-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 6px;
   background: rgba(255, 255, 255, 0.04);
   padding: 3px 6px;
@@ -2838,6 +2841,8 @@
 
 .tenure-pill-group {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 6px;
 }
 

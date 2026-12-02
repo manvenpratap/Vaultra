@@ -892,12 +892,52 @@
 }
 
 @media (max-width: 540px) {
+  .header {
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    gap: 6px;
+  }
+
+  .header-left {
+    gap: 6px;
+  }
+
+  .header-page-title {
+    font-size: 13.5px;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-breadcrumb-nav,
   .header-breadcrumb-item {
     display: none;
   }
 
+  .header-right {
+    gap: 4px;
+  }
+
+  .header-pulse-capsule {
+    height: 30px;
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 10.5px;
+  }
+
   .pulse-score-pill {
     display: none;
+  }
+
+  .header-utility-cluster {
+    gap: 4px;
+  }
+
+  .header-utility-btn,
+  .header-guide-btn {
+    width: 28px;
+    height: 28px;
   }
 
   .header-quicktrade-btn .quicktrade-text {
@@ -906,8 +946,8 @@
 
   .header-quicktrade-btn {
     padding: 0;
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
 
   .header-quicktrade-btn svg {
