@@ -284,9 +284,7 @@
   background-clip: padding-box;
 }
 
-[data-theme="zen"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-[data-theme="zen"] select,
-[data-theme="zen"] textarea {
+[data-theme="zen"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
   background-color: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 10px;
@@ -294,9 +292,7 @@
   transition: border-color 0.18s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.18s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.18s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-[data-theme="zen"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
-[data-theme="zen"] select:focus,
-[data-theme="zen"] textarea:focus {
+[data-theme="zen"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, select:focus, textarea:focus) {
   border-color: #0a84ff;
   box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.35);
   outline: none;

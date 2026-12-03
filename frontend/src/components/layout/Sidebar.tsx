@@ -286,32 +286,6 @@ export function Sidebar() {
           </button>
         </div>
 
-        {/* Master Scope Controller */}
-        <div className="sidebar-scope-wrap">
-          <PortfolioScopeBar isCollapsed={isCollapsed && !isSidebarOpen} />
-        </div>
-
-        {/* Quick Action / Command Palette Trigger */}
-        <div className="sidebar-quick-action-wrap">
-          <button 
-            type="button"
-            className={`sidebar-quick-action ${isPaletteOpen ? 'active' : ''}`}
-            data-tooltip="Open Command Palette (CMD+K)"
-            onClick={() => {
-              closeSidebar();
-              openPalette();
-            }}
-            aria-label="Open Command Palette"
-            aria-keyshortcuts="Control+K Meta+K"
-          >
-            <span className="sidebar-quick-content">
-              <Sparkles size={14} className="sidebar-quick-icon" />
-              <span className="sidebar-quick-label">AI Wealth Command</span>
-            </span>
-            <span className="sidebar-quick-kbd">CMD+K</span>
-          </button>
-        </div>
-      
         {/* Navigation Groups with Logical Sub-Navigations */}
         <nav
           className="sidebar-nav"
@@ -617,6 +591,32 @@ export function Sidebar() {
             })}
           </div>
         </nav>
+
+        {/* Master Scope Controller */}
+        <div className="sidebar-scope-wrap">
+          <PortfolioScopeBar isCollapsed={isCollapsed && !isSidebarOpen} />
+        </div>
+
+        {/* Quick Action / Command Palette Trigger */}
+        <div className="sidebar-quick-action-wrap">
+          <button
+            type="button"
+            className={`sidebar-quick-action ${isPaletteOpen ? 'active' : ''}`}
+            data-tooltip="Open Command Palette (CMD+K)"
+            onClick={() => {
+              closeSidebar();
+              openPalette();
+            }}
+            aria-label="Open Command Palette"
+            aria-keyshortcuts="Control+K Meta+K"
+          >
+            <span className="sidebar-quick-content">
+              <Sparkles size={14} className="sidebar-quick-icon" />
+              <span className="sidebar-quick-label">AI Wealth Command</span>
+            </span>
+            <span className="sidebar-quick-kbd">CMD+K</span>
+          </button>
+        </div>
 
         {/* Live Telemetry Station Footer */}
         <div className="sidebar-footer">

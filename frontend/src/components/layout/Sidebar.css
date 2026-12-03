@@ -164,26 +164,27 @@
 
 /* ── Master Scope Switcher Wrap ───────────────────────────────────────────── */
 .sidebar-scope-wrap {
-  padding: 10px 12px 2px;
+  padding: 10px 12px 4px;
+  border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.06));
   flex-shrink: 0;
   position: relative;
   z-index: 60;
 }
 
 .sidebar.collapsed .sidebar-scope-wrap {
-  padding: 8px 8px 2px;
+  padding: 8px 8px 4px;
   display: flex;
   justify-content: center;
 }
 
 /* ── Quick Action Command Bar (CMD+K) ────────────────────────────────────────── */
 .sidebar-quick-action-wrap {
-  padding: 12px 12px 4px;
+  padding: 4px 12px 10px;
   flex-shrink: 0;
 }
 
 .sidebar.collapsed .sidebar-quick-action-wrap {
-  padding: 10px 8px 4px;
+  padding: 4px 8px 10px;
 }
 
 .sidebar-quick-action {
@@ -289,10 +290,11 @@
 /* ── Navigation ──────────────────────────────────────────────────────────── */
 .sidebar-nav {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 10px 10px 20px;
+  padding: 8px 10px 14px;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -311,7 +313,12 @@
 }
 
 .sidebar-section:first-child {
-  margin-top: 4px;
+  margin-top: 2px;
+}
+
+.sidebar-section:first-child .sidebar-section-header {
+  border-top: none;
+  padding-top: 4px;
 }
 
 .sidebar-section-header {
@@ -570,6 +577,7 @@
 }
 
 [data-theme="light"] .sidebar-header,
+[data-theme="light"] .sidebar-scope-wrap,
 [data-theme="light"] .sidebar-footer {
   border-color: var(--border-color) !important;
   background: var(--bg-card) !important;
@@ -1396,10 +1404,10 @@
     padding: 10px 12px 8px;
   }
   .sidebar-scope-wrap {
-    padding: 8px 10px 2px;
+    padding: 8px 10px 4px;
   }
   .sidebar-quick-action-wrap {
-    padding: 8px 10px 4px;
+    padding: 4px 10px 8px;
   }
   .sidebar-nav {
     padding: 8px 8px 16px;
@@ -1423,7 +1431,7 @@
     padding: 12px 14px 4px;
   }
   .sidebar-quick-action-wrap {
-    padding: 14px 14px 6px;
+    padding: 6px 14px 12px;
   }
   .sidebar-quick-action {
     padding: 9px 12px;
@@ -1452,10 +1460,10 @@
     padding: 8px 10px 6px;
   }
   .sidebar-scope-wrap {
-    padding: 4px 8px 2px;
+    padding: 6px 8px 2px;
   }
   .sidebar-quick-action-wrap {
-    padding: 4px 8px 2px;
+    padding: 2px 8px 6px;
   }
   .sidebar-quick-action {
     padding: 5px 8px;

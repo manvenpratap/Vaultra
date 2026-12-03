@@ -95,13 +95,25 @@
   background: rgba(255, 255, 255, 0.03);
 }
 
+.dropdown-search-box:focus-within {
+  border-bottom-color: var(--color-focus, #3b82f6);
+}
+
 .dropdown-search-box input {
   background: transparent;
   border: none;
+  box-shadow: none;
   color: var(--text-primary);
   font-size: 12px;
-  outline: 2px solid transparent;
+  outline: none;
   width: 100%;
+}
+
+.dropdown-search-box input:focus,
+.dropdown-search-box input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .dropdown-category-chips {

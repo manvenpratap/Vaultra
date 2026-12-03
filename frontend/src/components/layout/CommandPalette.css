@@ -68,12 +68,20 @@
   flex: 1;
   background: transparent;
   border: none;
-  outline: 2px solid transparent;
+  outline: none;
+  box-shadow: none;
   color: var(--text-primary, #ffffff);
   font-family: var(--font-sans, inherit);
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.01em;
+}
+
+.command-search-input:focus,
+.command-search-input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .command-search-input::placeholder {

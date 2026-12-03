@@ -327,11 +327,24 @@
   color: var(--text-muted);
 }
 
+.sbr-search-input-wrap:focus-within {
+  border-color: var(--color-focus, #3b82f6);
+}
+
 .sbr-search-input-wrap input {
   border: none;
   background: transparent;
+  box-shadow: none;
+  outline: none;
   padding: 8px 4px;
   min-width: 210px;
+}
+
+.sbr-search-input-wrap input:focus,
+.sbr-search-input-wrap input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .sbr-empty {

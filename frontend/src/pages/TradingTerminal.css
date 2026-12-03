@@ -2136,13 +2136,25 @@
   background: var(--bg-card);
 }
 
+.order-book-search:focus-within {
+  border-color: var(--color-focus, #3b82f6);
+}
+
 .order-book-search input {
   background: transparent;
   border: none;
-  outline: 2px solid transparent;
+  outline: none;
+  box-shadow: none;
   color: var(--text-primary);
   font-size: 11px;
   width: 140px;
+}
+
+.order-book-search input:focus,
+.order-book-search input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .order-book-account-select {

@@ -268,7 +268,15 @@
   border: none;
   font-size: 11.5px;
   color: var(--text-primary);
-  outline: 2px solid transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.wl-create-input-wrapper input:focus,
+.wl-create-input-wrapper input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .wl-create-actions {
@@ -350,15 +358,27 @@
   flex-shrink: 0;
 }
 
+.wl-search-box:focus-within {
+  border-color: var(--color-focus, #3b82f6);
+}
+
 .wl-search-box input {
   flex: 1;
   min-width: 0;
   background: transparent;
   border: none;
-  outline: 2px solid transparent;
+  outline: none;
+  box-shadow: none;
   font-size: 11px;
   color: var(--text-primary);
   padding: 0;
+}
+
+.wl-search-box input:focus,
+.wl-search-box input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .wl-clear-btn {

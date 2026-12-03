@@ -229,12 +229,22 @@
   background: transparent;
   border: none;
   border-bottom: 1px solid rgba(244, 63, 94, 0.4);
+  border-radius: 0;
   color: var(--accent-rose);
   font-size: 15px;
   font-weight: 700;
   text-align: right;
-  outline: 2px solid transparent;
+  outline: none;
+  box-shadow: none;
   -moz-appearance: textfield;
+}
+
+.ter-input:focus,
+.ter-input:focus-visible {
+  border: none;
+  border-bottom: 1px solid rgba(244, 63, 94, 0.7);
+  outline: none;
+  box-shadow: none;
 }
 
 .ter-input::-webkit-outer-spin-button,

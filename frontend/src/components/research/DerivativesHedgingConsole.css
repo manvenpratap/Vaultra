@@ -784,7 +784,15 @@
   color: var(--text-primary);
   font-size: 12px;
   width: 100%;
-  outline: 2px solid transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.dc-matrix-search-input:focus,
+.dc-matrix-search-input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .dc-matrix-table-wrap {

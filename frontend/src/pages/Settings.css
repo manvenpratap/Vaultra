@@ -1058,11 +1058,24 @@
   box-sizing: border-box;
 }
 
+.settings-stepper-box:focus-within {
+  border-color: var(--color-focus, #3b82f6);
+}
+
 .settings-stepper-box .settings-input-control {
   border: none;
   background: transparent;
+  box-shadow: none;
+  outline: none;
   padding: 0 6px;
   height: 100%;
+}
+
+.settings-stepper-box .settings-input-control:focus,
+.settings-stepper-box .settings-input-control:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .settings-switch-badge {

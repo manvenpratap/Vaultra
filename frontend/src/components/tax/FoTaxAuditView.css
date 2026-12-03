@@ -98,7 +98,15 @@
   font-family: var(--font-mono, monospace);
   font-size: 0.95rem;
   width: 105px;
-  outline: 2px solid transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.fo-income-input:focus,
+.fo-income-input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .fo-btn {
