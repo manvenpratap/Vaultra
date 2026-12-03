@@ -86,6 +86,48 @@ def test_futures_carry():
         assert res["total_contracts"] > 0
         contracts = res["contracts"]
         assert any(c["symbol"] == "NIFTY" for c in contracts)
+
+    # Verify orchestrator list client lookup + historical fallback when get_quotes() returns empty (enctoken mode)
+    import datetime
+    from unittest.mock import AsyncMock, patch
+    exp_date = datetime.date.today() + datetime.timedelta(days=20)
+    mock_insts = [
+        SimpleNamespace(name="NIFTY", instrument_type="FUT", expiry=exp_date, tradingsymbol="NIFTY26FUT", instrument_token=111, lot_size=65),
+        SimpleNamespace(name="NIFTY", instrument_type="CE", expiry=exp_date, strike=25000.0, tradingsymbol="NIFTY2625000CE", instrument_token=222, lot_size=65),
+        SimpleNamespace(name="NIFTY", instrument_type="PE", expiry=exp_date, strike=25000.0, tradingsymbol="NIFTY2625000PE", instrument_token=333, lot_size=65),
+    ]
+    bar_t1 = SimpleNamespace(date=datetime.datetime(2026, 12, 2, 15, 0), open=100.0, close=110.0, oi=1000)
+    bar_t2 = SimpleNamespace(date=datetime.datetime(2026, 12, 2, 15, 15), open=110.0, close=120.0, oi=1500)
+    fut_bar = SimpleNamespace(date=datetime.datetime(2026, 12, 2, 15, 15), open=25100.0, close=25150.0, oi=50000)
+
+    async def _fake_hist(tok, *_args, **_kwargs):
+        if int(tok) == 111:
+            return [fut_bar]
+        return [bar_t1, bar_t2]
+
+    mock_zc = SimpleNamespace(
+        account_id="zerodha_TEST",
+        is_authenticated=True,
+        get_instruments=AsyncMock(return_value=mock_insts),
+        get_quotes=AsyncMock(return_value={}),
+        get_historical_data=AsyncMock(side_effect=_fake_hist),
+    )
+    orch_req = cast(Request, SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(orchestrator=SimpleNamespace(clients=[mock_zc])))))
+
+    with patch("api.derivatives._get_live_spot", new=AsyncMock(return_value=25000.0)), \
+         patch("api.derivatives._NFO_INSTRUMENTS_CACHE", (datetime.datetime.now().timestamp(), mock_insts)), \
+         patch("api.derivatives._CARRY_CACHE", (0.0, {})):
+        apex_res = asyncio.run(get_option_apex(request=orch_req, underlying="NIFTY", strike=25000.0))
+        assert apex_res["status"] == "success", apex_res
+        assert len(apex_res["bars"]) == 2
+        assert apex_res["bars"][-1]["ce"]["buildup"] == "LONG_BUILDUP"
+
+        carry_res: Any = asyncio.run(get_futures_carry_screener(orch_req))
+        assert carry_res["status"] == "success", carry_res
+        nifty_row = next(c for c in carry_res["contracts"] if c["symbol"] == "NIFTY")
+        assert nifty_row["futures_price"] == 25150.0
+        assert nifty_row["days_to_expiry"] == 20
+        assert nifty_row["lot_size"] == 65
     print("PASS: test_futures_carry")
 
 

@@ -1108,15 +1108,62 @@ def _classify_oi_buildup(price_chg: float, delta_oi: int) -> str:
     return "NEUTRAL"
 
 
-async def _get_nfo_option_tokens(zerodha_client: Any, sym: str, target_strike: float) -> Tuple[Optional[int], Optional[int]]:
-    """Resolve nearest-expiry NFO CE and PE instrument tokens for (sym, target_strike)."""
+def _get_authenticated_zerodha_clients(request: Optional[Request]) -> List[Any]:
+    """Locate all authenticated Zerodha clients from orchestrator (list) or legacy trading_manager."""
+    clients: List[Any] = []
+    if not request or not hasattr(request, "app"):
+        return clients
+    for attr in ("orchestrator", "trading_manager"):
+        mgr = getattr(request.app.state, attr, None)
+        if not mgr or not hasattr(mgr, "clients"):
+            continue
+        raw_clients = mgr.clients.values() if isinstance(mgr.clients, dict) else mgr.clients
+        for client in raw_clients:
+            auth_attr = getattr(client, "is_authenticated", False)
+            is_auth = auth_attr() if callable(auth_attr) else bool(auth_attr)
+            if is_auth and hasattr(client, "get_historical_data") and hasattr(client, "get_instruments"):
+                clients.append(client)
+    return clients
+
+
+def _get_authenticated_zerodha_client(request: Optional[Request]) -> Any:
+    """Locate first authenticated Zerodha client."""
+    clients = _get_authenticated_zerodha_clients(request)
+    return clients[0] if clients else None
+
+
+def _normalize_fno_underlying(sym: str) -> str:
+    s = sym.strip().upper().replace("NSE:", "").replace("NFO:", "").replace("BSE:", "").replace("BFO:", "")
+    if s in ("NIFTY 50", "NIFTY50", "^NSEI"):
+        return "NIFTY"
+    if s in ("NIFTY BANK", "BANK NIFTY", "^NSEBANK"):
+        return "BANKNIFTY"
+    if s in ("NIFTY FIN SERVICE", "FIN NIFTY", "^CNXFIN"):
+        return "FINNIFTY"
+    if s in ("NIFTY MID SELECT", "MIDCAP"):
+        return "MIDCPNIFTY"
+    if s in ("BSESN", "^BSESN"):
+        return "SENSEX"
+    return s
+
+
+async def _get_nfo_instruments(zerodha_client: Any, exchange: str = "NFO") -> List[Any]:
+    """Fetch & cache NFO/BFO instruments for 1 hour."""
     global _NFO_INSTRUMENTS_CACHE
     now_ts = datetime.datetime.now().timestamp()
-    if not _NFO_INSTRUMENTS_CACHE[1] or (now_ts - _NFO_INSTRUMENTS_CACHE[0]) > 3600.0:
-        instruments = await zerodha_client.get_instruments("NFO")
-        if instruments:
-            _NFO_INSTRUMENTS_CACHE = (now_ts, instruments)
-    instruments = _NFO_INSTRUMENTS_CACHE[1]
+    if exchange == "NFO" and _NFO_INSTRUMENTS_CACHE[1] and (now_ts - _NFO_INSTRUMENTS_CACHE[0]) < 3600.0:
+        return _NFO_INSTRUMENTS_CACHE[1]
+    instruments = await zerodha_client.get_instruments(exchange)
+    if exchange == "NFO" and instruments:
+        _NFO_INSTRUMENTS_CACHE = (now_ts, instruments)
+    return instruments or []
+
+
+async def _get_nfo_option_tokens(zerodha_client: Any, sym: str, target_strike: float) -> Tuple[Optional[int], Optional[int]]:
+    """Resolve nearest-expiry NFO/BFO CE and PE instrument tokens for (sym, target_strike)."""
+    norm_sym = _normalize_fno_underlying(sym)
+    exchange = "BFO" if norm_sym == "SENSEX" else "NFO"
+    instruments = await _get_nfo_instruments(zerodha_client, exchange)
     if not instruments:
         return None, None
 
@@ -1127,7 +1174,7 @@ async def _get_nfo_option_tokens(zerodha_client: Any, sym: str, target_strike: f
         if itype not in ("CE", "PE"):
             continue
         name = str(getattr(inst, "name", "") or "").upper()
-        if name != sym:
+        if name != norm_sym:
             continue
         strike_val = getattr(inst, "strike", None)
         if strike_val is None or abs(float(strike_val) - float(target_strike)) > 0.01:
@@ -1176,13 +1223,8 @@ async def get_option_apex(
     atm_strike = round(spot_price / strike_step) * strike_step
     target_strike = strike or atm_strike
 
-    tm = getattr(request.app.state, "trading_manager", None) if request else None
-    zerodha_client = None
-    if tm and hasattr(tm, "clients"):
-        for client in tm.clients.values():
-            if getattr(client, "is_authenticated", False) and hasattr(client, "get_historical_data") and hasattr(client, "get_instruments"):
-                zerodha_client = client
-                break
+    zerodha_clients = _get_authenticated_zerodha_clients(request)
+    zerodha_client = zerodha_clients[0] if zerodha_clients else None
 
     if not zerodha_client:
         return sanitize_json_values({
@@ -1324,14 +1366,8 @@ async def get_futures_carry_screener(request: Request) -> Dict[str, Any]:
     if _CARRY_CACHE[1] and (now_ts - _CARRY_CACHE[0]) < 60.0 and _CARRY_CACHE[1].get("status") == "success":
         return _CARRY_CACHE[1]
 
-    tm = getattr(request.app.state, "trading_manager", None)
-    zerodha_client = None
-    if tm and hasattr(tm, "clients"):
-        for client in tm.clients.values():
-            if getattr(client, "is_authenticated", False) and hasattr(client, "get_quotes"):
-                zerodha_client = client
-                break
-
+    zerodha_clients = _get_authenticated_zerodha_clients(request)
+    zerodha_client = zerodha_clients[0] if zerodha_clients else None
     if not zerodha_client:
         return sanitize_json_values({
             "status": "unavailable",
@@ -1344,55 +1380,162 @@ async def get_futures_carry_screener(request: Request) -> Dict[str, Any]:
         })
 
     today = datetime.date.today()
-    days_to_expiry = _calculate_days_to_expiry(today)
-    exp_date = today + datetime.timedelta(days=days_to_expiry)
-    exp_suffix = exp_date.strftime("%y%b").upper()
+    fallback_dte = _calculate_days_to_expiry(today)
+    exp_date_fallback = today + datetime.timedelta(days=fallback_dte)
+    exp_suffix_fallback = exp_date_fallback.strftime("%y%b").upper()
 
-    spot_keys = [f"NSE:{'NIFTY 50' if s == 'NIFTY' else ('NIFTY BANK' if s == 'BANKNIFTY' else ('NIFTY FIN SERVICE' if s == 'FINNIFTY' else s))}" for s, _, _ in fno_symbols]
-    fut_keys = [f"NFO:{s}{exp_suffix}FUT" for s, _, _ in fno_symbols]
+    # Resolve near-month and next-month futures contracts per symbol from cached NFO instrument master
+    nfo_insts = await _get_nfo_instruments(zerodha_client, "NFO")
+    all_futs_by_sym: Dict[str, List[Tuple[datetime.date, str, int, int]]] = {}
+    for inst in nfo_insts:
+        if str(getattr(inst, "instrument_type", "") or "").upper() != "FUT":
+            continue
+        name = str(getattr(inst, "name", "") or "").upper()
+        exp = getattr(inst, "expiry", None)
+        if isinstance(exp, datetime.datetime):
+            exp = exp.date()
+        elif isinstance(exp, str) and exp:
+            try:
+                exp = datetime.date.fromisoformat(exp[:10])
+            except ValueError:
+                continue
+        if not isinstance(exp, datetime.date) or exp < today:
+            continue
+        tsym = str(getattr(inst, "tradingsymbol", "") or "")
+        tok = getattr(inst, "instrument_token", None)
+        lot = int(getattr(inst, "lot_size", 0) or 0)
+        if tsym and tok is not None:
+            all_futs_by_sym.setdefault(name, []).append((exp, tsym, int(tok), lot))
+    for sym_list in all_futs_by_sym.values():
+        sym_list.sort(key=lambda item: item[0])
+    near_futs: Dict[str, Tuple[datetime.date, str, int, int]] = {
+        k: v[0] for k, v in all_futs_by_sym.items() if v
+    }
+    next_futs: Dict[str, Tuple[datetime.date, str, int, int]] = {
+        k: v[1] for k, v in all_futs_by_sym.items() if len(v) > 1
+    }
+
+    spot_keys = [
+        f"NSE:{'NIFTY 50' if s == 'NIFTY' else ('NIFTY BANK' if s == 'BANKNIFTY' else ('NIFTY FIN SERVICE' if s == 'FINNIFTY' else s))}"
+        for s, _, _ in fno_symbols
+    ]
+    fut_keys = [
+        f"NFO:{near_futs[s][1]}" if s in near_futs else f"NFO:{s}{exp_suffix_fallback}FUT"
+        for s, _, _ in fno_symbols
+    ]
 
     quotes = {}
     try:
-        quotes = await zerodha_client.get_quotes(spot_keys + fut_keys) or {}
+        if hasattr(zerodha_client, "get_quotes"):
+            quotes = await zerodha_client.get_quotes(spot_keys + fut_keys) or {}
     except Exception as e:
-        logger.warning(f"Live futures carry quote fetch failed: {e}")
+        logger.debug(f"Batch futures quote fetch fallback triggered: {e}")
 
-    results: List[Dict[str, Any]] = []
-    for (sym, _, lot), s_key, f_key in zip(fno_symbols, spot_keys, fut_keys):
+    # Fill missing spot prices from live _get_live_spot and missing futures prices from live 15m candle close
+    sem = asyncio.Semaphore(max(2, len(zerodha_clients) * 2))
+    rr_counter = 0
+    to_dt = datetime.datetime.now()
+    from_dt = to_dt - datetime.timedelta(days=5)
+    from_str = from_dt.strftime("%Y-%m-%d %H:%M:%S")
+    to_str = to_dt.strftime("%Y-%m-%d %H:%M:%S")
+
+    async def _resolve_pair(sym: str, lot_default: int, s_key: str, f_key: str) -> Optional[Dict[str, Any]]:
         sq = quotes.get(s_key) or quotes.get(sym)
         fq = quotes.get(f_key)
         spot = float(getattr(sq, "ltp", 0.0) or (sq.get("ltp") if isinstance(sq, dict) else 0.0) or 0.0)
         futures_price = float(getattr(fq, "ltp", 0.0) or (fq.get("ltp") if isinstance(fq, dict) else 0.0) or 0.0)
+
+        fut_meta = near_futs.get(sym)
+        next_meta = next_futs.get(sym)
+        dte = max(1, (fut_meta[0] - today).days) if fut_meta else fallback_dte
+        lot = (fut_meta[3] if fut_meta and fut_meta[3] > 0 else lot_default) or 1
+        near_oi = int(getattr(fq, "oi", 0) or (fq.get("oi") if isinstance(fq, dict) else 0) or 0)
+        next_oi = 0
+
+        async def _get_fut_hist(tok: int, want_oi: bool = True) -> Tuple[float, int]:
+            nonlocal rr_counter
+            if not zerodha_clients:
+                return 0.0, 0
+            start_idx = rr_counter % len(zerodha_clients)
+            rr_counter += 1
+            for attempt in range(2):
+                client = zerodha_clients[(start_idx + attempt) % len(zerodha_clients)]
+                if attempt > 0:
+                    await asyncio.sleep(0.55)
+                async with sem:
+                    bars = await client.get_historical_data(
+                        tok, from_str, to_str, interval="15minute", oi=want_oi
+                    )
+                if bars:
+                    return float(getattr(bars[-1], "close", 0.0) or 0.0), int(getattr(bars[-1], "oi", 0) or 0)
+            return 0.0, 0
+
+        tasks: List[Any] = []
+        need_spot = spot <= 0
+        need_fut = futures_price <= 0 or near_oi <= 0
+        need_next_oi = next_meta is not None
+        if need_spot:
+            tasks.append(_get_live_spot(sym))
+        if need_fut and fut_meta:
+            tasks.append(_get_fut_hist(fut_meta[2], True))
+        if need_next_oi and next_meta:
+            tasks.append(_get_fut_hist(next_meta[2], True))
+        if tasks:
+            fetched = await asyncio.gather(*tasks, return_exceptions=True)
+            idx = 0
+            if need_spot:
+                if not isinstance(fetched[idx], Exception):
+                    spot = float(fetched[idx] or 0.0)
+                idx += 1
+            if need_fut and fut_meta:
+                if not isinstance(fetched[idx], Exception):
+                    c_px, c_oi = fetched[idx]
+                    if futures_price <= 0:
+                        futures_price = c_px
+                    if near_oi <= 0:
+                        near_oi = c_oi
+                idx += 1
+            if need_next_oi and next_meta:
+                if not isinstance(fetched[idx], Exception):
+                    _, next_oi = fetched[idx]
+
         if spot <= 0 or futures_price <= 0:
-            continue
+            return None
 
         basis_val = round(futures_price - spot, 2)
         basis_pct = round((basis_val / spot) * 100.0, 2)
-        ann_carry_pct = round((basis_pct * (365.0 / days_to_expiry)), 2)
+        ann_carry_pct = round((basis_pct * (365.0 / dte)), 2)
+        total_oi = near_oi + next_oi
+        rollover_pct = round((next_oi / total_oi) * 100.0, 1) if (near_oi > 0 and next_oi > 0 and total_oi > 0) else None
 
         sentiment = "PREMIUM_EXPANSION" if ann_carry_pct > 7.0 else ("DISCOUNT_CONTANGO" if basis_val < 0 else "FAIR_VALUE")
         bias = "BULLISH_CARRY" if sentiment == "PREMIUM_EXPANSION" else "NEUTRAL"
 
-        results.append({
+        return {
             "symbol": sym,
             "spot_price": round(spot, 2),
             "futures_price": round(futures_price, 2),
             "basis": basis_val,
             "basis_pct": basis_pct,
-            "days_to_expiry": days_to_expiry,
+            "days_to_expiry": dte,
             "annualized_carry_pct": ann_carry_pct,
-            "rollover_pct": None,
+            "rollover_pct": rollover_pct,
             "lot_size": lot,
             "sentiment": sentiment,
             "bias": bias,
-        })
+        }
 
+    pair_results = await asyncio.gather(
+        *[_resolve_pair(sym, lot, s_key, f_key) for (sym, _, lot), s_key, f_key in zip(fno_symbols, spot_keys, fut_keys)]
+    )
+    results: List[Dict[str, Any]] = [r for r in pair_results if r is not None]
     results.sort(key=lambda x: float(x.get("annualized_carry_pct") or 0.0), reverse=True)
+    primary_dte = results[0]["days_to_expiry"] if results else fallback_dte
 
     payload = {
         "status": "success" if results else "unavailable",
         "total_contracts": len(results),
-        "days_to_expiry": days_to_expiry,
+        "days_to_expiry": primary_dte,
         "average_carry_pct": round(sum(float(r.get("annualized_carry_pct") or 0.0) for r in results) / len(results), 2) if results else 0.0,
         "contracts": results,
         "timestamp": datetime.datetime.now().isoformat(),

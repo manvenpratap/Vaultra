@@ -1418,7 +1418,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                       <td className="font-mono font-bold text-amber">
                         {c.annualized_carry_pct}% p.a.
                       </td>
-                      <td className="font-mono">{c.rollover_pct}%</td>
+                      <td className="font-mono">{c.rollover_pct != null ? `${c.rollover_pct}%` : '—'}</td>
                       <td>
                         <span className={`om-tag-pill ${isPrem ? 'tag-bull' : 'tag-bear'}`}>
                           {c.sentiment.replace(/_/g, ' ')}
