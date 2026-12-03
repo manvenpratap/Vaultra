@@ -832,6 +832,68 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_06_backtest_engine_decluttered_above_the_fold(self) -> None:
+        """Verify Strategy Backtest Engine redesign removes clutter, keeps tabs single-row, and brings chart above fold."""
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            for theme in ("zen", "light"):
+                ctx = browser.new_context(viewport={"width": 1440, "height": 960})
+                ctx.add_init_script(f"localStorage.setItem('vaultra_theme', '{theme}');")
+                _lock_theme_prefs(ctx, theme)
+                page = ctx.new_page()
+                page._console_errors = []
+                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+
+                page.goto(f"{BASE_URL}/lab/backtest", wait_until="networkidle", timeout=30000)
+                page.locator("button.bt-run-btn").wait_for(state="visible", timeout=15000)
+                page.locator("button.bt-run-btn").click()
+                page.locator(".growth-chart-viewport").wait_for(state="visible", timeout=20000)
+                page.wait_for_timeout(300)
+
+                # Tools menu opens and closes cleanly on Escape
+                page.locator(".bt-tools-dropdown button").first.click()
+                page.locator(".bt-tools-menu").wait_for(state="visible", timeout=5000)
+                page.keyboard.press("Escape")
+                self.assertEqual(page.locator(".bt-tools-menu").count(), 0)
+
+                # Stops & Params drawer toggles cleanly
+                page.locator("button.bt-adv-toggle").click()
+                page.locator(".bt-adv-drawer").wait_for(state="visible", timeout=5000)
+                page.locator("button.bt-adv-toggle").click()
+                self.assertEqual(page.locator(".bt-adv-drawer").count(), 0)
+
+                m = page.evaluate("""() => {
+                    const chart = document.querySelector('.growth-chart-viewport')?.getBoundingClientRect();
+                    const tabs = Array.from(document.querySelectorAll('.bt-clean-tabs .backtest-workspace-tab-btn'));
+                    const tabYs = new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top)));
+                    const tac = document.querySelector('.tac-input-wrapper input.tac-input');
+                    return {
+                        kpiCount: document.querySelectorAll('.bt-clean-kpi-grid .kpi-card').length,
+                        duplicateRibbonCount: document.querySelectorAll('.growth-kpi-ribbon, .run-config-snapshot').length,
+                        chartTop: chart ? Math.round(chart.top) : 9999,
+                        tabRowCount: tabYs.size,
+                        tacBorder: tac ? getComputedStyle(tac).borderWidth : null,
+                        overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+                    };
+                }""")
+                self.assertEqual(m["kpiCount"], 5, f"Expected 5 consolidated KPI cards in {theme}: {m}")
+                self.assertEqual(m["duplicateRibbonCount"], 0, f"Duplicate ribbons must be removed: {m}")
+                self.assertLess(m["chartTop"], 900, f"Equity chart should start above the fold in {theme}: {m}")
+                self.assertEqual(m["tabRowCount"], 1, f"Tabs wrapped onto multiple lines in {theme}: {m}")
+                self.assertEqual(m["tacBorder"], "0px", f"TickerAutocomplete border leaked in {theme}: {m}")
+                self.assertFalse(m["overflowX"], f"Backtest overflowX in {theme}: {m}")
+
+                shot = VISUAL_DIR / f"backtest_redesign_{theme}.png"
+                page.screenshot(path=str(shot), full_page=False, animations="disabled")
+                _assert_png_visually_painted(shot)
+                assert_no_critical_errors(page)
+                ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

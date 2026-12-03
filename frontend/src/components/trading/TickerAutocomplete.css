@@ -33,18 +33,26 @@
   flex-shrink: 0;
 }
 
-.tac-input {
+.tac-input-wrapper input.tac-input {
   width: 100%;
-  padding: 8px 32px 8px 32px;
-  background: transparent;
-  border: none;
-  outline: 2px solid transparent;
+  padding: 8px 32px 8px 32px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 13px;
   font-weight: 700;
   color: var(--text-primary, #ffffff);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.tac-input-wrapper input.tac-input:focus {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 .tac-input::placeholder {

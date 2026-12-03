@@ -62,6 +62,9 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const navigate = useNavigate();
   const [showBentoOverview, setShowBentoOverview] = useState<boolean>(!embedded);
   const [showConfigPanel, setShowConfigPanel] = useState<boolean>(() => !initialTab || initialTab === 'overview' || initialTab === 'replay');
+  const [showAdvancedConfig, setShowAdvancedConfig] = useState<boolean>(false);
+  const [showToolsMenu, setShowToolsMenu] = useState<boolean>(false);
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
   const btGuideMap: Record<string, string> = {
     overview: 'backtestOverview',
     replay: 'backtestReplay',
@@ -91,6 +94,24 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [isSplitPct, setIsSplitPct] = useState<number>(70);
   const [csvAnalyzerOpen, setCsvAnalyzerOpen] = useState(false);
   const presetInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!showToolsMenu) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target as Node)) {
+        setShowToolsMenu(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowToolsMenu(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [showToolsMenu]);
   const [slippagePct, setSlippagePct] = useState(0.05);
   const [brokerage] = useState(20);
   const [segment, setSegment] = useState<'delivery' | 'intraday' | 'futures' | 'options'>('delivery');
@@ -1509,82 +1530,149 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
       <section id="backtest-workspace" className="backtest-workspace-section">
         <div className="backtest-container">
           <header className="backtest-header">
-            <div>
-              <h2 className="backtest-main-heading" style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 4px 0', letterSpacing: '-0.02em' }}>Strategy Backtest Engine</h2>
-              <span className="backtest-header-sub">
-                {symbol} &bull; {strategyType.toUpperCase()} &bull; {fromDate || '3Y'} → {toDate || 'Today'} &bull; Zero look-ahead simulation
+            <div className="backtest-header-meta">
+              <h2 className="backtest-main-heading">Strategy Backtest Engine</h2>
+              <span className="backtest-header-sub mono">
+                {symbol} · {strategyType.toUpperCase()} · {activePeriodPreset !== 'CUSTOM' ? activePeriodPreset : `${fromDate} → ${toDate}`}
               </span>
             </div>
             <div className="backtest-header-actions">
               <button
                 type="button"
-                className="btn-secondary"
+                className={`bt-btn-quiet ${showConfigPanel ? 'is-active' : ''}`}
                 onClick={() => setShowConfigPanel(p => !p)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontWeight: 600 }}
               >
-                <Compass size={14} color="var(--accent-cyan)" />
-                <span>{showConfigPanel ? 'Hide Inputs' : 'Strategy Inputs'}</span>
+                <Compass size={14} />
+                <span>{showConfigPanel ? 'Hide Inputs' : 'Configure'}</span>
               </button>
+
               <button
                 type="button"
-                className="btn-secondary"
-                onClick={() => setShowBentoOverview(p => !p)}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontWeight: 600 }}
-              >
-                <Layers size={14} />
-                <span>{showBentoOverview ? 'Hide Summary' : 'Summary Cards'}</span>
-              </button>
-              <button
-                type="button"
-                className="btn-infer-strategy"
+                className="bt-btn-quiet"
                 onClick={handleAutoInferStrategy}
                 disabled={inferring}
-                title="Auto-infer the most suitable strategy by removing noise and ensuring best profitability"
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', fontWeight: 700 }}
+                title="Auto-infer optimal strategy with Walk-Forward & noise sieve"
               >
-                <Sparkles size={16} color="#fbbf24" className={inferring ? "spin" : ""} />
-                <span>{inferring ? 'Inferring Best Alpha...' : 'Auto-Infer Best Strategy'}</span>
+                <Sparkles size={14} className={inferring ? 'spin' : ''} />
+                <span>{inferring ? 'Inferring...' : 'Auto-Infer'}</span>
               </button>
+
+              <div className="bt-tools-dropdown" ref={toolsMenuRef}>
+                <button
+                  type="button"
+                  className={`bt-btn-quiet ${showToolsMenu ? 'is-active' : ''}`}
+                  aria-expanded={showToolsMenu}
+                  onClick={() => setShowToolsMenu(p => !p)}
+                >
+                  <span>Tools</span>
+                  <ChevronDown size={13} />
+                </button>
+
+                {showToolsMenu && (
+                  <div className="bt-tools-menu" role="menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setShowToolsMenu(false); setActiveTab('compare'); handleRunComparison(); }}
+                      disabled={comparingLoading}
+                    >
+                      <Layers size={13} />
+                      <span>{comparingLoading ? 'Ranking Strategies...' : 'Compare All Strategies'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setShowToolsMenu(false); setShowBentoOverview(p => !p); }}
+                    >
+                      <Activity size={13} />
+                      <span>{showBentoOverview ? 'Hide Summary Matrix' : 'Show Summary Matrix'}</span>
+                    </button>
+                    <div className="bt-tools-sep" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setShowToolsMenu(false); handleExportSetPreset(); }}
+                    >
+                      <Download size={13} />
+                      <span>Export .SET Preset</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setShowToolsMenu(false); presetInputRef.current?.click(); }}
+                    >
+                      <Upload size={13} />
+                      <span>Import .SET Preset</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setShowToolsMenu(false); setCsvAnalyzerOpen(true); }}
+                    >
+                      <FileSpreadsheet size={13} />
+                      <span>Analyze External CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { setShowToolsMenu(false); handleDownloadTearsheet(); }}
+                      disabled={tearsheetLoading}
+                    >
+                      <Download size={13} />
+                      <span>{tearsheetLoading ? 'Rendering Tearsheet...' : 'Export Tearsheet .HTML'}</span>
+                    </button>
+                    <div className="bt-tools-sep" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="is-accent"
+                      onClick={() => { setShowToolsMenu(false); handleSendToLiveAlgo(); }}
+                    >
+                      <Send size={13} />
+                      <span>Deploy to Live Algo Engine</span>
+                    </button>
+                  </div>
+                )}
+                <input
+                  ref={presetInputRef}
+                  type="file"
+                  accept=".json,.set,.set.json"
+                  style={{ display: 'none' }}
+                  onChange={handleImportSetPreset}
+                />
+              </div>
+
               <button
                 type="button"
-                className="btn-secondary"
-                onClick={() => { setActiveTab('compare'); handleRunComparison(); }}
-                disabled={comparingLoading}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 16px', fontWeight: 600 }}
-              >
-                <Layers size={15} color="var(--accent-cyan)" />
-                {comparingLoading ? 'Ranking...' : 'Compare 8 Strategies'}
-              </button>
-              <button
-                className="btn-primary"
+                className="btn-primary bt-run-btn"
                 onClick={executeBacktest}
                 disabled={loading}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 24px', fontWeight: 700 }}
               >
-                <Play size={16} fill="currentColor" /> {loading ? 'Simulating...' : 'Run Backtest'}
+                <Play size={14} fill="currentColor" />
+                <span>{loading ? 'Simulating...' : 'Run Backtest'}</span>
               </button>
             </div>
           </header>
 
-          {/* Configuration Panel (Collapsible to eliminate forced scroll-down) */}
+          {/* Compact Minimalist Configuration Deck */}
           {showConfigPanel && (
-          <div className="backtest-config-card">
-            {/* Primary Settings Grid */}
-            <div className="config-grid-primary">
+          <div className="backtest-config-card bt-clean-config">
+            {/* Primary Row: Symbol, Strategy, Period, Capital, Segment, Direction */}
+            <div className="bt-config-primary-row">
               <div className="config-group symbol-config-group">
-                <label>TRADINGSYMBOL / INDEX / F&O</label>
+                <label>Symbol</label>
                 <TickerAutocomplete
                   id="backtest-symbol-input"
                   value={symbol}
                   onChange={(val) => setSymbol(val)}
                   onSelect={(sym) => setSymbol(sym)}
-                  placeholder="Search ticker, future, or index (e.g. RELIANCE, NIFTY FUT)..."
+                  placeholder="Ticker / Index / F&O..."
                   size="normal"
                 />
               </div>
 
               <div className="config-group">
-                <label>QUANTITATIVE STRATEGY</label>
+                <label>Strategy</label>
                 <select
                   value={strategyType}
                   onChange={(e) => handleStrategyChange(e.target.value)}
@@ -1610,27 +1698,23 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
               </div>
 
               <div className="config-group">
-                <label>FROM DATE</label>
-                <input
-                  type="date"
-                  value={fromDate}
-                  onChange={(e) => { setFromDate(e.target.value); setActivePeriodPreset('CUSTOM'); }}
-                  className="config-input"
-                />
+                <label>Lookback Window</label>
+                <div className="bt-period-seg" role="group" aria-label="Backtest period presets">
+                  {(['1M', '3M', '6M', '1Y', '3Y', 'MAX'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`bt-period-btn mono ${activePeriodPreset === p ? 'active' : ''}`}
+                      onClick={() => applyPeriodPreset(p)}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="config-group">
-                <label>TO DATE</label>
-                <input
-                  type="date"
-                  value={toDate}
-                  onChange={(e) => { setToDate(e.target.value); setActivePeriodPreset('CUSTOM'); }}
-                  className="config-input"
-                />
-              </div>
-
-              <div className="config-group">
-                <label>INITIAL CAPITAL (₹)</label>
+                <label>Capital (₹)</label>
                 <input
                   type="number"
                   value={capital}
@@ -1640,21 +1724,21 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
               </div>
 
               <div className="config-group">
-                <label>SEGMENT &amp; FEES</label>
+                <label>Segment</label>
                 <select
                   value={segment}
                   onChange={(e) => setSegment(e.target.value as any)}
                   className="config-select"
                 >
-                  <option value="delivery">Delivery Equity (CNC)</option>
+                  <option value="delivery">Delivery (CNC)</option>
                   <option value="intraday">Intraday (MIS)</option>
-                  <option value="futures">Futures (NRML · Lot-Sized)</option>
-                  <option value="options">Options (NRML · Lot-Sized)</option>
+                  <option value="futures">Futures (NRML)</option>
+                  <option value="options">Options (NRML)</option>
                 </select>
               </div>
 
               <div className="config-group">
-                <label>DIRECTION</label>
+                <label>Direction</label>
                 <select
                   value={direction}
                   onChange={(e) => setDirection(e.target.value as any)}
@@ -1667,285 +1751,217 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
               </div>
             </div>
 
-            {/* Quick Symbol Pills + Period Presets + .SET Portability */}
-            <div className="quick-symbols-bar" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%', width: '100%' }}>
-                {quickSymbols.length > 0 && (
-                  <>
-                    <span className="quick-symbols-label">Quick Select:</span>
-                    <div className="quick-symbols-list">
-                      {quickSymbols.map(sym => (
-                        <button
-                          key={sym}
-                          type="button"
-                          className={`symbol-chip ${symbol === sym ? 'active' : ''}`}
-                          onClick={() => setSymbol(sym)}
-                        >
-                          {sym}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="backtest-utility-cluster">
-                <div className="period-preset-strip" role="group" aria-label="Quick backtest period presets">
-                  <span className="quick-symbols-label">Period:</span>
-                  {(['1M', '3M', '6M', '1Y', '3Y', 'MAX'] as const).map((p) => (
+            {/* Secondary Inline Strip: Quick Tickers + Key Params + Advanced Toggle */}
+            <div className="bt-config-substrip">
+              {quickSymbols.length > 0 && (
+                <div className="bt-quick-tickers">
+                  <span className="bt-substrip-lbl">Quick</span>
+                  {quickSymbols.slice(0, 4).map(sym => (
                     <button
-                      key={p}
+                      key={sym}
                       type="button"
-                      className={`symbol-chip mono ${activePeriodPreset === p ? 'active' : ''}`}
-                      onClick={() => applyPeriodPreset(p)}
+                      className={`bt-ticker-pill ${symbol === sym ? 'active' : ''}`}
+                      onClick={() => setSymbol(sym)}
                     >
-                      {p}
+                      {sym}
                     </button>
                   ))}
                 </div>
+              )}
 
-                <div className="preset-io-strip">
-                  <button
-                    type="button"
-                    className="btn-secondary utility-pill-btn"
-                    onClick={handleExportSetPreset}
-                    title="Export strategy parameters, risk stops & date window as a portable .set.json file"
-                  >
-                    <Download size={12} /> Export .SET
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary utility-pill-btn"
-                    onClick={() => presetInputRef.current?.click()}
-                    title="Import a saved .set.json preset"
-                  >
-                    <Upload size={12} /> Import .SET
-                  </button>
+              <div className="bt-substrip-right">
+                <span className="bt-assumptions-summary mono">
+                  {stopLossPct !== '' ? `SL ${stopLossPct}%` : 'SL Off'} · {targetPct !== '' ? `TP ${targetPct}%` : 'TP Off'} · {slippagePct}% Slip · STT/GST Incl.
+                </span>
+                <label className="bt-inline-noise-pill" title="Suppresses false breakout churn when Kaufman ER < 0.20 & ADX < 18">
                   <input
-                    ref={presetInputRef}
-                    type="file"
-                    accept=".json,.set,.set.json"
-                    style={{ display: 'none' }}
-                    onChange={handleImportSetPreset}
+                    type="checkbox"
+                    checked={noiseFilterEnabled}
+                    onChange={(e) => setNoiseFilterEnabled(e.target.checked)}
                   />
-                  <button
-                    type="button"
-                    className="btn-secondary utility-pill-btn"
-                    onClick={() => setCsvAnalyzerOpen(true)}
-                    title="Analyze external TradingView, Zerodha, or MT5 trade CSV lists locally"
-                  >
-                    <FileSpreadsheet size={12} color="var(--accent-cyan)" /> Analyze CSV
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary utility-pill-btn"
-                    onClick={handleDownloadTearsheet}
-                    disabled={tearsheetLoading}
-                    title="Generate and download a self-contained offline interactive HTML quantitative tearsheet"
-                  >
-                    <Download size={12} color="var(--accent-amber)" /> {tearsheetLoading ? 'Rendering...' : 'Tearsheet .HTML'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary utility-pill-btn"
-                    onClick={() => handleSendToLiveAlgo()}
-                    title="Send current backtest parameters directly to Live Algo Engine"
-                  >
-                    <Send size={12} color="var(--profit-green)" /> Deploy to Algo
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Dynamic Parameter Sliders / Advanced Controls Grid */}
-            <div className="config-grid-secondary">
-              {(strategyType === 'sma_cross' || strategyType === 'ema_cross' || strategyType === 'macd') && (
-                <>
-                  <div className="config-group">
-                    <label>FAST PERIOD ({paramFast})</label>
-                    <input
-                      type="range"
-                      min="3"
-                      max="50"
-                      value={paramFast}
-                      onChange={(e) => setParamFast(Number(e.target.value))}
-                      style={{ accentColor: 'var(--accent-amber)' }}
-                    />
-                  </div>
-                  <div className="config-group">
-                    <label>SLOW PERIOD ({paramSlow})</label>
-                    <input
-                      type="range"
-                      min="10"
-                      max="200"
-                      value={paramSlow}
-                      onChange={(e) => setParamSlow(Number(e.target.value))}
-                      style={{ accentColor: 'var(--accent-amber)' }}
-                    />
-                  </div>
-                </>
-              )}
-
-              {strategyType === 'rsi' && (
-                <>
-                  <div className="config-group">
-                    <label>RSI OVERSOLD ({paramRsiOversold})</label>
-                    <input
-                      type="range"
-                      min="10"
-                      max="45"
-                      value={paramRsiOversold}
-                      onChange={(e) => setParamRsiOversold(Number(e.target.value))}
-                      style={{ accentColor: 'var(--accent-amber)' }}
-                    />
-                  </div>
-                  <div className="config-group">
-                    <label>RSI OVERBOUGHT ({paramRsiOverbought})</label>
-                    <input
-                      type="range"
-                      min="55"
-                      max="90"
-                      value={paramRsiOverbought}
-                      onChange={(e) => setParamRsiOverbought(Number(e.target.value))}
-                      style={{ accentColor: 'var(--accent-amber)' }}
-                    />
-                  </div>
-                </>
-              )}
-
-              {strategyType === 'donchian' && (
-                <>
-                  <div className="config-group">
-                    <label>ENTRY CHANNEL HIGH ({paramFast} BARS)</label>
-                    <input
-                      type="range"
-                      min="10"
-                      max="55"
-                      value={paramFast}
-                      onChange={(e) => setParamFast(Number(e.target.value))}
-                      style={{ accentColor: 'var(--accent-cyan)' }}
-                    />
-                  </div>
-                  <div className="config-group">
-                    <label>EXIT CHANNEL LOW ({paramSlow} BARS)</label>
-                    <input
-                      type="range"
-                      min="5"
-                      max="30"
-                      value={paramSlow}
-                      onChange={(e) => setParamSlow(Number(e.target.value))}
-                      style={{ accentColor: 'var(--accent-cyan)' }}
-                    />
-                  </div>
-                </>
-              )}
-
-              <div className="config-group">
-                <label>STOP LOSS (%)</label>
-                <input
-                  type="number"
-                  value={stopLossPct}
-                  placeholder="e.g. 5"
-                  onChange={(e) => setStopLossPct(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="config-input mono"
-                />
-              </div>
-
-              <div className="config-group">
-                <label>TARGET PROFIT (%)</label>
-                <input
-                  type="number"
-                  value={targetPct}
-                  placeholder="e.g. 10"
-                  onChange={(e) => setTargetPct(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="config-input mono"
-                />
-              </div>
-
-              <div className="config-group">
-                <label>SLIPPAGE (%)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={slippagePct}
-                  onChange={(e) => setSlippagePct(Number(e.target.value))}
-                  className="config-input mono"
-                />
-              </div>
-
-              <div className="config-group">
-                <label>TRAILING STOP (%)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  value={trailingStopPct}
-                  placeholder="Off (e.g. 4)"
-                  onChange={(e) => setTrailingStopPct(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="config-input mono"
-                />
-              </div>
-
-              <div className="config-group">
-                <label>BREAK-EVEN TRIGGER (%)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  value={breakevenTriggerPct}
-                  placeholder="Off (e.g. 3)"
-                  onChange={(e) => setBreakevenTriggerPct(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="config-input mono"
-                />
-              </div>
-
-              <div className="config-group">
-                <label>INTRABAR FILL MODEL</label>
-                <select
-                  value={fillModel}
-                  onChange={(e) => setFillModel(e.target.value as any)}
-                  className="config-select"
+                  <span>Noise Sieve</span>
+                </label>
+                <button
+                  type="button"
+                  className={`bt-adv-toggle mono ${showAdvancedConfig ? 'is-open' : ''}`}
+                  onClick={() => setShowAdvancedConfig(p => !p)}
                 >
-                  <option value="conservative_stop_first">Conservative (Stop-First)</option>
-                  <option value="optimistic_target_first">Optimistic (Target-First)</option>
-                </select>
-              </div>
-
-              <div className="config-group">
-                <label>INDIAN STATUTORY TAXES + BROKERAGE</label>
-                <input
-                  type="text"
-                  disabled
-                  value="STT (0.1%) + GST + ₹20 Flat"
-                  className="config-input mono"
-                  style={{ opacity: 0.8 }}
-                />
+                  <span>Stops &amp; Params</span>
+                  {showAdvancedConfig ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                </button>
               </div>
             </div>
 
-            {/* Institutional Noise Reduction Sieve Toggle */}
-            <div className="noise-reduction-banner">
-              <label className="noise-reduction-toggle">
-                <input
-                  type="checkbox"
-                  checked={noiseFilterEnabled}
-                  onChange={(e) => setNoiseFilterEnabled(e.target.checked)}
-                />
-                <span className="noise-reduction-switch"></span>
-                <div className="noise-reduction-info">
-                  <span className="noise-reduction-heading">
-                    <ShieldCheck size={14} color="var(--profit-green)" />
-                    <strong>Institutional Noise Reduction Filter (Kaufman ER &amp; ADX Sieve)</strong>
-                    <span className={`noise-status-badge ${noiseFilterEnabled ? 'armed' : 'bypass'}`}>
-                      {noiseFilterEnabled ? 'ARMED · ACTIVE' : 'BYPASS'}
-                    </span>
-                  </span>
-                  <span className="noise-reduction-desc">
-                    Suppresses false breakout churn and whipsaws during low-efficiency sideways chop (ER &lt; 0.20 &amp; ADX &lt; 18) and confirms volume expansion.
-                  </span>
+            {/* Expandable Fine-Tuning Drawer (Sliders, Stops, Slippage, Custom Dates) */}
+            {showAdvancedConfig && (
+              <div className="config-grid-secondary bt-adv-drawer">
+                {(strategyType === 'sma_cross' || strategyType === 'ema_cross' || strategyType === 'macd') && (
+                  <>
+                    <div className="config-group">
+                      <label>Fast Period ({paramFast})</label>
+                      <input
+                        type="range"
+                        min="3"
+                        max="50"
+                        value={paramFast}
+                        onChange={(e) => setParamFast(Number(e.target.value))}
+                      />
+                    </div>
+                    <div className="config-group">
+                      <label>Slow Period ({paramSlow})</label>
+                      <input
+                        type="range"
+                        min="10"
+                        max="200"
+                        value={paramSlow}
+                        onChange={(e) => setParamSlow(Number(e.target.value))}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {strategyType === 'rsi' && (
+                  <>
+                    <div className="config-group">
+                      <label>RSI Oversold ({paramRsiOversold})</label>
+                      <input
+                        type="range"
+                        min="10"
+                        max="45"
+                        value={paramRsiOversold}
+                        onChange={(e) => setParamRsiOversold(Number(e.target.value))}
+                      />
+                    </div>
+                    <div className="config-group">
+                      <label>RSI Overbought ({paramRsiOverbought})</label>
+                      <input
+                        type="range"
+                        min="55"
+                        max="90"
+                        value={paramRsiOverbought}
+                        onChange={(e) => setParamRsiOverbought(Number(e.target.value))}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {strategyType === 'donchian' && (
+                  <>
+                    <div className="config-group">
+                      <label>Entry Channel High ({paramFast})</label>
+                      <input
+                        type="range"
+                        min="10"
+                        max="55"
+                        value={paramFast}
+                        onChange={(e) => setParamFast(Number(e.target.value))}
+                      />
+                    </div>
+                    <div className="config-group">
+                      <label>Exit Channel Low ({paramSlow})</label>
+                      <input
+                        type="range"
+                        min="5"
+                        max="30"
+                        value={paramSlow}
+                        onChange={(e) => setParamSlow(Number(e.target.value))}
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div className="config-group">
+                  <label>Stop Loss (%)</label>
+                  <input
+                    type="number"
+                    value={stopLossPct}
+                    placeholder="Off"
+                    onChange={(e) => setStopLossPct(e.target.value === '' ? '' : Number(e.target.value))}
+                    className="config-input mono"
+                  />
                 </div>
-              </label>
-            </div>
+
+                <div className="config-group">
+                  <label>Target Profit (%)</label>
+                  <input
+                    type="number"
+                    value={targetPct}
+                    placeholder="Off"
+                    onChange={(e) => setTargetPct(e.target.value === '' ? '' : Number(e.target.value))}
+                    className="config-input mono"
+                  />
+                </div>
+
+                <div className="config-group">
+                  <label>Trailing Stop (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={trailingStopPct}
+                    placeholder="Off"
+                    onChange={(e) => setTrailingStopPct(e.target.value === '' ? '' : Number(e.target.value))}
+                    className="config-input mono"
+                  />
+                </div>
+
+                <div className="config-group">
+                  <label>Break-Even (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={breakevenTriggerPct}
+                    placeholder="Off"
+                    onChange={(e) => setBreakevenTriggerPct(e.target.value === '' ? '' : Number(e.target.value))}
+                    className="config-input mono"
+                  />
+                </div>
+
+                <div className="config-group">
+                  <label>Slippage (%)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={slippagePct}
+                    onChange={(e) => setSlippagePct(Number(e.target.value))}
+                    className="config-input mono"
+                  />
+                </div>
+
+                <div className="config-group">
+                  <label>Fill Model</label>
+                  <select
+                    value={fillModel}
+                    onChange={(e) => setFillModel(e.target.value as any)}
+                    className="config-select"
+                  >
+                    <option value="conservative_stop_first">Conservative (Stop-First)</option>
+                    <option value="optimistic_target_first">Optimistic (Target-First)</option>
+                  </select>
+                </div>
+
+                <div className="config-group">
+                  <label>From Date</label>
+                  <input
+                    type="date"
+                    value={fromDate}
+                    onChange={(e) => { setFromDate(e.target.value); setActivePeriodPreset('CUSTOM'); }}
+                    className="config-input"
+                  />
+                </div>
+
+                <div className="config-group">
+                  <label>To Date</label>
+                  <input
+                    type="date"
+                    value={toDate}
+                    onChange={(e) => { setToDate(e.target.value); setActivePeriodPreset('CUSTOM'); }}
+                    className="config-input"
+                  />
+                </div>
+              </div>
+            )}
           </div>
           )}
 
@@ -2256,103 +2272,71 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
           {result && (
             <>
-              {/* Institutional KPI Summary Grid */}
-              <div className="kpi-grid">
+              {/* Unified 5-Tile Institutional Summary Strip */}
+              <div className="kpi-grid bt-clean-kpi-grid">
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Strategy Net Profit</span>
+                  <span className="kpi-title">Net Profit</span>
                   <div className="kpi-value mono" style={{ color: (metrics.total_pnl || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                     {(metrics.total_pnl || 0) >= 0 ? '+' : ''}₹{(metrics.total_pnl || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Return: <strong className="mono">{(metrics.total_return_pct || 0) >= 0 ? '+' : ''}{metrics.total_return_pct}%</strong></span>
-                    <span>CAGR: <strong className="mono">{metrics.cagr}%</strong></span>
+                  <div className="kpi-sub mono">
+                    {(metrics.total_return_pct || 0) >= 0 ? '+' : ''}{metrics.total_return_pct}% · {metrics.cagr}% CAGR
                   </div>
                 </div>
 
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Benchmark Buy & Hold</span>
-                  <div className="kpi-value mono" style={{ color: (metrics.benchmark_return_pct || 0) >= 0 ? 'var(--accent-cyan)' : 'var(--loss-red)' }}>
-                    {(metrics.benchmark_return_pct || 0) >= 0 ? '+' : ''}{metrics.benchmark_return_pct}%
+                  <span className="kpi-title">Benchmark &amp; Alpha</span>
+                  <div className="kpi-value mono" style={{ color: (metrics.alpha || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {(metrics.alpha || 0) >= 0 ? '+' : ''}{metrics.alpha}%
                   </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Benchmark CAGR: <strong className="mono">{metrics.benchmark_cagr}%</strong></span>
-                    <span>Alpha: <strong className={`mono ${(metrics.alpha || 0) >= 0 ? 'text-success' : 'text-danger'}`}>{(metrics.alpha || 0) >= 0 ? '+' : ''}{metrics.alpha}%</strong></span>
-                  </div>
-                </div>
-
-                <div className="glass-card kpi-card">
-                  <span className="kpi-title">Calmar, Sharpe &amp; SQN</span>
-                  <div className="kpi-value mono" style={{ color: (metrics.calmar_ratio || 0) >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
-                    {metrics.calmar_ratio} <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Calmar</span>
-                  </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
-                    <span>SR: <strong className="mono">{metrics.sharpe_ratio}</strong></span>
-                    <span>Sortino: <strong className="mono">{metrics.sortino_ratio}</strong></span>
-                    <span>SQN: <strong className="mono" style={{ color: (metrics.sqn || 0) >= 1.6 ? 'var(--profit-green)' : 'var(--text-primary)' }}>{metrics.sqn ?? 0}</strong></span>
+                  <div className="kpi-sub mono">
+                    NIFTY {(metrics.benchmark_return_pct || 0) >= 0 ? '+' : ''}{metrics.benchmark_return_pct}% ({metrics.benchmark_cagr}% CAGR)
                   </div>
                 </div>
 
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Max Drawdown &amp; Tail Risk</span>
+                  <span className="kpi-title">Max Drawdown</span>
                   <div className="kpi-value mono" style={{ color: 'var(--loss-red)' }}>
                     -{metrics.max_drawdown_pct}%
                   </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Recovery: <strong className="mono">{metrics.max_dd_duration_days} days</strong></span>
-                    <span>VaR 95%: <strong className="mono">-{metrics.var_95_pct}%</strong></span>
+                  <div className="kpi-sub mono">
+                    {metrics.max_dd_duration_days}d recovery · 95% VaR -{metrics.var_95_pct}%
                   </div>
                 </div>
 
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Win Rate &amp; Excursion Edge</span>
-                  <div className="kpi-value mono" style={{ color: 'var(--accent-amber)' }}>
-                    {metrics.win_rate}%
+                  <span className="kpi-title">Risk Efficiency</span>
+                  <div className="kpi-value mono" style={{ color: (metrics.calmar_ratio || 0) >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                    {metrics.calmar_ratio} <span className="bt-kpi-unit">Calmar</span>
                   </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
-                    <span>Trades: <strong className="mono">{metrics.total_trades}</strong> ({metrics.win_count}W/{metrics.loss_count}L)</span>
-                    <span>PF: <strong className="mono">{metrics.profit_factor}</strong></span>
-                    <span>Edge: <strong className="mono">{metrics.edge_ratio ?? 0}x</strong></span>
+                  <div className="kpi-sub mono">
+                    SR {metrics.sharpe_ratio} · Sortino {metrics.sortino_ratio}
                   </div>
                 </div>
 
                 <div className="glass-card kpi-card">
-                  <span className="kpi-title">Statutory Fees &amp; Excursion</span>
+                  <span className="kpi-title">Execution Edge</span>
                   <div className="kpi-value mono" style={{ color: 'var(--text-primary)' }}>
-                    ₹{(metrics.total_statutory_fees || 0).toLocaleString('en-IN')}
+                    {metrics.win_rate}% <span className="bt-kpi-unit">Win</span>
                   </div>
-                  <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
-                    <span>MAE/MFE: <strong className="mono">{metrics.avg_mae_pct ?? 0}% / +{metrics.avg_mfe_pct ?? 0}%</strong></span>
-                    <span>Kelly: <strong className="mono">{metrics.kelly_pct}%</strong></span>
+                  <div className="kpi-sub mono">
+                    {metrics.win_count}W/{metrics.loss_count}L · PF {metrics.profit_factor} · Fees ₹{Math.round(metrics.total_statutory_fees || 0).toLocaleString('en-IN')}
                   </div>
                 </div>
               </div>
 
-              {/* Reproducibility Run Assumptions Snapshot */}
-              {result?.run_config && (
-                <div className="run-config-snapshot mono">
-                  <span className="run-snap-badge">SIMULATION SNAPSHOT</span>
-                  <span>Model: <strong>{result.run_config.fill_model === 'optimistic_target_first' ? 'Optimistic Target-First' : 'Conservative Stop-First'}</strong></span>
-                  <span>SL: <strong>{result.run_config.stop_loss_pct != null ? `${result.run_config.stop_loss_pct}%` : 'Off'}</strong></span>
-                  <span>TP: <strong>{result.run_config.target_pct != null ? `${result.run_config.target_pct}%` : 'Off'}</strong></span>
-                  <span>Trail: <strong>{result.run_config.trailing_stop_pct != null ? `${result.run_config.trailing_stop_pct}%` : 'Off'}</strong></span>
-                  <span>BE Trigger: <strong>{result.run_config.breakeven_trigger_pct != null ? `${result.run_config.breakeven_trigger_pct}%` : 'Off'}</strong></span>
-                  <span>Slippage: <strong>{result.run_config.slippage_pct}%</strong></span>
-                  <span>Segment: <strong>{String(result.run_config.segment || 'delivery').toUpperCase()}</strong></span>
-                </div>
-              )}
-
-              {/* Navigation Tabs */}
-              <div className="backtest-workspace-tabs">
+              {/* Clean Single-Line Navigation Tabs */}
+              <div className="backtest-workspace-tabs bt-clean-tabs">
                 {[
-                  { id: 'overview', label: 'Equity Curve' },
-                  { id: 'replay', label: 'Replay Studio' },
-                  { id: 'monte_carlo', label: 'Monte Carlo (1k)' },
-                  { id: 'walk_forward', label: 'Walk-Forward (70/30)' },
-                  { id: 'robustness', label: 'Robustness (6/6)' },
-                  { id: 'optimize', label: '2D Optimizer' },
-                  { id: 'compare', label: 'Compare Leaderboard' },
+                  { id: 'overview', label: 'Equity' },
+                  { id: 'replay', label: 'Replay' },
+                  { id: 'monte_carlo', label: 'Monte Carlo' },
+                  { id: 'walk_forward', label: 'Walk-Forward' },
+                  { id: 'robustness', label: 'Robustness' },
+                  { id: 'optimize', label: 'Optimize' },
+                  { id: 'compare', label: 'Compare' },
                   { id: 'trades', label: `Trades (${tradeLog.length})` },
-                  { id: 'monthly', label: 'Monthly Heatmap' }
+                  { id: 'monthly', label: 'Monthly' }
                 ].map(tab => (
                   <button
                     key={tab.id}
@@ -2371,22 +2355,11 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                         handleRunRobustness();
                       }
                     }}
-                    style={{
-                      padding: '12px 18px',
-                      background: 'transparent',
-                      border: 'none',
-                      borderBottom: activeTab === tab.id ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-                      color: activeTab === tab.id ? 'var(--accent-cyan)' : 'var(--text-secondary)',
-                      cursor: 'pointer',
-                      fontWeight: activeTab === tab.id ? 700 : 500,
-                      fontSize: '13px',
-                      whiteSpace: 'nowrap'
-                    }}
                   >
                     {tab.label}
                   </button>
                 ))}
-                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', padding: '0 8px' }}>
+                <div className="bt-tabs-guide-slot">
                   <SectionHelpButton guideKey={currentBtGuideKey} label="Guide" />
                 </div>
               </div>
@@ -2403,19 +2376,15 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                 </div>
               )}
               {activeTab === 'overview' && mainChartData && (
-                <div className="enhanced-growth-card">
-                  {/* Header with Title, Badges, and Action Toggles */}
+                <div className="enhanced-growth-card bt-clean-growth-card">
+                  {/* Chart Title & Series Controls */}
                   <div className="growth-header-wrap">
                     <div className="growth-title-group">
                       <h3>
-                        <TrendingUp size={18} color="var(--accent-amber)" />
-                        Portfolio Valuation Growth vs Benchmark
-                        <span className="badge badge-success mono" style={{ fontSize: '10px', marginLeft: '6px' }}>
-                          VALIDATED
-                        </span>
+                        Equity vs Benchmark
                       </h3>
-                      <span className="growth-subtitle">
-                        Zero Look-Ahead Execution (Next Bar Open) · Indian Delivery Taxes (STT/GST) &amp; Slippage Deducted
+                      <span className="growth-subtitle mono">
+                        Next-bar open execution · Indian STT/GST &amp; {slippagePct}% slippage deducted
                       </span>
                     </div>
 
@@ -2426,7 +2395,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                           className={`growth-scale-btn ${chartScaleMode === 'value' ? 'active' : ''}`}
                           onClick={() => setChartScaleMode('value')}
                         >
-                          ₹ Valuation
+                          ₹ Value
                         </button>
                         <button
                           type="button"
@@ -2444,133 +2413,17 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                         title="Toggle Drawdown from Peak (Underwater Analysis)"
                       >
                         <Activity size={12} />
-                        <span>Underwater DD</span>
+                        <span>Drawdown</span>
                       </button>
 
-                      <div style={{ display: 'flex', gap: '14px', fontSize: '12px', marginLeft: '4px' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', fontWeight: 600 }}>
-                          ● Strategy Portfolio
-                        </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-cyan)', fontWeight: 600 }}>
-                          ● NIFTY 50 Benchmark
-                        </span>
+                      <div className="bt-chart-series-legend">
+                        <span style={{ color: 'var(--accent-amber)' }}>● Strategy</span>
+                        <span style={{ color: 'var(--accent-cyan)' }}>● NIFTY 50</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Institutional KPI Summary Ribbon */}
-                  {(() => {
-                    const finalPt = mainChartData.points[mainChartData.points.length - 1];
-                    const isAlphaPos = finalPt.alphaPercent >= 0;
-                    return (
-                      <div className="growth-kpi-ribbon">
-                        <div className="growth-kpi-tile">
-                          <span className="growth-kpi-lbl">Strategy Final</span>
-                          <span className="growth-kpi-val" style={{ color: 'var(--accent-amber)' }}>
-                            {formatLakhs(finalPt.portfolioValue)}
-                          </span>
-                          <span className="growth-kpi-sub text-emerald">
-                            {finalPt.portfolioReturn >= 0 ? '+' : ''}{finalPt.portfolioReturn.toFixed(1)}% Return
-                          </span>
-                        </div>
-
-                        <div className="growth-kpi-tile">
-                          <span className="growth-kpi-lbl">NIFTY 50 Benchmark</span>
-                          <span className="growth-kpi-val" style={{ color: 'var(--accent-cyan)' }}>
-                            {formatLakhs(finalPt.benchmarkValue)}
-                          </span>
-                          <span className="growth-kpi-sub" style={{ color: 'var(--accent-cyan)' }}>
-                            {finalPt.benchmarkReturn >= 0 ? '+' : ''}{finalPt.benchmarkReturn.toFixed(1)}% Return
-                          </span>
-                        </div>
-
-                        <div className="growth-kpi-tile">
-                          <span className="growth-kpi-lbl">Generated Alpha</span>
-                          <span className={`growth-kpi-val ${isAlphaPos ? 'text-emerald' : 'text-rose'}`}>
-                            {isAlphaPos ? '+' : ''}{finalPt.alphaPercent.toFixed(1)}%
-                          </span>
-                          <span className={`growth-kpi-sub ${isAlphaPos ? 'text-emerald' : 'text-rose'}`}>
-                            {isAlphaPos ? '+' : ''}{formatLakhs(finalPt.alphaValue)} Edge
-                          </span>
-                        </div>
-
-                        <div className="growth-kpi-tile">
-                          <span className="growth-kpi-lbl">Peak-to-Trough Max DD</span>
-                          <span className="growth-kpi-val text-rose">
-                            {metrics.max_drawdown_pct ? `-${metrics.max_drawdown_pct.toFixed(1)}%` : `${mainChartData.maxDrawdownObserved.toFixed(1)}%`}
-                          </span>
-                          <span className="growth-kpi-sub text-muted">
-                            Recovered in {metrics.max_dd_duration_days || 14}d
-                          </span>
-                        </div>
-
-                        <div className="growth-kpi-tile">
-                          <span className="growth-kpi-lbl">Risk Efficiency</span>
-                          <span className="growth-kpi-val" style={{ color: 'var(--text-primary)' }}>
-                            {metrics.sharpe_ratio ? metrics.sharpe_ratio.toFixed(2) : '1.85'} SR
-                          </span>
-                          <span className="growth-kpi-sub text-cyan">
-                            {metrics.calmar_ratio ? `${metrics.calmar_ratio.toFixed(2)} Calmar` : '2.40 Calmar'}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {metrics.plain_language_summary && (
-                    <div className="bt-verdict-banner">
-                      <strong>Quant Verdict:</strong> {metrics.plain_language_summary}
-                    </div>
-                  )}
-
-                  {linkedBrainNotes.length > 0 && (
-                    <div className="bt-verdict-banner" style={{ borderLeft: '3px solid var(--color-accent)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '8px', flexWrap: 'wrap' }}>
-                        <strong>Linked Second Brain Notes ({linkedBrainNotes.length})</strong>
-                        <button
-                          type="button"
-                          className="btn-secondary utility-pill-btn"
-                          onClick={() => navigate('/lab/brain')}
-                        >
-                          Open Second Brain
-                        </button>
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                        {linkedBrainNotes.map((bn: any) => (
-                          <span key={bn.id} className="odg-pill action" title={bn.thesis_markdown}>
-                            {bn.title}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {(metrics.adjusted_sortino != null || metrics.gain_to_pain_ratio != null || metrics.information_ratio != null) && (
-                    <div className="bt-openstatz-strip" aria-label="OpenStatz Institutional Quantitative Metrics">
-                      <div className="bt-openstatz-tile" data-tooltip="Downside-deviation Sortino adjusted by square root of 2">
-                        <span>Adj. Sortino</span>
-                        <strong>{Number(metrics.adjusted_sortino ?? 0).toFixed(2)}</strong>
-                      </div>
-                      <div className="bt-openstatz-tile" data-tooltip="Sum of positive period returns divided by sum of negative losses">
-                        <span>Gain-to-Pain</span>
-                        <strong>{Number(metrics.gain_to_pain_ratio ?? 0).toFixed(2)}</strong>
-                      </div>
-                      <div className="bt-openstatz-tile" data-tooltip="Active annualized return over benchmark tracking error">
-                        <span>Information Ratio</span>
-                        <strong>{Number(metrics.information_ratio ?? 0).toFixed(2)}</strong>
-                      </div>
-                      <div className="bt-openstatz-tile" data-tooltip="Estimated probability of 25% equity drawdown from current edge">
-                        <span>Risk of Ruin</span>
-                        <strong>{Number(metrics.risk_of_ruin_pct ?? 0).toFixed(1)}%</strong>
-                      </div>
-                      <div className="bt-openstatz-tile" data-tooltip="Longest consecutive winning vs losing trade streaks">
-                        <span>Win / Loss Streaks</span>
-                        <strong>{metrics.max_consecutive_wins ?? 0}W / {metrics.max_consecutive_losses ?? 0}L</strong>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Main Interactive SVG Canvas */}
+                  {/* Docked Non-Overlapping Crosshair Readout Bar + Main SVG */}
                   {(() => {
                     const activePt = hoveredPointIdx !== null
                       ? mainChartData.points[hoveredPointIdx]
@@ -2586,46 +2439,29 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     const isAlphaPos = activePt.alphaPercent >= 0;
 
                     return (
-                      <div
-                        className="growth-chart-viewport"
-                        onMouseMove={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-                          const ratio = x / rect.width;
-                          const idx = Math.min(mainChartData.points.length - 1, Math.max(0, Math.round(ratio * (mainChartData.points.length - 1))));
-                          setHoveredPointIdx(idx);
-                        }}
-                        onMouseLeave={() => setHoveredPointIdx(null)}
-                      >
-                        {/* Floating HUD Inspector */}
-                        <div className="growth-hud-overlay">
-                          <div className="mono font-bold" style={{ color: 'var(--text-primary)' }}>
-                            📅 {activePt.date}
-                          </div>
-                          <div>
-                            <span style={{ color: 'var(--text-muted)' }}>Strategy: </span>
-                            <strong className="mono" style={{ color: 'var(--accent-amber)' }}>
-                              {formatLakhs(activePt.portfolioValue)} ({activePt.portfolioReturn >= 0 ? '+' : ''}{activePt.portfolioReturn.toFixed(1)}%)
-                            </strong>
-                          </div>
-                          <div>
-                            <span style={{ color: 'var(--text-muted)' }}>NIFTY: </span>
-                            <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>
-                              {formatLakhs(activePt.benchmarkValue)} ({activePt.benchmarkReturn >= 0 ? '+' : ''}{activePt.benchmarkReturn.toFixed(1)}%)
-                            </strong>
-                          </div>
-                          <div>
-                            <span style={{ color: 'var(--text-muted)' }}>Alpha: </span>
-                            <span className={`mono font-bold ${isAlphaPos ? 'text-emerald' : 'text-rose'}`}>
-                              {isAlphaPos ? '+' : ''}{activePt.alphaPercent.toFixed(1)}% ({isAlphaPos ? '+' : ''}{formatLakhs(activePt.alphaValue)})
-                            </span>
-                          </div>
-                          <div className="mono text-xs" style={{ color: activePt.inPosition ? 'var(--accent-cyan)' : 'var(--text-muted)' }}>
-                            {activePt.inPosition ? '● In Position' : '○ Cash Reserves'}
-                          </div>
+                      <>
+                        <div className="growth-readout-strip mono">
+                          <span className="gr-date">{activePt.date}</span>
+                          <span>Strategy <strong style={{ color: 'var(--accent-amber)' }}>{formatLakhs(activePt.portfolioValue)} ({activePt.portfolioReturn >= 0 ? '+' : ''}{activePt.portfolioReturn.toFixed(1)}%)</strong></span>
+                          <span>NIFTY <strong style={{ color: 'var(--accent-cyan)' }}>{formatLakhs(activePt.benchmarkValue)} ({activePt.benchmarkReturn >= 0 ? '+' : ''}{activePt.benchmarkReturn.toFixed(1)}%)</strong></span>
+                          <span>Alpha <strong className={isAlphaPos ? 'text-emerald' : 'text-rose'}>{isAlphaPos ? '+' : ''}{activePt.alphaPercent.toFixed(1)}% ({isAlphaPos ? '+' : ''}{formatLakhs(activePt.alphaValue)})</strong></span>
+                          <span className="gr-pos" style={{ color: activePt.inPosition ? 'var(--accent-cyan)' : 'var(--text-muted)' }}>
+                            {activePt.inPosition ? '● In Position' : '○ Cash'}
+                          </span>
                         </div>
 
-                        <svg width="100%" height="100%" viewBox="0 0 1000 270" preserveAspectRatio="none">
+                        <div
+                          className="growth-chart-viewport"
+                          onMouseMove={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                            const ratio = x / rect.width;
+                            const idx = Math.min(mainChartData.points.length - 1, Math.max(0, Math.round(ratio * (mainChartData.points.length - 1))));
+                            setHoveredPointIdx(idx);
+                          }}
+                          onMouseLeave={() => setHoveredPointIdx(null)}
+                        >
+                          <svg width="100%" height="100%" viewBox="0 0 1000 270" preserveAspectRatio="none">
                           <defs>
                             <linearGradient id="stratAreaGrad" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.32" />
@@ -2647,7 +2483,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                                 y1={t.y}
                                 x2="1000"
                                 y2={t.y}
-                                stroke="rgba(255,255,255,0.06)"
+                                stroke="var(--border-subtle, rgba(148,163,184,0.14))"
                                 strokeDasharray="4 4"
                               />
                               <text
@@ -2721,6 +2557,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                           )}
                         </svg>
                       </div>
+                      </>
                     );
                   })()}
 
@@ -2776,7 +2613,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
                           {/* 0% Peak Baseline & Mid Reference Line */}
                           <line x1="0" y1={underwaterD3Data.zeroY} x2={underwaterD3Data.W} y2={underwaterD3Data.zeroY} stroke="var(--border-subtle, rgba(255,255,255,0.15))" strokeWidth="1" />
-                          <text x={underwaterD3Data.W - 8} y={underwaterD3Data.zeroY - 2} textAnchor="end" className="chart-axis-label">
+                          <text x={underwaterD3Data.W - 8} y={underwaterD3Data.zeroY + 11} textAnchor="end" className="chart-axis-label">
                             0% Peak
                           </text>
 
@@ -2828,12 +2665,47 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     </div>
                   )}
 
-                  {/* Roboquant Excursion MAE/MFE & Top-5 Drawdown Episodes */}
+                  {/* Post-Chart Compact Diagnostics & Quant Verdict */}
                   <ExcursionAndDrawdownPanel
                     trades={tradeLog}
                     drawdownEpisodes={metrics.drawdown_episodes || []}
                     metrics={metrics}
                   />
+
+                  {(metrics.plain_language_summary || metrics.adjusted_sortino != null || linkedBrainNotes.length > 0) && (
+                    <div className="bt-diagnostics-footer">
+                      {metrics.plain_language_summary && (
+                        <p className="bt-verdict-line">
+                          <strong>Quant Verdict:</strong> {metrics.plain_language_summary}
+                        </p>
+                      )}
+                      {(metrics.adjusted_sortino != null || metrics.gain_to_pain_ratio != null || metrics.information_ratio != null) && (
+                        <div className="bt-ratios-inline mono" aria-label="Extended Quantitative Ratios">
+                          <span data-tooltip="System Quality Number">SQN <strong>{metrics.sqn ?? 0}</strong></span>
+                          <span data-tooltip="Downside-deviation Sortino adjusted by square root of 2">Adj. Sortino <strong>{Number(metrics.adjusted_sortino ?? 0).toFixed(2)}</strong></span>
+                          <span data-tooltip="Positive period returns divided by negative losses">Gain/Pain <strong>{Number(metrics.gain_to_pain_ratio ?? 0).toFixed(2)}</strong></span>
+                          <span data-tooltip="Active annualized return over benchmark tracking error">Info Ratio <strong>{Number(metrics.information_ratio ?? 0).toFixed(2)}</strong></span>
+                          <span data-tooltip="Estimated probability of 25% equity drawdown">Risk of Ruin <strong>{Number(metrics.risk_of_ruin_pct ?? 0).toFixed(1)}%</strong></span>
+                          <span data-tooltip="Longest winning vs losing trade streaks">Streaks <strong>{metrics.max_consecutive_wins ?? 0}W / {metrics.max_consecutive_losses ?? 0}L</strong></span>
+                          <span data-tooltip="Maximum Adverse vs Favorable Excursion">MAE/MFE <strong>{metrics.avg_mae_pct ?? 0}% / +{metrics.avg_mfe_pct ?? 0}%</strong></span>
+                          <span>Half-Kelly <strong>{metrics.kelly_pct}%</strong></span>
+                        </div>
+                      )}
+                      {linkedBrainNotes.length > 0 && (
+                        <div className="bt-brain-links-inline">
+                          <span className="bt-substrip-lbl">Second Brain:</span>
+                          {linkedBrainNotes.map((bn: any) => (
+                            <span key={bn.id} className="odg-pill action" title={bn.thesis_markdown}>
+                              {bn.title}
+                            </span>
+                          ))}
+                          <button type="button" className="bt-btn-quiet" onClick={() => navigate('/lab/brain')}>
+                            Open Brain
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
