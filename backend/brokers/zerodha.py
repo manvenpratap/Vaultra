@@ -233,7 +233,7 @@ class ZerodhaClient(BrokerClient):
                     "place_order",
                     variety=variety,
                     exchange=exchange,
-                    tradingsymbol=symbol.upper(),
+                    tradingsymbol=tradingsymbol,
                     transaction_type=tx,
                     quantity=qty,
                     product=prod,
@@ -263,7 +263,7 @@ class ZerodhaClient(BrokerClient):
         try:
             variety = kwargs.get("variety", variety)
             parent_order_id = kwargs.get("parent_order_id", parent_order_id)
-            if not getattr(self.config, 'dev_mode', False):
+            if kwargs.get("live_only") or not getattr(self.config, 'dev_mode', False):
                 res = await self._execute_kite("cancel_order", variety=variety, order_id=order_id, parent_order_id=parent_order_id)
                 return bool(res)
             logger.info(f"[DEV MODE] Cancelled Zerodha order {order_id} on {self.account_id}")
@@ -489,7 +489,7 @@ class ZerodhaClient(BrokerClient):
                 continue
             if segment:
                 seg_clean = segment.upper()
-                if seg_clean in ("FO", "NFO", "NSE_FO") and getattr(pos, "product", "") not in ("NRML", "MIS"):
+                if seg_clean in ("FO", "NFO", "BFO", "NSE_FO", "BSE_FO") and getattr(pos, "product", "") not in ("NRML", "MIS"):
                     continue
                 if seg_clean in ("EQ", "NSE_EQ") and getattr(pos, "product", "") not in ("MIS", "CNC"):
                     continue
@@ -740,18 +740,63 @@ class ZerodhaClient(BrokerClient):
             return []
 
     async def get_ltp(self, symbols: List[str]) -> Dict[str, float]:
-        """Retrieve Last Traded Price for a list of instruments."""
+        """Retrieve Last Traded Price for instruments, using Kite /margins/orders fallback for F&O options on enctoken sessions."""
         if not symbols:
             return {}
+        from market_data.symbols import resolve_symbol_exchange, get_lot_size
+
+        resolved_pairs = [(s, *resolve_symbol_exchange(s)) for s in symbols]
+        nse_symbols = [f"{exch}:{sym}" for _, exch, sym in resolved_pairs]
+        prices: Dict[str, float] = {}
         try:
-            nse_symbols = [s if ":" in s else f"NSE:{s.upper()}" for s in symbols]
             raw = await self._execute_kite("ltp", *nse_symbols)
-            if not raw:
-                return {}
-            return {k.split(":")[-1]: v.get("last_price", 0.0) for k, v in raw.items()}
+            if isinstance(raw, dict):
+                for orig_s, exch, sym in resolved_pairs:
+                    item = raw.get(f"{exch}:{sym}") or next(
+                        (v for k, v in raw.items() if k.split(":")[-1].upper() == sym),
+                        None,
+                    )
+                    if item and float(item.get("last_price", 0.0) or 0.0) > 0:
+                        px = float(item["last_price"])
+                        prices[sym] = px
+                        prices[f"{exch}:{sym}"] = px
         except Exception as e:
-            logger.error(f"Error fetching LTP for {self.account_id}: {e}")
-            return {}
+            logger.debug(f"Kite ltp endpoint unavailable for {self.account_id} ({e}); checking F&O margin quote fallback")
+
+        # On Kite Web enctoken sessions, /oms/quote/ltp returns 400 Bad Request, whereas /oms/margins/orders returns exact live option LTP.
+        missing_fno = [
+            (orig_s, exch, sym)
+            for orig_s, exch, sym in resolved_pairs
+            if exch in ("NFO", "BFO") and sym not in prices and (sym.endswith("CE") or sym.endswith("PE"))
+        ]
+        if missing_fno:
+            margin_reqs = []
+            req_meta = []
+            for _, exch, sym in missing_fno:
+                lot_sz = max(1, get_lot_size(sym))
+                margin_reqs.append({
+                    "exchange": exch,
+                    "tradingsymbol": sym,
+                    "transaction_type": "BUY",
+                    "variety": "regular",
+                    "product": "MIS",
+                    "order_type": "MARKET",
+                    "quantity": lot_sz,
+                    "price": 0,
+                    "trigger_price": 0,
+                })
+                req_meta.append((exch, sym, lot_sz))
+            margins = await self.get_order_margins(margin_reqs)
+            for idx, m in enumerate(margins or []):
+                if idx >= len(req_meta):
+                    break
+                exch, sym, lot_sz = req_meta[idx]
+                prem = float(m.get("option_premium") or m.get("total") or 0.0)
+                if prem > 0 and lot_sz > 0:
+                    ltp = round(prem / lot_sz, 2)
+                    prices[sym] = ltp
+                    prices[f"{exch}:{sym}"] = ltp
+        return prices
 
     async def get_ohlc(self, symbols: List[str]) -> Dict[str, Any]:
         """Retrieve OHLC + LTP for a list of instruments."""

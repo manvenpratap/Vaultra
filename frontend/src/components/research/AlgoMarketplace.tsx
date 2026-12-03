@@ -44,6 +44,7 @@ import {
   apiFetch,
   fetchAlgoDeploymentStatus,
   fetchAlgoPaperPositions,
+  fetchAlgoLivePreflight,
   fetchFamilyVaultsPreview,
   deployAlgoStrategy,
   triggerAlgoNow,
@@ -994,6 +995,9 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   const [brokerTargetMode, setBrokerTargetMode] = useState<string>('ALL_VAULTS');
   const [liveDisclaimerConfirmed, setLiveDisclaimerConfirmed] = useState<boolean>(false);
   const [showStrategyMatrixBreakdown, setShowStrategyMatrixBreakdown] = useState<boolean>(false);
+  const [livePreflightData, setLivePreflightData] = useState<any>(null);
+  const [loadingLivePreflight, setLoadingLivePreflight] = useState<boolean>(false);
+  const [deployError, setDeployError] = useState<string | null>(null);
 
   // Sync brokerTargetMode with global app scope
   useEffect(() => {
@@ -1018,6 +1022,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     orders_per_min_limit: 24,
     daily_loss_limit_inr: 25000,
     warmup_bars_required: 50,
+    mpp_protection_pct: 2.0,
+    stop_loss_pct: 30,
+    nifty_spread_width_pts: 200,
+    sensex_spread_width_pts: 500,
   });
   const [showLiveGuardEditor, setShowLiveGuardEditor] = useState<boolean>(false);
   const [isKilling, setIsKilling] = useState<boolean>(false);
@@ -1317,10 +1325,59 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     return () => clearInterval(interval);
   }, []);
 
+  // Refresh fail-closed LIVE readiness checks whenever modal is open in LIVE mode
+  useEffect(() => {
+    if (!showPreFlightModal || executionMode !== 'LIVE') {
+      if (executionMode !== 'LIVE') setLivePreflightData(null);
+      return;
+    }
+    let active = true;
+    setLoadingLivePreflight(true);
+    setDeployError(null);
+    fetchAlgoLivePreflight({
+      capital: selectedCapital,
+      style: selectedStyle,
+      slippage,
+      broker_account_id: brokerTargetMode,
+      max_order_size_lots: riskGuards.max_order_size_lots,
+      mpp_protection_pct: riskGuards.mpp_protection_pct,
+      stop_loss_pct: riskGuards.stop_loss_pct,
+      nifty_spread_width_pts: riskGuards.nifty_spread_width_pts,
+      sensex_spread_width_pts: riskGuards.sensex_spread_width_pts,
+    })
+      .then((res) => {
+        if (active) setLivePreflightData(res);
+      })
+      .catch((err) => {
+        if (active) {
+          setLivePreflightData({ ready: false, blockers: [err?.message || 'Unable to run live safety check'], checks: [] });
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingLivePreflight(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    showPreFlightModal,
+    executionMode,
+    selectedCapital,
+    selectedStyle,
+    slippage,
+    brokerTargetMode,
+    riskGuards.max_order_size_lots,
+    riskGuards.mpp_protection_pct,
+    riskGuards.stop_loss_pct,
+    riskGuards.nifty_spread_width_pts,
+    riskGuards.sensex_spread_width_pts,
+  ]);
+
   // Pre-flight modal opener
   const handleOpenPreFlight = async (targetOverride?: string) => {
     setShowPreFlightModal(true);
     setPreFlightLoading(true);
+    setDeployError(null);
     setTriggerNotice(null);
     const target = targetOverride !== undefined 
       ? targetOverride 
@@ -1357,6 +1414,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   // Authorize and Arm Deployment
   const handleAuthorizeDeployment = async () => {
     setDeployStatus('DEPLOYING');
+    setDeployError(null);
     try {
       const resp = await deployAlgoStrategy({
         capital: selectedCapital,
@@ -1377,9 +1435,11 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
         setTimeout(() => setDeployStatus('IDLE'), 6000);
       } else {
         setDeployStatus('IDLE');
+        setDeployError(resp?.detail || resp?.message || 'Deployment rejected by safety gate.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to deploy portfolio:', err);
+      setDeployError(err?.message || 'Failed to arm deployment.');
       setDeployStatus('IDLE');
     }
   };
@@ -1640,23 +1700,31 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family'}</strong>
                 {' '}&bull; Rotation: <strong className="mono text-cyan">{schedulerStatus.deployment?.rotation_mode || 'PRO_RATA'}</strong>
                 {' '}&bull; Loss Cap: <strong className="mono text-amber">₹{(schedulerStatus.deployment?.risk_guards?.daily_loss_limit_inr ?? 25000).toLocaleString('en-IN')}</strong>
-                {' '}&bull; Warmup: <strong className="mono text-emerald">252/{schedulerStatus.deployment?.risk_guards?.warmup_bars_required ?? 50} bars Ready</strong>
+                {' '}&bull; Auto SL: <strong className="mono text-amber">{schedulerStatus.deployment?.risk_guards?.stop_loss_pct ?? 30}%</strong>
+                {' '}&bull; MPP: <strong className="mono text-cyan">{schedulerStatus.deployment?.risk_guards?.mpp_protection_pct ?? 2}%</strong>
+                {schedulerStatus.deployment?.execution_mode === 'LIVE' && (
+                  <>
+                    {' '}&bull; Live Open: <strong className="mono text-emerald">{schedulerStatus.live_positions_open ?? 0}</strong>
+                  </>
+                )}
                 {' '}&bull; Phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
               </p>
             </div>
           </div>
 
           <div className="scheduler-actions-group">
-            <button
-              type="button"
-              className="scheduler-btn-trigger"
-              onClick={handleTriggerNow}
-              disabled={isTriggeringNow}
-              title="Simulate 09:20 IST entry immediately"
-            >
-              <Play size={13} />
-              <span>{isTriggeringNow ? 'Firing Orders...' : 'Test Trigger Now'}</span>
-            </button>
+            {schedulerStatus.deployment?.execution_mode !== 'LIVE' && (
+              <button
+                type="button"
+                className="scheduler-btn-trigger"
+                onClick={handleTriggerNow}
+                disabled={isTriggeringNow}
+                title="Simulate 09:20 IST entry immediately in Paper mode"
+              >
+                <Play size={13} />
+                <span>{isTriggeringNow ? 'Firing Orders...' : 'Test Trigger Now'}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -1669,6 +1737,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                     orders_per_min_limit: schedulerStatus.deployment.risk_guards.orders_per_min_limit ?? 24,
                     daily_loss_limit_inr: schedulerStatus.deployment.risk_guards.daily_loss_limit_inr ?? 25000,
                     warmup_bars_required: schedulerStatus.deployment.risk_guards.warmup_bars_required ?? 50,
+                    mpp_protection_pct: schedulerStatus.deployment.risk_guards.mpp_protection_pct ?? 2.0,
+                    stop_loss_pct: schedulerStatus.deployment.risk_guards.stop_loss_pct ?? 30,
+                    nifty_spread_width_pts: schedulerStatus.deployment.risk_guards.nifty_spread_width_pts ?? 200,
+                    sensex_spread_width_pts: schedulerStatus.deployment.risk_guards.sensex_spread_width_pts ?? 500,
                   });
                 }
                 if (schedulerStatus.deployment?.rotation_mode) {
@@ -1745,19 +1817,43 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                   className="algo-guard-input mono"
                 />
               </div>
-              <div className="live-guard-field">
-                <label>ACCOUNT ROTATION</label>
-                <select
-                  value={rotationMode}
-                  onChange={(e) => setRotationMode(e.target.value as any)}
-                  className="algo-guard-input mono"
-                >
-                  <option value="PRO_RATA">Pro-Rata Family</option>
-                  <option value="ROUND_ROBIN">Round-Robin Turns</option>
-                  <option value="STAGGERED_FAMILY">Staggered Dispatch</option>
-                </select>
+                <div className="live-guard-field">
+                  <label>ACCOUNT ROTATION</label>
+                  <select
+                    value={rotationMode}
+                    onChange={(e) => setRotationMode(e.target.value as any)}
+                    className="algo-guard-input mono"
+                  >
+                    <option value="PRO_RATA">Pro-Rata Family</option>
+                    <option value="ROUND_ROBIN">Round-Robin Turns</option>
+                    <option value="STAGGERED_FAMILY">Staggered Dispatch</option>
+                  </select>
+                </div>
+                <div className="live-guard-field">
+                  <label>AUTO STOP-LOSS (%)</label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    max="90"
+                    value={riskGuards.stop_loss_pct}
+                    onChange={(e) => setRiskGuards((g) => ({ ...g, stop_loss_pct: Number(e.target.value) }))}
+                    className="algo-guard-input mono"
+                  />
+                </div>
+                <div className="live-guard-field">
+                  <label>MPP LIMIT COLLAR (%)</label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="0.25"
+                    max="10"
+                    value={riskGuards.mpp_protection_pct}
+                    onChange={(e) => setRiskGuards((g) => ({ ...g, mpp_protection_pct: Number(e.target.value) }))}
+                    className="algo-guard-input mono"
+                  />
+                </div>
               </div>
-            </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
               <button type="button" className="btn-secondary" style={{ fontSize: '11.5px', padding: '5px 12px' }} onClick={() => setShowLiveGuardEditor(false)}>
                 Cancel
@@ -2757,7 +2853,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               setSelectedStyle(d.style);
               setSlippage(d.slippage);
               setRotationMode(d.rotation_mode);
-              setRiskGuards(d.risk_guards);
+              setRiskGuards((prev) => ({ ...prev, ...d.risk_guards }));
             }}
             onOpenInBacktest={(prefill) => {
               localStorage.setItem('multitrader_backtest_draft', JSON.stringify(prefill));
@@ -3676,7 +3772,10 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
                   <div
                     className={`mode-card live ${executionMode === 'LIVE' ? 'active' : ''}`}
-                    onClick={() => setExecutionMode('LIVE')}
+                    onClick={() => {
+                      setDeployError(null);
+                      setExecutionMode('LIVE');
+                    }}
                   >
                     <div className="mode-header">
                       <span className="mode-title">
@@ -3686,7 +3785,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                       <span className="mode-tag">REAL CAPITAL</span>
                     </div>
                     <p className="mode-desc">
-                      Real orders dispatched via MultiBrokerOrchestrator to Zerodha / Dhan accounts at 09:20 IST with 15:15 IST square-off.
+                      Real orders dispatched via MultiBrokerOrchestrator to Zerodha / Upstox accounts at 09:20 IST with MPP Limit, Auto SL &amp; 15:15 IST square-off.
                     </p>
                   </div>
                 </div>
@@ -3697,7 +3796,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                     <div className="live-warning-row">
                       <AlertTriangle size={18} className="text-amber flex-shrink-0" />
                       <div>
-                        <strong>Live Execution Warning:</strong> Market entry orders will be submitted at <strong>09:20:00 IST</strong> across connected family broker accounts. Intraday positions will automatically square-off at <strong>15:15:00 IST</strong>. Ensure your broker margins are maintained.
+                        <strong>Live Execution Warning:</strong> Real <strong>LIMIT (MPP {riskGuards.mpp_protection_pct}% collar)</strong> entries with automatic <strong>{riskGuards.stop_loss_pct}% Broker SL-Limit</strong> orders will submit at <strong>09:20:00 IST</strong> on ATM/spread strikes ({riskGuards.nifty_spread_width_pts} pt NIFTY / {riskGuards.sensex_spread_width_pts} pt SENSEX wings, hedge-first) and auto square-off at <strong>15:15:00 IST</strong>.
                       </div>
                     </div>
                     <label className="live-confirm-checkbox-label">
@@ -3843,12 +3942,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                             {acc.total_lots} lots
                           </td>
                           <td>
-                            {acc.is_target ? (
+                            {preFlightData?.isSingleVault && !acc.is_target ? (
+                              <span className="mono text-xs text-muted">Excluded</span>
+                            ) : acc.is_authenticated === false ? (
+                              <span className="preflight-sec-badge is-disconnected">
+                                <AlertOctagon size={10} /> Disconnected
+                              </span>
+                            ) : acc.is_target ? (
                               <span className="preflight-sec-badge">
                                 <CheckCircle2 size={10} /> 100% Target
                               </span>
-                            ) : preFlightData?.isSingleVault ? (
-                              <span className="mono text-xs text-muted">Excluded</span>
                             ) : (
                               <span className="preflight-sec-badge">
                                 <CheckCircle2 size={10} /> Active
@@ -3981,28 +4084,108 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                       </span>
                     </div>
                   </div>
+                  <div className="live-guard-field">
+                    <label>AUTO STOP-LOSS (%)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="90"
+                      value={riskGuards.stop_loss_pct}
+                      onChange={(e) => setRiskGuards((g) => ({ ...g, stop_loss_pct: Number(e.target.value) }))}
+                      className="algo-guard-input mono"
+                    />
+                  </div>
+                  <div className="live-guard-field">
+                    <label>MPP LIMIT COLLAR (%)</label>
+                    <input
+                      type="number"
+                      step="0.25"
+                      min="0.25"
+                      max="10"
+                      value={riskGuards.mpp_protection_pct}
+                      onChange={(e) => setRiskGuards((g) => ({ ...g, mpp_protection_pct: Number(e.target.value) }))}
+                      className="algo-guard-input mono"
+                    />
+                  </div>
+                  <div className="live-guard-field">
+                    <label>NIFTY WING WIDTH (PTS)</label>
+                    <input
+                      type="number"
+                      step="50"
+                      min="50"
+                      max="1000"
+                      value={riskGuards.nifty_spread_width_pts}
+                      onChange={(e) => setRiskGuards((g) => ({ ...g, nifty_spread_width_pts: Number(e.target.value) }))}
+                      className="algo-guard-input mono"
+                    />
+                  </div>
+                  <div className="live-guard-field">
+                    <label>SENSEX WING WIDTH (PTS)</label>
+                    <input
+                      type="number"
+                      step="100"
+                      min="100"
+                      max="2000"
+                      value={riskGuards.sensex_spread_width_pts}
+                      onChange={(e) => setRiskGuards((g) => ({ ...g, sensex_spread_width_pts: Number(e.target.value) }))}
+                      className="algo-guard-input mono"
+                    />
+                  </div>
                 </div>
               </div>
 
               {/* Gatekeeper Checklist */}
               <div className="gatekeeper-checklist">
-                <div className="check-item">
-                  <Check size={14} />
-                  <span>Local Keyring: AES-256 GCM Hardware Isolated</span>
-                </div>
-                <div className="check-item">
-                  <Check size={14} />
-                  <span>2FA Session: Automated TOTP Handshake Online</span>
-                </div>
-                <div className="check-item">
-                  <Check size={14} />
-                  <span>Margin Adequacy: Available funds cover peak requirement</span>
-                </div>
-                <div className="check-item">
-                  <Check size={14} />
-                  <span>Background Scheduler: 09:20 IST Entry &amp; 15:15 IST Exit Armed</span>
-                </div>
+                {executionMode === 'LIVE' ? (
+                  loadingLivePreflight ? (
+                    <div className="check-item">
+                      <RefreshCw size={14} className="spin" />
+                      <span>Verifying target vault tokens, NFO/BFO contract master, live spots &amp; free cash margins...</span>
+                    </div>
+                  ) : (livePreflightData?.checks || []).length > 0 ? (
+                    (livePreflightData.checks as any[]).map((chk) => (
+                      <div key={chk.key} className={`check-item ${chk.ok ? 'is-pass' : 'is-fail'}`}>
+                        {chk.ok ? <Check size={14} /> : <AlertOctagon size={14} />}
+                        <span>
+                          <strong>{chk.label}:</strong>
+                          <span className="preflight-check-detail">{chk.detail}</span>
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="check-item is-fail">
+                      <AlertOctagon size={14} />
+                      <span>Live readiness checks unavailable.</span>
+                    </div>
+                  )
+                ) : (
+                  <>
+                    <div className="check-item">
+                      <Check size={14} />
+                      <span>Local Keyring: AES-256 GCM Hardware Isolated</span>
+                    </div>
+                    <div className="check-item">
+                      <Check size={14} />
+                      <span>Paper Engine: Zero-Capital Simulation Mode</span>
+                    </div>
+                    <div className="check-item">
+                      <Check size={14} />
+                      <span>Background Scheduler: 09:20 IST Entry &amp; 15:15 IST Exit Armed</span>
+                    </div>
+                  </>
+                )}
               </div>
+
+              {(deployError || (executionMode === 'LIVE' && livePreflightData && !livePreflightData.ready)) && (
+                <div className="preflight-blocker-box" role="alert">
+                  <AlertOctagon size={15} />
+                  <div>
+                    <strong>LIVE Fail-Closed Safety Gate Blocked Deployment:</strong>{' '}
+                    {deployError || (livePreflightData?.blockers || []).join(' | ')}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="algo-modal-footer">
@@ -4017,7 +4200,14 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 type="button" 
                 className="modal-action-btn primary"
                 onClick={handleAuthorizeDeployment}
-                disabled={deployStatus === 'DEPLOYING' || (executionMode === 'LIVE' && !liveDisclaimerConfirmed)}
+                disabled={
+                  deployStatus === 'DEPLOYING' ||
+                  (executionMode === 'LIVE' && (
+                    !liveDisclaimerConfirmed ||
+                    loadingLivePreflight ||
+                    !livePreflightData?.ready
+                  ))
+                }
               >
                 {deployStatus === 'DEPLOYING' ? (
                   <span>Arming Gateway...</span>

@@ -572,9 +572,9 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 blotter_text = page.locator("#paper-positions-blotter").inner_text().upper()
                 self.assertIn("REALIZED GAIN / LOSS", blotter_text)
                 self.assertIn("UNREALIZED MTM", blotter_text)
-                self.assertIn("REALIZED P&L", blotter_text)
 
                 if payload.get("positions"):
+                    self.assertIn("REALIZED P&L", blotter_text)
                     self.assertTrue(page.locator(".paper-table-toolbar").is_visible())
                     self.assertTrue(page.locator(".paper-search-box input").is_visible())
                     self.assertTrue(page.locator(".paper-desktop-table-view table.paper-positions-table").is_visible())

@@ -537,19 +537,38 @@ class UpstoxClient(BrokerClient):
         return await asyncio.to_thread(self._test_upstox_connection_sync)
 
     def resolve_instrument_token(self, symbol: str, exchange: str = "NSE") -> str:
-        """Resolve a trading symbol (e.g. 'RELIANCE', 'INFY') into an Upstox instrument_key (e.g. 'NSE_EQ|INE002A01018')."""
-        clean_sym = symbol.strip().upper()
-        clean_exch = exchange.strip().upper() if exchange else "NSE"
+        """Resolve equity or derivative symbol (e.g. 'RELIANCE', 'NFO:NIFTY26D0825900CE') into Upstox instrument_key."""
+        from market_data.symbols import resolve_symbol_exchange
 
+        raw_sym = (symbol or "").strip().upper()
         # 1. If already formatted as an Upstox instrument_key (contains '|')
-        if "|" in clean_sym:
-            return clean_sym
+        if "|" in raw_sym:
+            return raw_sym
 
-        cache_key = f"{clean_exch}:{clean_sym}"
+        resolved_exch, clean_sym = resolve_symbol_exchange(raw_sym, exchange or None)
+        exch_map = {
+            "NSE": "NSE_EQ",
+            "BSE": "BSE_EQ",
+            "NFO": "NSE_FO",
+            "BFO": "BSE_FO",
+            "MCX": "MCX_FO",
+            "CDS": "NCD_FO",
+        }
+        upstox_seg = exch_map.get(resolved_exch, resolved_exch if "_" in resolved_exch else "NSE_EQ")
+        is_derivative = resolved_exch in ("NFO", "BFO", "MCX", "CDS", "NSE_FO", "BSE_FO")
+
+        if clean_sym in ("NIFTY 50", "NIFTY50", "NIFTY"):
+            return "NSE_INDEX|Nifty 50"
+        if clean_sym == "SENSEX":
+            return "BSE_INDEX|SENSEX"
+        if clean_sym in ("NIFTY BANK", "BANKNIFTY"):
+            return "NSE_INDEX|Nifty Bank"
+
+        cache_key = f"{resolved_exch}:{clean_sym}"
         if cache_key in _UPSTOX_INSTRUMENT_CACHE:
             return _UPSTOX_INSTRUMENT_CACHE[cache_key]
 
-        # 2. Query local SQLite instruments.db for authoritative ISIN mapping
+        # 2. Query local SQLite instruments.db for equity ISIN mapping (skip ISIN for derivatives)
         search_dirs = [
             os.path.join(os.path.dirname(__file__), "..", "data"),
             os.path.join(os.getcwd(), "backend", "data"),
@@ -568,17 +587,24 @@ class UpstoxClient(BrokerClient):
                     )
                     row = cur.fetchone()
                     con.close()
-                    if row and row[0]:
-                        isin, exch_db, _ = row
-                        resolved_key = f"{exch_db or clean_exch}_EQ|{isin}"
-                        _UPSTOX_INSTRUMENT_CACHE[cache_key] = resolved_key
-                        logger.info(f"Resolved Upstox instrument from local DB: {clean_sym} -> {resolved_key}")
-                        return resolved_key
+                    if row:
+                        isin, exch_db, ser_db = row
+                        ser_u = str(ser_db or "").upper()
+                        if ser_u in ("CE", "PE", "FUT") or str(exch_db or "").upper() in ("NFO", "BFO", "MCX"):
+                            is_derivative = True
+                            if exch_db:
+                                upstox_seg = exch_map.get(str(exch_db).upper(), upstox_seg)
+                        elif isin:
+                            eq_exch = exch_map.get(str(exch_db or resolved_exch).upper(), "NSE_EQ")
+                            resolved_key = f"{eq_exch}|{isin}"
+                            _UPSTOX_INSTRUMENT_CACHE[cache_key] = resolved_key
+                            logger.info(f"Resolved Upstox instrument from local DB: {clean_sym} -> {resolved_key}")
+                            return resolved_key
                 except Exception as e:
                     logger.debug(f"SQLite instrument lookup error for {clean_sym}: {e}")
                 break
 
-        # 3. Query live Upstox Instrument Search API if authenticated with a real bearer token
+        # 3. Query live Upstox Instrument Search API (works for both Equities & NSE_FO/BSE_FO derivatives)
         token = self.clean_token
         if token and token != "mock_upstox_token":
             try:
@@ -587,29 +613,30 @@ class UpstoxClient(BrokerClient):
                     "Accept": "application/json",
                     "User-Agent": "Vaultra/1.0"
                 }
-                params = urllib.parse.urlencode({"query": clean_sym, "exchange": clean_exch})
-                search_url = f"{UPSTOX_BASE_URL}/instruments/search?{params}"
-                with _make_upstox_request(search_url, headers, proxy_url=self.proxy_url, timeout=5) as resp:
-                    if resp.status == 200:
-                        search_data = json.loads(resp.read().decode("utf-8")).get("data", [])
-                        for item in search_data:
-                            item_sym = str(item.get("trading_symbol") or "").strip().upper()
-                            item_exch = str(item.get("exchange") or "").strip().upper()
-                            if item_sym == clean_sym and (not clean_exch or item_exch == clean_exch):
-                                key = item.get("instrument_key")
-                                if key:
+                for query_exch in ([resolved_exch, upstox_seg] if resolved_exch != upstox_seg else [upstox_seg]):
+                    params = urllib.parse.urlencode({"query": clean_sym, "exchange": query_exch})
+                    search_url = f"{UPSTOX_BASE_URL}/instruments/search?{params}"
+                    with _make_upstox_request(search_url, headers, proxy_url=self.proxy_url, timeout=5) as resp:
+                        if resp.status == 200:
+                            search_data = json.loads(resp.read().decode("utf-8")).get("data", [])
+                            for item in search_data:
+                                item_sym = str(item.get("trading_symbol") or "").strip().upper()
+                                if item_sym == clean_sym and item.get("instrument_key"):
+                                    key = item["instrument_key"]
                                     _cache_upstox_instrument(cache_key, key)
                                     logger.info(f"Resolved Upstox instrument via API search: {clean_sym} -> {key}")
                                     return key
-                        if search_data and search_data[0].get("instrument_key"):
-                            key = search_data[0]["instrument_key"]
-                            _cache_upstox_instrument(cache_key, key)
-                            return key
+                            if not is_derivative and search_data and search_data[0].get("instrument_key"):
+                                key = search_data[0]["instrument_key"]
+                                _cache_upstox_instrument(cache_key, key)
+                                return key
             except Exception as e:
                 logger.debug(f"Upstox instrument search API error for {clean_sym}: {e}")
 
-        # 4. Standard fallback convention: {EXCHANGE}_EQ|{SYMBOL}
-        fallback_key = f"{clean_exch}_EQ|{clean_sym}"
+        # 4. Never fabricate fake equity keys for unresolved derivatives
+        if is_derivative:
+            return ""
+        fallback_key = f"{upstox_seg}|{clean_sym}"
         _UPSTOX_INSTRUMENT_CACHE[cache_key] = fallback_key
         return fallback_key
 
@@ -659,12 +686,18 @@ class UpstoxClient(BrokerClient):
         instrument_token = kwargs.get("instrument_token") or kwargs.get("instrument_key")
         if not instrument_token:
             instrument_token = self.resolve_instrument_token(symbol, exchange=exchange)
+        if not instrument_token:
+            return OrderResponse(
+                order_id="",
+                status="REJECTED",
+                message=f"Could not resolve Upstox instrument_key for {exchange}:{symbol}",
+            )
 
         # Normalize AMO configuration across brokers
         is_amo = bool(kwargs.get("is_amo", False) or str(kwargs.get("variety", "")).strip().lower() == "amo")
 
-        # Handle Mock Mode (strictly gated behind DEV_MODE)
-        if DEV_MODE and (token == "mock_upstox_token" or not token):
+        # Handle Mock Mode (strictly gated behind DEV_MODE and disallowed when live_only=True)
+        if DEV_MODE and not kwargs.get("live_only") and (token == "mock_upstox_token" or not token):
             amo_pfx = "AMO-" if is_amo else ""
             mock_id = f"UPSTOX-{amo_pfx}MOCK-{int(time.time() * 1000) % 1000000}"
             status = "OPEN" if is_amo else ("COMPLETE" if ot_upper == "MARKET" else "OPEN")
@@ -1142,7 +1175,11 @@ class UpstoxClient(BrokerClient):
         if not token or token == "mock_upstox_token" or not symbols:
             return {}
 
-        token_to_sym = {self.resolve_instrument_token(s): s for s in symbols}
+        token_to_sym = {
+            tok: s for s in symbols if (tok := self.resolve_instrument_token(s))
+        }
+        if not token_to_sym:
+            return {}
         keys_csv = ",".join(token_to_sym.keys())
         url = f"{UPSTOX_BASE_URL}/market-quote/quotes?instrument_key={urllib.parse.quote(keys_csv)}"
         headers = {
@@ -1194,7 +1231,11 @@ class UpstoxClient(BrokerClient):
         if not token or token == "mock_upstox_token" or not symbols:
             return {}
 
-        token_to_sym = {self.resolve_instrument_token(s): s for s in symbols}
+        token_to_sym = {
+            tok: s for s in symbols if (tok := self.resolve_instrument_token(s))
+        }
+        if not token_to_sym:
+            return {}
         keys_csv = ",".join(token_to_sym.keys())
         url = f"{UPSTOX_BASE_URL}/market-quote/ltp?instrument_key={urllib.parse.quote(keys_csv)}"
         headers = {

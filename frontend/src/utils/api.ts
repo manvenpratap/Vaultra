@@ -2655,6 +2655,31 @@ export const deployAlgoStrategy = async (payload: Record<string, any>) => {
   });
 };
 
+export const fetchAlgoLivePreflight = async (params: {
+  capital: number;
+  style: string;
+  slippage: string;
+  broker_account_id: string;
+  max_order_size_lots?: number;
+  mpp_protection_pct?: number;
+  stop_loss_pct?: number;
+  nifty_spread_width_pts?: number;
+  sensex_spread_width_pts?: number;
+}) => {
+  const q = new URLSearchParams({
+    capital: String(params.capital),
+    style: params.style,
+    slippage: params.slippage,
+    broker_account_id: params.broker_account_id || 'ALL_VAULTS',
+    max_order_size_lots: String(params.max_order_size_lots ?? 20),
+    mpp_protection_pct: String(params.mpp_protection_pct ?? 2.0),
+    stop_loss_pct: String(params.stop_loss_pct ?? 30.0),
+    nifty_spread_width_pts: String(params.nifty_spread_width_pts ?? 200),
+    sensex_spread_width_pts: String(params.sensex_spread_width_pts ?? 500),
+  });
+  return apiFetch<any>(`/algos/live-preflight?${q.toString()}`, {}, undefined, 0);
+};
+
 export const triggerAlgoNow = async (strategyId: string, symbol: string) => {
   return apiFetch<any>('/algos/trigger-now', {
     method: 'POST',

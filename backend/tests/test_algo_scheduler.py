@@ -386,6 +386,269 @@ class TestAlgoScheduler(unittest.TestCase):
 
         asyncio.run(run_test())
 
+    def test_live_preflight_strike_mpp_sl_and_spread_execution(self):
+        """Verify fail-closed LIVE gate, ATM/spread contract selection, MPP limits, SL placement & short-first exit."""
+        import datetime
+        import sqlite3
+        from zoneinfo import ZoneInfo
+        import market_data.symbols as symbols
+        from brokers.base import MarginInfo, Order, OrderResponse, Position
+        from orchestrator.algo_scheduler import (
+            AlgoScheduler,
+            build_strategy_leg_specs,
+            compute_mpp_limit_price,
+            compute_sl_order_prices,
+        )
+
+        KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
+        test_db = os.path.join(self._tmp.name, "test_instruments.db")
+        conn = sqlite3.connect(test_db)
+        conn.execute(
+            """
+            CREATE TABLE instruments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                symbol TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                exchange TEXT NOT NULL,
+                series TEXT,
+                isin TEXT,
+                expiry TEXT,
+                lot_size INTEGER,
+                strike REAL,
+                tick_size REAL DEFAULT 0.05
+            )
+            """
+        )
+        conn.execute("CREATE VIRTUAL TABLE instruments_fts USING fts5(symbol, name, content='instruments', content_rowid='id')")
+        conn.executemany(
+            "INSERT INTO instruments (symbol, name, exchange, series, isin, expiry, lot_size, strike, tick_size) VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)",
+            [
+                ("NIFTY26D0825650CE", "NIFTY 25650 CE (2026-12-08)", "NFO", "CE", "2026-12-08", 65, 25650.0, 0.05),
+                ("NIFTY26D0825650PE", "NIFTY 25650 PE (2026-12-08)", "NFO", "PE", "2026-12-08", 65, 25650.0, 0.05),
+                ("NIFTY26D0825850CE", "NIFTY 25850 CE (2026-12-08)", "NFO", "CE", "2026-12-08", 65, 25850.0, 0.05),
+                ("SENSEX26D0383600CE", "SENSEX 83600 CE (2026-12-03)", "BFO", "CE", "2026-12-03", 20, 83600.0, 0.05),
+                ("SENSEX26D0384100CE", "SENSEX 84100 CE (2026-12-03)", "BFO", "CE", "2026-12-03", 20, 84100.0, 0.05),
+            ],
+        )
+        conn.commit()
+        conn.close()
+
+        orig_inst_db = symbols.DEFAULT_INSTRUMENTS_DB_PATH
+        symbols.DEFAULT_INSTRUMENTS_DB_PATH = test_db
+        try:
+            # 1) Pure strike/spread/MPP/SL price unit assertions
+            spread_legs = build_strategy_leg_specs(
+                {"code": "IA-2", "index": "NIFTY", "dte": 2, "type": "Option Spread", "direction": "Bearish"},
+                spot_price=25670.0,
+                nifty_spread_width=200,
+                today_date=datetime.date(2026, 12, 3),
+                db_path=test_db,
+            )
+            self.assertEqual(len(spread_legs), 2)
+            self.assertEqual(spread_legs[0]["role"], "HEDGE_WING")
+            self.assertEqual(spread_legs[0]["tx_type"], "BUY")
+            self.assertEqual(spread_legs[0]["contract"]["symbol"], "NIFTY26D0825850CE")
+            self.assertEqual(spread_legs[1]["role"], "CORE_SHORT")
+            self.assertEqual(spread_legs[1]["tx_type"], "SELL")
+            self.assertEqual(spread_legs[1]["contract"]["symbol"], "NIFTY26D0825650CE")
+            self.assertEqual(compute_mpp_limit_price(100.0, "BUY", 2.0, 0.05), 102.0)
+            self.assertEqual(compute_mpp_limit_price(100.0, "SELL", 2.0, 0.05), 98.0)
+            rev_tx, sl_trig, sl_lim = compute_sl_order_prices(200.0, "BUY", 30.0, 2.0, 0.05)
+            self.assertEqual(rev_tx, "SELL")
+            self.assertEqual(sl_trig, 140.0)
+            self.assertLess(sl_lim, sl_trig)
+
+            class DummyBroker:
+                def __init__(self, account_id, authenticated=True, avail_cash=200000.0):
+                    self.account_id = account_id
+                    self.broker_name = "zerodha"
+                    self.is_authenticated = authenticated
+                    self.config = type("Cfg", (), {"user_id": account_id, "dev_mode": False})()
+                    self.placed = []
+                    self.cancelled = []
+                    self.positions = []
+                    self._avail_cash = avail_cash
+                    self._oid = 0
+                    self.reject_next = False
+
+                async def get_ltp(self, syms):
+                    out = {}
+                    for s in syms:
+                        clean = s.split(":")[-1]
+                        if "NIFTY 50" in s:
+                            out[s] = 25670.0
+                            out["NIFTY 50"] = 25670.0
+                        elif "SENSEX" in s and "CE" not in s and "PE" not in s:
+                            out[s] = 83630.0
+                            out["SENSEX"] = 83630.0
+                        elif "25850CE" in clean:
+                            out[clean] = 80.0
+                            out[s] = 80.0
+                        else:
+                            out[clean] = 200.0
+                            out[s] = 200.0
+                    return out
+
+                async def get_margins(self):
+                    return MarginInfo(self._avail_cash, 0.0, 0.0, "zerodha", self.account_id)
+
+                async def get_order_margins(self, orders):
+                    return [{"option_premium": 13000.0, "total": 13000.0} for _ in orders]
+
+                async def place_order(self, symbol, qty, tx_type, order_type, product, price=0.0, trigger_price=0.0, **kwargs):
+                    self._oid += 1
+                    oid = f"LIVE-{self.account_id}-{self._oid}"
+                    if self.reject_next:
+                        self.reject_next = False
+                        return OrderResponse(order_id="", status="REJECTED", message="Margin shortfall")
+                    self.placed.append({
+                        "order_id": oid,
+                        "symbol": symbol,
+                        "qty": qty,
+                        "tx_type": tx_type,
+                        "order_type": order_type,
+                        "price": price,
+                        "trigger_price": trigger_price,
+                        "live_only": kwargs.get("live_only"),
+                    })
+                    if order_type == "LIMIT":
+                        signed_q = qty if tx_type == "BUY" else -qty
+                        sym_clean = symbol.split(":")[-1]
+                        existing = next((p for p in self.positions if p.symbol == sym_clean), None)
+                        if existing:
+                            existing.qty += signed_q
+                        else:
+                            self.positions.append(Position(sym_clean, signed_q, price or 200.0, price or 200.0, 0.0, product, "zerodha", self.account_id))
+                    return OrderResponse(order_id=oid, status="COMPLETE", message="Submitted")
+
+                async def get_order_book(self):
+                    return [
+                        Order(
+                            order_id=p["order_id"],
+                            symbol=p["symbol"],
+                            tx_type=p["tx_type"],
+                            qty=p["qty"],
+                            price=p["price"],
+                            status="COMPLETE",
+                            broker="zerodha",
+                            account_id=self.account_id,
+                            timestamp=datetime.datetime(2026, 12, 3, 9, 20, tzinfo=KOLKATA_TZ),
+                            order_type=p["order_type"],
+                            average_price=200.0 if "25650" in p["symbol"] else 80.0,
+                            filled_qty=p["qty"],
+                        )
+                        for p in self.placed
+                    ]
+
+                async def get_positions(self):
+                    return [p for p in self.positions if p.qty != 0]
+
+                async def cancel_order(self, order_id, **kwargs):
+                    self.cancelled.append((order_id, kwargs.get("live_only")))
+                    return True
+
+            class DummyOrch:
+                def __init__(self, clients):
+                    self._clients = {c.account_id: c for c in clients}
+                    self.session_orders = []
+
+                @property
+                def clients(self):
+                    return list(self._clients.values())
+
+                def get_clients(self, authenticated_only=False):
+                    return [c for c in self.clients if not authenticated_only or c.is_authenticated]
+
+                def get_client(self, acc_id):
+                    return self._clients.get(acc_id)
+
+                def persist_session_orders(self):
+                    pass
+
+            async def run_live_tests():
+                # 2) Fail closed when target vault is unauthenticated or cash <= 0
+                c_ok = DummyBroker("z_ok", authenticated=True, avail_cash=200000.0)
+                c_bad = DummyBroker("z_bad", authenticated=False, avail_cash=200000.0)
+                c_neg = DummyBroker("z_neg", authenticated=True, avail_cash=-89.9)
+                sched = AlgoScheduler()
+                sched.get_current_ist_time = lambda: datetime.datetime(2026, 12, 3, 9, 20, 5, tzinfo=KOLKATA_TZ)
+                sched.set_orchestrator(DummyOrch([c_ok, c_bad, c_neg]))
+
+                fam_bad = [
+                    {"account_id": "z_ok", "user_id": "z_ok", "broker": "zerodha", "label": "Manv", "weight": 0.5},
+                    {"account_id": "z_bad", "user_id": "z_bad", "broker": "upstox", "label": "Aryan", "weight": 0.5},
+                ]
+                strats = [
+                    {"code": "IA-2", "name": "Nifty Spread", "index": "NIFTY", "day": "Thursday", "dte": 2, "type": "Option Spread", "direction": "Bearish", "lots": 1},
+                    {"code": "IA-9", "name": "Nifty PE", "index": "NIFTY", "day": "Thursday", "dte": 2, "type": "Option Buying", "direction": "Bearish", "lots": 1},
+                ]
+                with self.assertRaises(ValueError) as ctx_auth:
+                    await sched.arm_deployment(500000, "Balanced", "0%", "LIVE", "ALL_VAULTS", fam_bad, strats)
+                self.assertIn("disconnected", str(ctx_auth.exception))
+
+                fam_neg = [
+                    {"account_id": "z_ok", "user_id": "z_ok", "broker": "zerodha", "label": "Manv", "weight": 0.5},
+                    {"account_id": "z_neg", "user_id": "z_neg", "broker": "zerodha", "label": "Devendra", "weight": 0.5},
+                ]
+                with self.assertRaises(ValueError) as ctx_neg:
+                    await sched.arm_deployment(500000, "Balanced", "0%", "LIVE", "ALL_VAULTS", fam_neg, strats)
+                self.assertIn("insufficient free cash", str(ctx_neg.exception))
+
+                # 3) Arm single healthy vault & block manual force=True in LIVE
+                fam_good = [{"account_id": "z_ok", "user_id": "z_ok", "broker": "zerodha", "label": "Manv", "weight": 1.0}]
+                await sched.arm_deployment(
+                    500000,
+                    "Balanced",
+                    "0%",
+                    "LIVE",
+                    "z_ok",
+                    fam_good,
+                    strats,
+                    risk_guards={"stop_loss_pct": 30.0, "mpp_protection_pct": 2.0, "nifty_spread_width_pts": 200},
+                )
+                with self.assertRaises(ValueError):
+                    await sched.execute_trigger(force=True)
+
+                # 4) Automated 09:20 IST dispatch: places MPP LIMIT entries (hedge-first for spread) + SL orders
+                res = await sched.execute_trigger(force=False)
+                self.assertEqual(res["status"], "EXECUTED")
+                self.assertEqual(res["execution_mode"], "LIVE")
+                # Expected placed: Spread wing BUY (limit) + SL SELL, Spread core SELL (limit) + SL BUY, PE BUY (limit) + SL SELL = 6 orders
+                self.assertEqual(len(c_ok.placed), 6)
+                self.assertEqual(c_ok.placed[0]["symbol"], "NFO:NIFTY26D0825850CE")
+                self.assertEqual(c_ok.placed[0]["tx_type"], "BUY")
+                self.assertEqual(c_ok.placed[0]["order_type"], "LIMIT")
+                self.assertTrue(c_ok.placed[0]["live_only"])
+                self.assertEqual(c_ok.placed[1]["order_type"], "SL")
+                self.assertEqual(c_ok.placed[1]["tx_type"], "SELL")
+                self.assertEqual(c_ok.placed[2]["symbol"], "NFO:NIFTY26D0825650CE")
+                self.assertEqual(c_ok.placed[2]["tx_type"], "SELL")
+
+                # 5) 15:15 IST square-off cancels pending SL orders FIRST, then exits SHORT legs BEFORE LONG legs
+                sched.get_current_ist_time = lambda: datetime.datetime(2026, 12, 3, 15, 16, 0, tzinfo=KOLKATA_TZ)
+                await sched._process_schedule_tick()
+                self.assertEqual(len(c_ok.cancelled), 3)
+                exit_orders = c_ok.placed[6:]
+                self.assertEqual(exit_orders[0]["symbol"], "NFO:NIFTY26D0825650CE")  # short leg closed FIRST
+                self.assertEqual(exit_orders[0]["tx_type"], "BUY")
+                self.assertEqual(sum(1 for p in sched.live_positions if p.get("status") == "OPEN"), 0)
+
+                # 6) Hedge-wing rejection aborts spread short leg (zero naked short)
+                c_ok2 = DummyBroker("z_ok", authenticated=True, avail_cash=200000.0)
+                c_ok2.reject_next = True
+                sched2 = AlgoScheduler()
+                sched2.get_current_ist_time = lambda: datetime.datetime(2026, 12, 3, 9, 20, 5, tzinfo=KOLKATA_TZ)
+                sched2.set_orchestrator(DummyOrch([c_ok2]))
+                await sched2.arm_deployment(500000, "Balanced", "0%", "LIVE", "z_ok", fam_good, [strats[0]])
+                await sched2.execute_trigger(force=False)
+                self.assertEqual(len(c_ok2.placed), 0)  # Short leg aborted when wing rejected
+                sched2.stop_background_monitor()
+                sched.stop_background_monitor()
+
+            asyncio.run(run_live_tests())
+        finally:
+            symbols.DEFAULT_INSTRUMENTS_DB_PATH = orig_inst_db
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -73,7 +73,150 @@ DEFAULT_STATUTORY_HOLIDAYS: Dict[str, Dict[str, Any]] = {
 }
 
 
-from market_data.symbols import apportion_units
+from market_data.symbols import (
+    apportion_units,
+    INDEX_SPOT_QUOTES,
+    get_lot_size,
+    resolve_live_option_contract,
+    resolve_symbol_exchange,
+    round_to_tick,
+    sync_live_fno_instruments,
+)
+
+DEFAULT_RISK_GUARDS: Dict[str, Any] = {
+    "max_order_size_lots": 20,
+    "max_open_positions": 12,
+    "orders_per_min_limit": 24,
+    "daily_loss_limit_inr": 25000.0,
+    "warmup_bars_required": 50,
+    "stagger_delay_sec": 0.4,
+    "mpp_protection_pct": 2.0,
+    "stop_loss_pct": 30.0,
+    "nifty_spread_width_pts": 200,
+    "sensex_spread_width_pts": 500,
+}
+
+
+def normalize_risk_guards(updates: Optional[Dict[str, Any]], base: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Coerces and bounds guardrail fields so live/paper configs remain exchange-safe."""
+    merged = dict(DEFAULT_RISK_GUARDS)
+    if base:
+        for k in merged:
+            if k in base and base[k] is not None:
+                merged[k] = base[k]
+    if updates:
+        for k in merged:
+            if k in updates and updates[k] is not None:
+                if any(tok in k for tok in ("inr", "sec", "pct")):
+                    merged[k] = float(updates[k])
+                else:
+                    merged[k] = int(float(updates[k]))
+    merged["mpp_protection_pct"] = max(0.25, min(10.0, float(merged["mpp_protection_pct"])))
+    merged["stop_loss_pct"] = max(0.0, min(90.0, float(merged["stop_loss_pct"])))
+    merged["nifty_spread_width_pts"] = max(50, int(merged["nifty_spread_width_pts"]))
+    merged["sensex_spread_width_pts"] = max(100, int(merged["sensex_spread_width_pts"]))
+    return merged
+
+
+def compute_mpp_limit_price(ltp: float, tx_type: str, mpp_pct: float = 2.0, tick_size: float = 0.05) -> float:
+    """Market Protection Percentage (MPP) limit collar so option orders never sweep illiquid books."""
+    tick = tick_size if tick_size and tick_size > 0 else 0.05
+    band = max(0.0, float(mpp_pct)) / 100.0
+    if tx_type.strip().upper() == "BUY":
+        return max(tick, round_to_tick(ltp * (1.0 + band), tick))
+    return max(tick, round_to_tick(ltp * (1.0 - band), tick))
+
+
+def compute_sl_order_prices(
+    fill_price: float,
+    entry_tx_type: str,
+    sl_pct: float,
+    mpp_pct: float = 2.0,
+    tick_size: float = 0.05,
+) -> tuple[str, float, float]:
+    """Returns (reverse_tx_type, sl_trigger_price, sl_limit_price) compliant with NSE/BSE SL-Limit rules."""
+    tick = tick_size if tick_size and tick_size > 0 else 0.05
+    sl_frac = max(0.01, float(sl_pct)) / 100.0
+    prot_frac = max(0.005, float(mpp_pct) / 100.0)
+    if entry_tx_type.strip().upper() == "BUY":
+        trig = max(tick * 2, round_to_tick(fill_price * (1.0 - sl_frac), tick))
+        limit_px = max(tick, round_to_tick(trig * (1.0 - prot_frac), tick))
+        if limit_px >= trig:
+            limit_px = max(tick, round_to_tick(trig - tick, tick))
+        return "SELL", trig, limit_px
+    trig = max(tick * 2, round_to_tick(fill_price * (1.0 + sl_frac), tick))
+    limit_px = max(tick, round_to_tick(trig * (1.0 + prot_frac), tick))
+    if limit_px <= trig:
+        limit_px = round_to_tick(trig + tick, tick)
+    return "BUY", trig, limit_px
+
+
+def build_strategy_leg_specs(
+    strategy: Dict[str, Any],
+    spot_price: float,
+    spot_change_pct: float = 0.0,
+    nifty_spread_width: int = 200,
+    sensex_spread_width: int = 500,
+    today_date: Optional[datetime.date] = None,
+    db_path: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """Builds ordered option legs from live spot & strategy metadata (hedge-wing first for spreads)."""
+    index_name = str(strategy.get("index") or "NIFTY").strip().upper()
+    strat_type = str(strategy.get("type") or "Option Buying")
+    direction = str(strategy.get("direction") or "Bullish")
+    try:
+        dte = max(0, int(strategy.get("dte", 0) or 0))
+    except (TypeError, ValueError):
+        dte = 0
+
+    is_spread = "Spread" in strat_type
+    if "Momentum" in direction:
+        opt_type = "CE" if float(spot_change_pct) >= 0 else "PE"
+    elif "Bearish" in direction:
+        opt_type = "CE" if is_spread else "PE"
+    else:
+        opt_type = "CE"
+
+    if is_spread:
+        width = float(sensex_spread_width if index_name == "SENSEX" else nifty_spread_width)
+        wing_offset = width if opt_type == "CE" else -width
+        wing = resolve_live_option_contract(
+            index_name=index_name,
+            spot_price=spot_price,
+            dte=dte,
+            option_type=opt_type,
+            strike_offset_pts=wing_offset,
+            today_date=today_date,
+            db_path=db_path,
+        )
+        core = resolve_live_option_contract(
+            index_name=index_name,
+            spot_price=spot_price,
+            dte=dte,
+            option_type=opt_type,
+            strike_offset_pts=0.0,
+            today_date=today_date,
+            db_path=db_path,
+        )
+        if not wing or not core:
+            return []
+        return [
+            {"tx_type": "BUY", "role": "HEDGE_WING", "contract": wing},
+            {"tx_type": "SELL", "role": "CORE_SHORT", "contract": core},
+        ]
+
+    directional = resolve_live_option_contract(
+        index_name=index_name,
+        spot_price=spot_price,
+        dte=dte,
+        option_type=opt_type,
+        strike_offset_pts=0.0,
+        today_date=today_date,
+        db_path=db_path,
+    )
+    if not directional:
+        return []
+    return [{"tx_type": "BUY", "role": "DIRECTIONAL", "contract": directional}]
 
 
 def apportion_lots(total_lots: int, accounts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -114,6 +257,7 @@ class AlgoScheduler:
         self.deployment: Optional[Dict[str, Any]] = saved.get("deployment")
         self.telemetry_log: List[Dict[str, Any]] = saved.get("telemetry_log", [])
         self.paper_positions: List[Dict[str, Any]] = saved.get("paper_positions", [])
+        self.live_positions: List[Dict[str, Any]] = saved.get("live_positions", [])
         self.last_trigger_date: Optional[str] = saved.get("last_trigger_date")
         self.last_square_off_date: Optional[str] = saved.get("last_square_off_date")
         self.today_triggered: bool = bool(saved.get("today_triggered", False))
@@ -138,6 +282,7 @@ class AlgoScheduler:
                 "deployment": self.deployment,
                 "telemetry_log": self.telemetry_log[:100],
                 "paper_positions": self.paper_positions,
+                "live_positions": self.live_positions,
                 "last_trigger_date": self.last_trigger_date,
                 "last_square_off_date": self.last_square_off_date,
                 "today_triggered": self.today_triggered,
@@ -334,18 +479,18 @@ class AlgoScheduler:
                     "Duplicate deployment blocked: identical portfolio allocation is already armed. Confirm override to replace."
                 )
 
-            merged_guards = {
-                "max_order_size_lots": 20,
-                "max_open_positions": 12,
-                "orders_per_min_limit": 24,
-                "daily_loss_limit_inr": 25000.0,
-                "warmup_bars_required": 50,
-                "stagger_delay_sec": 0.4,
-            }
-            if risk_guards:
-                for k in merged_guards:
-                    if k in risk_guards and risk_guards[k] is not None:
-                        merged_guards[k] = float(risk_guards[k]) if "inr" in k or "sec" in k else int(risk_guards[k])
+            merged_guards = normalize_risk_guards(risk_guards)
+
+            exec_mode_u = (execution_mode or "PAPER").upper()
+            if exec_mode_u == "LIVE":
+                await self.validate_live_readiness(
+                    strategy_allocations=strategy_allocations,
+                    family_allocations=family_allocations,
+                    broker_target=broker_target,
+                    risk_guards=merged_guards,
+                    require_live_quotes=False,
+                    raise_on_block=True,
+                )
 
             deployment_record = {
                 "id": f"dep_{int(now_ist.timestamp())}",
@@ -429,17 +574,7 @@ class AlgoScheduler:
         async with self._lock:
             if not self.deployment:
                 return {"status": DeploymentState.NO_ACTIVE_DEPLOYMENT.value, "message": "No active deployment to update."}
-            guards = dict(self.deployment.get("risk_guards") or {})
-            for key in (
-                "max_order_size_lots",
-                "max_open_positions",
-                "orders_per_min_limit",
-                "daily_loss_limit_inr",
-                "warmup_bars_required",
-                "stagger_delay_sec",
-            ):
-                if key in updates and updates[key] is not None:
-                    guards[key] = float(updates[key]) if ("inr" in key or "sec" in key) else int(updates[key])
+            guards = normalize_risk_guards(updates, self.deployment.get("risk_guards"))
             self.deployment["risk_guards"] = guards
             if updates.get("rotation_mode") in ("PRO_RATA", "ROUND_ROBIN", "STAGGERED_FAMILY"):
                 self.deployment["rotation_mode"] = updates["rotation_mode"]
@@ -447,27 +582,44 @@ class AlgoScheduler:
                 self.deployment["execution_mode"] = updates["execution_mode"]
             self._log_event(
                 event_type="RISK_GUARDS_UPDATED",
-                message=f"Live parameters updated: MaxPos={guards.get('max_open_positions')}, MaxOrder={guards.get('max_order_size_lots')} lots, DailyLossCap=₹{guards.get('daily_loss_limit_inr', 0):,.0f}, Mode={self.deployment.get('rotation_mode')}.",
+                message=(
+                    f"Live parameters updated: MaxPos={guards.get('max_open_positions')}, "
+                    f"MaxOrder={guards.get('max_order_size_lots')} lots, DailyLossCap=₹{guards.get('daily_loss_limit_inr', 0):,.0f}, "
+                    f"SL={guards.get('stop_loss_pct', 30):.0f}%, MPP={guards.get('mpp_protection_pct', 2):.1f}%, "
+                    f"Mode={self.deployment.get('rotation_mode')}."
+                ),
                 details={"risk_guards": guards, "rotation_mode": self.deployment.get("rotation_mode")},
             )
             return {"status": "UPDATED", "deployment": self.deployment}
 
     async def kill_switch_flatten(self, reason: str = "Emergency Kill-Switch Flatten") -> Dict[str, Any]:
-        """Immediately flattens open paper positions, disarms active bots, and logs audited event."""
+        """Immediately flattens open paper & live broker positions, cancels SL orders, disarms bots."""
         async with self._lock:
             now_ist = self.get_current_ist_time()
-            closed_count = self._close_open_paper_positions("KILL_SWITCH", now_ist)
+            closed_paper = self._close_open_paper_positions("KILL_SWITCH", now_ist)
+            live_close = await self._close_live_positions_at_broker("KILL_SWITCH", now_ist)
+            closed_count = closed_paper + int(live_close.get("closed_positions", 0))
             prev_id = self.deployment.get("id") if self.deployment else None
             self.deployment = None
             self.today_triggered = False
             self._log_event(
                 event_type="KILL_SWITCH_FLATTEN",
-                message=f"Kill-Switch activated ({reason}): flattened {closed_count} open position(s) and disarmed deployment {prev_id or 'none'}.",
-                details={"closed_positions": closed_count, "previous_deployment": prev_id},
+                message=(
+                    f"Kill-Switch activated ({reason}): flattened {closed_count} open position(s) "
+                    f"[paper={closed_paper}, live={live_close.get('closed_positions', 0)}, "
+                    f"sl_cancelled={live_close.get('cancelled_orders', 0)}] and disarmed deployment {prev_id or 'none'}."
+                ),
+                details={
+                    "closed_positions": closed_count,
+                    "closed_paper": closed_paper,
+                    "live_close": live_close,
+                    "previous_deployment": prev_id,
+                },
             )
             return {
                 "status": "FLATTENED_AND_DISARMED",
                 "closed_positions": closed_count,
+                "live_close": live_close,
                 "previous_deployment": prev_id,
                 "paper_positions": self.get_paper_positions(),
             }
@@ -542,13 +694,580 @@ class AlgoScheduler:
                 "closed_paper_trades": len([p for p in self.paper_positions if p.get("status") == "CLOSED"]),
                 "note": promo_note,
             },
+            "live_positions_open": sum(1 for p in self.live_positions if p.get("status") == "OPEN"),
+            "live_positions": self.live_positions[-50:],
             "telemetry_log": self.telemetry_log[:20]
         }
+
+    def _resolve_target_vaults(
+        self,
+        family_allocations: List[Dict[str, Any]],
+        broker_target: Optional[str],
+    ) -> List[Dict[str, Any]]:
+        """Resolves the exact vault list targeted by single-vault or consolidated family deployment."""
+        bt = (broker_target or "ALL_VAULTS").strip()
+        if bt and bt != "ALL_VAULTS":
+            match = next(
+                (a for a in family_allocations if a.get("account_id") == bt or a.get("user_id") == bt),
+                None,
+            )
+            if match:
+                return [match]
+            return [{"account_id": bt, "user_id": bt, "broker": "zerodha", "label": bt, "weight": 1.0}]
+        weighted = [a for a in family_allocations if float(a.get("weight", 0.0) or 0.0) > 0]
+        return weighted or list(family_allocations)
+
+    def _get_vault_client(self, account_id: Optional[str]):
+        if not self._orchestrator or not account_id:
+            return None
+        client = self._orchestrator.get_client(account_id)
+        if client:
+            return client
+        acc_l = str(account_id).strip().lower()
+        for c in getattr(self._orchestrator, "clients", []):
+            uid = str(getattr(getattr(c, "config", None), "user_id", "")).strip().lower()
+            if c.account_id.lower() == acc_l or uid == acc_l:
+                return c
+        return None
+
+    async def _fetch_live_spot_quotes(self, indices: List[str]) -> Dict[str, Dict[str, float]]:
+        """Fetches real index spot prices from authenticated brokers, NSE Option Chain, or Yahoo Finance."""
+        needed_map: Dict[str, str] = {}
+        for idx in indices:
+            idx_u = (idx or "NIFTY").strip().upper()
+            spot_sym, _ = INDEX_SPOT_QUOTES.get(idx_u, ("NSE:NIFTY 50", 50.0))
+            needed_map[idx_u] = spot_sym
+
+        quotes_out: Dict[str, Dict[str, float]] = {}
+        if self._orchestrator:
+            for client in self._orchestrator.get_clients(authenticated_only=True):
+                missing_syms = [sym for idx_u, sym in needed_map.items() if idx_u not in quotes_out]
+                if not missing_syms:
+                    break
+                try:
+                    if hasattr(client, "get_quotes"):
+                        q_map = await client.get_quotes(missing_syms)
+                        for idx_u, spot_sym in needed_map.items():
+                            if idx_u in quotes_out:
+                                continue
+                            short_k = spot_sym.split(":")[-1].upper()
+                            q_obj = q_map.get(spot_sym) or q_map.get(short_k)
+                            if q_obj:
+                                ltp = float(getattr(q_obj, "ltp", 0.0) if not isinstance(q_obj, dict) else q_obj.get("ltp", 0.0))
+                                chg = float(getattr(q_obj, "change_pct", 0.0) if not isinstance(q_obj, dict) else q_obj.get("change_pct", 0.0))
+                                if ltp > 0:
+                                    quotes_out[idx_u] = {"ltp": ltp, "change_pct": chg}
+                    elif hasattr(client, "get_ltp"):
+                        ltp_map = await client.get_ltp(missing_syms)
+                        for idx_u, spot_sym in needed_map.items():
+                            if idx_u in quotes_out:
+                                continue
+                            short_k = spot_sym.split(":")[-1].upper()
+                            ltp = float(ltp_map.get(spot_sym) or ltp_map.get(short_k) or 0.0)
+                            if ltp > 0:
+                                quotes_out[idx_u] = {"ltp": ltp, "change_pct": 0.0}
+                except Exception:
+                    continue
+
+        if "NIFTY" in needed_map and "NIFTY" not in quotes_out:
+            try:
+                from market_data.nse_client import get_nse_client
+                oc = await asyncio.to_thread(get_nse_client().get_option_chain, "NIFTY")
+                rec = (oc or {}).get("records") or {}
+                uv = float(rec.get("underlyingValue") or 0.0)
+                if uv > 0:
+                    quotes_out["NIFTY"] = {"ltp": uv, "change_pct": 0.0}
+            except Exception:
+                pass
+
+        still_missing = list({sym for idx_u, sym in needed_map.items() if idx_u not in quotes_out})
+        if still_missing:
+            try:
+                from api.market import _sync_fetch_yf_quotes
+                yf_res = await asyncio.to_thread(_sync_fetch_yf_quotes, still_missing)
+                for idx_u, spot_sym in needed_map.items():
+                    if idx_u in quotes_out:
+                        continue
+                    item = yf_res.get(spot_sym.upper()) or yf_res.get(spot_sym.split(":")[-1].upper())
+                    if item and float(item.get("ltp") or 0.0) > 0:
+                        quotes_out[idx_u] = {
+                            "ltp": float(item["ltp"]),
+                            "change_pct": float(item.get("change_pct") or item.get("changePct") or 0.0),
+                        }
+            except Exception:
+                pass
+        return quotes_out
+
+    async def _fetch_live_option_ltp(self, clients: List[Any], contract: Dict[str, Any]) -> float:
+        """Resolves real live exchange LTP for an option contract (broker quote / Kite margin quote / NSE OC)."""
+        exch = contract["exchange"]
+        sym = contract["symbol"]
+        qualified = f"{exch}:{sym}"
+        for client in clients:
+            if not getattr(client, "is_authenticated", False):
+                continue
+            try:
+                ltp_map = await client.get_ltp([qualified])
+                px = float(ltp_map.get(sym) or ltp_map.get(qualified) or 0.0)
+                if px > 0:
+                    return px
+            except Exception:
+                continue
+
+        if exch == "NFO" and sym.startswith("NIFTY"):
+            try:
+                from market_data.nse_client import get_nse_client
+                oc = await asyncio.to_thread(get_nse_client().get_option_chain, "NIFTY")
+                exp_dt = datetime.date.fromisoformat(contract["expiry"])
+                nse_exp = exp_dt.strftime("%d-%b-%Y")
+                strike_f = float(contract["strike"])
+                opt_t = contract["option_type"]
+                for row in ((oc or {}).get("records") or {}).get("data", []):
+                    if float(row.get("strikePrice") or 0.0) == strike_f and row.get("expiryDate") == nse_exp:
+                        lp = float((row.get(opt_t) or {}).get("lastPrice") or 0.0)
+                        if lp > 0:
+                            return lp
+            except Exception:
+                pass
+        return 0.0
+
+    async def _compute_live_intraday_mtm(self, target_vaults: Optional[List[Dict[str, Any]]] = None) -> float:
+        """Computes real-time intraday F&O / tracked live position MTM from connected brokers."""
+        if not self._orchestrator:
+            return 0.0
+        clients = []
+        if target_vaults:
+            for v in target_vaults:
+                c = self._get_vault_client(v.get("account_id") or v.get("user_id"))
+                if c and getattr(c, "is_authenticated", False) and c not in clients:
+                    clients.append(c)
+        else:
+            clients = self._orchestrator.get_clients(authenticated_only=True)
+
+        tracked_syms = {p.get("symbol") for p in self.live_positions if p.get("symbol")}
+        total_mtm = 0.0
+        for c in clients:
+            try:
+                positions = await c.get_positions()
+                for pos in positions or []:
+                    exch = str(getattr(pos, "exchange", "") or "").upper()
+                    prod = str(getattr(pos, "product", "") or "").upper()
+                    sym = str(getattr(pos, "symbol", "") or "").upper()
+                    if exch in ("NFO", "BFO") or (prod == "MIS") or (sym in tracked_syms):
+                        total_mtm += float(getattr(pos, "pnl", 0.0) or 0.0)
+            except Exception:
+                continue
+        return round(total_mtm, 2)
+
+    async def validate_live_readiness(
+        self,
+        strategy_allocations: List[Dict[str, Any]],
+        family_allocations: List[Dict[str, Any]],
+        broker_target: str,
+        risk_guards: Optional[Dict[str, Any]] = None,
+        require_live_quotes: bool = False,
+        raise_on_block: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Fail-closed preflight verification for real-money LIVE deployment:
+        1) All target vaults authenticated & live-capable (non-mock, non-read-only)
+        2) NFO & BFO derivatives master synced with valid expiries & lot sizes
+        3) Live index spots & option contracts resolved (+ option LTP > 0 when triggering)
+        4) Broker free cash / margin covers projected requirement (rejects zero/negative balances)
+        """
+        guards = normalize_risk_guards(risk_guards)
+        blockers: List[str] = []
+        checks: List[Dict[str, Any]] = []
+        vault_clients: Dict[str, Any] = {}
+        target_vaults = self._resolve_target_vaults(family_allocations, broker_target)
+
+        if not self._orchestrator:
+            blockers.append("MultiBrokerOrchestrator is not attached to scheduler")
+            checks.append({"key": "vaults", "label": "Target Vault Sessions", "ok": False, "detail": blockers[-1]})
+        elif not target_vaults:
+            blockers.append("No target family vault configured for deployment")
+            checks.append({"key": "vaults", "label": "Target Vault Sessions", "ok": False, "detail": blockers[-1]})
+        else:
+            auth_errs: List[str] = []
+            for v in target_vaults:
+                acc_id = str(v.get("account_id") or v.get("user_id") or "")
+                label = str(v.get("label") or acc_id)
+                client = self._get_vault_client(acc_id)
+                if not client:
+                    auth_errs.append(f"{label} ({acc_id}): account missing from broker registry")
+                    continue
+                if not getattr(client, "is_authenticated", False):
+                    auth_errs.append(f"{label} ({acc_id}): disconnected / session unauthenticated")
+                    continue
+                if getattr(getattr(client, "config", None), "dev_mode", False):
+                    auth_errs.append(f"{label} ({acc_id}): dev_mode enabled")
+                    continue
+                if getattr(client, "broker_name", "") == "upstox":
+                    meta = getattr(client, "token_metadata", {}) or {}
+                    tok = getattr(client, "clean_token", "")
+                    if meta.get("is_read_only") or not tok or tok == "mock_upstox_token":
+                        auth_errs.append(f"{label} ({acc_id}): Upstox token is read-only or mock")
+                        continue
+                vault_clients[acc_id] = client
+            if auth_errs:
+                blockers.extend(auth_errs)
+                checks.append({"key": "vaults", "label": "Target Vault Sessions", "ok": False, "detail": "; ".join(auth_errs)})
+            else:
+                checks.append({"key": "vaults", "label": "Target Vault Sessions", "ok": True, "detail": f"{len(vault_clients)}/{len(target_vaults)} target vault(s) authenticated"})
+
+        # 2. Instruments & lot-size sync
+        sync_res = await asyncio.to_thread(sync_live_fno_instruments, False)
+        nfo_cnt = int(sync_res.get("nfo_active") or 0)
+        bfo_cnt = int(sync_res.get("bfo_active") or 0)
+        if nfo_cnt <= 0 or bfo_cnt <= 0:
+            msg = f"Instruments master incomplete (NFO={nfo_cnt}, BFO={bfo_cnt}): {sync_res.get('error', 'run instrument sync')}"
+            blockers.append(msg)
+            checks.append({"key": "instruments", "label": "NFO / BFO Contracts Master", "ok": False, "detail": msg})
+        else:
+            checks.append({"key": "instruments", "label": "NFO / BFO Contracts Master", "ok": True, "detail": f"Synced ({nfo_cnt:,} NFO, {bfo_cnt:,} BFO · NIFTY lot={get_lot_size('NIFTY')}, SENSEX lot={get_lot_size('SENSEX')})"})
+
+        # 3. Live Spot & Strike Resolution
+        needed_indices = list({str(s.get("index") or "NIFTY").strip().upper() for s in strategy_allocations} or {"NIFTY", "SENSEX"})
+        spot_quotes = await self._fetch_live_spot_quotes(needed_indices)
+        missing_spots = [idx for idx in needed_indices if float((spot_quotes.get(idx) or {}).get("ltp") or 0.0) <= 0]
+
+        now_ist = self.get_current_ist_time()
+        resolved_legs: Dict[str, List[Dict[str, Any]]] = {}
+        contract_errs: List[str] = []
+        if missing_spots:
+            msg = f"Live spot unavailable for: {', '.join(missing_spots)}"
+            blockers.append(msg)
+            checks.append({"key": "market", "label": "Live Spot & Option Contracts", "ok": False, "detail": msg})
+        else:
+            client_pool = list(vault_clients.values()) or (self._orchestrator.get_clients(authenticated_only=True) if self._orchestrator else [])
+            for s in strategy_allocations:
+                code = str(s.get("code") or "")
+                idx = str(s.get("index") or "NIFTY").strip().upper()
+                sq = spot_quotes[idx]
+                legs = build_strategy_leg_specs(
+                    s,
+                    spot_price=sq["ltp"],
+                    spot_change_pct=sq.get("change_pct", 0.0),
+                    nifty_spread_width=int(guards["nifty_spread_width_pts"]),
+                    sensex_spread_width=int(guards["sensex_spread_width_pts"]),
+                    today_date=now_ist.date(),
+                )
+                if not legs:
+                    contract_errs.append(f"{code}: could not resolve unexpired {idx} contract")
+                    continue
+                if require_live_quotes:
+                    for lg in legs:
+                        px = await self._fetch_live_option_ltp(client_pool, lg["contract"])
+                        if px <= 0:
+                            contract_errs.append(f"{code}: live quote unavailable for {lg['contract']['exchange']}:{lg['contract']['symbol']}")
+                        lg["ltp"] = px
+                resolved_legs[code] = legs
+
+            if contract_errs:
+                blockers.extend(contract_errs)
+                checks.append({"key": "market", "label": "Live Spot & Option Contracts", "ok": False, "detail": "; ".join(contract_errs[:3])})
+            else:
+                spot_summary = ", ".join(f"{k}={spot_quotes[k]['ltp']:,.1f}" for k in sorted(spot_quotes))
+                checks.append({"key": "market", "label": "Live Spot & Option Contracts", "ok": True, "detail": f"Spots live ({spot_summary}); {len(resolved_legs)} strategy contracts mapped"})
+
+        # 4. Margin & Cash Adequacy per Target Vault
+        margin_errs: List[str] = []
+        margin_ok_details: List[str] = []
+        first_order_margin_client = next(iter(vault_clients.values()), None)
+        if not vault_clients:
+            checks.append({"key": "margins", "label": "Vault Margin Adequacy", "ok": False, "detail": "Skipped — target vaults unauthenticated"})
+        else:
+            max_order_lots = int(guards["max_order_size_lots"])
+            is_single = bool(broker_target and broker_target != "ALL_VAULTS")
+            for v in target_vaults:
+                acc_id = str(v.get("account_id") or v.get("user_id") or "")
+                label = str(v.get("label") or acc_id)
+                client = vault_clients.get(acc_id)
+                if not client:
+                    continue
+                try:
+                    mi = await client.get_margins()
+                    avail_cash = float(getattr(mi, "available_cash", 0.0) or 0.0)
+                    collateral = float(getattr(mi, "total_collateral", 0.0) or 0.0)
+                    if avail_cash <= 0:
+                        margin_errs.append(f"{label} ({acc_id}): insufficient free cash ₹{avail_cash:,.2f}")
+                        continue
+
+                    # Estimate minimum 1-slot live margin from broker order_margins on active/sample legs
+                    probe_orders: List[Dict[str, Any]] = []
+                    for s in strategy_allocations:
+                        s_code = str(s.get("code") or "")
+                        legs = resolved_legs.get(s_code) or []
+                        if not legs:
+                            continue
+                        if is_single:
+                            v_lots = int(s.get("lots") or 1)
+                        else:
+                            dist = apportion_lots(int(s.get("lots") or 1), target_vaults)
+                            v_lots = next((int(d.get("lots") or 0) for d in dist if d.get("account_id") == acc_id), 0)
+                        v_lots = min(v_lots, max_order_lots)
+                        if v_lots <= 0:
+                            continue
+                        for lg in legs:
+                            c = lg["contract"]
+                            probe_orders.append({
+                                "exchange": c["exchange"],
+                                "tradingsymbol": c["symbol"],
+                                "transaction_type": lg["tx_type"],
+                                "variety": "regular",
+                                "product": "MIS",
+                                "order_type": "MARKET",
+                                "quantity": v_lots * int(c["lot_size"]),
+                                "price": 0,
+                                "trigger_price": 0,
+                            })
+                        if not require_live_quotes:
+                            break  # During arming, validate at least top active strategy's real margin
+
+                    req_cash = 0.0
+                    if probe_orders and hasattr(client, "get_order_margins"):
+                        om_list = await client.get_order_margins(probe_orders)
+                        for idx_o, m in enumerate(om_list or []):
+                            if probe_orders[idx_o]["transaction_type"] == "BUY":
+                                req_cash += float(m.get("option_premium") or m.get("total") or 0.0)
+                            else:
+                                req_cash += float(m.get("total") or 0.0)
+                    if req_cash > avail_cash + (collateral * 0.5 if any("Spread" in str(s.get("type", "")) for s in strategy_allocations) else 0.0):
+                        margin_errs.append(f"{label} ({acc_id}): needs ₹{req_cash:,.0f}, free cash ₹{avail_cash:,.0f}")
+                    else:
+                        margin_ok_details.append(f"{label}: ₹{avail_cash:,.0f} free")
+                except Exception as exc:
+                    margin_errs.append(f"{label} ({acc_id}): margin check failed ({exc})")
+
+            if margin_errs:
+                blockers.extend(margin_errs)
+                checks.append({"key": "margins", "label": "Vault Margin Adequacy", "ok": False, "detail": "; ".join(margin_errs)})
+            else:
+                checks.append({"key": "margins", "label": "Vault Margin Adequacy", "ok": True, "detail": ", ".join(margin_ok_details) or "Margins verified"})
+
+        ready = len(blockers) == 0
+        if raise_on_block and not ready:
+            self._log_event(
+                event_type="LIVE_PREFLIGHT_BLOCKED",
+                message=f"LIVE execution blocked by safety gate: {'; '.join(blockers[:3])}",
+                details={"blockers": blockers, "checks": checks},
+            )
+            raise ValueError("LIVE safety gate blocked execution: " + " | ".join(blockers))
+
+        return {
+            "ready": ready,
+            "blockers": blockers,
+            "checks": checks,
+            "spot_quotes": spot_quotes,
+            "resolved_legs": resolved_legs,
+            "vault_clients": vault_clients,
+        }
+
+    async def _poll_live_order_fill(
+        self,
+        client: Any,
+        order_id: str,
+        requested_qty: int,
+        initial_status: str,
+        fallback_ltp: float,
+    ) -> tuple[str, int, float, str]:
+        """Polls broker order book briefly to verify entry fill quantity and actual average price before placing SL."""
+        st_u = (initial_status or "").upper()
+        if st_u == "REJECTED" or not order_id:
+            return "REJECTED", 0, 0.0, "Order rejected or missing order_id"
+
+        for attempt in range(4):
+            try:
+                orders = await client.get_order_book()
+                match = next((o for o in (orders or []) if str(getattr(o, "order_id", "")) == str(order_id)), None)
+                if match:
+                    m_st = str(getattr(match, "status", "") or "").upper()
+                    filled = int(getattr(match, "filled_qty", 0) or 0)
+                    avg_px = float(getattr(match, "average_price", 0.0) or 0.0)
+                    msg = str(getattr(match, "status_message", "") or "")
+                    if m_st in ("COMPLETE", "COMPLETED") or (filled > 0 and m_st not in ("OPEN", "TRIGGER PENDING")):
+                        return "COMPLETE", (filled or requested_qty), (avg_px if avg_px > 0 else fallback_ltp), msg
+                    if m_st in ("REJECTED", "CANCELLED"):
+                        return m_st, filled, avg_px, msg
+            except Exception as exc:
+                logger.debug("Order book poll notice for %s: %s", order_id, exc)
+            if attempt < 3:
+                await asyncio.sleep(0.35)
+
+        if st_u in ("COMPLETE", "COMPLETED"):
+            return "COMPLETE", requested_qty, fallback_ltp, "Filled per broker response"
+        return st_u or "OPEN", 0, fallback_ltp, "Entry order still open; SL skipped until filled"
+
+    def _record_session_order(
+        self,
+        order_id: str,
+        symbol: str,
+        tx_type: str,
+        qty: int,
+        price: float,
+        status: str,
+        broker: str,
+        account_id: str,
+        now_ist: datetime.datetime,
+        order_type: str = "MARKET",
+        product: str = "MIS",
+        trigger_price: float = 0.0,
+        average_price: float = 0.0,
+        filled_qty: int = 0,
+        status_message: str = "",
+        is_paper: bool = False,
+    ) -> None:
+        if not self._orchestrator or not hasattr(self._orchestrator, "session_orders"):
+            return
+        try:
+            from brokers.base import Order
+            ord_obj = Order(
+                order_id=order_id,
+                symbol=symbol,
+                tx_type=tx_type,
+                qty=qty,
+                price=price,
+                status=status,
+                broker=broker,
+                account_id=account_id,
+                timestamp=now_ist,
+                order_type=order_type,
+                product=product,
+                trigger_price=trigger_price,
+                average_price=average_price,
+                filled_qty=filled_qty,
+                status_message=status_message,
+                is_paper=is_paper,
+            )
+            self._orchestrator.session_orders.insert(0, ord_obj)
+            if hasattr(self._orchestrator, "persist_session_orders"):
+                self._orchestrator.persist_session_orders()
+        except Exception as ord_err:
+            logger.warning("Could not register session order (%s): %s", order_id, ord_err)
+
+    async def _close_live_positions_at_broker(
+        self,
+        exit_reason: str,
+        now_ist: Optional[datetime.datetime] = None,
+    ) -> Dict[str, Any]:
+        """Cancels open SL/entry orders first, then squares off live F&O legs (shorts first, longs second) with MPP limit."""
+        now_ist = now_ist or self.get_current_ist_time()
+        if not self._orchestrator:
+            return {"closed_positions": 0, "cancelled_orders": 0, "errors": []}
+
+        guards = normalize_risk_guards((self.deployment or {}).get("risk_guards"))
+        mpp_pct = float(guards["mpp_protection_pct"])
+        cancelled_orders = 0
+        closed_positions = 0
+        errors: List[str] = []
+
+        clients_by_id: Dict[str, Any] = {
+            c.account_id: c for c in self._orchestrator.get_clients(authenticated_only=True)
+        }
+
+        # 1) Cancel pending protective SL or open entry orders before flattening legs
+        for pos in self.live_positions:
+            if pos.get("status") != "OPEN":
+                continue
+            client = clients_by_id.get(pos.get("account_id", ""))
+            if not client:
+                continue
+            for ord_key in ("sl_order_id", "entry_order_id"):
+                oid = pos.get(ord_key)
+                if not oid:
+                    continue
+                if ord_key == "entry_order_id" and pos.get("entry_status") == "COMPLETE":
+                    continue
+                try:
+                    if await client.cancel_order(str(oid), variety="regular", live_only=True):
+                        cancelled_orders += 1
+                except Exception as exc:
+                    logger.debug("Cancel %s (%s) note: %s", ord_key, oid, exc)
+
+        # 2) Close open broker F&O positions (short qty < 0 FIRST so spread margin releases before wing exit)
+        open_live_syms = {p.get("symbol") for p in self.live_positions if p.get("status") == "OPEN" and p.get("symbol")}
+        for acc_id, client in clients_by_id.items():
+            try:
+                b_positions = await client.get_positions()
+            except Exception as exc:
+                errors.append(f"{acc_id} get_positions failed: {exc}")
+                continue
+            fno_open = []
+            for bp in b_positions or []:
+                qty = int(getattr(bp, "qty", 0) or 0)
+                if qty == 0:
+                    continue
+                sym = str(getattr(bp, "symbol", "") or "").upper()
+                exch = str(getattr(bp, "exchange", "") or "").upper() or resolve_symbol_exchange(sym)[0]
+                if exch in ("NFO", "BFO") or sym in open_live_syms or sym.endswith(("CE", "PE", "FUT")):
+                    fno_open.append((bp, sym, exch))
+
+            # Short legs first (qty < 0), then long legs (qty > 0)
+            fno_open.sort(key=lambda item: 0 if int(getattr(item[0], "qty", 0) or 0) < 0 else 1)
+            for bp, sym, exch in fno_open:
+                qty = int(getattr(bp, "qty", 0) or 0)
+                if exch not in ("NFO", "BFO"):
+                    exch = "BFO" if "SENSEX" in sym else "NFO"
+                prod = str(getattr(bp, "product", "MIS") or "MIS").upper()
+                rev_tx = "BUY" if qty < 0 else "SELL"
+                abs_qty = abs(qty)
+                ltp = await self._fetch_live_option_ltp([client], {"exchange": exch, "symbol": sym, "expiry": "", "strike": 0, "option_type": "CE" if sym.endswith("CE") else "PE"})
+                if ltp > 0:
+                    limit_px = compute_mpp_limit_price(ltp, rev_tx, mpp_pct, 0.05)
+                    otype = "LIMIT"
+                else:
+                    limit_px = 0.0
+                    otype = "MARKET"
+                try:
+                    res = await client.place_order(
+                        symbol=f"{exch}:{sym}",
+                        qty=abs_qty,
+                        tx_type=rev_tx,
+                        order_type=otype,
+                        product=prod,
+                        price=limit_px,
+                        autoslice=True,
+                        live_only=True,
+                        tag=f"vexit_{exit_reason[:12]}",
+                    )
+                    if res.status != "REJECTED":
+                        closed_positions += 1
+                    else:
+                        errors.append(f"{acc_id} exit {sym}: {res.message}")
+                    self._record_session_order(
+                        order_id=res.order_id or f"EXIT-{sym}-{int(now_ist.timestamp())}",
+                        symbol=sym,
+                        tx_type=rev_tx,
+                        qty=abs_qty,
+                        price=limit_px,
+                        status=res.status,
+                        broker=getattr(client, "broker_name", "zerodha"),
+                        account_id=acc_id,
+                        now_ist=now_ist,
+                        order_type=otype,
+                        product=prod,
+                        average_price=ltp,
+                        filled_qty=abs_qty if res.status != "REJECTED" else 0,
+                        status_message=f"{exit_reason}: {res.message}",
+                        is_paper=False,
+                    )
+                except Exception as exc:
+                    errors.append(f"{acc_id} exit {sym} error: {exc}")
+
+        for pos in self.live_positions:
+            if pos.get("status") == "OPEN":
+                pos["status"] = "CLOSED"
+                pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
+                pos["exit_reason"] = exit_reason
+        self._persist_state()
+        return {"closed_positions": closed_positions, "cancelled_orders": cancelled_orders, "errors": errors}
 
     async def execute_trigger(self, force: bool = False) -> Dict[str, Any]:
         """
         Executes entry trigger for today's active strategy allocations.
-        If force=True, executes regardless of clock (for manual test / simulation).
+        - PAPER mode supports clock-agnostic simulation (`force=True` via Test Trigger Now).
+        - LIVE mode runs fail-closed preflight, resolves live ATM/spread strikes & lots from instruments.db,
+          submits MPP Limit entries (hedge wing first for spreads), confirms fills, and places protective broker SL orders.
         """
         if not self.deployment:
             raise ValueError("Cannot trigger: no portfolio deployment is armed.")
@@ -558,7 +1277,13 @@ class AlgoScheduler:
         today_weekday = WEEKDAY_NAMES[now_ist.weekday()]
         today_abbrev = DAY_ABBREVS.get(today_weekday, "Mon")
 
-        execution_mode = self.deployment.get("execution_mode", "PAPER")
+        execution_mode = (self.deployment.get("execution_mode") or "PAPER").upper()
+        if force and execution_mode == "LIVE":
+            raise ValueError(
+                "Manual 'Test Trigger Now' is disabled in LIVE real-money mode to prevent accidental orders. "
+                "Wait for the 09:20 IST window or switch deployment to PAPER."
+            )
+
         strategy_allocations = self.deployment.get("strategy_allocations", [])
         family_allocations = self.deployment.get("family_allocations", [])
 
@@ -576,27 +1301,46 @@ class AlgoScheduler:
             )
             return {"status": "SKIPPED", "message": f"No strategies scheduled for {today_weekday}."}
 
-        # If force and still empty, fallback to first 3 strategies
         if not todays_strats and force:
             todays_strats = strategy_allocations[:3]
 
         broker_target = self.deployment.get("broker_target", "ALL_VAULTS")
         rotation_mode = (self.deployment.get("rotation_mode") or "PRO_RATA").upper()
-        guards = self.deployment.get("risk_guards") or {}
-        max_order_lots = int(guards.get("max_order_size_lots", 20))
-        max_open_positions = int(guards.get("max_open_positions", 12))
-        orders_per_min_limit = int(guards.get("orders_per_min_limit", 24))
-        daily_loss_limit_inr = float(guards.get("daily_loss_limit_inr", 25000.0))
-        stagger_delay_sec = float(guards.get("stagger_delay_sec", 0.35))
+        guards = normalize_risk_guards(self.deployment.get("risk_guards"))
+        max_order_lots = int(guards["max_order_size_lots"])
+        max_open_positions = int(guards["max_open_positions"])
+        orders_per_min_limit = int(guards["orders_per_min_limit"])
+        daily_loss_limit_inr = float(guards["daily_loss_limit_inr"])
+        stagger_delay_sec = float(guards["stagger_delay_sec"])
+        mpp_pct = float(guards["mpp_protection_pct"])
+        sl_pct = float(guards["stop_loss_pct"])
+        nifty_spread_w = int(guards["nifty_spread_width_pts"])
+        sensex_spread_w = int(guards["sensex_spread_width_pts"])
+
+        is_single = bool(broker_target and broker_target != "ALL_VAULTS")
+        target_vaults = self._resolve_target_vaults(family_allocations, broker_target)
+
+        live_ctx: Optional[Dict[str, Any]] = None
+        if execution_mode == "LIVE":
+            live_ctx = await self.validate_live_readiness(
+                strategy_allocations=todays_strats,
+                family_allocations=family_allocations,
+                broker_target=broker_target,
+                risk_guards=guards,
+                require_live_quotes=True,
+                raise_on_block=True,
+            )
+            current_mtm = await self._compute_live_intraday_mtm(target_vaults)
+        else:
+            mtm_snapshot = self.get_paper_positions()
+            current_mtm = float(mtm_snapshot.get("net_mtm", 0.0))
 
         # Guardrail 1: Daily loss circuit breaker
-        mtm_snapshot = self.get_paper_positions()
-        current_mtm = float(mtm_snapshot.get("net_mtm", 0.0))
         if current_mtm <= -abs(daily_loss_limit_inr):
             self._log_event(
                 event_type="GUARDRAIL_DAILY_LOSS_HALT",
                 message=f"Execution blocked: Daily MTM (₹{current_mtm:,.0f}) breached loss limit (-₹{abs(daily_loss_limit_inr):,.0f}).",
-                details={"net_mtm": current_mtm, "daily_loss_limit_inr": daily_loss_limit_inr},
+                details={"net_mtm": current_mtm, "daily_loss_limit_inr": daily_loss_limit_inr, "mode": execution_mode},
             )
             return {
                 "status": "GUARD_BLOCKED",
@@ -606,32 +1350,76 @@ class AlgoScheduler:
                 "timestamp": now_ist.strftime("%H:%M:%S IST"),
             }
 
-        is_single = broker_target and broker_target != "ALL_VAULTS"
-        single_acc = next((a for a in family_allocations if a.get("account_id") == broker_target or a.get("user_id") == broker_target), None) if is_single else None
-        active_family_accs = [a for a in family_allocations if float(a.get("weight", 0)) > 0] or family_allocations
+        # Best-effort live spot/contract enrichment for PAPER mode as well (falls back cleanly when offline)
+        paper_spots: Dict[str, Dict[str, float]] = {}
+        if execution_mode != "LIVE" and self._orchestrator:
+            try:
+                paper_spots = await self._fetch_live_spot_quotes(
+                    list({str(s.get("index") or "NIFTY").upper() for s in todays_strats})
+                )
+            except Exception:
+                paper_spots = {}
 
-        dispatched_orders = []
+        dispatched_orders: List[Dict[str, Any]] = []
         guardrail_skips = 0
         now_ts = time.time()
         self._recent_order_timestamps = [ts for ts in self._recent_order_timestamps if now_ts - ts <= 60.0]
 
         for strat_idx, s in enumerate(todays_strats):
-            code = s.get("code")
-            name = s.get("name", code)
-            total_lots = s.get("lots", 1)
-            index_name = s.get("index", "NIFTY")
+            code = str(s.get("code") or "")
+            name = str(s.get("name") or code)
+            total_lots = int(s.get("lots", 1) or 1)
+            index_name = str(s.get("index") or "NIFTY").strip().upper()
+            strat_type = str(s.get("type") or "Option Buying")
+            strat_dir = str(s.get("direction") or "Bullish")
+
+            if execution_mode == "LIVE" and live_ctx:
+                leg_specs = live_ctx["resolved_legs"].get(code) or []
+            else:
+                spot_rec = paper_spots.get(index_name) or {}
+                spot_px = float(spot_rec.get("ltp") or 0.0)
+                leg_specs = []
+                if spot_px > 0:
+                    leg_specs = build_strategy_leg_specs(
+                        s,
+                        spot_price=spot_px,
+                        spot_change_pct=float(spot_rec.get("change_pct") or 0.0),
+                        nifty_spread_width=nifty_spread_w,
+                        sensex_spread_width=sensex_spread_w,
+                        today_date=now_ist.date(),
+                    )
+                if not leg_specs:
+                    # Offline fallback solely for isolated unit tests when instruments.db / network is absent
+                    lot_sz = get_lot_size(index_name)
+                    is_bull_opt = "Bullish" in strat_dir or "Spread" in strat_type
+                    opt_t = "CE" if is_bull_opt else "PE"
+                    strike_px = 84000.0 if index_name == "SENSEX" else 24200.0
+                    leg_specs = [{
+                        "tx_type": "BUY" if "Buying" in strat_type else "SELL",
+                        "role": "DIRECTIONAL",
+                        "contract": {
+                            "symbol": f"{index_name} 24NOV {int(strike_px)} {opt_t}",
+                            "exchange": "BFO" if index_name == "SENSEX" else "NFO",
+                            "expiry": today_date,
+                            "strike": strike_px,
+                            "lot_size": lot_sz,
+                            "tick_size": 0.05,
+                            "option_type": opt_t,
+                        },
+                        "ltp": 245.50 if index_name == "SENSEX" else 168.00,
+                    }]
 
             if is_single:
+                sv = target_vaults[0]
                 vault_distributions = [{
-                    "account_id": single_acc.get("account_id", broker_target) if single_acc else broker_target,
-                    "user_id": single_acc.get("user_id", broker_target) if single_acc else broker_target,
-                    "broker": single_acc.get("broker", "zerodha") if single_acc else "zerodha",
-                    "label": single_acc.get("label", broker_target) if single_acc else broker_target,
-                    "lots": total_lots
+                    "account_id": sv.get("account_id", broker_target),
+                    "user_id": sv.get("user_id", broker_target),
+                    "broker": sv.get("broker", "zerodha"),
+                    "label": sv.get("label", broker_target),
+                    "lots": total_lots,
                 }]
-            elif rotation_mode == "ROUND_ROBIN" and active_family_accs:
-                # Multi-account turn rotation: alternate signal dispatches across connected family accounts
-                chosen = active_family_accs[self.rotation_cursor % len(active_family_accs)]
+            elif rotation_mode == "ROUND_ROBIN" and target_vaults:
+                chosen = target_vaults[self.rotation_cursor % len(target_vaults)]
                 self.rotation_cursor += 1
                 vault_distributions = [{
                     "account_id": chosen.get("account_id"),
@@ -642,7 +1430,6 @@ class AlgoScheduler:
                     "rotation_turn": self.rotation_cursor,
                 }]
             else:
-                # Consolidated family deployment: Apportion lots across family vaults (with optional staggered delay)
                 vault_distributions = apportion_lots(total_lots, family_allocations)
 
             for vd_idx, vd in enumerate(vault_distributions):
@@ -650,63 +1437,223 @@ class AlgoScheduler:
                 if raw_lots <= 0:
                     continue
 
-                # Guardrail 2: Max Open Positions check
-                current_open = sum(1 for p in self.paper_positions if p.get("status") == "OPEN")
+                if execution_mode == "LIVE":
+                    current_open = sum(1 for p in self.live_positions if p.get("status") == "OPEN")
+                else:
+                    current_open = sum(1 for p in self.paper_positions if p.get("status") == "OPEN")
+
                 if current_open >= max_open_positions:
                     guardrail_skips += 1
                     continue
 
-                # Guardrail 3: Order Rate Limiter (orders/min)
                 now_ts = time.time()
                 self._recent_order_timestamps = [ts for ts in self._recent_order_timestamps if now_ts - ts <= 60.0]
                 if len(self._recent_order_timestamps) >= orders_per_min_limit:
                     guardrail_skips += 1
                     continue
 
-                # Guardrail 4: Max Order Size Clamp
-                clamped = raw_lots > max_order_lots
                 lots = min(raw_lots, max_order_lots)
                 self._recent_order_timestamps.append(now_ts)
 
                 if rotation_mode == "STAGGERED_FAMILY" and (strat_idx > 0 or vd_idx > 0):
                     await asyncio.sleep(min(0.6, max(0.05, stagger_delay_sec)))
 
-                lot_size = 25 if index_name == "NIFTY" else 10
-                total_qty = int(lots * lot_size)
-                is_bullish = "Bullish" in s.get("direction", "Bullish") or "Buying" in s.get("type", "")
-                strat_type = s.get("type", "Option Buying")
+                acc_id = str(vd.get("account_id") or "")
+                spread_group = f"{code}-{acc_id}-{today_date}"
 
-                # Derive realistic derivative contract name and base entry premium
-                if index_name == "SENSEX":
-                    atm_strike = 84000
-                    strike_type = "CE" if is_bullish else "PE"
-                    contract_sym = f"SENSEX 24NOV {atm_strike} {strike_type}"
-                    base_price = 245.50 if "Buying" in strat_type else 115.00
-                else:  # NIFTY
-                    atm_strike = 24200
-                    strike_type = "CE" if is_bullish else "PE"
-                    contract_sym = f"NIFTY 24NOV {atm_strike} {strike_type}"
-                    base_price = 168.00 if "Buying" in strat_type else 88.50
+                if execution_mode == "LIVE" and live_ctx:
+                    client = live_ctx["vault_clients"].get(acc_id)
+                    if not client:
+                        guardrail_skips += 1
+                        continue
+                    abort_spread_short = False
+                    for leg in leg_specs:
+                        if abort_spread_short and leg["role"] == "CORE_SHORT":
+                            logger.error("Aborting short spread leg %s on %s because hedge wing did not execute cleanly.", code, acc_id)
+                            break
+                        contract = leg["contract"]
+                        exch = contract["exchange"]
+                        sym = contract["symbol"]
+                        lot_size = int(contract["lot_size"])
+                        tick_size = float(contract.get("tick_size") or 0.05)
+                        total_qty = lots * lot_size
+                        tx_type = leg["tx_type"]
+                        entry_ltp = float(leg.get("ltp") or 0.0)
+                        limit_px = compute_mpp_limit_price(entry_ltp, tx_type, mpp_pct, tick_size)
 
-                order_record = {
-                    "strategy_code": code,
-                    "strategy_name": name,
-                    "symbol": contract_sym,
-                    "index": index_name,
-                    "account_id": vd.get("account_id"),
-                    "broker": vd.get("broker"),
-                    "label": vd.get("label"),
-                    "lots": lots,
-                    "qty": total_qty,
-                    "price": base_price,
-                    "execution_mode": execution_mode,
-                    "status": "FILLED" if execution_mode == "PAPER" else "TRANSMITTED",
-                    "timestamp": now_ist.strftime("%H:%M:%S IST")
-                }
+                        try:
+                            res = await client.place_order(
+                                symbol=f"{exch}:{sym}",
+                                qty=total_qty,
+                                tx_type=tx_type,
+                                order_type="LIMIT",
+                                product="MIS",
+                                price=limit_px,
+                                autoslice=True,
+                                live_only=True,
+                                tag=f"vaultra_{code}"[:20],
+                            )
+                            fill_st, filled_qty, fill_px, poll_msg = await self._poll_live_order_fill(
+                                client=client,
+                                order_id=res.order_id,
+                                requested_qty=total_qty,
+                                initial_status=res.status,
+                                fallback_ltp=entry_ltp,
+                            )
 
-                if execution_mode == "PAPER":
-                    # Track virtual paper position with real-time MTM capability
-                    pos_id = f"PAPER-POS-{code}-{vd.get('account_id')}-{today_date}"
+                            sl_order_id = ""
+                            sl_trigger = 0.0
+                            sl_limit = 0.0
+                            if fill_st == "COMPLETE" and filled_qty > 0 and sl_pct > 0:
+                                rev_tx, sl_trigger, sl_limit = compute_sl_order_prices(
+                                    fill_price=fill_px,
+                                    entry_tx_type=tx_type,
+                                    sl_pct=sl_pct,
+                                    mpp_pct=mpp_pct,
+                                    tick_size=tick_size,
+                                )
+                                sl_res = await client.place_order(
+                                    symbol=f"{exch}:{sym}",
+                                    qty=filled_qty,
+                                    tx_type=rev_tx,
+                                    order_type="SL",
+                                    product="MIS",
+                                    price=sl_limit,
+                                    trigger_price=sl_trigger,
+                                    live_only=True,
+                                    tag=f"vsl_{code}"[:20],
+                                )
+                                if sl_res.status != "REJECTED" and sl_res.order_id:
+                                    sl_order_id = sl_res.order_id
+                                self._record_session_order(
+                                    order_id=sl_order_id or f"SLREJ-{sym}-{int(now_ist.timestamp())}",
+                                    symbol=sym,
+                                    tx_type=rev_tx,
+                                    qty=filled_qty,
+                                    price=sl_limit,
+                                    status=sl_res.status,
+                                    broker=str(vd.get("broker") or "zerodha"),
+                                    account_id=acc_id,
+                                    now_ist=now_ist,
+                                    order_type="SL",
+                                    product="MIS",
+                                    trigger_price=sl_trigger,
+                                    average_price=0.0,
+                                    filled_qty=0,
+                                    status_message=f"Auto SL ({sl_pct:.0f}%): {sl_res.message}",
+                                    is_paper=False,
+                                )
+
+                            if fill_st in ("REJECTED", "CANCELLED") and leg["role"] == "HEDGE_WING":
+                                abort_spread_short = True
+
+                            self._record_session_order(
+                                order_id=res.order_id or f"REJ-{sym}-{int(now_ist.timestamp())}",
+                                symbol=sym,
+                                tx_type=tx_type,
+                                qty=total_qty,
+                                price=limit_px,
+                                status=fill_st,
+                                broker=str(vd.get("broker") or "zerodha"),
+                                account_id=acc_id,
+                                now_ist=now_ist,
+                                order_type="LIMIT",
+                                product="MIS",
+                                average_price=fill_px if filled_qty > 0 else 0.0,
+                                filled_qty=filled_qty,
+                                status_message=f"MPP Limit ({mpp_pct:.1f}%): {res.message or poll_msg}",
+                                is_paper=False,
+                            )
+
+                            if fill_st not in ("REJECTED", "CANCELLED"):
+                                self.live_positions.append({
+                                    "position_id": f"LIVE-{code}-{sym}-{acc_id}-{today_date}",
+                                    "strategy_code": code,
+                                    "strategy_name": name,
+                                    "symbol": sym,
+                                    "exchange": exch,
+                                    "index": index_name,
+                                    "account_id": acc_id,
+                                    "label": vd.get("label"),
+                                    "broker": vd.get("broker"),
+                                    "lots": lots,
+                                    "qty": filled_qty or total_qty,
+                                    "tx_type": tx_type,
+                                    "leg_role": leg["role"],
+                                    "spread_group": spread_group if len(leg_specs) > 1 else None,
+                                    "entry_order_id": res.order_id,
+                                    "entry_status": fill_st,
+                                    "fill_price": fill_px,
+                                    "sl_order_id": sl_order_id,
+                                    "sl_trigger": sl_trigger,
+                                    "sl_limit": sl_limit,
+                                    "status": "OPEN",
+                                    "entry_time": now_ist.strftime("%H:%M:%S IST"),
+                                    "exit_time": None,
+                                    "exit_reason": None,
+                                })
+
+                            dispatched_orders.append({
+                                "strategy_code": code,
+                                "strategy_name": name,
+                                "symbol": sym,
+                                "exchange": exch,
+                                "index": index_name,
+                                "account_id": acc_id,
+                                "broker": vd.get("broker"),
+                                "label": vd.get("label"),
+                                "lots": lots,
+                                "qty": total_qty,
+                                "tx_type": tx_type,
+                                "leg_role": leg["role"],
+                                "price": limit_px,
+                                "fill_price": fill_px,
+                                "sl_trigger": sl_trigger,
+                                "sl_order_id": sl_order_id,
+                                "order_id": res.order_id,
+                                "execution_mode": execution_mode,
+                                "status": fill_st,
+                                "timestamp": now_ist.strftime("%H:%M:%S IST"),
+                            })
+                        except Exception as exc:
+                            if leg["role"] == "HEDGE_WING":
+                                abort_spread_short = True
+                            logger.error("Live order dispatch failed for %s (%s) on %s: %s", code, sym, acc_id, exc)
+                            dispatched_orders.append({
+                                "strategy_code": code,
+                                "strategy_name": name,
+                                "symbol": sym,
+                                "exchange": exch,
+                                "account_id": acc_id,
+                                "lots": lots,
+                                "qty": total_qty,
+                                "tx_type": tx_type,
+                                "execution_mode": execution_mode,
+                                "status": "FAILED",
+                                "error": str(exc),
+                                "timestamp": now_ist.strftime("%H:%M:%S IST"),
+                            })
+                    continue
+
+                # PAPER mode: simulate per-leg positions with authentic direction/spread/lot_size
+                for leg in leg_specs:
+                    contract = leg["contract"]
+                    contract_sym = contract["symbol"]
+                    lot_size = int(contract["lot_size"])
+                    total_qty = int(lots * lot_size)
+                    tx_type = leg["tx_type"]
+                    base_price = float(leg.get("ltp") or 0.0)
+                    if base_price <= 0 and self._orchestrator:
+                        try:
+                            base_price = await self._fetch_live_option_ltp(
+                                self._orchestrator.get_clients(authenticated_only=True), contract
+                            )
+                        except Exception:
+                            base_price = 0.0
+                    if base_price <= 0:
+                        base_price = 245.50 if index_name == "SENSEX" else 168.00
+
+                    pos_id = f"PAPER-POS-{code}-{leg['role']}-{acc_id}-{today_date}"
                     existing_pos = next(
                         (p for p in self.paper_positions if p.get("position_id") == pos_id and p.get("status") == "OPEN"),
                         None,
@@ -721,61 +1668,59 @@ class AlgoScheduler:
                             "strategy_name": name,
                             "symbol": contract_sym,
                             "index": index_name,
-                            "account_id": vd.get("account_id"),
+                            "account_id": acc_id,
                             "label": vd.get("label"),
                             "broker": vd.get("broker"),
                             "lots": lots,
                             "qty": total_qty,
-                            "direction": s.get("direction", "Bullish"),
+                            "direction": strat_dir,
                             "strategy_type": strat_type,
-                            "tx_type": "BUY" if "Buying" in strat_type else "SELL",
+                            "leg_role": leg["role"],
+                            "tx_type": tx_type,
                             "entry_price": base_price,
                             "current_price": base_price,
                             "pnl": 0.0,
                             "pnl_pct": 0.0,
                             "status": "OPEN",
                             "entry_time": now_ist.strftime("%H:%M:%S IST"),
-                            "exit_time": None
+                            "exit_time": None,
                         })
 
-                    # If orchestrator is available, inject into session_orders so order blotter on /trading reflects it
-                    if self._orchestrator and hasattr(self._orchestrator, "session_orders"):
-                        try:
-                            from brokers.base import Order
-                            paper_ord = Order(
-                                order_id=f"PAPER-{code}-{vd.get('account_id', 'ACC')}-{int(now_ist.timestamp())}",
-                                symbol=contract_sym,
-                                tx_type="BUY" if "Buying" in strat_type else "SELL",
-                                qty=total_qty,
-                                price=base_price,
-                                status="COMPLETE",
-                                broker=vd.get("broker", "zerodha"),
-                                account_id=vd.get("account_id", "ALL"),
-                                timestamp=now_ist,
-                                order_type="MARKET",
-                                product="MIS [PAPER]",
-                                average_price=base_price,
-                                filled_qty=total_qty,
-                                status_message=f"Paper trade filled for {name} ({code})",
-                                is_paper=True
-                            )
-                            self._orchestrator.session_orders.append(paper_ord)
-                            if hasattr(self._orchestrator, "persist_session_orders"):
-                                self._orchestrator.persist_session_orders()
-                        except Exception as ord_err:
-                            logger.warning("Could not register session order for paper trade: %s", ord_err)
+                    self._record_session_order(
+                        order_id=f"PAPER-{code}-{leg['role']}-{acc_id}-{int(now_ist.timestamp())}",
+                        symbol=contract_sym,
+                        tx_type=tx_type,
+                        qty=total_qty,
+                        price=base_price,
+                        status="COMPLETE",
+                        broker=str(vd.get("broker") or "zerodha"),
+                        account_id=acc_id or "ALL",
+                        now_ist=now_ist,
+                        order_type="MARKET",
+                        product="MIS [PAPER]",
+                        average_price=base_price,
+                        filled_qty=total_qty,
+                        status_message=f"Paper trade filled for {name} ({code} · {leg['role']})",
+                        is_paper=True,
+                    )
 
-                elif execution_mode == "LIVE" and self._orchestrator:
-                    # In live mode, dispatch via multi_broker_orchestrator
-                    try:
-                        # Orchestrator handles real dispatch
-                        order_record["status"] = "TRANSMITTED"
-                    except Exception as exc:
-                        logger.error("Live order dispatch failed for %s on %s: %s", code, vd.get("account_id"), exc)
-                        order_record["status"] = "FAILED"
-                        order_record["error"] = str(exc)
-
-                dispatched_orders.append(order_record)
+                    dispatched_orders.append({
+                        "strategy_code": code,
+                        "strategy_name": name,
+                        "symbol": contract_sym,
+                        "index": index_name,
+                        "account_id": acc_id,
+                        "broker": vd.get("broker"),
+                        "label": vd.get("label"),
+                        "lots": lots,
+                        "qty": total_qty,
+                        "tx_type": tx_type,
+                        "leg_role": leg["role"],
+                        "price": base_price,
+                        "execution_mode": execution_mode,
+                        "status": "FILLED",
+                        "timestamp": now_ist.strftime("%H:%M:%S IST"),
+                    })
 
         self.today_triggered = True
         self.last_trigger_date = today_date
@@ -971,7 +1916,27 @@ class AlgoScheduler:
             logger.info("Entry trigger activated at 09:20 IST.")
             await self.execute_trigger(force=False)
 
-        # Check if square-off window (15:15 IST) — actually square off open positions once per day
+        # Live daily loss circuit-breaker enforcement between entry and square-off
+        if (
+            self.deployment.get("execution_mode") == "LIVE"
+            and self.today_triggered
+            and self.last_square_off_date != today_date
+            and (now_ist.hour < 15 or (now_ist.hour == 15 and now_ist.minute < 15))
+        ):
+            guards = normalize_risk_guards(self.deployment.get("risk_guards"))
+            loss_cap = abs(float(guards["daily_loss_limit_inr"]))
+            target_v = self._resolve_target_vaults(
+                self.deployment.get("family_allocations", []),
+                self.deployment.get("broker_target", "ALL_VAULTS"),
+            )
+            live_mtm = await self._compute_live_intraday_mtm(target_v)
+            if live_mtm <= -loss_cap:
+                await self.kill_switch_flatten(
+                    reason=f"Live Daily Loss Limit Breached (₹{live_mtm:,.0f} <= -₹{loss_cap:,.0f})"
+                )
+                return
+
+        # Check if square-off window (15:15 IST) — actually square off open paper & live positions once per day
         if (
             now_ist.hour == 15
             and now_ist.minute >= 15
@@ -980,16 +1945,19 @@ class AlgoScheduler:
         ):
             self.last_square_off_date = today_date
             sq_summary = self.square_off_paper_positions(exit_reason="INTRADAY_SQUARE_OFF_1515")
+            live_close = await self._close_live_positions_at_broker("INTRADAY_SQUARE_OFF_1515", now_ist)
             self._log_event(
                 event_type="INTRADAY_SQUARE_OFF",
                 message=(
                     f"15:15 IST Mandatory Intraday Square-off completed "
-                    f"({sq_summary.get('closed_count', 0)} closed, Realized P&L: "
-                    f"₹{float(sq_summary.get('realized_pnl', 0.0)):+,.2f}). Daily margins recycled."
+                    f"(Paper closed={sq_summary.get('closed_count', 0)}, Live closed={live_close.get('closed_positions', 0)}, "
+                    f"SL cancelled={live_close.get('cancelled_orders', 0)}, Paper Realized: "
+                    f"₹{float(sq_summary.get('realized_pnl', 0.0)):+,.2f})."
                 ),
                 details={
                     "square_off_time": now_ist.strftime("%H:%M:%S IST"),
                     "realized_pnl": sq_summary.get("realized_pnl", 0.0),
+                    "live_close": live_close,
                 },
             )
 

@@ -54,6 +54,10 @@ class RiskGuardsPayload(BaseModel):
     daily_loss_limit_inr: float = 25000.0
     warmup_bars_required: int = 50
     stagger_delay_sec: float = 0.4
+    mpp_protection_pct: float = 2.0
+    stop_loss_pct: float = 30.0
+    nifty_spread_width_pts: int = 200
+    sensex_spread_width_pts: int = 500
 
 
 class DeployRequest(BaseModel):
@@ -75,6 +79,10 @@ class RiskGuardsUpdateRequest(BaseModel):
     daily_loss_limit_inr: Optional[float] = None
     warmup_bars_required: Optional[int] = None
     stagger_delay_sec: Optional[float] = None
+    mpp_protection_pct: Optional[float] = None
+    stop_loss_pct: Optional[float] = None
+    nifty_spread_width_pts: Optional[int] = None
+    sensex_spread_width_pts: Optional[int] = None
     rotation_mode: Optional[str] = None
     execution_mode: Optional[str] = None
 
@@ -497,9 +505,33 @@ async def preview_family_vault_distributions(
     }
 
 
-@router.post("/deploy")
-async def deploy_portfolio_allocation(req: DeployRequest, request: Request):
-    """Arms the 12-algo portfolio in the background scheduler daemon (Paper or Live)."""
+def _enrich_strategy_allocations(strategies: List[Dict[str, Any]], card_map: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Enriches allocation rows with authoritative type/direction/DTE metadata from strategyCards."""
+    enriched: List[Dict[str, Any]] = []
+    for s in strategies:
+        code = s.get("code")
+        card = card_map.get(code, {})
+        enriched.append({
+            "code": code,
+            "name": card.get("name", code),
+            "index": card.get("index", ""),
+            "day": card.get("day", ""),
+            "dte": card.get("dte", 0),
+            "type": card.get("type", "Option Buying"),
+            "direction": card.get("direction", "Bullish"),
+            "lots": s.get("lots", 1),
+        })
+    return enriched
+
+
+async def _build_config_and_allocations(
+    request: Request,
+    capital: int,
+    style: str,
+    slippage: str,
+    broker_account_id: Optional[str],
+    explicit_allocations: Optional[List[FamilyVaultAllocation]] = None,
+) -> tuple[str, List[Dict[str, Any]], List[Dict[str, Any]]]:
     data = load_data()
     configs = data.get("configurations", {})
     cards = data.get("strategyCards", [])
@@ -509,50 +541,91 @@ async def deploy_portfolio_allocation(req: DeployRequest, request: Request):
         50000: "50K", 100000: "1L", 200000: "2L",
         300000: "3L", 500000: "5L", 1000000: "10L"
     }
-    tier_str = tier_map.get(req.capital, "5L")
-    config_key = f"{req.style.capitalize()}_{tier_str}"
+    tier_str = tier_map.get(capital, "5L")
+    config_key = f"{style.capitalize()}_{tier_str}"
     config = configs.get(config_key)
     if not config:
         raise HTTPException(status_code=400, detail="Invalid capital or style configuration")
 
-    slip_data = config.get("slip", {}).get(req.slippage if req.slippage in ["0%", "1%"] else "0%", {})
-    strategies = slip_data.get("strategies", [])
+    slip_data = config.get("slip", {}).get(slippage if slippage in ["0%", "1%"] else "0%", {})
+    enriched_strategies = _enrich_strategy_allocations(slip_data.get("strategies", []), card_map)
 
-    # Enrich strategy objects
-    enriched_strategies = []
-    for s in strategies:
-        code = s.get("code")
-        card = card_map.get(code, {})
-        enriched_strategies.append({
-            "code": code,
-            "name": card.get("name", code),
-            "index": card.get("index", ""),
-            "day": card.get("day", ""),
-            "dte": card.get("dte", ""),
-            "lots": s.get("lots", 1)
-        })
-
-    # Prepare family vault allocations
-    family_allocs = []
-    is_single = bool(req.broker_account_id and req.broker_account_id != "ALL_VAULTS")
-
-    if req.family_allocations:
-        for fa in req.family_allocations:
+    family_allocs: List[Dict[str, Any]] = []
+    is_single = bool(broker_account_id and broker_account_id != "ALL_VAULTS")
+    if explicit_allocations:
+        for fa in explicit_allocations:
             family_allocs.append(fa.model_dump())
     else:
         accounts = await get_connected_family_accounts(request)
         for acc in accounts:
-            is_match = acc["account_id"] == req.broker_account_id or acc["user_id"] == req.broker_account_id
+            is_match = acc["account_id"] == broker_account_id or acc["user_id"] == broker_account_id
             w = 1.0 if (is_single and is_match) else (0.0 if is_single else acc["weight"])
-            cap = float(req.capital) if (is_single and is_match) else (0.0 if is_single else round(req.capital * acc["weight"], 2))
+            cap = float(capital) if (is_single and is_match) else (0.0 if is_single else round(capital * acc["weight"], 2))
             family_allocs.append({
                 "account_id": acc["account_id"],
                 "user_id": acc["user_id"],
                 "broker": acc["broker"],
                 "label": acc["label"],
                 "weight": w,
-                "allocated_capital": cap
+                "allocated_capital": cap,
             })
+    return config_key, enriched_strategies, family_allocs
+
+
+@router.get("/live-preflight")
+async def get_live_preflight_status(
+    request: Request,
+    capital: int = Query(500000),
+    style: str = Query("Balanced"),
+    slippage: str = Query("0%"),
+    broker_account_id: Optional[str] = Query("ALL_VAULTS"),
+    max_order_size_lots: int = Query(20),
+    mpp_protection_pct: float = Query(2.0),
+    stop_loss_pct: float = Query(30.0),
+    nifty_spread_width_pts: int = Query(200),
+    sensex_spread_width_pts: int = Query(500),
+):
+    """Evaluates live real-money readiness checks without raising, returning blockers and check details."""
+    _, enriched_strategies, family_allocs = await _build_config_and_allocations(
+        request=request,
+        capital=capital,
+        style=style,
+        slippage=slippage,
+        broker_account_id=broker_account_id,
+    )
+    preflight = await algo_scheduler.validate_live_readiness(
+        strategy_allocations=enriched_strategies,
+        family_allocations=family_allocs,
+        broker_target=broker_account_id or "ALL_VAULTS",
+        risk_guards={
+            "max_order_size_lots": max_order_size_lots,
+            "mpp_protection_pct": mpp_protection_pct,
+            "stop_loss_pct": stop_loss_pct,
+            "nifty_spread_width_pts": nifty_spread_width_pts,
+            "sensex_spread_width_pts": sensex_spread_width_pts,
+        },
+        require_live_quotes=False,
+        raise_on_block=False,
+    )
+    return {
+        "ready": preflight["ready"],
+        "blockers": preflight["blockers"],
+        "checks": preflight["checks"],
+        "spot_quotes": preflight["spot_quotes"],
+    }
+
+
+@router.post("/deploy")
+async def deploy_portfolio_allocation(req: DeployRequest, request: Request):
+    """Arms the 12-algo portfolio in the background scheduler daemon (Paper or Live)."""
+    config_key, enriched_strategies, family_allocs = await _build_config_and_allocations(
+        request=request,
+        capital=req.capital,
+        style=req.style,
+        slippage=req.slippage,
+        broker_account_id=req.broker_account_id,
+        explicit_allocations=req.family_allocations,
+    )
 
     # Arm scheduler daemon with Roboquant risk guardrails and turn rotation
     try:
@@ -568,8 +641,10 @@ async def deploy_portfolio_allocation(req: DeployRequest, request: Request):
             risk_guards=req.risk_guards.model_dump() if req.risk_guards else None,
             force_replace=req.force_replace,
         )
-    except ValueError as dup_err:
-        raise HTTPException(status_code=409, detail=str(dup_err))
+    except ValueError as err:
+        msg = str(err)
+        code = 409 if "Duplicate deployment blocked" in msg else 400
+        raise HTTPException(status_code=code, detail=msg)
 
     countdown = algo_scheduler.compute_countdown_seconds()
 
@@ -611,18 +686,7 @@ async def trigger_now_manual_test(request: Request):
             slip_data = config.get("slip", {}).get("0%", {})
             strategies = slip_data.get("strategies", [])
 
-            enriched_strategies = []
-            for s in strategies:
-                code = s.get("code")
-                card = card_map.get(code, {})
-                enriched_strategies.append({
-                    "code": code,
-                    "name": card.get("name", code),
-                    "index": card.get("index", ""),
-                    "day": card.get("day", ""),
-                    "dte": card.get("dte", ""),
-                    "lots": s.get("lots", 1)
-                })
+            enriched_strategies = _enrich_strategy_allocations(strategies, card_map)
 
             accounts = await get_connected_family_accounts(request)
             family_allocs = [

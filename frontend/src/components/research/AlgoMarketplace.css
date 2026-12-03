@@ -1148,6 +1148,44 @@
   gap: 8px;
 }
 
+.gatekeeper-checklist .check-item.is-pass svg {
+  color: var(--profit-green);
+}
+
+.gatekeeper-checklist .check-item.is-fail {
+  color: var(--loss-red);
+}
+
+.gatekeeper-checklist .check-item.is-fail svg {
+  color: var(--loss-red);
+}
+
+.preflight-blocker-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--loss-red) 45%, transparent);
+  background: color-mix(in srgb, var(--loss-red) 12%, var(--bg-secondary));
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.preflight-blocker-box svg {
+  color: var(--loss-red);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.preflight-check-detail {
+  color: var(--text-secondary);
+  font-size: 11px;
+  margin-left: 4px;
+}
+
 .modal-close-btn {
   display: inline-flex;
   align-items: center;
@@ -1366,8 +1404,14 @@
   color: var(--color-accent-ink);
 }
 
-.modal-action-btn.primary:hover {
+.modal-action-btn.primary:hover:not(:disabled) {
   background: #0369a1;
+}
+
+.modal-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.3);
 }
 
 /* ── Responsive Adaptations ─────────────────────────────────────────────── */
@@ -1469,6 +1513,12 @@
   background: rgba(16, 185, 129, 0.12);
   color: var(--profit-green);
   border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.preflight-sec-badge.is-disconnected {
+  background: color-mix(in srgb, var(--loss-red) 14%, transparent);
+  color: var(--loss-red);
+  border-color: color-mix(in srgb, var(--loss-red) 35%, transparent);
 }
 
 .preflight-mode-container {
