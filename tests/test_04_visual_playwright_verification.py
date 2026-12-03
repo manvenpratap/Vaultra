@@ -744,6 +744,94 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             l_ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_05_smc_scanner_scatter_zero_overlap_and_table_fit(self) -> None:
+        """Verify /lab/smc table fit, search input reset, and 0-overlap scatter pills across zen/light themes."""
+        from playwright.sync_api import sync_playwright
+
+        GEOMETRY_JS = """() => {
+            const pills = Array.from(document.querySelectorAll('.scatter-pill-rect')).map(el => {
+                const r = el.getBoundingClientRect();
+                const txt = el.parentElement?.textContent || '';
+                return { txt, x1: r.left, y1: r.top, x2: r.right, y2: r.bottom };
+            });
+            const overlaps = [];
+            for (let i = 0; i < pills.length; i++) {
+                for (let j = i + 1; j < pills.length; j++) {
+                    const a = pills[i], b = pills[j];
+                    if (a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1) {
+                        overlaps.push([a.txt, b.txt]);
+                    }
+                }
+            }
+            const badgeHits = [];
+            for (const g of document.querySelectorAll('.quadrant-badge')) {
+                const rect = g.querySelector('rect').getBoundingClientRect();
+                const text = g.querySelector('text').getBoundingClientRect();
+                if (text.left < rect.left || text.right > rect.right) {
+                    badgeHits.push('text_overflow:' + g.textContent.trim());
+                }
+                if (pills.some(p => p.x1 < rect.right && p.x2 > rect.left && p.y1 < rect.bottom && p.y2 > rect.top)) {
+                    badgeHits.push('pill_hit:' + g.textContent.trim());
+                }
+            }
+            const wm = document.querySelector('.prime-corridor-watermark');
+            if (wm) {
+                const wr = wm.getBoundingClientRect();
+                if (pills.some(p => p.x1 < wr.right && p.x2 > wr.left && p.y1 < wr.bottom && p.y2 > wr.top)) {
+                    badgeHits.push('pill_hit:PRIME_RETEST_CORRIDOR');
+                }
+            }
+            return { pillCount: pills.length, overlaps, badgeHits };
+        }"""
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            for theme in ("zen", "light"):
+                ctx = browser.new_context(viewport={"width": 1440, "height": 960})
+                ctx.add_init_script(f"localStorage.setItem('vaultra_theme', '{theme}');")
+                _lock_theme_prefs(ctx, theme)
+                page = ctx.new_page()
+                page._console_errors = []
+                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+
+                page.goto(f"{BASE_URL}/lab/smc", wait_until="networkidle", timeout=30000)
+                page.locator(".smc-table-wrapper").wait_for(state="visible", timeout=15000)
+                page.wait_for_timeout(300)
+
+                tbl = page.evaluate("""() => {
+                    const w = document.querySelector('.smc-table-wrapper');
+                    const inp = document.querySelector('.smc-search-input');
+                    return {
+                        wrapW: w ? w.clientWidth : 0,
+                        scrollW: w ? w.scrollWidth : 0,
+                        inputBorder: inp ? getComputedStyle(inp).borderWidth : null,
+                    };
+                }""")
+                self.assertLessEqual(tbl["scrollW"], tbl["wrapW"], f"SMC table overflow in {theme}: {tbl}")
+                self.assertEqual(tbl["inputBorder"], "0px", f"SMC search input border leaked in {theme}: {tbl}")
+
+                page.locator("button[title='Cartesian Dispersion Map']").first.click()
+                page.locator(".smc-scatter-svg").wait_for(state="visible", timeout=10000)
+                page.wait_for_timeout(300)
+
+                for mode in ("Focus", "All"):
+                    if mode == "All":
+                        page.locator(".smc-scatter-seg-group button:has-text('All')").last.click()
+                        page.wait_for_timeout(250)
+                    geo = page.evaluate(GEOMETRY_JS)
+                    self.assertGreater(geo["pillCount"], 0, f"Expected SMC pills in {theme}/{mode}")
+                    self.assertFalse(geo["overlaps"], f"SMC pill overlaps in {theme}/{mode}: {geo}")
+                    self.assertFalse(geo["badgeHits"], f"SMC badge/watermark collisions in {theme}/{mode}: {geo}")
+
+                shot = VISUAL_DIR / f"smc_scatter_{theme}.png"
+                page.locator(".smc-scatter-container").screenshot(path=str(shot), animations="disabled")
+                _assert_png_visually_painted(shot)
+                assert_no_critical_errors(page)
+                ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

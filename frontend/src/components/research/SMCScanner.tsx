@@ -196,43 +196,75 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
     return ((Math.abs(hash) % 1000) / 1000 - 0.5); // between -0.5 and +0.5
   };
 
-  const processedPoints = useMemo(() => {
-    return scatterSetups.map(setup => {
+  const SCATTER_W = 920;
+  const SCATTER_H = 540;
+  const PLOT_LEFT = 68;
+  const PLOT_RIGHT = 892;
+  const PLOT_TOP = 44;
+  const PLOT_BOTTOM = 472;
+  const ORIGIN_X = (PLOT_LEFT + PLOT_RIGHT) / 2; // 480
+  const ORIGIN_Y = (PLOT_TOP + PLOT_BOTTOM) / 2; // 258
+  const HALF_PLOT_W = (PLOT_RIGHT - PLOT_LEFT) / 2 - 14; // 398
+  const HALF_PLOT_H = (PLOT_BOTTOM - PLOT_TOP) / 2 - 16; // 198
+
+  const { processedPoints, maxYScale, primeBandOffsetPx } = useMemo(() => {
+    if (scatterSetups.length === 0) {
+      return { processedPoints: [], maxYScale: 3.0, primeBandOffsetPx: 50 };
+    }
+
+    const withRaw = scatterSetups.map((setup) => {
       const isBull = setup.direction === 'BULLISH';
 
-      // X-Momentum calculation: incorporate displacement_ratio, volume_ratio, and score bonus
-      const baseDisp = (setup.displacement_ratio - 1.0) * 2.2;
-      const volBonus = Math.max(0, (setup.volume_ratio - 1.0) * 0.6);
-      const scoreBonus = (setup.score - 50) * 0.02;
-      const rawMom = isBull ? (baseDisp + volBonus + scoreBonus) : -(baseDisp + volBonus + scoreBonus);
-      const jitterX = getJitter(setup.id, 1) * 0.7;
-      const xClamped = Math.max(-3.85, Math.min(3.85, rawMom + jitterX));
+      // X: Directional impulse/conviction distributed across [±0.45, ±3.75]
+      const zoneWidthPct = setup.last_price > 0
+        ? ((setup.zone_high - setup.zone_low) / setup.last_price) * 100
+        : 0;
+      const baseImpulse = setup.setup_type === 'ORDER_BLOCK'
+        ? Math.max(0, setup.displacement_ratio - 0.8) * 0.9 + Math.max(0, setup.volume_ratio - 1.0) * 0.25
+        : Math.min(1.4, zoneWidthPct * 1.8);
+      const scoreComponent = Math.max(0, (setup.score - 50) / 50) * 1.35;
+      const tieBreak = getJitter(setup.id, 1) * 0.48;
+      const magX = Math.max(0.45, Math.min(3.75, 0.45 + scoreComponent + baseImpulse * 0.95 + tieBreak));
+      const xVal = isBull ? magX : -magX;
 
-      // Y-Distance calculation (soft-compression for outliers to prevent flat line at edge)
-      const rawDist = setup.distance_pct;
-      let yVal = rawDist;
-      if (Math.abs(rawDist) > 2.5) {
-        const sign = rawDist > 0 ? 1 : -1;
-        const excess = Math.abs(rawDist) - 2.5;
-        yVal = sign * (2.5 + Math.min(0.9, Math.log1p(excess) * 0.55));
-      }
-      const jitterY = getJitter(setup.id, 2) * 0.15;
-      const yClamped = Math.max(-3.35, Math.min(3.35, yVal + jitterY));
+      // Y: Signed spot offset vs zone anchor (%) so Bullish above-demand (+Y) and Bearish below-supply (-Y) spread diagonally
+      const anchor = setup.setup_type === 'FVG'
+        ? (setup.zone_high + setup.zone_low) / 2
+        : (isBull ? setup.zone_high : setup.zone_low);
+      const rawSigned = setup.last_price > 0
+        ? ((setup.last_price - anchor) / setup.last_price) * 100
+        : (isBull ? setup.distance_pct : -setup.distance_pct);
+      const tieY = getJitter(setup.id, 2) * 0.08;
+      const yVal = rawSigned + tieY;
 
-      const cx = 430 + (xClamped / 4.0) * 360;
-      const cy = 250 - (yClamped / 3.5) * 195;
-      const r = Math.max(5, 5 + ((setup.score - 50) / 50) * 7);
+      return { setup, isBull, xVal, yVal, rawSigned };
+    });
 
+    const maxAbs = Math.max(...withRaw.map((p) => Math.abs(p.yVal)), 1.5);
+    const maxY = Math.max(2.0, Math.min(4.5, Math.ceil(maxAbs * 2) / 2 + 0.25));
+    const projectY = (val: number) => {
+      if (val === 0) return ORIGIN_Y;
+      const norm = Math.sign(val) * Math.min(1, Math.pow(Math.abs(val) / maxY, 0.62));
+      return ORIGIN_Y - norm * HALF_PLOT_H;
+    };
+
+    const points = withRaw.map((p) => {
+      const cx = ORIGIN_X + (p.xVal / 4.0) * HALF_PLOT_W;
+      const cy = projectY(p.yVal);
+      const r = Math.max(5.5, 5.5 + ((p.setup.score - 50) / 50) * 6.5);
       return {
-        setup,
-        isBull,
+        setup: p.setup,
+        isBull: p.isBull,
         cx,
         cy,
         r,
-        xClamped,
-        yClamped
+        xVal: p.xVal,
+        yVal: p.rawSigned,
       };
     });
+
+    const bandPx = Math.abs(ORIGIN_Y - projectY(0.5));
+    return { processedPoints: points, maxYScale: maxY, primeBandOffsetPx: bandPx };
   }, [scatterSetups]);
 
   const delaunay = useMemo(() => {
@@ -247,7 +279,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
   const handleScatterMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
     if (!delaunay || !scatterSvgRef.current || processedPoints.length === 0) return;
     const [x, y] = d3.pointer(e.nativeEvent, scatterSvgRef.current);
-    if (x < 35 || x > 825 || y < 25 || y > 475) {
+    if (x < PLOT_LEFT - 10 || x > PLOT_RIGHT + 10 || y < PLOT_TOP - 10 || y > PLOT_BOTTOM + 10) {
       if (hoveredSetup) setHoveredSetup(null);
       return;
     }
@@ -273,16 +305,115 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
       return new Set(scatterSetups.map(s => s.id));
     }
 
-    // 'smart': Top 10 highest-conviction setups + hovered
-    const sorted = [...scatterSetups].sort((a, b) => {
-      const rankA = a.score - Math.abs(a.distance_pct) * 3;
-      const rankB = b.score - Math.abs(b.distance_pct) * 3;
-      return rankB - rankA;
-    });
-    const ids = new Set(sorted.slice(0, 10).map(s => s.id));
+    // 'smart': Balanced top 12 highest-conviction setups across Bullish & Bearish + hovered
+    const rankOf = (s: SMCSetup) => s.score - Math.abs(s.distance_pct) * 3;
+    const bull = [...scatterSetups].filter(s => s.direction === 'BULLISH').sort((a, b) => rankOf(b) - rankOf(a));
+    const bear = [...scatterSetups].filter(s => s.direction === 'BEARISH').sort((a, b) => rankOf(b) - rankOf(a));
+    const picks: SMCSetup[] = [];
+    let bi = 0;
+    let si = 0;
+    while (picks.length < 12 && (bi < bull.length || si < bear.length)) {
+      if (bi < bull.length) picks.push(bull[bi++]);
+      if (picks.length < 12 && si < bear.length) picks.push(bear[si++]);
+    }
+    const ids = new Set(picks.map(s => s.id));
     if (hoveredSetup) ids.add(hoveredSetup.id);
     return ids;
   }, [scatterSetups, scatterLabelMode, hoveredSetup]);
+
+  // Deterministic ring-search placement solver strictly guaranteeing non-overlapping pill labels near their bubbles
+  const resolvedLabels = useMemo(() => {
+    const map = new Map<string, { lx: number; ly: number; w: number; h: number; needsLeader: boolean }>();
+    const active = processedPoints.filter(p => topLabeledIds.has(p.setup.id));
+    if (active.length === 0) return map;
+
+    const quadrantObstacles = [
+      { x1: 74, y1: 48, x2: 306, y2: 78 },
+      { x1: 654, y1: 48, x2: 886, y2: 78 },
+      { x1: 74, y1: 436, x2: 316, y2: 468 },
+      { x1: 646, y1: 436, x2: 886, y2: 468 },
+      { x1: ORIGIN_X - 190, y1: ORIGIN_Y - primeBandOffsetPx - 18, x2: ORIGIN_X - 6, y2: ORIGIN_Y - primeBandOffsetPx + 2 },
+    ];
+
+    // Place hovered and highest-score setups first so tight clusters fan outward naturally
+    const ordered = [...active].sort((a, b) => {
+      if (hoveredSetup?.id === a.setup.id) return -1;
+      if (hoveredSetup?.id === b.setup.id) return 1;
+      return b.setup.score - a.setup.score;
+    });
+    const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
+
+    const isFree = (x: number, y: number, w: number, h: number, isBull: boolean) => {
+      const minX = isBull ? ORIGIN_X + w / 2 + 8 : PLOT_LEFT + w / 2 + 6;
+      const maxX = isBull ? PLOT_RIGHT - w / 2 - 6 : ORIGIN_X - w / 2 - 8;
+      if (x < minX || x > maxX || y < PLOT_TOP + h / 2 + 6 || y > PLOT_BOTTOM - h / 2 - 6) return false;
+
+      // Clear quadrant badges
+      for (const box of quadrantObstacles) {
+        if (x + w / 2 + 6 > box.x1 && x - w / 2 - 6 < box.x2 && y + h / 2 + 6 > box.y1 && y - h / 2 - 6 < box.y2) {
+          return false;
+        }
+      }
+
+      // Clear all bubble circles
+      for (const pt of processedPoints) {
+        const nx = Math.max(x - w / 2, Math.min(pt.cx, x + w / 2));
+        const ny = Math.max(y - h / 2, Math.min(pt.cy, y + h / 2));
+        if (Math.hypot(x - nx, y - ny) < pt.r + 5) return false;
+      }
+
+      // Clear all already-placed pill labels
+      for (const p of placed) {
+        if (Math.abs(x - p.x) < (w + p.w) / 2 + 7 && Math.abs(y - p.y) < (h + p.h) / 2 + 5) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    const radiiOffsets = [18, 28, 40, 54, 70, 88, 108, 130];
+    // Angles ordered to favor direct N/S/diagonal slots close to the bubble before wider swings
+    const anglesDeg = [-90, 90, -60, 60, -120, 120, -30, 30, -150, 150, 0, 180];
+
+    for (const p of ordered) {
+      const w = Math.max(54, p.setup.symbol.length * 6.8 + 16);
+      const h = 19;
+
+      // Prefer vertical side pointing away from edge / crowded half
+      const preferUpFirst = p.cy > PLOT_BOTTOM - 105 || (p.cy < ORIGIN_Y - 35 && p.cy > PLOT_TOP + 100);
+      const orderedAngles = preferUpFirst
+        ? anglesDeg
+        : [90, -90, 60, -60, 120, -120, 30, -30, 150, -150, 0, 180];
+
+      let best: { x: number; y: number } | null = null;
+      for (const radOff of radiiOffsets) {
+        const dist = p.r + radOff;
+        for (const deg of orderedAngles) {
+          const rad = (deg * Math.PI) / 180;
+          const cxTry = p.cx + Math.cos(rad) * dist * 1.15;
+          const cyTry = p.cy + Math.sin(rad) * dist;
+          if (isFree(cxTry, cyTry, w, h, p.isBull)) {
+            best = { x: cxTry, y: cyTry };
+            break;
+          }
+        }
+        if (best) break;
+      }
+
+      if (best) {
+        placed.push({ x: best.x, y: best.y, w, h });
+        const d = Math.hypot(best.x - p.cx, best.y - p.cy);
+        map.set(p.setup.id, {
+          lx: best.x,
+          ly: best.y,
+          w,
+          h,
+          needsLeader: d > p.r + 22,
+        });
+      }
+    }
+    return map;
+  }, [processedPoints, topLabeledIds, hoveredSetup, primeBandOffsetPx]);
 
   const handleLaunchTrade = (setup: SMCSetup) => {
     const side: 'BUY' | 'SELL' = setup.direction === 'BULLISH' ? 'BUY' : 'SELL';
@@ -602,7 +733,11 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                 Avg Score: <strong>{avgScore}/100</strong>
               </span>
               <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Click any row to inspect zone details
+                {viewMode === 'scatter'
+                  ? 'Hover any bubble for telemetry · Click to deploy'
+                  : viewMode === 'grid'
+                    ? 'Click Inspect for SL/Target levels or Trade to deploy'
+                    : 'Click any row to inspect zone details'}
               </span>
             </div>
           </div>
@@ -823,7 +958,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               <h3 className="smc-scatter-heading">Momentum vs Zone Proximity Map</h3>
               {!isCockpit && (
                 <p className="smc-scatter-desc">
-                  X-Axis: Displacement Momentum (-4% to +4%) · Y-Axis: Zone Distance (-3.5% to +3.5%). Hover or click to deploy.
+                  X-Axis: Setup Impulse &amp; Score (Bearish Left vs Bullish Right) · Y-Axis: Signed Spot vs Zone Offset (%). Center band (±0.5%) highlights prime retest entries.
                 </p>
               )}
             </div>
@@ -881,9 +1016,9 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                   type="button"
                   className={`scatter-seg-btn ${scatterLabelMode === 'smart' ? 'active' : ''}`}
                   onClick={() => setScatterLabelMode('smart')}
-                  title="Smart Focus: Displays labels for top 10 prime setups only, avoiding collision"
+                  title="Smart Focus: Displays non-overlapping labels for top 12 setups (6 Bull + 6 Bear)"
                 >
-                  Focus (10)
+                  Focus (12)
                 </button>
                 <button
                   type="button"
@@ -932,20 +1067,20 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
           >
             <svg
               ref={scatterSvgRef}
-              viewBox="0 0 860 500"
+              viewBox={`0 0 ${SCATTER_W} ${SCATTER_H}`}
               className="smc-scatter-svg"
               onMouseMove={handleScatterMouseMove}
             >
               <defs>
                 <radialGradient id="bullGrad" cx="40%" cy="40%" r="60%">
-                  <stop offset="0%" stopColor="#34d399" stopOpacity="0.9" />
-                  <stop offset="60%" stopColor="#10b981" stopOpacity="0.65" />
-                  <stop offset="100%" stopColor="#059669" stopOpacity="0.25" />
+                  <stop offset="0%" stopColor="#34d399" stopOpacity="0.95" />
+                  <stop offset="60%" stopColor="#10b981" stopOpacity="0.72" />
+                  <stop offset="100%" stopColor="#059669" stopOpacity="0.32" />
                 </radialGradient>
                 <radialGradient id="bearGrad" cx="40%" cy="40%" r="60%">
-                  <stop offset="0%" stopColor="#fb7185" stopOpacity="0.9" />
-                  <stop offset="60%" stopColor="#f43f5e" stopOpacity="0.65" />
-                  <stop offset="100%" stopColor="#e11d48" stopOpacity="0.25" />
+                  <stop offset="0%" stopColor="#fb7185" stopOpacity="0.95" />
+                  <stop offset="60%" stopColor="#f43f5e" stopOpacity="0.72" />
+                  <stop offset="100%" stopColor="#e11d48" stopOpacity="0.32" />
                 </radialGradient>
                 <filter id="nodeGlow" x="-30%" y="-30%" width="160%" height="160%">
                   <feGaussianBlur stdDeviation="3" result="blur" />
@@ -954,67 +1089,177 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               </defs>
 
               {/* Quadrant Soft Tints */}
-              <rect x="430" y="40" width="380" height="210" fill="rgba(16, 185, 129, 0.025)" rx="4" />
-              <rect x="430" y="250" width="380" height="210" fill="rgba(16, 185, 129, 0.05)" rx="4" />
-              <rect x="50" y="40" width="380" height="210" fill="rgba(244, 63, 94, 0.05)" rx="4" />
-              <rect x="50" y="250" width="380" height="210" fill="rgba(244, 63, 94, 0.025)" rx="4" />
+              <rect x={ORIGIN_X} y={PLOT_TOP} width={PLOT_RIGHT - ORIGIN_X} height={ORIGIN_Y - PLOT_TOP} fill="rgba(16, 185, 129, 0.045)" rx="4" />
+              <rect x={ORIGIN_X} y={ORIGIN_Y} width={PLOT_RIGHT - ORIGIN_X} height={PLOT_BOTTOM - ORIGIN_Y} fill="rgba(16, 185, 129, 0.02)" rx="4" />
+              <rect x={PLOT_LEFT} y={PLOT_TOP} width={ORIGIN_X - PLOT_LEFT} height={ORIGIN_Y - PLOT_TOP} fill="rgba(244, 63, 94, 0.02)" rx="4" />
+              <rect x={PLOT_LEFT} y={ORIGIN_Y} width={ORIGIN_X - PLOT_LEFT} height={PLOT_BOTTOM - ORIGIN_Y} fill="rgba(244, 63, 94, 0.045)" rx="4" />
 
-              {/* Grid Lines Y */}
-              {[-3, -2, -1, 1, 2, 3].map(val => {
-                const y = 250 - (val / 3.5) * 195;
+              {/* Prime Retest Corridor (±0.5% Band around Zone Edge) */}
+              <rect
+                x={PLOT_LEFT}
+                y={ORIGIN_Y - primeBandOffsetPx}
+                width={PLOT_RIGHT - PLOT_LEFT}
+                height={primeBandOffsetPx * 2}
+                fill="rgba(245, 158, 11, 0.065)"
+              />
+              <line
+                x1={PLOT_LEFT}
+                y1={ORIGIN_Y - primeBandOffsetPx}
+                x2={PLOT_RIGHT}
+                y2={ORIGIN_Y - primeBandOffsetPx}
+                stroke="rgba(245, 158, 11, 0.25)"
+                strokeDasharray="4 4"
+              />
+              <line
+                x1={PLOT_LEFT}
+                y1={ORIGIN_Y + primeBandOffsetPx}
+                x2={PLOT_RIGHT}
+                y2={ORIGIN_Y + primeBandOffsetPx}
+                stroke="rgba(245, 158, 11, 0.25)"
+                strokeDasharray="4 4"
+              />
+
+              {/* Outer Plot Frame */}
+              <rect
+                x={PLOT_LEFT}
+                y={PLOT_TOP}
+                width={PLOT_RIGHT - PLOT_LEFT}
+                height={PLOT_BOTTOM - PLOT_TOP}
+                fill="none"
+                stroke="var(--border-subtle, rgba(148, 163, 184, 0.2))"
+                rx="4"
+              />
+
+              {/* Grid Lines Y (Dynamic Non-Linear Ticks) */}
+              {[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].filter(v => Math.abs(v) <= maxYScale).map(val => {
+                const norm = Math.sign(val) * Math.min(1, Math.pow(Math.abs(val) / maxYScale, 0.62));
+                const y = ORIGIN_Y - norm * HALF_PLOT_H;
+                const isPrimeTick = Math.abs(val) === 0.5;
                 return (
                   <g key={`y-${val}`}>
-                    <line x1="50" y1={y} x2="810" y2={y} stroke="var(--border-subtle, rgba(255, 255, 255, 0.07))" strokeDasharray="3 3" />
-                    <text x="45" y={y + 3.5} textAnchor="end" fill="var(--text-muted, #64748b)" fontSize="9.5" fontFamily="monospace" fontWeight="500">
+                    {!isPrimeTick && (
+                      <line
+                        x1={PLOT_LEFT}
+                        y1={y}
+                        x2={PLOT_RIGHT}
+                        y2={y}
+                        stroke="var(--border-subtle, rgba(148, 163, 184, 0.14))"
+                        strokeDasharray="3 3"
+                      />
+                    )}
+                    <text
+                      x={PLOT_LEFT - 8}
+                      y={y + 3.5}
+                      textAnchor="end"
+                      fill={isPrimeTick ? 'var(--accent-amber, #d97706)' : 'var(--text-muted, #64748b)'}
+                      fontSize="9.5"
+                      fontFamily="monospace"
+                      fontWeight={isPrimeTick ? '700' : '500'}
+                    >
                       {val > 0 ? `+${val}%` : `${val}%`}
                     </text>
                   </g>
                 );
               })}
+
+              {/* 0% Zone Origin Tick */}
+              <text x={PLOT_LEFT - 8} y={ORIGIN_Y + 3.5} textAnchor="end" fill="var(--text-primary)" fontSize="9.5" fontFamily="monospace" fontWeight="700">
+                0%
+              </text>
 
               {/* Grid Lines X */}
-              {[-3, -2, -1, 1, 2, 3].map(val => {
-                const x = 430 + (val / 4.0) * 360;
+              {[-3, -2, -1, 0, 1, 2, 3].map(val => {
+                const x = ORIGIN_X + (val / 4.0) * HALF_PLOT_W;
                 return (
                   <g key={`x-${val}`}>
-                    <line x1={x} y1="40" x2={x} y2="460" stroke="var(--border-subtle, rgba(255, 255, 255, 0.07))" strokeDasharray="3 3" />
-                    <text x={x} y="476" textAnchor="middle" fill="var(--text-muted, #64748b)" fontSize="9.5" fontFamily="monospace" fontWeight="500">
-                      {val > 0 ? `+${val}%` : `${val}%`}
+                    {val !== 0 && (
+                      <line
+                        x1={x}
+                        y1={PLOT_TOP}
+                        x2={x}
+                        y2={PLOT_BOTTOM}
+                        stroke="var(--border-subtle, rgba(148, 163, 184, 0.14))"
+                        strokeDasharray="3 3"
+                      />
+                    )}
+                    <text x={x} y={PLOT_BOTTOM + 16} textAnchor="middle" fill={val === 0 ? 'var(--text-primary)' : 'var(--text-muted, #64748b)'} fontSize="9.5" fontFamily="monospace" fontWeight={val === 0 ? '700' : '500'}>
+                      {val > 0 ? `+${val}` : `${val}`}
                     </text>
                   </g>
                 );
               })}
 
-              {/* Axes Origin Lines */}
-              <line x1="50" y1="250" x2="810" y2="250" stroke="rgba(255, 255, 255, 0.22)" strokeWidth="1.5" />
-              <line x1="430" y1="40" x2="430" y2="460" stroke="rgba(255, 255, 255, 0.22)" strokeWidth="1.5" />
+              {/* Theme-Aware Origin Crosshair Axes */}
+              <line x1={PLOT_LEFT} y1={ORIGIN_Y} x2={PLOT_RIGHT} y2={ORIGIN_Y} stroke="var(--border-color, rgba(148, 163, 184, 0.4))" strokeWidth="1.4" />
+              <line x1={ORIGIN_X} y1={PLOT_TOP} x2={ORIGIN_X} y2={PLOT_BOTTOM} stroke="var(--border-color, rgba(148, 163, 184, 0.4))" strokeWidth="1.4" />
 
-              {/* Quadrant Badges (Watermarks in corners - non-blocking) */}
-              <g className="quadrant-badge top-right" pointerEvents="none" opacity="1">
-                <rect x="620" y="48" width="185" height="20" rx="4" fill="rgba(16, 185, 129, 0.12)" stroke="rgba(16, 185, 129, 0.3)" />
-                <text x="712" y="62" textAnchor="middle" fill="var(--profit-green)" fontSize="9.5" fontWeight="700" letterSpacing="0.04em">
-                  BULLISH EXPANSION · +Mom / +Dist
+              {/* Explicit Axis Titles */}
+              <text
+                x={18}
+                y={ORIGIN_Y}
+                textAnchor="middle"
+                transform={`rotate(-90 18 ${ORIGIN_Y})`}
+                fill="var(--text-secondary)"
+                fontSize="10"
+                fontWeight="700"
+                letterSpacing="0.06em"
+              >
+                SPOT VS ZONE OFFSET (%)
+              </text>
+              <text
+                x={ORIGIN_X}
+                y={SCATTER_H - 14}
+                textAnchor="middle"
+                fill="var(--text-secondary)"
+                fontSize="10"
+                fontWeight="700"
+                letterSpacing="0.06em"
+              >
+                ← BEARISH SUPPLY · SETUP IMPULSE INDEX · BULLISH DEMAND →
+              </text>
+
+              {/* Prime Retest Watermark Tag */}
+              <text
+                x={ORIGIN_X - 10}
+                y={ORIGIN_Y - primeBandOffsetPx - 6}
+                textAnchor="end"
+                className="prime-corridor-watermark"
+                fill="var(--accent-amber, #d97706)"
+                fontSize="8.5"
+                fontFamily="monospace"
+                fontWeight="700"
+                letterSpacing="0.05em"
+                opacity="0.9"
+              >
+                PRIME RETEST CORRIDOR (±0.5%)
+              </text>
+
+              {/* Quadrant Corner Badges (Sized with generous padding so text never overflows) */}
+              <g className="quadrant-badge top-right" pointerEvents="none">
+                <rect x="656" y="52" width="224" height="22" rx="5" fill="rgba(16, 185, 129, 0.14)" stroke="rgba(16, 185, 129, 0.35)" />
+                <text x="768" y="66.5" textAnchor="middle" fill="var(--profit-green)" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                  BULLISH DEMAND · Spot Above Zone
                 </text>
               </g>
 
-              <g className="quadrant-badge bottom-right" pointerEvents="none" opacity="1">
-                <rect x="610" y="432" width="195" height="20" rx="4" fill="rgba(16, 185, 129, 0.16)" stroke="rgba(16, 185, 129, 0.4)" />
-                <text x="707" y="446" textAnchor="middle" fill="var(--profit-green)" fontSize="9.5" fontWeight="700" letterSpacing="0.04em">
-                  ⚡ DEMAND PULLBACK · Prime Long Zone
+              <g className="quadrant-badge bottom-right" pointerEvents="none">
+                <rect x="650" y="440" width="230" height="22" rx="5" fill="rgba(16, 185, 129, 0.12)" stroke="rgba(16, 185, 129, 0.3)" />
+                <text x="765" y="454.5" textAnchor="middle" fill="var(--profit-green)" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                  ⚡ DEMAND SWEEP · Discount Pullback
                 </text>
               </g>
 
-              <g className="quadrant-badge top-left" pointerEvents="none" opacity="1">
-                <rect x="58" y="48" width="195" height="20" rx="4" fill="rgba(244, 63, 94, 0.16)" stroke="rgba(244, 63, 94, 0.4)" />
-                <text x="155" y="62" textAnchor="middle" fill="var(--loss-red)" fontSize="9.5" fontWeight="700" letterSpacing="0.04em">
-                  ⚡ SUPPLY RETEST · Prime Short Zone
+              <g className="quadrant-badge top-left" pointerEvents="none">
+                <rect x="78" y="52" width="224" height="22" rx="5" fill="rgba(244, 63, 94, 0.12)" stroke="rgba(244, 63, 94, 0.3)" />
+                <text x="190" y="66.5" textAnchor="middle" fill="var(--loss-red)" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                  ⚡ SUPPLY SWEEP · Overhead Retest
                 </text>
               </g>
 
-              <g className="quadrant-badge bottom-left" pointerEvents="none" opacity="1">
-                <rect x="58" y="432" width="190" height="20" rx="4" fill="rgba(244, 63, 94, 0.12)" stroke="rgba(244, 63, 94, 0.3)" />
-                <text x="153" y="446" textAnchor="middle" fill="var(--loss-red)" fontSize="9.5" fontWeight="700" letterSpacing="0.04em">
-                  BEARISH BREAKDOWN · Distribution
+              <g className="quadrant-badge bottom-left" pointerEvents="none">
+                <rect x="78" y="440" width="234" height="22" rx="5" fill="rgba(244, 63, 94, 0.14)" stroke="rgba(244, 63, 94, 0.35)" />
+                <text x="195" y="454.5" textAnchor="middle" fill="var(--loss-red)" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                  BEARISH SUPPLY · Spot Below Zone
                 </text>
               </g>
 
@@ -1022,29 +1267,46 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               {hoveredPoint && (
                 <g className="scatter-reticle" pointerEvents="none">
                   <line
-                    x1="50" y1={hoveredPoint.cy} x2="810" y2={hoveredPoint.cy}
+                    x1={PLOT_LEFT} y1={hoveredPoint.cy} x2={PLOT_RIGHT} y2={hoveredPoint.cy}
                     stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'}
                     strokeDasharray="4 3"
                     strokeWidth="1.2"
                     strokeOpacity="0.8"
                   />
                   <line
-                    x1={hoveredPoint.cx} y1="40" x2={hoveredPoint.cx} y2="460"
+                    x1={hoveredPoint.cx} y1={PLOT_TOP} x2={hoveredPoint.cx} y2={PLOT_BOTTOM}
                     stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'}
                     strokeDasharray="4 3"
                     strokeWidth="1.2"
                     strokeOpacity="0.8"
                   />
-                  {/* Axis Callout Pills */}
-                  <rect x="5" y={hoveredPoint.cy - 9} width="42" height="18" rx="3" fill="#0f172a" stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'} strokeWidth="1" />
-                  <text x="26" y={hoveredPoint.cy + 3.5} textAnchor="middle" fill="#ffffff" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
-                    {hoveredPoint.setup.distance_pct > 0 ? `+${hoveredPoint.setup.distance_pct}%` : `${hoveredPoint.setup.distance_pct}%`}
+                  {/* Y-Axis Callout Pill */}
+                  <rect
+                    x="14"
+                    y={hoveredPoint.cy - 9}
+                    width="50"
+                    height="18"
+                    rx="4"
+                    className="scatter-reticle-pill"
+                    stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'}
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x="39"
+                    y={hoveredPoint.cy + 3.5}
+                    textAnchor="middle"
+                    className="scatter-reticle-text"
+                    fontSize="8.5"
+                    fontFamily="monospace"
+                    fontWeight="700"
+                  >
+                    {hoveredPoint.yVal > 0 ? `+${hoveredPoint.yVal.toFixed(2)}%` : `${hoveredPoint.yVal.toFixed(2)}%`}
                   </text>
                   {/* Voronoi Snap Highlight Ring */}
                   <circle
                     cx={hoveredPoint.cx}
                     cy={hoveredPoint.cy}
-                    r={hoveredPoint.r + 14}
+                    r={hoveredPoint.r + 12}
                     fill="none"
                     stroke={hoveredPoint.isBull ? 'var(--profit-green, #10b981)' : 'var(--loss-red, #f43f5e)'}
                     className="voronoi-snap-ring"
@@ -1052,12 +1314,30 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                 </g>
               )}
 
-              {/* Data Points */}
+              {/* Leader Connector Lines (rendered underneath bubbles/pills) */}
+              {processedPoints.map(point => {
+                const pos = resolvedLabels.get(point.setup.id);
+                if (!pos || !pos.needsLeader) return null;
+                return (
+                  <line
+                    key={`leader-${point.setup.id}`}
+                    x1={point.cx}
+                    y1={point.cy}
+                    x2={pos.lx}
+                    y2={pos.ly}
+                    stroke={hoveredSetup?.id === point.setup.id ? (point.isBull ? '#10b981' : '#f43f5e') : 'var(--text-muted, #64748b)'}
+                    strokeOpacity={hoveredSetup?.id === point.setup.id ? 0.9 : 0.45}
+                    strokeWidth={hoveredSetup?.id === point.setup.id ? 1.4 : 1}
+                    strokeDasharray="2 2"
+                    pointerEvents="none"
+                  />
+                );
+              })}
+
+              {/* Bubble Data Points */}
               {processedPoints.map(point => {
                 const { setup, isBull, cx, cy, r } = point;
                 const isHovered = hoveredSetup?.id === setup.id;
-                const showLabel = topLabeledIds.has(setup.id);
-                const labelWidth = Math.max(50, setup.symbol.length * 7 + 14);
 
                 return (
                   <g
@@ -1067,7 +1347,6 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                     onClick={() => handleLaunchTrade(setup)}
                     style={{ cursor: 'pointer' }}
                   >
-                    {/* Animated radar ping around hovered point ONLY */}
                     {isHovered && (
                       <circle
                         cx={cx}
@@ -1081,8 +1360,6 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                         style={{ transformOrigin: `${cx}px ${cy}px` }}
                       />
                     )}
-
-                    {/* Main Node Bubble */}
                     <circle
                       cx={cx}
                       cy={cy}
@@ -1094,49 +1371,63 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                       filter={isHovered ? 'url(#nodeGlow)' : undefined}
                       className="scatter-circle"
                     />
+                  </g>
+                );
+              })}
 
-                    {/* Badge Pill Label (Only for smart top 10 or hover, preventing all collision) */}
-                    {showLabel && (
-                      <g
-                        transform={`translate(${cx}, ${cy - r - 8})`}
-                        pointerEvents="none"
-                        className="scatter-pill-label"
-                      >
-                        <rect
-                          x={-labelWidth / 2}
-                          y={-14}
-                          width={labelWidth}
-                          height={16}
-                          rx={4}
-                          fill="rgba(15, 23, 42, 0.92)"
-                          stroke={isHovered ? (isBull ? '#10b981' : '#f43f5e') : 'rgba(255, 255, 255, 0.18)'}
-                          strokeWidth={isHovered ? 1.5 : 0.8}
-                        />
-                        <text
-                          x={0}
-                          y={-3}
-                          textAnchor="middle"
-                          fill={isHovered ? '#ffffff' : 'var(--text-secondary, #cbd5e1)'}
-                          fontSize="9.5"
-                          fontWeight={isHovered ? '800' : '600'}
-                          fontFamily="monospace"
-                        >
-                          {setup.symbol}
-                        </text>
-                      </g>
-                    )}
+              {/* Non-Overlapping Collision-Resolved Pill Labels (rendered cleanly above all dots) */}
+              {processedPoints.map(point => {
+                const { setup, isBull } = point;
+                const pos = resolvedLabels.get(setup.id);
+                if (!pos) return null;
+                const isHovered = hoveredSetup?.id === setup.id;
+                return (
+                  <g
+                    key={`lbl-${setup.id}`}
+                    transform={`translate(${pos.lx}, ${pos.ly})`}
+                    pointerEvents="none"
+                    className={`scatter-pill-label ${isHovered ? 'is-hovered' : ''}`}
+                  >
+                    <rect
+                      x={-pos.w / 2}
+                      y={-pos.h / 2}
+                      width={pos.w}
+                      height={pos.h}
+                      rx={4}
+                      className="scatter-pill-rect"
+                      stroke={isHovered ? (isBull ? '#10b981' : '#f43f5e') : undefined}
+                      strokeWidth={isHovered ? 1.5 : 1}
+                    />
+                    <text
+                      x={0}
+                      y={3.5}
+                      textAnchor="middle"
+                      className="scatter-pill-text"
+                      fontSize="9"
+                      fontWeight={isHovered ? '800' : '700'}
+                      fontFamily="monospace"
+                    >
+                      {setup.symbol}
+                    </text>
                   </g>
                 );
               })}
             </svg>
 
+            <div className="smc-scatter-legend">
+              <span className="legend-chip"><span className="legend-dot bull" /> Demand Block / FVG (Buy)</span>
+              <span className="legend-chip"><span className="legend-dot bear" /> Supply Block / FVG (Sell)</span>
+              <span className="legend-chip"><span className="legend-band" /> ±0.5% Prime Retest</span>
+              <span className="legend-chip mono">Bubble Size = Confidence Score (50–100)</span>
+            </div>
+
             {/* In-Canvas Floating Interactive Tooltip */}
             {hoveredPoint && (
               <div
-                className={`smc-floating-tooltip ${hoveredPoint.cy < 140 ? 'flip-down' : 'flip-up'} ${hoveredPoint.cx > 650 ? 'align-left' : hoveredPoint.cx < 200 ? 'align-right' : 'align-center'}`}
+                className={`smc-floating-tooltip ${hoveredPoint.cy < 160 ? 'flip-down' : 'flip-up'} ${hoveredPoint.cx > 680 ? 'align-left' : hoveredPoint.cx < 220 ? 'align-right' : 'align-center'}`}
                 style={{
-                  left: `${(hoveredPoint.cx / 860) * 100}%`,
-                  top: `${(hoveredPoint.cy / 500) * 100}%`
+                  left: `${(hoveredPoint.cx / SCATTER_W) * 100}%`,
+                  top: `${(hoveredPoint.cy / SCATTER_H) * 100}%`
                 }}
               >
                 <div className="sft-header">
