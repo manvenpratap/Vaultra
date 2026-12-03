@@ -10,7 +10,7 @@ class OrderResponse:
     order_id: str
     status: str
     message: str
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> OrderResponse:
         return cls(**data)
@@ -36,7 +36,7 @@ class Order:
     variety: str = "regular"
     is_amo: bool = False
     is_paper: bool = False
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> Order:
         return cls(**data)
@@ -54,7 +54,7 @@ class Holding:
     close_price: float = 0.0
     day_change: float = 0.0
     day_change_pct: float = 0.0
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> Holding:
         return cls(**data)
@@ -105,7 +105,7 @@ class Position:
     product: str
     broker: str
     account_id: str
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> Position:
         return cls(**data)
@@ -117,7 +117,7 @@ class MarginInfo:
     total_collateral: float
     broker: str
     account_id: str
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> MarginInfo:
         return cls(**data)
@@ -137,7 +137,7 @@ class Quote:
     sell_quantity: int = 0
     lower_circuit_limit: float = 0.0
     upper_circuit_limit: float = 0.0
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> Quote:
         return cls(**data)

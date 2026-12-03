@@ -8,12 +8,10 @@ Unit test suite for Phase 4:
 - API endpoint integration
 """
 import asyncio
-from typing import Dict, Any
 
 from orchestrator.sector_rotation import (
     NSESectorRotationEngine,
     SectorRotationReport,
-    SECTOR_UNIVERSE,
 )
 from orchestrator.market_breadth import (
     NSEMarketBreadthEngine,

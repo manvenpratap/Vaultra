@@ -13,10 +13,9 @@ import math
 import logging
 import datetime
 from pathlib import Path
-from typing import Dict, Any, List, Optional, Tuple, Union
+from typing import Dict, Any, List, Optional, Union
 
 from orchestrator.statutory_costs import calculate_indian_statutory_costs
-from brokers.base import OrderResponse, Order
 import state_db
 
 logger = logging.getLogger(__name__)
@@ -80,15 +79,15 @@ class SmartOrderRouter:
     def get_audit_summary(self) -> Dict[str, Any]:
         """Calculates cumulative price improvement and cost savings across all SOR routed trades."""
         total_orders = len(self.audit_logs)
-        total_price_improvement = sum(float(l.get("price_improvement_rupees", 0.0) or 0.0) for l in self.audit_logs)
-        total_statutory_savings = sum(float(l.get("statutory_cost_savings", 0.0) or 0.0) for l in self.audit_logs)
-        total_realized_advantage = sum(float(l.get("total_realized_advantage", 0.0) or 0.0) for l in self.audit_logs)
+        total_price_improvement = sum(float(log.get("price_improvement_rupees", 0.0) or 0.0) for log in self.audit_logs)
+        total_statutory_savings = sum(float(log.get("statutory_cost_savings", 0.0) or 0.0) for log in self.audit_logs)
+        total_realized_advantage = sum(float(log.get("total_realized_advantage", 0.0) or 0.0) for log in self.audit_logs)
 
-        zerodha_count = sum(1 for l in self.audit_logs if str(l.get("routed_broker", "")).upper() == "ZERODHA")
-        upstox_count = sum(1 for l in self.audit_logs if str(l.get("routed_broker", "")).upper() == "UPSTOX")
-        split_count = sum(1 for l in self.audit_logs if l.get("split_execution"))
+        zerodha_count = sum(1 for log in self.audit_logs if str(log.get("routed_broker", "")).upper() == "ZERODHA")
+        upstox_count = sum(1 for log in self.audit_logs if str(log.get("routed_broker", "")).upper() == "UPSTOX")
+        split_count = sum(1 for log in self.audit_logs if log.get("split_execution"))
 
-        latencies = [float(l.get("latency_advantage_ms", 0.0)) for l in self.audit_logs if l.get("latency_advantage_ms") is not None]
+        latencies = [float(log.get("latency_advantage_ms", 0.0)) for log in self.audit_logs if log.get("latency_advantage_ms") is not None]
         avg_latency = round(sum(latencies) / len(latencies), 1) if latencies else 0.0
 
         return {
@@ -103,9 +102,9 @@ class SmartOrderRouter:
         }
 
     def _normalize_depth_book(
-        self, 
-        depth_raw: Optional[Dict[str, Any]], 
-        ltp: float, 
+        self,
+        depth_raw: Optional[Dict[str, Any]],
+        ltp: float,
         b_name: str
     ) -> Dict[str, Any]:
         """Extracts 5 normalized bids and asks with cumulative quantities, or simulates realistic microstructure."""
@@ -115,14 +114,14 @@ class SmartOrderRouter:
         if isinstance(depth_raw, dict):
             raw_bids = depth_raw.get("buy") or []
             raw_asks = depth_raw.get("sell") or []
-            
+
             for b in raw_bids[:5]:
                 p = float(b.get("price", 0.0) or 0.0)
                 q = int(b.get("quantity", 0) or 0)
                 o = int(b.get("orders", 1) or 1)
                 if p > 0 and q > 0:
                     bids.append({"price": round(p, 2), "quantity": q, "orders": o})
-                    
+
             for a in raw_asks[:5]:
                 p = float(a.get("price", 0.0) or 0.0)
                 q = int(a.get("quantity", 0) or 0)
@@ -166,9 +165,9 @@ class SmartOrderRouter:
         }
 
     def _compute_depth_fill(
-        self, 
-        levels: List[Dict[str, Any]], 
-        target_qty: int, 
+        self,
+        levels: List[Dict[str, Any]],
+        target_qty: int,
         fallback_price: float,
         tx_type: str
     ) -> Dict[str, Any]:
@@ -228,12 +227,12 @@ class SmartOrderRouter:
         }
 
     async def _probe_broker_venue(
-        self, 
-        client, 
-        symbol: str, 
-        tx_type: str, 
+        self,
+        client,
+        symbol: str,
+        tx_type: str,
         product: str,
-        qty: int, 
+        qty: int,
         est_price: float
     ) -> Dict[str, Any]:
         """Probes a single broker venue for live spread, depth, round-trip latency, available cash, and statutory fees."""
@@ -531,7 +530,7 @@ class SmartOrderRouter:
                     recommended_account_id = z_venue["account_id"]
                     recommended_account_label = z_venue["label"]
                     strategy_used = "LOWEST_STATUTORY_FEES"
-                    rationale_reasons.append(f"Zerodha zero-brokerage delivery model achieves optimal cost efficiency.")
+                    rationale_reasons.append("Zerodha zero-brokerage delivery model achieves optimal cost efficiency.")
 
         if not split_execution:
             allocations = [{
@@ -645,7 +644,7 @@ class SmartOrderRouter:
 
         # Check overall execution status
         all_succeeded = any(
-            getattr(r, "status", "") in ("COMPLETE", "OPEN", "SUBMITTED") 
+            getattr(r, "status", "") in ("COMPLETE", "OPEN", "SUBMITTED")
             for r in consolidated_responses
         )
 

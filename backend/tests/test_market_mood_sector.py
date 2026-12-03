@@ -11,8 +11,8 @@ from typing import Any, Dict
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from api.market import (
-    get_sector_scope, 
-    get_market_mood, 
+    get_sector_scope,
+    get_market_mood,
     get_delivery_accumulation,
     get_fii_dii_flow,
     get_rsi_confluence_matrix

@@ -651,7 +651,7 @@ class UnexplainedCashCredits115BbeSieve:
         memo.append(f"Permanent Acct (PAN): {taxpayer.get('pan')}")
         memo.append(f"Assessment Year     : {taxpayer.get('assessment_year')}")
         memo.append(f"Financial Year      : {taxpayer.get('financial_year')}")
-        memo.append(f"Applicable 115BBE Rate: 78.00% (Base 60% + Surcharge 25% + Cess 4%)")
+        memo.append("Applicable 115BBE Rate: 78.00% (Base 60% + Surcharge 25% + Cess 4%)")
         memo.append("-" * 90)
         memo.append("")
 
@@ -712,7 +712,7 @@ class UnexplainedCashCredits115BbeSieve:
             memo.append(f"  * Mode & UTR Reference    : {c.get('payment_mode')} | Ref: {c.get('utr_ref_number')}")
             memo.append(f"  * Destination Account     : {c.get('destination_account')}")
             memo.append(f"  * Substantiation Score    : {c.get('substantiation_score_pct')}%")
-            memo.append(f"  * Primary Documents on Record:")
+            memo.append("  * Primary Documents on Record:")
             docs = c.get("supporting_documents", [])
             if docs:
                 for d in docs:

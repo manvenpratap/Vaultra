@@ -50,10 +50,10 @@ async def get_dashboard(request: Request, account_id: Optional[str] = Query(None
 
     target_alloc = we.get_target_allocation(account_id)
     current_alloc = we.compute_current_allocation(holdings, mf_holdings, summary)
-    
+
     target_dict = target_alloc if isinstance(target_alloc, dict) and "equity" in target_alloc else target_alloc.get("allocation", {})
     drift = we.compute_drift(target_dict, current_alloc, account_id)
-    
+
     risk_profile = rm.calculate_portfolio_risk_metrics(holdings, mf_holdings, positions, summary)
     wealth_score = we.compute_wealth_score(drift, risk_profile, sips, account_id)
 
@@ -171,13 +171,13 @@ async def get_drift(request: Request, account_id: Optional[str] = Query(None)):
 
     target_alloc = we.get_target_allocation(account_id)
     current_alloc = we.compute_current_allocation(holdings, mf_holdings, summary)
-    
+
     target_dict = target_alloc if isinstance(target_alloc, dict) and "equity" in target_alloc else target_alloc.get("allocation", {})
     return we.compute_drift(target_dict, current_alloc, account_id)
 
 @router.post("/rebalance-plan")
 async def generate_rebalance_plan(
-    request: Request, 
+    request: Request,
     account_id: Optional[str] = Query(None),
     payload: Optional[RebalancePlanRequest] = None
 ):
@@ -203,14 +203,14 @@ async def generate_rebalance_plan(
     holdings = gathered[0] if not isinstance(gathered[0], Exception) else []
     mf_holdings = gathered[1] if not isinstance(gathered[1], Exception) else []
     summary = gathered[2] if not isinstance(gathered[2], Exception) else {}
-    
+
     accounts_data = None
     if is_all and len(gathered) > 3 and isinstance(gathered[3], dict):
         accounts_data = gathered[3].get("accounts_breakdown") or gathered[3].get("account_breakdown", [])
 
     target_alloc = we.get_target_allocation(target_acc)
     current_alloc = we.compute_current_allocation(holdings, mf_holdings, summary)
-    
+
     plan = we.generate_rebalance_plan(
         target_alloc=target_alloc,
         current_alloc=current_alloc,
@@ -230,7 +230,7 @@ async def generate_rebalance_plan(
 async def execute_rebalance_plan(request: Request, payload: ExecutePlanRequest):
     we = request.app.state.wealth_engine
     orchestrator = request.app.state.orchestrator
-    
+
     sell_actions = [a for a in payload.actions if a.get("action") in ("SELL", "TRIM")]
     buy_actions = [a for a in payload.actions if a.get("action") in ("BUY", "BUY_OPPORTUNITY", "INFLOW") and a.get("quantity", 0) > 0 and not (a.get("symbol") or "").startswith("AI_")]
     order_actions = sell_actions + buy_actions
@@ -245,7 +245,7 @@ async def execute_rebalance_plan(request: Request, payload: ExecutePlanRequest):
         "gst": 0.0,
         "total": 0.0
     }
-    
+
     for a in order_actions:
         sym = (a.get("symbol") or a.get("asset") or "").strip().upper()
         qty = int(a.get("quantity") or 0)
@@ -254,11 +254,11 @@ async def execute_rebalance_plan(request: Request, payload: ExecutePlanRequest):
         tx = "SELL" if a.get("action") in ("SELL", "TRIM") else "BUY"
         if not sym or qty <= 0:
             continue
-        
+
         turnover = price * qty
         costs = calculate_indian_statutory_costs(turnover=turnover, side=tx, product="CNC", brokerage_fixed=0.0)
-        for k in total_statutory:
-            total_statutory[k] = round(total_statutory[k] + costs.get(k, 0.0), 2)
+        for k, prev_val in total_statutory.items():
+            total_statutory[k] = round(prev_val + costs.get(k, 0.0), 2)
 
         target_accounts = [acc] if acc and acc != "ALL" else "ALL"
         if hasattr(orchestrator, "execute_order_basket"):
@@ -332,7 +332,7 @@ async def execute_rebalance_plan(request: Request, payload: ExecutePlanRequest):
         "timestamp": datetime.datetime.now().isoformat()
     }
     we.record_rebalance_execution(plan_record, payload.account_id)
-    
+
     return {
         "status": "executed",
         "plan_id": payload.plan_id,

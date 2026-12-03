@@ -11,10 +11,9 @@ from __future__ import annotations
 import asyncio
 import datetime
 import logging
-from typing import Optional, List, Dict, Any, Tuple
+from typing import Dict, Any, Tuple
 from fastapi import APIRouter, HTTPException, Query, Path
 import pandas as pd
-import numpy as np
 import yfinance as yf
 
 from orchestrator.smc_engine import smc_engine, DEFAULT_FO_UNIVERSE
@@ -87,7 +86,7 @@ async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFra
         if not fut.done():
             fut.set_result(res_df)
         return res_df
-    except Exception as e:
+    except Exception:
         empty_df = pd.DataFrame()
         if not fut.done():
             fut.set_result(empty_df)

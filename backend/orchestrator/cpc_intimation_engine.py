@@ -239,45 +239,45 @@ class CpcIntimationEngine:
         unjustified_demand = analysis.get("unjustified_demand_amount", 0.0)
 
         lines = [
-            f"BEFORE THE CENTRALIZED PROCESSING CENTER (CPC), INCOME TAX DEPARTMENT, BENGALURU",
-            f"IN THE MATTER OF RECTIFICATION UNDER SECTION 154 OF THE INCOME TAX ACT, 1961",
-            f"",
+            "BEFORE THE CENTRALIZED PROCESSING CENTER (CPC), INCOME TAX DEPARTMENT, BENGALURU",
+            "IN THE MATTER OF RECTIFICATION UNDER SECTION 154 OF THE INCOME TAX ACT, 1961",
+            "",
             f"PAN: {pan}",
             f"Assessment Year: {ay}",
             f"Intimation Reference (DIN): {din}",
             f"Date of Intimation u/s 143(1): {date_str}",
-            f"Applicant / Assessee: Resident Individual / HUF",
-            f"",
+            "Applicant / Assessee: Resident Individual / HUF",
+            "",
             f"SUBJECT: APPLICATION UNDER SECTION 154 FOR RECTIFICATION OF MISTAKE APPARENT FROM RECORD IN INTIMATION DATED {date_str}",
-            f"",
-            f"RESPECTFULLY SHOWETH:",
+            "",
+            "RESPECTFULLY SHOWETH:",
             f"1. The Assessee electronically filed the return of income for AY {ay} on or before the statutory due date under Section 139(1), reporting true and full particulars of income, capital gains, and prepaid taxes.",
             f"2. CPC Bengaluru processed the said return under Section 143(1) and issued the captioned Intimation dated {date_str}, raising an unwarranted tax demand of INR {analysis.get('cpc_total_demand', 0.0):,.2f}.",
             f"3. A meticulous reconciliation between the Filed Return and the CPC Intimation reveals mistakes apparent from record to the tune of INR {unjustified_demand:,.2f}:",
-            f""
+            ""
         ]
 
         for idx, d in enumerate(discrepancies, 1):
             lines.append(f"   ({chr(96 + idx)}) {d.get('title')} (Amount: INR {d.get('amount', 0.0):,.2f}):")
             lines.append(f"       Fact: {d.get('description')}")
             lines.append(f"       Statutory Position: {d.get('statutory_ground')}")
-            lines.append(f"")
+            lines.append("")
 
         lines.extend([
-            f"4. LEGAL GROUNDS & JUDICIAL PRECEDENTS:",
-            f"   (a) Section 205 Bar on Recovery: As held by the Hon'ble Delhi High Court in Court on its Own Motion v. UOI (352 ITR 273), where tax has been deducted at source by deductors and remitted, the department cannot deny credit or recover the same from the deductee-assessee.",
-            f"   (b) Consequential Interest under Section 234B/234C: The interest levied by CPC is purely consequential to the wrongful non-grant of TDS credit. Once TDS credits are rightly allowed, no shortfall survives.",
-            f"",
-            f"PRAYER:",
-            f"In view of the above facts, statutory provisions, and binding judicial precedents, the Assessee prays that:",
+            "4. LEGAL GROUNDS & JUDICIAL PRECEDENTS:",
+            "   (a) Section 205 Bar on Recovery: As held by the Hon'ble Delhi High Court in Court on its Own Motion v. UOI (352 ITR 273), where tax has been deducted at source by deductors and remitted, the department cannot deny credit or recover the same from the deductee-assessee.",
+            "   (b) Consequential Interest under Section 234B/234C: The interest levied by CPC is purely consequential to the wrongful non-grant of TDS credit. Once TDS credits are rightly allowed, no shortfall survives.",
+            "",
+            "PRAYER:",
+            "In view of the above facts, statutory provisions, and binding judicial precedents, the Assessee prays that:",
             f"(i)  The mistake apparent from record in Intimation DIN {din} be rectified under Section 154;",
             f"(ii) Full credit for prepaid TDS of INR {sum(d.get('amount', 0.0) for d in discrepancies if 'TDS' in d.get('issue_code', '')):,.2f} as per Form 26AS/AIS be granted;",
-            f"(iii) Consequential interest under Sections 234B and 234C be deleted; and",
+            "(iii) Consequential interest under Sections 234B and 234C be deleted; and",
             f"(iv) The erroneous demand of INR {analysis.get('cpc_total_demand', 0.0):,.2f} be expunged and appropriate revised intimation be issued.",
-            f"",
-            f"Place: India",
+            "",
+            "Place: India",
             f"Date: {datetime.now().strftime('%d-%b-%Y')}",
-            f"Signature: Assessee / Authorized Representative"
+            "Signature: Assessee / Authorized Representative"
         ])
 
         return "\n".join(lines)
@@ -288,7 +288,7 @@ class CpcIntimationEngine:
         rows = analysis.get("variance_rows", [])
 
         lines = [
-            f"CPC SECTION 143(1) INTIMATION VARIANCE & SCRUTINY REPORT",
+            "CPC SECTION 143(1) INTIMATION VARIANCE & SCRUTINY REPORT",
             f"PAN,{analysis.get('pan')}",
             f"Assessment Year,{analysis.get('assessment_year')}",
             f"Intimation DIN,{analysis.get('din')}",

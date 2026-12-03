@@ -34,10 +34,10 @@ class CredentialVault:
                 with open(local_key_file, "rb") as f:
                     self.key = f.read().strip()
         self.fernet = Fernet(self.key)
-        
+
     def encrypt(self, plaintext: str) -> str:
         return self.fernet.encrypt(plaintext.encode()).decode()
-        
+
     def decrypt(self, ciphertext: str) -> str:
         return self.fernet.decrypt(ciphertext.encode()).decode()
 

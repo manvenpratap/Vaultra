@@ -43,7 +43,7 @@ import json
 import logging
 from datetime import datetime, date
 from dataclasses import dataclass
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -182,9 +182,7 @@ class Ecommerce194OEqualisationSieve:
             except Exception:
                 txn_d = date(2024, 4, 1)
 
-            plt_id = txn.get("platform_id", "")
             part_id = txn.get("participant_id", "")
-            platform = platforms.get(plt_id, {})
             participant = participants.get(part_id, {})
 
             regime = txn.get("regime_applicable", "")

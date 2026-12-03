@@ -24,6 +24,8 @@ import numpy as np
 from market_data.historical import HistoricalDataService
 from market_data.symbols import FNO_LOT_SIZES
 from orchestrator.quant_analytics import compute_sharpe_diagnostics, compute_kelly_sizing
+from .statutory_costs import calculate_indian_statutory_costs
+from .backtest_robustness import run_robustness_battery, build_tearsheet_html
 
 SEGMENT_TO_PRODUCT: Dict[str, str] = {
     "delivery": "CNC",
@@ -60,10 +62,6 @@ def sanitize_json_values(obj: Any) -> Any:
     elif isinstance(obj, (list, tuple)):
         return [sanitize_json_values(v) for v in obj]
     return obj
-
-
-from .statutory_costs import calculate_indian_statutory_costs
-from .backtest_robustness import run_robustness_battery, build_tearsheet_html
 
 
 class BacktestEngine:
@@ -295,8 +293,8 @@ class BacktestEngine:
         sma200 = close.rolling(window=200).mean().fillna(sma50)
 
         trend_strategies = {
-            "sma_cross", "ema_cross", "supertrend", "donchian", 
-            "weinstein_stage", "keltner_squeeze", "macd", 
+            "sma_cross", "ema_cross", "supertrend", "donchian",
+            "weinstein_stage", "keltner_squeeze", "macd",
             "darvas_box", "chandelier_trend", "dual_momentum"
         }
         mean_reversion_strategies = {"connors_rsi2", "rsi", "bollinger"}
@@ -330,9 +328,9 @@ class BacktestEngine:
         return clean_buy, clean_sell
 
     def _generate_signals(
-        self, 
-        df: pd.DataFrame, 
-        strategy: str, 
+        self,
+        df: pd.DataFrame,
+        strategy: str,
         params: Dict[str, Any],
         bm_df: Optional[pd.DataFrame] = None,
         noise_filter: bool = False,
@@ -439,7 +437,7 @@ class BacktestEngine:
 
             sma_trend = close.rolling(window=trend_p).mean()
             sma_exit = close.rolling(window=exit_p).mean()
-            
+
             delta = close.diff()
             gain = (delta.where(delta > 0, 0)).rolling(window=rsi_p).mean()
             loss = (-delta.where(delta < 0, 0)).rolling(window=rsi_p).mean()
@@ -479,7 +477,7 @@ class BacktestEngine:
             squeeze_on = pd.Series((bb_upper < kc_upper) & (bb_lower > kc_lower), index=df.index)
             # Squeeze fires when BB expands outside KC
             squeeze_fire = pd.Series((bb_upper >= kc_upper) | (bb_lower <= kc_lower), index=df.index)
-            
+
             buy_cond = (squeeze_on.shift(1).fillna(False)) & squeeze_fire & (mom > 0) & (mom > mom.shift(1))
             sell_cond = (mom < 0) | (mom < mom.shift(1))
 
@@ -884,9 +882,9 @@ class BacktestEngine:
     # ── Benchmark Curve ───────────────────────────────────────────────────────
 
     def _compute_benchmark_curve(
-        self, 
-        bm_df: pd.DataFrame, 
-        df: pd.DataFrame, 
+        self,
+        bm_df: pd.DataFrame,
+        df: pd.DataFrame,
         initial_capital: float
     ) -> List[Dict[str, Any]]:
         if bm_df.empty:
@@ -1163,9 +1161,9 @@ class BacktestEngine:
     # ── Monte Carlo Simulation Engine (1,000 Iterations) ───────────────────────
 
     def _run_monte_carlo(
-        self, 
-        trade_pnls: List[float], 
-        n_simulations: int = 1000, 
+        self,
+        trade_pnls: List[float],
+        n_simulations: int = 1000,
         initial_capital: float = 100000.0
     ) -> Dict[str, Any]:
         """
@@ -1440,8 +1438,8 @@ class BacktestEngine:
         bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
 
         strategies_to_test = strategy_types or [
-            "sma_cross", "ema_cross", "rsi", "macd", "bollinger", 
-            "supertrend", "donchian", "dual_momentum", "connors_rsi2", 
+            "sma_cross", "ema_cross", "rsi", "macd", "bollinger",
+            "supertrend", "donchian", "dual_momentum", "connors_rsi2",
             "keltner_squeeze", "weinstein_stage", "darvas_box", "chandelier_trend"
         ]
 
@@ -1683,7 +1681,7 @@ class BacktestEngine:
         else:
             regime = "MEAN_REVERTING_RANGE"
             regime_label = "Range-Bound Accumulation (Mean Reverting Channel)"
-            trend_desc = f"Asset oscillates inside structural bands without directional conviction; statistically rewards mean-reversion and statistical reversion models."
+            trend_desc = "Asset oscillates inside structural bands without directional conviction; statistically rewards mean-reversion and statistical reversion models."
 
         noise_level = "LOW" if recent_er >= 0.40 else ("MODERATE" if recent_er >= 0.26 else "HIGH_CHOP")
 

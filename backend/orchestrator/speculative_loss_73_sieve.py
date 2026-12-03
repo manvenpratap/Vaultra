@@ -45,7 +45,7 @@ import io
 import csv
 import json
 import logging
-from datetime import datetime, date
+from datetime import datetime
 from typing import Dict, List, Any, Optional
 
 logger = logging.getLogger(__name__)

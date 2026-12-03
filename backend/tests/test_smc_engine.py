@@ -6,12 +6,11 @@ import sys
 import os
 import asyncio
 import pandas as pd
-import numpy as np
 
 # Ensure backend root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from orchestrator.smc_engine import SMCEngine, OrderBlock, FairValueGap
+from orchestrator.smc_engine import SMCEngine
 from api.smc import get_smc_zones, get_smc_scanner
 
 

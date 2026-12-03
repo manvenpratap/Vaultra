@@ -1,12 +1,10 @@
 """
 Tests for NiftyRegimeEngine and FiiDiiFlowEngine.
 """
-import datetime
 import pandas as pd
-import numpy as np
 
-from orchestrator.nifty_regime import NiftyRegimeEngine, DDRecord
-from orchestrator.fii_dii_flow import FiiDiiFlowEngine, DailyFlowRecord
+from orchestrator.nifty_regime import NiftyRegimeEngine
+from orchestrator.fii_dii_flow import FiiDiiFlowEngine
 
 def test_distribution_day_detection():
     engine = NiftyRegimeEngine()

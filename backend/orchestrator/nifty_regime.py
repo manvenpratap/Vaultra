@@ -124,7 +124,6 @@ class NiftyRegimeEngine:
 
         closes = clean_df["CLOSE"].to_numpy(dtype=float)
         highs = clean_df["HIGH"].to_numpy(dtype=float)
-        lows = clean_df["LOW"].to_numpy(dtype=float)
         volumes = clean_df["VOLUME"].to_numpy(dtype=float)
         dates = clean_df["DATE"].astype(str).to_numpy()
         n = len(clean_df)

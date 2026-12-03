@@ -21,7 +21,7 @@ def test_is_spot_index_detection():
     assert is_spot_index("BSE:SENSEX") is True
     assert is_spot_index("NIFTY IT") is True
     assert is_spot_index("NIFTY AUTO") is True
-    
+
     # Tradable derivatives and equities/ETFs should NOT be flagged
     assert is_spot_index("RELIANCE") is False
     assert is_spot_index("TCS") is False
@@ -35,7 +35,7 @@ async def test_orders_api_rejects_spot_indices():
     mock_request = MagicMock()
     mock_orchestrator = MagicMock()
     mock_request.app.state.orchestrator = mock_orchestrator
-    
+
     # Attempting to buy NIFTY 50
     order = OrderRequest(
         symbol="NIFTY 50",
@@ -54,7 +54,7 @@ async def test_orders_api_rejects_spot_indices():
         assert "NIFTY26NOVFUT" in e.detail
     assert threw is True
     assert mock_orchestrator.execute_order_basket.called is False
-    
+
     # Attempting to buy BANKNIFTY
     order_bn = OrderRequest(
         symbol="BANKNIFTY",
@@ -76,7 +76,7 @@ async def test_orchestrator_rejects_spot_indices():
     mock_tm = MagicMock()
     mock_tm.get_all_clients.return_value = []
     orch = MultiBrokerOrchestrator(mock_tm)
-    
+
     threw = False
     try:
         await orch.execute_order_basket(

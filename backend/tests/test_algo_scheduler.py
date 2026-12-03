@@ -236,8 +236,6 @@ class TestAlgoScheduler(unittest.TestCase):
 
     def test_exchange_holidays_detection_and_rollover(self):
         import datetime
-        from zoneinfo import ZoneInfo
-        KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
         sched = AlgoScheduler()
 
         # Republic Day 2026-01-26 is a known trading holiday

@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import asyncio
 from config import AccountConfig
-from brokers.upstox import UpstoxClient, _UPSTOX_INSTRUMENT_CACHE
+from brokers.upstox import UpstoxClient
 
 
 def test_upstox_instrument_token_resolution():

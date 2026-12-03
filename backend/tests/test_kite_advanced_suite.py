@@ -12,11 +12,54 @@ Covers Phases 1 through 7:
 import sys
 import os
 import asyncio
+from typing import cast, Any, Dict
+from unittest.mock import AsyncMock, MagicMock
+from fastapi import WebSocket
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
+from api.derivatives import _classify_buildup
+from api.gtt import _TRAILING_GTT_RULES
+from api.market import (
+    _calculate_monthly_expiry_info,
+    _compute_local_contract_note,
+    _compute_local_order_margins,
+    _scan_cross_vault_arbitrage,
+    ArbitrageExecuteRequest,
+    execute_cross_vault_arbitrage,
+    get_auction_opportunities,
+)
+from api.mf import (
+    _SMART_SIP_RULES,
+    _SWP_PLANS,
+    compute_dip_catcher_compounding,
+    compute_sip_compounding,
+    delete_swp_plan,
+    execute_dip_boost,
+    ExecuteDipBoostRequest,
+    execute_swp_step,
+    get_smart_sip_market_condition,
+    get_swp_plans,
+    optimize_swp_schedule,
+    register_swp_plan,
+    simulate_dip_yield,
+    SimulateDipYieldRequest,
+    simulate_transition_tax,
+    SimulateTransitionTaxRequest,
+    SWPExecuteStepRequest,
+    SWPPlanRequest,
+    SWPRegisterRequest,
+)
+from api.reports import CORRELATED_PROXIES, _compute_fifo_tax_lots, get_pnl_report, NSE_DIVIDEND_PROFILES
+from brokers.base import PnLRecord, OrderResponse
+from brokers.upstox import UpstoxClient
+from brokers.zerodha import ZerodhaClient
+from config import AccountConfig
+from market_data.websocket_proxy import MarketDataBroadcaster
+from orchestrator.mf_overlap_engine import MFOverlapEngine
+from orchestrator.smart_order_router import SmartOrderRouter
+
 # ── Phase 1: Virtual Contract Note & Order Margins ───────────────────────────
-from api.market import _compute_local_contract_note, _compute_local_order_margins
 
 def test_phase1_contract_note():
     order = {
@@ -41,9 +84,6 @@ def test_phase1_contract_note():
 
 
 # ── Phase 2: Live MTM WebSocket Broadcaster ──────────────────────────────────
-from typing import cast, Any, Dict
-from fastapi import WebSocket
-from market_data.websocket_proxy import MarketDataBroadcaster
 
 class MockWebSocket:
     def __init__(self):
@@ -81,8 +121,6 @@ async def test_phase2_live_mtm():
 
 
 # ── Phase 3: Tax-Loss Harvesting & Section 112A Tax Lot Engine ────────────────
-from api.reports import CORRELATED_PROXIES, _compute_fifo_tax_lots, get_pnl_report
-from brokers.base import PnLRecord
 
 def test_phase3_tax_harvesting():
     assert "HDFCBANK" in CORRELATED_PROXIES
@@ -176,7 +214,6 @@ def test_phase3_tax_harvesting():
 
 
 # ── Phase 4: Dynamic Trailing GTT & Multi-Vault Replicator ────────────────────
-from api.gtt import _TRAILING_GTT_RULES
 
 def test_phase4_trailing_gtt():
     trigger_id = 99902
@@ -201,28 +238,6 @@ def test_phase4_trailing_gtt():
 
 
 # ── Phase 5: Smart SIP & Scheme Consolidation ────────────────────────────────
-from api.mf import (
-    _SMART_SIP_RULES, 
-    compute_sip_compounding, 
-    compute_dip_catcher_compounding,
-    get_smart_sip_market_condition,
-    simulate_dip_yield,
-    execute_dip_boost,
-    SimulateDipYieldRequest,
-    ExecuteDipBoostRequest,
-    simulate_transition_tax, 
-    SimulateTransitionTaxRequest,
-    get_swp_plans,
-    optimize_swp_schedule,
-    register_swp_plan,
-    execute_swp_step,
-    delete_swp_plan,
-    SWPPlanRequest,
-    SWPRegisterRequest,
-    SWPExecuteStepRequest,
-    _SWP_PLANS
-)
-from orchestrator.mf_overlap_engine import MFOverlapEngine
 
 def test_phase5_smart_sip():
     rule_id = "SMART-SUITE-01"
@@ -551,7 +566,6 @@ def test_phase5_smart_sip():
 
 
 # ── Phase 6: F&O Open Interest & Portfolio Beta Hedging ──────────────────────
-from api.derivatives import _classify_buildup
 
 def test_phase6_derivatives_hedging():
     assert _classify_buildup(1.0, 2.0) == "LONG_BUILDUP"
@@ -568,8 +582,6 @@ def test_phase6_derivatives_hedging():
 
 
 # ── Phase 7: Exchange Auction Scanner ────────────────────────────────────────
-from api.market import get_auction_opportunities
-from unittest.mock import AsyncMock, MagicMock
 
 def test_phase7_auction_scanner():
     held_qty = 50
@@ -681,7 +693,6 @@ def test_phase7_auction_scanner():
 
 
 # ── Phase 8: Consolidated Holdings Dividend Income & Section 194 TDS ──────────
-from api.reports import NSE_DIVIDEND_PROFILES
 
 def test_phase8_dividend_income():
     assert "COALINDIA" in NSE_DIVIDEND_PROFILES
@@ -705,8 +716,6 @@ def test_phase8_dividend_income():
 
 
 # ── Phase 9: Cross-Vault Arbitrage & Basis Spread Scanner ────────────────────
-from api.market import _calculate_monthly_expiry_info, _scan_cross_vault_arbitrage, execute_cross_vault_arbitrage, ArbitrageExecuteRequest
-from unittest.mock import MagicMock
 
 def test_phase9_cross_vault_arbitrage():
     # 1. Expiry calculation check
@@ -764,11 +773,6 @@ def test_phase9_cross_vault_arbitrage():
 
 
 # ── Phase 10: Multi-Broker Smart Order Router (SOR) & Best Execution ─────────
-from orchestrator.smart_order_router import SmartOrderRouter
-from config import AccountConfig
-from brokers.zerodha import ZerodhaClient
-from brokers.upstox import UpstoxClient
-from brokers.base import OrderResponse
 
 class _MockTokenManager:
     def __init__(self, clients):

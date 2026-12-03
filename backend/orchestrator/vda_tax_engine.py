@@ -16,7 +16,7 @@ Implements:
 import os
 import json
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
@@ -301,8 +301,8 @@ class VdaTaxEngine:
 
         lines = [
             "SCHEDULE VDA & SECTION 115BBH CRYPTO TAX AUDIT REPORT",
-            f"Assessment Year,2026-27",
-            f"Financial Year,2025-26",
+            "Assessment Year,2026-27",
+            "Financial Year,2025-26",
             f"Total Transactions Count,{summary.get('total_transactions', 0)}",
             f"Total Gross Consideration (INR),{summary.get('total_gross_consideration', 0.0):.2f}",
             f"Total Cost of Acquisition (INR),{summary.get('total_cost_of_acquisition', 0.0):.2f}",

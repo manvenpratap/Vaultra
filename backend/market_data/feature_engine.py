@@ -19,7 +19,7 @@ class FeatureEngine:
         if not HAS_PANDAS_TA:
             logger.warning("pandas_ta not available, returning raw DataFrame.")
             return df
-        
+
         df.ta.rsi(length=14, append=True)
         df.ta.macd(append=True)
         df.ta.bbands(append=True)

@@ -166,22 +166,38 @@ class VaultraKiteSession:
     """
 
     # Expose constants on the class for external access
-    PRODUCT_MIS  = PRODUCT_MIS;  PRODUCT_CNC = PRODUCT_CNC
-    PRODUCT_NRML = PRODUCT_NRML; PRODUCT_CO  = PRODUCT_CO
-    ORDER_TYPE_MARKET = ORDER_TYPE_MARKET; ORDER_TYPE_LIMIT = ORDER_TYPE_LIMIT
-    ORDER_TYPE_SLM    = ORDER_TYPE_SLM;    ORDER_TYPE_SL    = ORDER_TYPE_SL
-    VARIETY_REGULAR = VARIETY_REGULAR; VARIETY_CO = VARIETY_CO
-    VARIETY_AMO = VARIETY_AMO; VARIETY_ICEBERG = VARIETY_ICEBERG
+    PRODUCT_MIS = PRODUCT_MIS
+    PRODUCT_CNC = PRODUCT_CNC
+    PRODUCT_NRML = PRODUCT_NRML
+    PRODUCT_CO = PRODUCT_CO
+    ORDER_TYPE_MARKET = ORDER_TYPE_MARKET
+    ORDER_TYPE_LIMIT = ORDER_TYPE_LIMIT
+    ORDER_TYPE_SLM = ORDER_TYPE_SLM
+    ORDER_TYPE_SL = ORDER_TYPE_SL
+    VARIETY_REGULAR = VARIETY_REGULAR
+    VARIETY_CO = VARIETY_CO
+    VARIETY_AMO = VARIETY_AMO
+    VARIETY_ICEBERG = VARIETY_ICEBERG
     VARIETY_AUCTION = VARIETY_AUCTION
-    VALIDITY_DAY = VALIDITY_DAY; VALIDITY_IOC = VALIDITY_IOC; VALIDITY_TTL = VALIDITY_TTL
-    EXCHANGE_NSE = EXCHANGE_NSE; EXCHANGE_BSE = EXCHANGE_BSE
-    EXCHANGE_NFO = EXCHANGE_NFO; EXCHANGE_CDS = EXCHANGE_CDS
-    EXCHANGE_BFO = EXCHANGE_BFO; EXCHANGE_MCX = EXCHANGE_MCX; EXCHANGE_BCD = EXCHANGE_BCD
-    TRANSACTION_TYPE_BUY  = TRANSACTION_TYPE_BUY
+    VALIDITY_DAY = VALIDITY_DAY
+    VALIDITY_IOC = VALIDITY_IOC
+    VALIDITY_TTL = VALIDITY_TTL
+    EXCHANGE_NSE = EXCHANGE_NSE
+    EXCHANGE_BSE = EXCHANGE_BSE
+    EXCHANGE_NFO = EXCHANGE_NFO
+    EXCHANGE_CDS = EXCHANGE_CDS
+    EXCHANGE_BFO = EXCHANGE_BFO
+    EXCHANGE_MCX = EXCHANGE_MCX
+    EXCHANGE_BCD = EXCHANGE_BCD
+    TRANSACTION_TYPE_BUY = TRANSACTION_TYPE_BUY
     TRANSACTION_TYPE_SELL = TRANSACTION_TYPE_SELL
-    GTT_TYPE_OCO = GTT_TYPE_OCO; GTT_TYPE_SINGLE = GTT_TYPE_SINGLE
-    MARGIN_EQUITY = MARGIN_EQUITY; MARGIN_COMMODITY = MARGIN_COMMODITY
-    MODE_LTP = MODE_LTP; MODE_QUOTE = MODE_QUOTE; MODE_FULL = MODE_FULL
+    GTT_TYPE_OCO = GTT_TYPE_OCO
+    GTT_TYPE_SINGLE = GTT_TYPE_SINGLE
+    MARGIN_EQUITY = MARGIN_EQUITY
+    MARGIN_COMMODITY = MARGIN_COMMODITY
+    MODE_LTP = MODE_LTP
+    MODE_QUOTE = MODE_QUOTE
+    MODE_FULL = MODE_FULL
 
     def __init__(self, debug: bool = False, timeout: int = 15):
         self.debug    = debug
@@ -667,9 +683,12 @@ class VaultraKiteSession:
             "tradingsymbol":    tradingsymbol,
             "transaction_type": transaction_type,
         }
-        if quantity  is not None: params["quantity"] = quantity
-        if amount    is not None: params["amount"]   = amount
-        if tag       is not None: params["tag"]      = tag
+        if quantity is not None:
+            params["quantity"] = quantity
+        if amount is not None:
+            params["amount"] = amount
+        if tag is not None:
+            params["tag"] = tag
         return self._post("mf.order.place", params=params)
 
     def cancel_mf_order(self, order_id: str) -> Dict[str, Any]:
@@ -715,9 +734,12 @@ class VaultraKiteSession:
             "instalments":   instalments,
             "frequency":     frequency,
         }
-        if initial_amount  is not None: params["initial_amount"]  = initial_amount
-        if instalment_day  is not None: params["instalment_day"]  = instalment_day
-        if tag             is not None: params["tag"]             = tag
+        if initial_amount is not None:
+            params["initial_amount"] = initial_amount
+        if instalment_day is not None:
+            params["instalment_day"] = instalment_day
+        if tag is not None:
+            params["tag"] = tag
         return self._post("mf.sip.place", params=params)
 
     def modify_mf_sip(
@@ -736,11 +758,16 @@ class VaultraKiteSession:
             status: 'active' or 'paused'
         """
         params: Dict[str, Any] = {}
-        if amount         is not None: params["amount"]        = amount
-        if status         is not None: params["status"]        = status
-        if instalments    is not None: params["instalments"]   = instalments
-        if frequency      is not None: params["frequency"]     = frequency
-        if instalment_day is not None: params["instalment_day"] = instalment_day
+        if amount is not None:
+            params["amount"] = amount
+        if status is not None:
+            params["status"] = status
+        if instalments is not None:
+            params["instalments"] = instalments
+        if frequency is not None:
+            params["frequency"] = frequency
+        if instalment_day is not None:
+            params["instalment_day"] = instalment_day
         return self._put("mf.sip.modify", url_args={"sip_id": sip_id}, params=params)
 
     def cancel_mf_sip(self, sip_id: str) -> Dict[str, Any]:
@@ -871,17 +898,14 @@ class VaultraKiteSession:
         if self.debug:
             log.debug(f"→ {method} {url}  params={params}")
 
-        try:
-            r = self.reqsession.request(
-                method, url,
-                json=json_params, data=data_params,
-                params=query_params,
-                headers=headers,
-                timeout=self.timeout,
-                allow_redirects=True,
-            )
-        except Exception as exc:
-            raise exc
+        r = self.reqsession.request(
+            method, url,
+            json=json_params, data=data_params,
+            params=query_params,
+            headers=headers,
+            timeout=self.timeout,
+            allow_redirects=True,
+        )
 
         if self.debug:
             log.debug(f"← {r.status_code} {r.content[:200]}")

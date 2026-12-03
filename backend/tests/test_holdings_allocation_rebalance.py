@@ -35,7 +35,7 @@ class TestHoldingsAllocationRebalance(unittest.TestCase):
             {"account_id": "vault_gamma", "label": "Vault Gamma", "broker": "ZERODHA", "stock_value": 0.0, "mf_value": 1140000.0, "cash_balance": 0.0},         # ₹11.4L holdings (14.25%)
             {"account_id": "vault_delta", "label": "Vault Delta", "broker": "ZERODHA", "stock_value": 200000.0, "mf_value": 0.0, "cash_balance": 10000.0},     # ₹2.0L holdings (2.5%)
         ]
-        
+
         # User sets custom rebalance targets: Vault Alpha: 50%, Vault Gamma: 25%, Vault Beta: 15%, Vault Delta: 10%
         account_targets = {
             "vault_alpha": 50.0,
@@ -67,7 +67,7 @@ class TestHoldingsAllocationRebalance(unittest.TestCase):
         self.assertIsNotNone(plan)
         self.assertIn("account_simulation", plan)
         sim = {item["account_id"]: item for item in plan["account_simulation"]}
-        
+
         # Vault Alpha holdings pct is ~75%, target is 50%, drift is ~25%
         self.assertIn("vault_alpha", sim)
         self.assertAlmostEqual(sim["vault_alpha"]["target"], 50.0, delta=0.5)
@@ -110,7 +110,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
 
         self.assertTrue(result["success"] if "success" in result else len(result["folios"]) > 0)
         self.assertEqual(len(result["folios"]), 2)
-        
+
         direct_f = next(f for f in result["folios"] if not f["is_regular_plan"])
         regular_f = next(f for f in result["folios"] if f["is_regular_plan"])
 
@@ -508,7 +508,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
 
         reconciler = AisTaxReconciler(trades=sample_trades, dividend_records=sample_dividends)
         sample_ais = reconciler.generate_sample_ais(financial_year="2024-25")
-        
+
         self.assertIn("taxpayerInfo", sample_ais)
         self.assertIn("tdsDetails", sample_ais)
         self.assertIn("sftDetails", sample_ais)
@@ -731,7 +731,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
                 "amount": 50000.0,
                 "taxpayer_pan": "ABCDE1234F"
             })
-            e2 = optimizer.add_deduction_entry({
+            optimizer.add_deduction_entry({
                 "financial_year": "2024-25",
                 "section": "80C",
                 "category": "PPF",
@@ -739,7 +739,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
                 "amount": 50000.0,
                 "taxpayer_pan": "ABCDE1234F"
             })
-            e3 = optimizer.add_deduction_entry({
+            optimizer.add_deduction_entry({
                 "financial_year": "2024-25",
                 "section": "80CCD_1B",
                 "category": "NPS_TIER_1",
@@ -747,7 +747,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
                 "amount": 50000.0,
                 "taxpayer_pan": "ABCDE1234F"
             })
-            e4 = optimizer.add_deduction_entry({
+            optimizer.add_deduction_entry({
                 "financial_year": "2024-25",
                 "section": "80D",
                 "category": "HEALTH_INSURANCE_SELF",
@@ -787,8 +787,8 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             # 3. Test 3-Year Lock-in Calendar
             schedule = optimizer.get_elss_lockin_schedule(as_of_date=date(2025, 1, 1), taxpayer_pan="ABCDE1234F")
             self.assertEqual(len(schedule), 2)
-            old_lot = next(l for l in schedule if l["lot_id"] == "TEST-ELSS-OLD")
-            new_lot = next(l for l in schedule if l["lot_id"] == "TEST-ELSS-NEW")
+            old_lot = next(lot for lot in schedule if lot["lot_id"] == "TEST-ELSS-OLD")
+            new_lot = next(lot for lot in schedule if lot["lot_id"] == "TEST-ELSS-NEW")
 
             self.assertFalse(old_lot["is_locked"])
             self.assertEqual(old_lot["status"], "UNLOCKED_HARVEST_READY")
@@ -1925,7 +1925,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
 
         try:
             sieve = BankingComplianceSieve(data_path=test_db)
-            
+
             # Initial state should be 5 default transactions initialized
             records = sieve.get_records()
             self.assertEqual(len(records), 5)
@@ -2008,7 +2008,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
 
         try:
             concierge = IepfRecoveryConcierge(data_path=test_db)
-            
+
             # Initial state: 4 default claims initialized
             claims = concierge.get_claims()
             self.assertEqual(len(claims), 4)
@@ -2625,9 +2625,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         import tempfile
         import shutil
         from orchestrator.cash_withdrawal_194n_sieve import (
-            CashWithdrawal194nSieve,
-            REGULAR_FILER_THRESHOLD,
-            NON_FILER_TIER1_THRESHOLD
+            CashWithdrawal194nSieve
         )
 
         # 1. Test statutory calculation rules
@@ -2747,8 +2745,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         import tempfile
         import shutil
         from orchestrator.speculative_loss_73_sieve import (
-            SpeculativeLoss73Sieve,
-            SPECULATIVE_CARRY_FORWARD_MAX_YEARS
+            SpeculativeLoss73Sieve
         )
 
         # 1. Statutory calculation rules u/s 73(2) and Section 80
@@ -2861,8 +2858,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         import tempfile
         import shutil
         from orchestrator.capital_loss_74_sieve import (
-            CapitalLoss74Sieve,
-            CAPITAL_LOSS_CARRY_FORWARD_MAX_YEARS
+            CapitalLoss74Sieve
         )
 
         # 1. Statutory calculation rules u/s 70, 71, 74 and Section 80
@@ -4480,7 +4476,6 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
 
     def test_orchestrator_consolidation_and_statutory_catalog(self):
         """Validates that orchestrator exposes all core engines, 36 statutory sieves, and metadata catalog."""
-        import orchestrator
         from orchestrator import (
             MultiBrokerOrchestrator,
             PortfolioManager,

@@ -259,8 +259,8 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
 
                 page = context.new_page()
                 page._console_errors = []
-                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
-                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+                page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
 
                 page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=30000)
                 page.locator(".main-content, #root").first.wait_for(state="visible", timeout=15000)
@@ -563,8 +563,8 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 _lock_theme_prefs(ctx, theme)
                 page = ctx.new_page()
                 page._console_errors = []
-                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
-                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+                page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
                 page.goto(f"{BASE_URL}/lab/blotter", wait_until="domcontentloaded", timeout=30000)
                 page.locator("#paper-positions-blotter").wait_for(state="visible", timeout=15000)
                 page.wait_for_timeout(450)
@@ -683,8 +683,8 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 _lock_theme_prefs(ctx, theme)
                 page = ctx.new_page()
                 page._console_errors = []
-                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
-                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+                page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
 
                 page.goto(f"{BASE_URL}/lab/algos/strategies", wait_until="domcontentloaded", timeout=30000)
                 page.wait_for_function("() => document.querySelectorAll('.loading-state-card').length === 0", timeout=20000)
@@ -793,8 +793,8 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 _lock_theme_prefs(ctx, theme)
                 page = ctx.new_page()
                 page._console_errors = []
-                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
-                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+                page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
 
                 page.goto(f"{BASE_URL}/lab/smc", wait_until="networkidle", timeout=30000)
                 page.locator(".smc-table-wrapper").wait_for(state="visible", timeout=15000)
@@ -845,8 +845,8 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 _lock_theme_prefs(ctx, theme)
                 page = ctx.new_page()
                 page._console_errors = []
-                page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
-                page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+                page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+                page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
 
                 page.goto(f"{BASE_URL}/lab/backtest", wait_until="networkidle", timeout=30000)
                 page.locator("button.bt-run-btn").wait_for(state="visible", timeout=15000)

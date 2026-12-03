@@ -11,7 +11,6 @@ import asyncio
 import datetime
 import json
 import logging
-import math
 import os
 from typing import Dict, Any, List, Optional
 from enum import Enum
@@ -464,7 +463,6 @@ class UniverseBacktestManager:
                     best_strat = st
                     best_metrics = cell
 
-            strat_meta = strategy_stats.get(best_strat, {})
             instrument_champions.append({
                 "symbol": sym,
                 "best_strategy_id": best_strat,

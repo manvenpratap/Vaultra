@@ -1,5 +1,6 @@
 """Configuration module for loading environment variables and account details."""
 from __future__ import annotations
+import json
 import os
 import logging
 from dataclasses import dataclass
@@ -7,6 +8,7 @@ from typing import List
 from dotenv import load_dotenv
 
 load_dotenv()
+from auth.credential_vault import vault  # noqa: E402
 logger = logging.getLogger(__name__)
 
 @dataclass
@@ -23,9 +25,6 @@ class AccountConfig:
 
 DEV_MODE: bool = os.getenv("DEV_MODE", "True").lower() in ("true", "1", "yes")
 
-import json
-from auth.credential_vault import vault
-
 def _get_accounts_file() -> str:
     path = os.getenv("ACCOUNTS_FILE") or os.path.expanduser("~/.omnitrader_accounts.json")
     try:
@@ -41,7 +40,7 @@ ACCOUNTS_FILE = _get_accounts_file()
 
 def load_accounts() -> List[AccountConfig]:
     accounts = []
-    
+
     # 1. Load from persistent JSON file if exists
     if os.path.exists(ACCOUNTS_FILE):
         try:
@@ -82,7 +81,7 @@ def load_accounts() -> List[AccountConfig]:
                 label=os.getenv(f"{prefix}_LABEL", f"Zerodha Account {i}"),
                 allocation_weight=float(os.getenv(f"{prefix}_ALLOCATION_WEIGHT", "0.0"))
             ))
-    
+
     for i in range(1, 2):
         prefix = f"UPSTOX_{i}"
         client_id = os.getenv(f"{prefix}_CLIENT_ID")

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import datetime
-import hashlib
 import json
 import logging
 from typing import List, Optional, Any, Dict
@@ -372,7 +371,7 @@ async def get_pnl_report(
     # Filter out rows with 0 buy/sell quantity and 0 realized P&L unless requested
     if not include_unrealized:
         data = [
-            r for r in raw_data 
+            r for r in raw_data
             if (
                 float(r.get("buy_qty") or 0) > 0
                 or float(r.get("sell_qty") or 0) > 0
@@ -486,7 +485,7 @@ async def get_schedule_112a_report(
         to_date = "2025-03-31"
 
     trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
-    
+
     from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
     exporter = Schedule112ATaxExporter(trades)
     res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
@@ -516,7 +515,7 @@ async def export_schedule_112a_csv(
         to_date = "2025-03-31"
 
     trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
-    
+
     from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
     exporter = Schedule112ATaxExporter(trades)
     res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
@@ -546,7 +545,7 @@ async def export_schedule_111a_csv(
         to_date = "2025-03-31"
 
     trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
-    
+
     from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
     exporter = Schedule112ATaxExporter(trades)
     res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
@@ -4032,7 +4031,7 @@ async def get_tax_loss_harvesting_opportunities(
             is_long_term = False
             tax_rate = 12.5 if is_long_term else 20.0
             tax_savings = round(loss_amount * (tax_rate / 100.0), 2)
-            
+
             proxy_info = CORRELATED_PROXIES.get(sym, DEFAULT_FALLBACK_PROXY)
 
             acc_meta = account_map.get(acc, {
@@ -4606,7 +4605,7 @@ async def get_fund_balance(request: Request, account_id: Optional[str] = Query(N
         clients = orchestrator.get_clients(authenticated_only=True)
         if account_id and account_id != 'ALL':
             clients = [b for b in clients if getattr(b, 'account_id', '') == account_id]
-        
+
         if clients:
             results = await asyncio.gather(*(c.get_margins() for c in clients), return_exceptions=True)
             for c, m in zip(clients, results):

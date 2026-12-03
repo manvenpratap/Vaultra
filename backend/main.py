@@ -1,6 +1,8 @@
 """Main application entry point."""
 from __future__ import annotations
 import asyncio
+import socket
+import time as _time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,12 +30,12 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting Vaultra API...")
-    
+
     # Initialize Core Services
     state_db.init_db()
     token_manager = TokenManager()
     await token_manager.connect_all()
-    
+
     orchestrator = MultiBrokerOrchestrator(token_manager)
     portfolio_manager = PortfolioManager(orchestrator)
     risk_manager = RiskManager()
@@ -42,7 +44,7 @@ async def lifespan(app: FastAPI):
     smart_order_router = SmartOrderRouter(orchestrator, token_manager)
     market_broadcaster = MarketDataBroadcaster()
     market_broadcaster.set_services(portfolio_manager, orchestrator, smart_order_router)
-    
+
     # Store in app state
     app.state.token_manager = token_manager
     app.state.orchestrator = orchestrator
@@ -52,14 +54,14 @@ async def lifespan(app: FastAPI):
     app.state.algo_scheduler = algo_scheduler
     app.state.smart_order_router = smart_order_router
     app.state.market_broadcaster = market_broadcaster
-    
+
     # Start background tasks
     if algo_scheduler.deployment is not None:
         algo_scheduler.start_background_monitor()
     bg_task = asyncio.create_task(market_broadcaster.start_market_stream())
-    
+
     yield
-    
+
     logger.info("Shutting down Vaultra API...")
     algo_scheduler.stop_background_monitor()
     market_broadcaster.is_running = False
@@ -76,8 +78,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-import socket
 
 def get_lan_ip() -> str:
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -118,7 +118,6 @@ async def root_status():
         "authenticated_vaults": active_vaults
     }
 
-import time as _time
 _PROCESS_START_TS = _time.time()
 
 @app.get("/health")

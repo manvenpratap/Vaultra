@@ -15,7 +15,7 @@ def test_vcp_screener_stage2_and_contractions():
     # Generate 120 sessions of data with an uptrend and tight consolidation at the end
     n = 120
     dates = [f"2026-06-{i:02d}" for i in range(1, n + 1)]
-    
+
     # Prices trending up from 500 to 1000
     base_price = np.linspace(500, 1000, n)
     # Add a 3T contraction in the last 60 sessions:

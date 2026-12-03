@@ -21,6 +21,15 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 import state_db
+from market_data.symbols import (
+    apportion_units,
+    INDEX_SPOT_QUOTES,
+    get_lot_size,
+    resolve_live_option_contract,
+    resolve_symbol_exchange,
+    round_to_tick,
+    sync_live_fno_instruments,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -71,17 +80,6 @@ DEFAULT_STATUTORY_HOLIDAYS: Dict[str, Dict[str, Any]] = {
     "2026-11-24": {"date": "2026-11-24", "description": "Gurunanak Jayanti", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
     "2026-12-25": {"date": "2026-12-25", "description": "Christmas", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
 }
-
-
-from market_data.symbols import (
-    apportion_units,
-    INDEX_SPOT_QUOTES,
-    get_lot_size,
-    resolve_live_option_contract,
-    resolve_symbol_exchange,
-    round_to_tick,
-    sync_live_fno_instruments,
-)
 
 DEFAULT_RISK_GUARDS: Dict[str, Any] = {
     "max_order_size_lots": 20,
@@ -973,7 +971,6 @@ class AlgoScheduler:
         # 4. Margin & Cash Adequacy per Target Vault
         margin_errs: List[str] = []
         margin_ok_details: List[str] = []
-        first_order_margin_client = next(iter(vault_clients.values()), None)
         if not vault_clients:
             checks.append({"key": "margins", "label": "Vault Margin Adequacy", "ok": False, "detail": "Skipped — target vaults unauthenticated"})
         else:

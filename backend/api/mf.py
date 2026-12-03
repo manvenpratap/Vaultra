@@ -419,12 +419,12 @@ def compute_dip_catcher_compounding(
     # Dip-catcher: on dip months (dips_per_year / 12 of months), multiplier applies (e.g. 1.35x average)
     boost_multiplier_avg = 1.0 + ((max_multiplier - 1.0) * 0.70)
     dip_prob = min(0.5, dips_per_year / 12.0)
-    
+
     # Enhanced annual rate due to dollar-cost averaging into oversold troughs
     irr_alpha_pct = round(min(4.0, max(1.5, 2.2 + (volatility_pct * 0.04))), 2)
     dynamic_cagr = round(annual_cagr + irr_alpha_pct, 2)
     r_dynamic = (1.0 + (dynamic_cagr / 100.0)) ** (1.0 / 12.0) - 1.0
-    
+
     # Average monthly contribution taking into account dip boosts
     avg_monthly_invested = baseline_monthly * ((1.0 - dip_prob) + dip_prob * boost_multiplier_avg)
     dynamic_invested = round(avg_monthly_invested * total_months, 2)
@@ -432,7 +432,7 @@ def compute_dip_catcher_compounding(
         avg_monthly_invested * (((1.0 + r_dynamic) ** total_months - 1.0) / r_dynamic) * (1.0 + r_dynamic),
         2
     )
-    
+
     wealth_delta = round(dynamic_corpus - static_corpus, 2)
     extra_units_pct = round(((dynamic_corpus / dynamic_invested) / (static_corpus / static_invested) - 1.0) * 100.0, 2) if static_invested > 0 else 0.0
 
@@ -882,7 +882,7 @@ async def resolve_direct_conflict(req: ResolveDirectConflictRequest, request: Re
         turnover = price * qty if price > 0 else (req.trim_amount or 0.0)
         costs = calculate_indian_statutory_costs(turnover=turnover, side="SELL", product="CNC", brokerage_fixed=0.0)
         target_accounts = [req.account_id] if req.account_id and req.account_id != "ALL" else "ALL"
-        
+
         order_res = []
         if orchestrator and hasattr(orchestrator, "execute_order_basket"):
             try:
@@ -1322,13 +1322,11 @@ async def optimize_swp_schedule(req: SWPPlanRequest, request: Request):
             exempt_used = round(min(gain_slice, rem_exemption), 2)
             rem_exemption = max(0.0, rem_exemption - exempt_used)
             taxable_gain = round(max(0.0, gain_slice - exempt_used), 2)
-            tax_rate = 12.5
             tax_drag = round(taxable_gain * 0.125, 2)
             tax_status = "100% EXEMPT (Sec 112A)" if taxable_gain == 0 else f"PARTIAL LTCG @ 12.5% (₹{exempt_used:,.0f} Exempt)"
         else:
             exempt_used = 0.0
             taxable_gain = gain_slice
-            tax_rate = 20.0
             tax_drag = round(taxable_gain * 0.20, 2)
             tax_status = "STCG @ 20.0% (Under 365 Days)"
 
@@ -1853,7 +1851,6 @@ async def get_mf_ai_conviction(
 
         cat = _classify_mf_category(fname)
         upper_name = fname.upper()
-        is_regular = "REGULAR" in upper_name or ("DIRECT" not in upper_name and "ETF" not in upper_name and "INDEX" not in upper_name)
         plan_type = "REGULAR" if "REGULAR" in upper_name else ("DIRECT" if "DIRECT" in upper_name else "STANDARD")
         peer_count = len(category_schemes.get(cat, set()))
 
@@ -2162,7 +2159,6 @@ def _match_mf_to_etf(
 
 def _evaluate_etf_universe_sync(monthly_amount: float, source_ter: float) -> List[Dict[str, Any]]:
     import yfinance as yf
-    import numpy as np
 
     yf_syms = [e["yf"] for e in SMART_ETF_UNIVERSE]
     hist = None

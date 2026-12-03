@@ -89,7 +89,7 @@ def test_proxy_egress(proxy_url: str) -> dict:
     import time
     if not proxy_url:
         return {"success": False, "message": "No proxy URL provided"}
-    
+
     start = time.time()
     try:
         ssl_ctx = _get_ssl_context()
@@ -454,7 +454,6 @@ class UpstoxClient(BrokerClient):
             "Accept": "application/json",
             "User-Agent": "Vaultra/1.0"
         }
-        ssl_ctx = _get_ssl_context()
 
         # 1. Test profile endpoint /v2/user/profile
         try:

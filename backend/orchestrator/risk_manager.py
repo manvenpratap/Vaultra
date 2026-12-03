@@ -9,7 +9,6 @@ from datetime import date, timedelta
 from typing import Dict, Any, List, Optional, Tuple
 from orchestrator.portfolio_manager import get_sector
 import state_db
-import state_db
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +63,7 @@ class RiskManager:
         self.max_stock_pct          = max_stock_pct
         self.large_order_threshold  = large_order_threshold
         self.state                  = RiskCircuitState.ARMED_SAFE
-        
+
         # 5 Family Vaults Circuit Breakers & Cooldown Sentinel
         self.account_circuits: Dict[str, Dict[str, Any]] = {
             "vault_huf": {"account_id": "vault_huf", "account_name": "HUF Vault", "daily_drawdown_pct": 0.0, "consecutive_losses": 0, "is_halted": False, "cooldown_until": None, "status": "ARMED_SAFE"},
@@ -790,7 +789,7 @@ class RiskManager:
     def get_risk_status(self, total_family_value: float = 0.0, current_daily_pnl: float = 0.0) -> Dict[str, Any]:
         drawdown_pct = (current_daily_pnl / total_family_value * 100) if total_family_value > 0 else 0.0
         prev_state = self.state
-        
+
         # State machine transition guards
         if total_family_value > 0 and drawdown_pct <= -self.max_daily_loss_pct:
             self.state = RiskCircuitState.CIRCUIT_BREAKER_TRIGGERED

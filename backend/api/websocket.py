@@ -17,7 +17,7 @@ async def websocket_endpoint(websocket: WebSocket):
         pm = websocket.app.state.portfolio_manager
         summary = await pm.get_portfolio_summary()
         await websocket.send_json({"type": "snapshot", "data": summary})
-        
+
         while True:
             data = await websocket.receive_text()
             if not data:

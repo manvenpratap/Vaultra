@@ -205,7 +205,7 @@ async def get_mf_overlap(request: Request, account_id: Optional[str] = None, ref
         pm.get_consolidated_holdings(account_id, force_refresh=refresh),
         pm.get_consolidated_sips(account_id, force_refresh=refresh),
     )
-    
+
     engine = MFOverlapEngine()
     return engine.analyze_overlap(mf_holdings, holdings, sips=sips)
 
@@ -285,7 +285,7 @@ async def get_margins(request: Request, account_id: Optional[str] = None) -> Dic
         total_limit = max(0.0, cash + collateral + used)
 
         util_pct = round((used / total_limit * 100), 2) if total_limit > 0 else 0.0
-        
+
         # Risk band & SEBI peak penalty classification
         net_available = cash + collateral
         if net_available < 0:

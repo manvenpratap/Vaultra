@@ -7,10 +7,10 @@ import time
 import pandas as pd
 import datetime
 import logging
-from typing import Dict, Tuple, Any, cast, Optional
+from typing import Dict, Tuple, Any, cast
 import yfinance as yf
 
-from .symbols import SYMBOL_MAP, clean_symbol
+from .symbols import clean_symbol
 
 logger = logging.getLogger(__name__)
 

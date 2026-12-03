@@ -125,7 +125,6 @@ class AisFeedbackEngine:
             isin1 = r1.get("isin", "")
             date1 = r1.get("transaction_date", "")
             qty1 = float(r1.get("quantity", 0))
-            amt1 = float(r1.get("reported_amount", 0))
             src1 = r1.get("source_type", "")
             sft1 = r1.get("sft_code", "")
 

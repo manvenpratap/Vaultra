@@ -39,7 +39,7 @@ def _get_profile_path() -> str:
     env_path = os.getenv("PROFILE_FILE")
     if env_path:
         return env_path
-    
+
     home_path = os.path.expanduser("~/.vaultra_profile.json")
     try:
         if os.path.exists(home_path):
@@ -52,7 +52,7 @@ def _get_profile_path() -> str:
             return home_path
     except (PermissionError, OSError):
         pass
-    
+
     return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".vaultra_profile.json"))
 
 
@@ -128,7 +128,7 @@ def load_raw_profiles_store() -> dict:
                         return res
     except Exception as e:
         logger.warning(f"Could not load investment profiles from {profile_path}: {e}")
-    
+
     return _IN_MEMORY_PROFILES if _IN_MEMORY_PROFILES.get("global") else defaults_store
 
 
@@ -146,7 +146,7 @@ def load_profile(account_id: Optional[str] = None) -> dict:
         prof = {**DEFAULT_PROFILE, **store["accounts"][account_id], "account_id": account_id}
     else:
         prof = {**DEFAULT_PROFILE, **store.get("global", {}), "account_id": account_id or "ALL"}
-    
+
     if not prof.get("strategy_name"):
         prof["strategy_name"] = _get_strategy_name(
             prof.get("goal", "WEALTH_CREATION"),
@@ -160,7 +160,7 @@ def save_profile(profile: dict, account_id: Optional[str] = None) -> dict:
     """Save profile for a specific account or global."""
     store = load_raw_profiles_store()
     target_id = account_id or profile.get("account_id")
-    
+
     clean_prof = {**DEFAULT_PROFILE, **profile}
     if not clean_prof.get("strategy_name"):
         clean_prof["strategy_name"] = _get_strategy_name(
@@ -220,7 +220,7 @@ async def reset_profile(account_id: Optional[str] = Query(None)):
         del store["accounts"][account_id]
         save_raw_profiles_store(store)
         return {"status": "reset", "account_id": account_id, "profile": DEFAULT_PROFILE}
-    
+
     store["global"] = DEFAULT_PROFILE.copy()
     save_raw_profiles_store(store)
     return {"status": "reset", "account_id": "global", "profile": DEFAULT_PROFILE}

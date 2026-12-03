@@ -345,12 +345,12 @@ class TcsTds206C194QSieve:
                     elif is_non_filer:
                         txn["status"] = "HIGHER_RATE_NON_FILER_APPLIED"
                         txn["conflict_details"] = (
-                            f"Higher 5.0% TCS rate collected under Section 206CCA due to buyer non-filer status."
+                            "Higher 5.0% TCS rate collected under Section 206CCA due to buyer non-filer status."
                         )
                         txn["action_required"] = "FILE_FORM_27EQ_BY_DUE_DATE_WITH_HIGHER_RATE_FLAG"
                     else:
                         txn["status"] = "COMPLIANT_ZERO_CONFLICT"
-                        txn["conflict_details"] = f"0.1% TCS collected and scheduled for Form 27EQ deposit."
+                        txn["conflict_details"] = "0.1% TCS collected and scheduled for Form 27EQ deposit."
                         txn["action_required"] = "FILE_FORM_27EQ_BY_DUE_DATE"
 
             audited_txns.append(txn)

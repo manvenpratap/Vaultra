@@ -15,7 +15,7 @@ import logging
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from orchestrator.algo_scheduler import algo_scheduler, apportion_lots
 
 logger = logging.getLogger(__name__)
@@ -115,11 +115,11 @@ async def get_overview():
     data = load_data()
     if not data:
         raise HTTPException(status_code=500, detail="Portfolio dataset not available")
-    
+
     meta = data.get("_meta", {})
     strategies = data.get("strategyCards", [])
     correlation = data.get("correlation", {})
-    
+
     return {
         "title": "Mindfluential Institutional Algo Portfolio",
         "description": "12 Index Option Strategies on Nifty & Sensex built to run together as a diversified portfolio with daily capital reuse.",
@@ -155,7 +155,7 @@ async def list_strategies(
     """Returns all 12 strategies with filters."""
     data = load_data()
     cards = data.get("strategyCards", [])
-    
+
     result = []
     for card in cards:
         if index and card.get("index", "").upper() != index.upper():
@@ -165,7 +165,7 @@ async def list_strategies(
         if strategy_type and card.get("type", "").lower() != strategy_type.lower():
             continue
         result.append(card)
-        
+
     return {
         "total": len(result),
         "strategies": result
@@ -178,11 +178,11 @@ async def get_strategy_detail(code: str):
     data = load_data()
     cards = data.get("strategyCards", [])
     code_upper = code.upper().strip()
-    
+
     for card in cards:
         if card.get("code") == code_upper:
             return card
-            
+
     raise HTTPException(status_code=404, detail=f"Strategy '{code}' not found")
 
 
@@ -197,7 +197,7 @@ async def calculate_portfolio_allocation(
     configs = data.get("configurations", {})
     cards = data.get("strategyCards", [])
     card_map = {c["code"]: c for c in cards}
-    
+
     # Map capital to tier string
     tier_map = {
         50000: "50K",
@@ -214,19 +214,19 @@ async def calculate_portfolio_allocation(
         closest = min(tiers, key=lambda x: abs(x - capital))
         tier_str = tier_map[closest]
         capital = closest
-        
+
     style_clean = style.capitalize()
     if style_clean not in ["Defensive", "Conservative", "Balanced"]:
         style_clean = "Balanced"
-        
+
     config_key = f"{style_clean}_{tier_str}"
     config = configs.get(config_key)
     if not config:
         raise HTTPException(status_code=404, detail=f"Configuration '{config_key}' not found")
-        
+
     slip_key = "1%" if "1" in slippage else "0%"
     slip_data = config.get("slip", {}).get(slip_key, {})
-    
+
     # Enrich strategy lot allocations
     enriched_strategies = []
     for s_alloc in slip_data.get("strategies", []):
@@ -248,7 +248,7 @@ async def calculate_portfolio_allocation(
             "rr": s_alloc.get("rr", 0),
             "maxDD": s_alloc.get("maxDD", 0)
         })
-        
+
     return {
         "configKey": config_key,
         "style": config.get("style"),
@@ -304,7 +304,7 @@ async def get_connected_family_accounts(request: Request) -> List[Dict[str, Any]
     tm = getattr(request.app.state, "token_manager", None)
     pm = getattr(request.app.state, "portfolio_manager", None)
     accounts = []
-    
+
     # Try getting dynamic breakdown from PortfolioManager
     dyn_breakdowns = {}
     if pm:
@@ -325,7 +325,7 @@ async def get_connected_family_accounts(request: Request) -> List[Dict[str, Any]
             acc_id = a.get("account_id", "")
             u_id = a.get("user_id", "")
             dyn = dyn_breakdowns.get(acc_id) or dyn_breakdowns.get(u_id) or {}
-            
+
             # Prefer dynamic wealth or holdings allocation weight if available
             w = float(dyn.get("share_of_family_wealth_pct", 0.0)) / 100.0 if dyn.get("share_of_family_wealth_pct") else 0.0
             if w <= 0:

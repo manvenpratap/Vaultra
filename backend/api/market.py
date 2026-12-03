@@ -5,7 +5,7 @@ import base64
 import json
 import math
 import requests
-from typing import Any, Optional, Dict, List
+from typing import Any, Optional, Dict, List, Tuple
 from fastapi import APIRouter, Request, Query, HTTPException
 from pydantic import BaseModel
 import datetime
@@ -16,14 +16,13 @@ import re
 import sqlite3
 import threading
 import pandas as pd
-import numpy as np
 import yfinance as yf
 import state_db
 from market_data.historical import HistoricalDataService
 from market_data.feature_engine import FeatureEngine
 from market_data.market_hours import is_market_open, get_master_polling_mode, set_master_polling_mode
 import uuid
-from market_data.symbols import SYMBOL_MAP, clean_symbol, sanitize_json_values
+from market_data.symbols import clean_symbol, sanitize_json_values
 from orchestrator.statutory_costs import (
     compute_order_contract_note,
     calculate_indian_statutory_costs,
@@ -391,7 +390,6 @@ def _resolve_derivative_quotes(symbols: list[str], existing_quotes: dict[str, di
 
 @router.get("/quotes/{symbols}")
 async def get_quotes(symbols: str, request: Request):
-    global QUOTE_CACHE, QUOTE_TIMESTAMPS
 
     sym_list = [s.strip() for s in symbols.split(",") if s.strip()]
     if not sym_list:
@@ -490,19 +488,6 @@ async def get_quotes(symbols: str, request: Request):
     finally:
         _QUOTE_IN_FLIGHT.pop(batch_key, None)
 
-def sanitize_json_values(obj: Any) -> Any:
-    """Recursively converts NaN, Infinity, and numpy datatypes to JSON-compliant values."""
-    if isinstance(obj, (float, np.floating)):
-        if math.isnan(obj) or math.isinf(obj):
-            return None
-        return float(obj)
-    elif isinstance(obj, (int, np.integer)):
-        return int(obj)
-    elif isinstance(obj, dict):
-        return {str(k): sanitize_json_values(v) for k, v in obj.items()}
-    elif isinstance(obj, (list, tuple)):
-        return [sanitize_json_values(v) for v in obj]
-    return obj
 
 def _safe_float(val: Any, round_digits: int = 2) -> Optional[float]:
     if val is None:
@@ -1787,7 +1772,7 @@ async def get_auction_opportunities(request: Request, account_id: Optional[str] 
         last_price = float(item.get("last_price") or _get_fallback_price(sym) or 0.0)
         penalty_rate = float(item.get("penalty_rate", 0.045))  # typical 4.5% auction premium
         est_auction_price = round(last_price * (1.0 + penalty_rate), 2)
-        
+
         is_held = sym in held_by_symbol
         held_info = held_by_symbol.get(sym, {})
         held_qty = held_info.get("total_qty", 0) if is_held else 0
@@ -2471,7 +2456,6 @@ _FII_DII_LOCK = threading.Lock()
 
 def _fetch_nse_fii_dii() -> Dict[str, Any]:
     """Fetch official FII / DII activity from NSE India."""
-    global _FII_DII_CACHE, _FII_DII_CACHE_TIME
     now = time.time()
     if _FII_DII_CACHE and (now - _FII_DII_CACHE_TIME) < 300.0:
         return _FII_DII_CACHE
@@ -3171,7 +3155,7 @@ async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExec
             "broker": "upstox"
         })
 
-    turnover = sum(float(l["price"]) * int(l["qty"]) for l in legs)
+    turnover = sum(float(leg["price"]) * int(leg["qty"]) for leg in legs)
     projected_gross_spread = round(abs(float(legs[1]["price"]) - float(legs[0]["price"])) * payload.qty, 2)
     charges = round(turnover * 0.0016, 2)
     projected_net_profit = round(max(0.0, projected_gross_spread - charges), 2)
@@ -3194,10 +3178,10 @@ async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExec
 
     # Live execution: place orders on respective clients
     executed_orders = []
-    for l in legs:
-        if l["action"] == "HOLD_DEMAT":
+    for leg in legs:
+        if leg["action"] == "HOLD_DEMAT":
             continue
-        v_id = l["vault"]
+        v_id = leg["vault"]
         client = None
         if orchestrator and hasattr(orchestrator, "get_client"):
             client = orchestrator.get_client(v_id)
@@ -3207,18 +3191,18 @@ async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExec
         if client and hasattr(client, "place_order"):
             try:
                 res = await client.place_order(
-                    symbol=l["symbol"],
-                    qty=l["qty"],
-                    tx_type=l["action"],
+                    symbol=leg["symbol"],
+                    qty=leg["qty"],
+                    tx_type=leg["action"],
                     order_type="MARKET",
-                    product=l["product"],
+                    product=leg["product"],
                     exchange="NSE"
                 )
-                ord_id = getattr(res, "order_id", None) or getattr(res, "orderId", None) or f"ARB-{abs(hash(l['symbol'])) % 1000000}"
-                executed_orders.append({"order_id": ord_id, "leg": l["leg"], "symbol": l["symbol"], "status": "PLACED"})
+                ord_id = getattr(res, "order_id", None) or getattr(res, "orderId", None) or f"ARB-{abs(hash(leg['symbol'])) % 1000000}"
+                executed_orders.append({"order_id": ord_id, "leg": leg["leg"], "symbol": leg["symbol"], "status": "PLACED"})
             except Exception as e:
-                logger.error(f"Error placing arbitrage leg {l['leg']} for {l['symbol']}: {e}")
-                executed_orders.append({"error": str(e), "leg": l["leg"], "symbol": l["symbol"], "status": "FAILED"})
+                logger.error(f"Error placing arbitrage leg {leg['leg']} for {leg['symbol']}: {e}")
+                executed_orders.append({"error": str(e), "leg": leg["leg"], "symbol": leg["symbol"], "status": "FAILED"})
 
     return {
         "status": "success",

@@ -5,7 +5,6 @@ RBI MPC meetings, US FOMC rate decisions, and Indian corporate earnings windows.
 from __future__ import annotations
 from typing import Dict, Any, List, Optional
 from datetime import datetime, date, timedelta
-from dataclasses import dataclass
 
 # ── 2026/2027 NSE Statutory Trading Holidays (Dalal Street) ────────────────
 NSE_STATUTORY_HOLIDAYS_2026 = {
@@ -98,7 +97,7 @@ class NSEEventCalendarEngine:
         # Days until target weekday
         days_ahead = (target_weekday - ref.weekday()) % 7
         nominal_date = ref + timedelta(days=days_ahead)
-        
+
         # Check if nominal date is holiday
         is_shifted = False
         shift_reason = None
@@ -151,8 +150,8 @@ class NSEEventCalendarEngine:
         return shifts
 
     def get_upcoming_events(
-        self, 
-        anchor_date: Optional[date] = None, 
+        self,
+        anchor_date: Optional[date] = None,
         horizon_days: int = 30
     ) -> List[Dict[str, Any]]:
         """Returns all macro and statutory market events occurring within horizon_days."""
@@ -248,7 +247,7 @@ class NSEEventCalendarEngine:
 
         # High impact count in next 7 days
         imminent_high_impact = [
-            e for e in upcoming_events 
+            e for e in upcoming_events
             if e["days_remaining"] <= 7 and e["impact"] == "HIGH"
         ]
 

@@ -7,7 +7,6 @@ from .portfolio import router as portfolio_router
 from .market import router as market_router
 from .ai_signals import router as ai_router
 from .watchlists import router as watchlists_router
-from .websocket import router as ws_router
 from .gtt import router as gtt_router
 from .reports import router as reports_router
 from .mf import router as mf_router

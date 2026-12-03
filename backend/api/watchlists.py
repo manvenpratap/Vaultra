@@ -6,7 +6,6 @@ pinned symbol priority, batch import/export, reordering, and custom user watchli
 import os
 import json
 import uuid
-import tempfile
 import threading
 import logging
 from fastapi import APIRouter, Request, HTTPException

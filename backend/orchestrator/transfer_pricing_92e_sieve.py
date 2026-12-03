@@ -33,9 +33,9 @@ Statutory Pillars & Rules Handled:
 import json
 import logging
 import os
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -429,8 +429,8 @@ class TransferPricing92ESieve:
                     "CIT v. Vegetable Products Ltd [88 ITR 192 (SC)]: Section 273B immunity where bona fide interpretations exist"
                 ],
                 "penalty_271aa_defense": (
-                    f"Defense under Section 273B: No penalty under Section 271AA or 271BA is leviable as "
-                    f"the assessee has maintained contemporaneous Transfer Pricing documentation under Rule 10D. "
+                    "Defense under Section 273B: No penalty under Section 271AA or 271BA is leviable as "
+                    "the assessee has maintained contemporaneous Transfer Pricing documentation under Rule 10D. "
                     if t["penalty_271aa_exposure"] == 0 else
                     f"URGENT REMEDIATION: Section 271AA penalty of Rs. {t['penalty_271aa_exposure']:,.2f} attracted. "
                     f"File revised Form 3CEB immediately with supplementary transfer pricing documentation before TPO notice."

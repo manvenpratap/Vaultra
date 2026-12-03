@@ -14,7 +14,7 @@ import json
 import logging
 import datetime
 from dataclasses import dataclass, asdict
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 import pandas as pd
 import numpy as np
 
@@ -132,10 +132,7 @@ class StockbeeIndianScreener:
         volumes = clean_df["VOLUME"].to_numpy(dtype=float)
 
         cur_close = float(closes[-1])
-        cur_open = float(opens[-1])
-        cur_high = float(highs[-1])
         cur_low = float(lows[-1])
-        cur_vol = float(volumes[-1])
         sector = get_sector(symbol)
 
         # Precompute ATR 14
@@ -199,7 +196,6 @@ class StockbeeIndianScreener:
             if is_ep or is_mb:
                 # If offset > 0, verify the current price is holding above the burst low and near the pivot
                 if offset > 0:
-                    consolidation_low = float(lows[b_idx:].min())
                     # Price must not have collapsed below the burst low (breakout invalidation)
                     if cur_close < (b_low * 0.985):
                         continue

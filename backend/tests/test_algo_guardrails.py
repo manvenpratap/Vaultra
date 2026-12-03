@@ -1,5 +1,4 @@
 """Minimal self-check for AlgoScheduler guardrails, turn rotation, live edits, and kill-switch."""
-import asyncio
 import os
 import tempfile
 import unittest

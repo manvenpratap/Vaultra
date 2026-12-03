@@ -2,7 +2,6 @@
 """Script to apply human-readable semantic module titles to Graphify communities across REPORT, JSON, and HTML visualizers."""
 
 import json
-import re
 import os
 
 COMMUNITY_NAMES = {
@@ -98,7 +97,7 @@ def update_graph_html():
     for cid, cname in COMMUNITY_NAMES.items():
         # Replace RAW_NODES community_name
         content = content.replace(f'"community_name": "Community {cid}"', f'"community_name": "{cname}"')
-        
+
         # Replace LEGEND labels
         content = content.replace(f'"label": "Community {cid}"', f'"label": "{cname}"')
         content = content.replace(f'label: "Community {cid}"', f'label: "{cname}"')

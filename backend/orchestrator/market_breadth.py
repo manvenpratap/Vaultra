@@ -14,13 +14,11 @@ from __future__ import annotations
 
 import asyncio
 import datetime
-import math
 import logging
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple, Any
+from dataclasses import dataclass
+from typing import List, Optional, Tuple
 
 import numpy as np
-import pandas as pd
 
 from market_data.historical import HistoricalDataService
 

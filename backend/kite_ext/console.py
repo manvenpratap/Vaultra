@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Dict, List, Optional
-from urllib.parse import urljoin
 
 from .exceptions import DataException, from_error_type
 

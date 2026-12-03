@@ -13,11 +13,9 @@ from __future__ import annotations
 import asyncio
 import datetime
 import logging
-import math
 from typing import Optional, List, Dict, Any, Tuple
 from fastapi import APIRouter, HTTPException, Query, Request
 import state_db
-from pydantic import BaseModel
 import numpy as np
 import pandas as pd
 
@@ -351,7 +349,7 @@ async def get_oi_analysis(
                 total_loss += (hypothetical_expiry - s) * ce_oi
             if hypothetical_expiry < s:
                 total_loss += (s - hypothetical_expiry) * pe_oi
-        
+
         if total_loss < min_total_loss:
             min_total_loss = total_loss
             max_pain_strike = hypothetical_expiry
@@ -482,15 +480,12 @@ async def get_portfolio_hedge_wizard(
 
     atm_put_strike = round(nifty_spot / 50) * 50
     otm_put_strike = atm_put_strike - 300
-    otm_deep_strike = atm_put_strike - 500
 
     atm_put_premium = _opt_ltp(atm_put_strike, "PE")
     otm_put_premium = _opt_ltp(otm_put_strike, "PE")
-    otm_deep_premium = _opt_ltp(otm_deep_strike, "PE")
 
     atm_hedge_cost = round(exact_lots_needed * nifty_lot_size * atm_put_premium, 2)
     otm_hedge_cost = round(exact_lots_needed * nifty_lot_size * otm_put_premium, 2)
-    deep_hedge_cost = round(exact_lots_needed * nifty_lot_size * otm_deep_premium, 2)
 
     # Parse open derivative positions
     parsed_positions = []
@@ -650,7 +645,7 @@ async def get_portfolio_hedge_wizard(
             "objective": "Cheap out-of-the-money put armor that explodes 10x-20x in value during sudden geopolitical shocks or flash market crashes.",
             "metrics": {
                 "max_downside_risk_pct": 2.5,
-                "protection_scope": f"Activates on drops > 1.2%",
+                "protection_scope": "Activates on drops > 1.2%",
                 "net_premium_type": "DEBIT",
                 "net_cost_inr": otm_hedge_cost,
                 "breakeven_level": f"NIFTY {otm_put_strike - otm_put_premium:.0f}",
@@ -998,7 +993,7 @@ async def get_option_clock(
     """
     sym = underlying.upper()
     spot_price = await _get_live_spot(sym)
-    
+
     # 5 Institutional Trading Windows
     windows_def = [
         {"id": "W1", "time": "09:15 - 10:00", "label": "Opening Drive & Gap Discovery", "expected_vol_pct": 30.0, "start": "09:15", "end": "10:00"},

@@ -10,11 +10,10 @@ and measures the Cyclical vs Defensive capital tilt on Dalal Street.
 from __future__ import annotations
 
 import datetime
-import math
 import statistics
 import logging
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple, Any
+from typing import List, Optional, Tuple
 
 import pandas as pd
 import numpy as np

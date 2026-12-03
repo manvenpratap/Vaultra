@@ -8,11 +8,10 @@ formatting, 21 embedded screenshots and diagrams, tables, callouts, and code blo
 """
 import os
 import re
-import sys
 import docx
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 
@@ -259,7 +258,7 @@ def setup_document_header_footer(doc):
     c_right = p_ftr_tbl.cell(0, 1)
     c_left.width = Inches(4.5)
     c_right.width = Inches(2.3)
-    
+
     p_l = c_left.paragraphs[0]
     p_l.alignment = WD_ALIGN_PARAGRAPH.LEFT
     r_l = p_l.add_run("Confidential · Institutional Multi-Broker Trading Cockpit")
@@ -473,7 +472,7 @@ def build_docx_from_md(md_file_path, output_docx_path):
         if not table_rows_data:
             in_table = False
             return
-        
+
         # Calculate max columns
         num_cols = max(len(r) for r in table_rows_data)
         if num_cols == 0:
@@ -602,7 +601,7 @@ def build_docx_from_md(md_file_path, output_docx_path):
         # ── Headings ───────────────────────────────────────────────────────
         if line_s.startswith('## '):
             h_text = line_s[3:].strip()
-            
+
             # Add page break before major Parts (except Part 1 which already follows cover)
             if h_text.startswith('Part') and not h_text.startswith('Part 1:'):
                 doc.add_page_break()

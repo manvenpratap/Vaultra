@@ -1,7 +1,9 @@
-import json, os, logging, datetime
+import json
+import os
+import logging
+import datetime
 from typing import Dict, Any, List, Optional
 import state_db
-from dataclasses import dataclass, field, asdict
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +26,7 @@ class WealthEngine:
     """
     def __init__(self):
         self._state = self._load_rebalance_state()
-    
+
     def _load_profile(self, account_id: Optional[str] = None) -> dict:
         from api.profile import load_profile
         return load_profile(account_id)
@@ -79,7 +81,7 @@ class WealthEngine:
                 "allocation": custom,
                 "strategy_name": "Custom Asset Target"
             }
-        
+
         profile = self._load_profile(account_id)
         alloc = self._derive_allocation(profile)
         return {
@@ -96,9 +98,9 @@ class WealthEngine:
         goal = profile.get("goal", "WEALTH_CREATION")
         if goal not in ALLOCATION_PRESETS:
             goal = "WEALTH_CREATION"
-            
+
         alloc: Dict[str, float] = {k: float(v) for k, v in ALLOCATION_PRESETS[goal].items()}
-        
+
         horizon = profile.get("horizon", "5-10 YEARS")
         if horizon == "1-3 YEARS":
             alloc["equity"] -= 10
@@ -109,7 +111,7 @@ class WealthEngine:
         elif horizon == "10+ YEARS":
             alloc["equity"] += 5
             alloc["cash"] -= 5
-            
+
         risk = profile.get("risk_tolerance", "MODERATE")
         if risk == "CONSERVATIVE":
             alloc["equity"] -= 10
@@ -119,30 +121,30 @@ class WealthEngine:
             alloc["equity"] += 10
             alloc["mutual_fund"] -= 5
             alloc["cash"] -= 5
-            
+
         # Enforce minimum cash floor
         alloc["cash"] = max(3, alloc.get("cash", 5))
-        
+
         # Clamp and normalize
-        for k in alloc:
-            alloc[k] = max(0, min(100, alloc[k]))
-            
+        for k, val in alloc.items():
+            alloc[k] = max(0, min(100, val))
+
         total = sum(alloc.values())
         if total > 0:
             alloc = {k: round(v * 100 / total, 2) for k, v in alloc.items()}
-        
+
         total_rnd = sum(alloc.values())
         if total_rnd != 100:
             diff = round(100 - total_rnd, 2)
             alloc["equity"] = round(alloc["equity"] + diff, 2)
-            
+
         return {k: float(v) for k, v in alloc.items()}
 
     def set_custom_allocation(self, allocation: Dict[str, float], account_id: Optional[str] = None) -> Dict[str, Any]:
         total = sum(allocation.values())
         if abs(total - 100) > 0.5:
             raise ValueError(f"Allocation must sum to 100%, got {total:.1f}%")
-        
+
         acc_key = account_id or "global"
         if "custom_allocations" not in self._state:
             self._state["custom_allocations"] = {}
@@ -163,7 +165,7 @@ class WealthEngine:
 
         if total_value <= 0:
             return {"equity": 0, "mutual_fund": 0, "cash": 0, "total_value": 0, "equity_value": 0, "mutual_fund_value": 0, "cash_value": 0}
-        
+
         stock_value = sum(
             (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
             for h in (stock_holdings or [])
@@ -173,7 +175,7 @@ class WealthEngine:
             for m in (mf_holdings or [])
         )
         cash_value = max(0.0, total_value - (stock_value + mf_value))
-        
+
         return {
             "equity": round(stock_value / total_value * 100, 2),
             "mutual_fund": round(mf_value / total_value * 100, 2),
@@ -189,7 +191,7 @@ class WealthEngine:
         drift_details = []
         total_drift = 0.0
         max_drift = 0.0
-        
+
         threshold = self.get_schedule(account_id).get("drift_threshold_pct", 5.0)
 
         for bucket in buckets:
@@ -197,7 +199,7 @@ class WealthEngine:
             actual_pct = current.get(bucket, 0)
             drift_pct = round(actual_pct - target_pct, 2)
             abs_drift = abs(drift_pct)
-            
+
             if abs_drift < 2:
                 severity = "ALIGNED"
             elif abs_drift < threshold:
@@ -206,7 +208,7 @@ class WealthEngine:
                 severity = "MODERATE"
             else:
                 severity = "CRITICAL"
-            
+
             drift_details.append({
                 "bucket": bucket,
                 "name": "Equity" if bucket == "equity" else ("Mutual Fund" if bucket == "mutual_fund" else "Cash"),
@@ -222,9 +224,9 @@ class WealthEngine:
             })
             total_drift += abs_drift
             max_drift = max(max_drift, abs_drift)
-        
+
         avg_drift = round(total_drift / len(buckets), 2)
-        
+
         if max_drift < 2:
             overall = "ALIGNED"
         elif max_drift < threshold:
@@ -233,9 +235,9 @@ class WealthEngine:
             overall = "MODERATE_DRIFT"
         else:
             overall = "CRITICAL_DRIFT"
-        
+
         needs_rebalance = max_drift >= threshold
-        
+
         return {
             "overall_status": overall,
             "avg_drift_pct": avg_drift,
@@ -251,11 +253,11 @@ class WealthEngine:
         # Deduct for asset allocation drift
         avg_drift = drift.get("avg_drift_pct", 0)
         score -= int(min(avg_drift * 4, 30))
-        
+
         # Deduct for elevated portfolio risk
         risk_score = risk_profile.get("score", 45) if isinstance(risk_profile, dict) else 45
         score -= int(min(risk_score * 0.25, 25))
-        
+
         # Reward active SIP discipline
         active_sips = [s for s in (sips or []) if (s.get("status") or "").upper() == "ACTIVE"]
         if active_sips:
@@ -286,13 +288,13 @@ class WealthEngine:
         total_value = current_alloc.get("total_value", 0)
         if total_value <= 0:
             return {"plan_id": None, "actions": [], "message": "No portfolio value to rebalance"}
-        
+
         profile = self._load_profile(account_id)
         target = target_alloc if isinstance(target_alloc, dict) and "equity" in target_alloc else target_alloc.get("allocation", {})
-        
+
         plan_id = f"PLN-{account_id or 'VAULT'}-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}"
         actions = []
-        
+
         # 1. RISK & CONCENTRATION ANALYSIS for this account
         stock_values = {}
         for h in stock_holdings:
@@ -309,7 +311,7 @@ class WealthEngine:
             for m in mf_holdings:
                 cat = m.get("category") or m.get("scheme_type") or "Flexi Cap"
                 categories_seen.setdefault(cat, []).append(m)
-            
+
             for cat, funds in categories_seen.items():
                 if len(funds) >= 2:
                     # Sort by current value, recommend consolidating smaller folio into larger
@@ -336,14 +338,14 @@ class WealthEngine:
             target_pct = target.get(bucket, 0)
             actual_pct = current_alloc.get(bucket, 0)
             drift = actual_pct - target_pct
-            
+
             if abs(drift) < 1.0:
                 continue
-            
+
             target_val = total_value * target_pct / 100.0
             actual_val = current_alloc.get(f"{bucket}_value", 0.0)
             diff_val = actual_val - target_val
-            
+
             # --- EQUITY OVERWEIGHT (Trim based on Risk Concentration + AI Conviction) ---
             if bucket == "equity" and drift > 1.0:
                 # Sort stock holdings by single-stock concentration weight descending
@@ -352,7 +354,7 @@ class WealthEngine:
                     key=lambda x: float(str(x[1].get("value", 0.0))) if isinstance(x[1], dict) else 0.0,
                     reverse=True
                 )
-                
+
                 remaining_to_trim = abs(diff_val)
                 for sym, info in sorted_by_weight:
                     if remaining_to_trim <= 0:
@@ -363,19 +365,19 @@ class WealthEngine:
                     weight_pct = (val / total_value) * 100.0
                     price = float(str(info.get("price", 0.0)))
                     qty = int(str(info.get("qty", 0)))
-                    
+
                     # If position is overweight (>15% cap) or equity is heavily overweight
                     trim_value = min(val * 0.35, remaining_to_trim)
                     trim_qty = max(int(trim_value / price), 1) if price > 0 else 0
                     trim_actual_val = trim_qty * price
-                    
+
                     holding_raw = info.get("holding") if isinstance(info, dict) else None
                     holding_obj: Dict[str, Any] = holding_raw if isinstance(holding_raw, dict) else {}
                     pnl_pct = float(str(holding_obj.get("pnl_pct") or holding_obj.get("pnlPct") or 0.0))
                     tax_tag = "LTCG_TAX_EFFICIENT" if pnl_pct > 0 else "TAX_LOSS_HARVEST"
-                    
+
                     rationale = f"Risk Concentration Trim: {sym} comprises {weight_pct:.1f}% of this vault. Trimming {trim_qty} shares brings position closer to safe risk threshold."
-                    
+
                     actions.append({
                         "id": f"act_trim_{sym}_{len(actions)+1}",
                         "action": "SELL",
@@ -399,7 +401,7 @@ class WealthEngine:
             elif bucket == "equity" and drift < -1.0:
                 deploy_amt = abs(diff_val)
                 pref_sector = profile.get("sector_preference", "DIVERSIFIED")
-                
+
                 if mode == "SIP_REBALANCE":
                     sip_shift = round(min(deploy_amt / 6, 25000), 0)
                     actions.append({
@@ -454,7 +456,7 @@ class WealthEngine:
                     pnl_pct = mf.get("pnl_pct") or mf.get("pnlPct") or 0
                     redeem_val = min(cur_val * 0.25, remaining_to_redeem)
                     tax_tag = "LTCG_ELIGIBLE" if pnl_pct > 0 else "STCG_APPLICABLE"
-                    
+
                     actions.append({
                         "id": f"act_redeem_{len(actions)+1}",
                         "action": "REDEEM",
@@ -549,14 +551,14 @@ class WealthEngine:
                 a_broker = str(acc.get("broker") or "BROKER")
                 a_h_val = float(acc.get("stock_value", 0.0)) + float(acc.get("mf_value", 0.0))
                 a_actual_pct = round((a_h_val / total_holdings_val * 100), 2) if total_holdings_val > 0 else 0.0
-                
+
                 # Check user-modified target rebalance allocation
                 t_val = account_targets.get(a_id) if account_targets else None
                 if t_val is not None and account_targets:
                     a_target_pct = round(t_val * 100 if t_val <= 1.0 and sum(account_targets.values()) <= 1.5 else t_val, 2)
                 else:
                     a_target_pct = a_actual_pct
-                
+
                 a_drift = round(a_actual_pct - a_target_pct, 2)
                 account_simulation.append({
                     "account_id": a_id,
@@ -644,7 +646,7 @@ class WealthEngine:
             "target_allocation": {k: target.get(k) for k in ["equity", "mutual_fund", "cash"]},
             "status": "GENERATED",
         }
-        
+
         return plan
 
     def get_schedule(self, account_id: Optional[str] = None) -> Dict[str, Any]:
@@ -657,7 +659,7 @@ class WealthEngine:
                 today = datetime.date.today()
                 sched["days_until_review"] = (nd - today).days
                 sched["days_to_review"] = max(0, (nd - today).days)
-            except:
+            except Exception:
                 sched["days_until_review"] = 14
                 sched["days_to_review"] = 14
         else:
@@ -675,9 +677,9 @@ class WealthEngine:
         acc_key = account_id or "global"
         if "schedules" not in self._state:
             self._state["schedules"] = {}
-        
+
         sched = self._state["schedules"].get(acc_key, dict(self._state.get("global_schedule", {})))
-        
+
         if frequency:
             valid_freqs = ["MONTHLY", "QUARTERLY", "SEMI_ANNUAL", "ANNUAL", "MANUAL"]
             if frequency.upper() not in valid_freqs:
@@ -687,7 +689,7 @@ class WealthEngine:
             sched["drift_threshold_pct"] = max(1.0, min(20.0, drift_threshold))
         if auto_execute is not None:
             sched["auto_execute"] = auto_execute
-        
+
         sched["next_review_date"] = self._compute_next_review(sched.get("frequency", "QUARTERLY"), sched.get("last_rebalance_date")).isoformat()
         self._state["schedules"][acc_key] = sched
         self._save_state()
@@ -703,28 +705,29 @@ class WealthEngine:
             try:
                 base = datetime.datetime.fromisoformat(last).date()
                 return base + datetime.timedelta(days=days)
-            except: pass
+            except Exception:
+                pass
         return today + datetime.timedelta(days=days)
 
     def record_rebalance_execution(self, plan: Dict[str, Any], account_id: Optional[str] = None) -> None:
         acc_key = account_id or plan.get("account_id") or "global"
         plan["status"] = "EXECUTED"
         plan["executed_at"] = datetime.datetime.now().isoformat()
-        
+
         if "plan_histories" not in self._state:
             self._state["plan_histories"] = {}
-        
+
         hist = self._state["plan_histories"].setdefault(acc_key, [])
         hist.insert(0, plan)
         self._state["plan_histories"][acc_key] = hist[:25]
-        
+
         if "schedules" not in self._state:
             self._state["schedules"] = {}
         sched = self._state["schedules"].get(acc_key, dict(self._state.get("global_schedule", {})))
         sched["last_rebalance_date"] = datetime.date.today().isoformat()
         sched["next_review_date"] = self._compute_next_review(sched.get("frequency", "QUARTERLY"), sched["last_rebalance_date"]).isoformat()
         self._state["schedules"][acc_key] = sched
-        
+
         self._save_state()
 
     def get_plan_history(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:

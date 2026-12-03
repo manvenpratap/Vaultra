@@ -241,7 +241,6 @@ class SMCEngine:
 
         highs = np.asarray(df["High"], dtype=np.float64)
         lows = np.asarray(df["Low"], dtype=np.float64)
-        closes = np.asarray(df["Close"], dtype=np.float64)
         volumes: np.ndarray = np.asarray(df["Volume"], dtype=np.float64) if "Volume" in df.columns else np.ones(n, dtype=np.float64)
         vol_sma = np.array([float(np.mean(volumes[max(0, j - 19) : j + 1])) for j in range(n)], dtype=np.float64)
 
@@ -254,7 +253,7 @@ class SMCEngine:
                 gap_top = float(lows[i])
                 gap_bottom = float(highs[i - 2])
                 ts = str(df.index[i - 1]) if hasattr(df.index, "strftime") else str(df.iloc[i - 1].get("timestamp", i - 1))
-                
+
                 # Check mitigation in subsequent bars
                 mitigated = False
                 fill_pct = 0.0
@@ -357,8 +356,6 @@ class SMCEngine:
         swing_highs, swing_lows = self.identify_swings(df)
 
         last_trend = "NEUTRAL"
-        prev_swing_high = None
-        prev_swing_low = None
 
         # Process structure breaks and originating candles
         for i in range(1, n):

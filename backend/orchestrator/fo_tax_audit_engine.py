@@ -8,7 +8,7 @@ and maintains an 8-year statutory business & capital loss carry-forward matrix.
 import os
 import json
 import logging
-from datetime import datetime, date
+from datetime import datetime
 from typing import Dict, List, Any, Optional
 
 logger = logging.getLogger(__name__)
@@ -313,14 +313,14 @@ class FoTaxAuditEngine:
         losses = data.get("loss_ledger", [])
 
         if pan and pan != "ALL":
-            losses = [l for l in losses if l.get("taxpayer_pan") == pan]
+            losses = [loss for loss in losses if loss.get("taxpayer_pan") == pan]
 
         # Calculate remaining years to expire dynamically
         current_ay_year = datetime.now().year if datetime.now().month > 3 else datetime.now().year - 1
-        
+
         updated_losses = []
-        for l in losses:
-            exp_ay = l.get("expiry_assessment_year", "AY 2031-32")
+        for loss in losses:
+            exp_ay = loss.get("expiry_assessment_year", "AY 2031-32")
             try:
                 exp_year = int(exp_ay.split("-")[0].replace("AY", "").strip())
                 years_left = max(0, exp_year - current_ay_year)
@@ -328,7 +328,7 @@ class FoTaxAuditEngine:
                 years_left = 6
 
             updated_losses.append({
-                **l,
+                **loss,
                 "years_remaining_to_expire": years_left,
                 "is_expired": years_left == 0
             })
@@ -373,7 +373,7 @@ class FoTaxAuditEngine:
         data = self._load_data()
         losses = data.get("loss_ledger", [])
         init_len = len(losses)
-        losses = [l for l in losses if str(l.get("loss_id")) != str(loss_id)]
+        losses = [loss for loss in losses if str(loss.get("loss_id")) != str(loss_id)]
         if len(losses) < init_len:
             data["loss_ledger"] = losses
             self._save_data(data)
@@ -431,17 +431,17 @@ class FoTaxAuditEngine:
 
         writer.writerow(["--- 8-YEAR STATUTORY LOSS CARRY-FORWARD LEDGER ---"])
         writer.writerow(["Loss ID", "Assessment Year", "Loss Type", "Original Loss", "Set-off Utilized", "Unabsorbed Balance", "Expiry AY", "Years Left", "Eligible Set-off Head"])
-        for l in losses:
+        for loss in losses:
             writer.writerow([
-                l.get("loss_id"),
-                l.get("assessment_year"),
-                l.get("loss_type"),
-                l.get("original_loss_amount"),
-                l.get("set_off_in_prior_years"),
-                l.get("unabsorbed_loss_balance"),
-                l.get("expiry_assessment_year"),
-                l.get("years_remaining_to_expire"),
-                l.get("can_set_off_against")
+                loss.get("loss_id"),
+                loss.get("assessment_year"),
+                loss.get("loss_type"),
+                loss.get("original_loss_amount"),
+                loss.get("set_off_in_prior_years"),
+                loss.get("unabsorbed_loss_balance"),
+                loss.get("expiry_assessment_year"),
+                loss.get("years_remaining_to_expire"),
+                loss.get("can_set_off_against")
             ])
 
         return output.getvalue()

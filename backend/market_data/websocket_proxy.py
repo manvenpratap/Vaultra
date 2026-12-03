@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import logging
-from typing import Set, Optional, Any, Dict, List
+from typing import Set, Optional, Any, Dict
 from fastapi import WebSocket
 import yfinance as yf
 from .market_hours import is_market_open, get_mode_change_event
@@ -217,7 +217,7 @@ class MarketDataBroadcaster:
                             pass
                 except Exception as yfe:
                     logger.debug(f"yfinance tick fallback: {yfe}")
-            
+
             if ticks:
                 self.last_fetched_ticks = ticks
                 await self.broadcast({"type": "ticks", "data": ticks})
@@ -228,11 +228,11 @@ class MarketDataBroadcaster:
                     holdings = []
                     if hasattr(self.portfolio_manager, "get_consolidated_holdings"):
                         holdings = await self.portfolio_manager.get_consolidated_holdings() or []
-                    
+
                     summary = {}
                     if hasattr(self.portfolio_manager, "get_portfolio_summary"):
                         summary = await self.portfolio_manager.get_portfolio_summary() or {}
-                    
+
                     total_live_equity = 0.0
                     total_invested_equity = 0.0
                     for h in holdings:
@@ -315,7 +315,7 @@ class MarketDataBroadcaster:
     async def start_market_stream(self):
         self.is_running = True
         logger.info("Starting live market data WebSocket manager...")
-        
+
         while self.is_running:
             market_active = is_market_open()
 
@@ -328,7 +328,7 @@ class MarketDataBroadcaster:
                 # If we don't have initial ticks yet, fetch ONCE for closing prices.
                 if not self.last_fetched_ticks and self.active_connections:
                     await self.fetch_ticks()
-                
+
                 # Sleep in a suspended idle state until next market check or until master mode changes
                 ev = get_mode_change_event()
                 ev.clear()

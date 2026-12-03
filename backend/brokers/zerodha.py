@@ -243,8 +243,8 @@ class ZerodhaClient(BrokerClient):
                     **extra_kite_params
                 )
                 return OrderResponse(
-                    order_id=str(order_id), 
-                    status=placed_status, 
+                    order_id=str(order_id),
+                    status=placed_status,
                     message="AMO order queued successfully" if is_amo else "Order submitted successfully"
                 )
             else:
@@ -366,7 +366,7 @@ class ZerodhaClient(BrokerClient):
 
                 raw_name = str(m.get("fund") or m.get("name") or m.get("scheme_name") or m.get("tradingsymbol") or "").strip()
                 raw_sym = str(m.get("tradingsymbol") or m.get("symbol") or m.get("fund") or "").strip()
-                
+
                 mf_list.append(MFHolding(
                     fund_name=raw_name,
                     folio=folio,
@@ -898,9 +898,12 @@ class ZerodhaClient(BrokerClient):
             )
             results = []
             def _f(val):
-                if val is None: return 0.0
-                try: return float(val)
-                except (ValueError, TypeError): return 0.0
+                if val is None:
+                    return 0.0
+                try:
+                    return float(val)
+                except (ValueError, TypeError):
+                    return 0.0
 
             for r in (raw or []):
                 q = _f(r.get("quantity") or r.get("qty") or r.get("total_quantity"))
@@ -933,9 +936,9 @@ class ZerodhaClient(BrokerClient):
         console = self._ensure_console()
         if not console:
             return []
-        
+
         segments_to_query = [segment.upper()] if (segment and segment.upper() != 'ALL') else ['EQ', 'FO', 'MF']
-        
+
         async def _fetch_seg(seg: str):
             try:
                 res = await asyncio.to_thread(
@@ -987,7 +990,7 @@ class ZerodhaClient(BrokerClient):
             )
             if not raw:
                 return []
-            
+
             # Zerodha Console returns {"state": "SUCCESS", "result": {"breakdown": [...], "opening_balance": ...}}
             items = []
             if isinstance(raw, dict):
@@ -1008,7 +1011,7 @@ class ZerodhaClient(BrokerClient):
                 bal = float(it.get("net_balance") if it.get("net_balance") is not None else it.get("balance", 0.0))
                 p_date = it.get("posting_date") or it.get("date") or it.get("transaction_date", "")
                 rem = it.get("remarks") or it.get("particulars") or it.get("narration", "")
-                
+
                 results.append({
                     "id": str(it.get("id") or ""),
                     "date": p_date,

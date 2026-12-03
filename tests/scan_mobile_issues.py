@@ -23,9 +23,9 @@ async def scan():
         page = await context.new_page()
 
         for route, name in PAGES:
-            print(f"\n=======================================================")
+            print("\n=======================================================")
             print(f"SCANNING: {name} ({route})")
-            print(f"=======================================================")
+            print("=======================================================")
             url = f"http://localhost:5174{route}"
             await page.goto(url, wait_until='networkidle')
             await page.wait_for_timeout(1000)

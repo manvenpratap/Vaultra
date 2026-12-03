@@ -7,7 +7,6 @@ Unit test suite for Phase 5:
 - API endpoint integration
 """
 import asyncio
-from typing import Dict, Any
 
 from orchestrator.pair_trading import (
     NSEPairTradingEngine,

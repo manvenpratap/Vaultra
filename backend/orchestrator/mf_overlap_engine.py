@@ -11,7 +11,6 @@ Calculates:
 6. In-depth AI diagnostic observations & rebalancing recommendations.
 """
 from __future__ import annotations
-import math
 import logging
 import re
 from typing import Dict, Any, List, Optional, Tuple, Set
@@ -248,23 +247,23 @@ def _match_sip_to_fund(sip: Dict[str, Any], fund_profile: Dict[str, Any]) -> boo
     """Matches a SIP record to a fund profile by ISIN, symbol, or normalized scheme name."""
     sip_sym = str(sip.get("tradingsymbol") or sip.get("trading_symbol") or sip.get("symbol") or sip.get("isin") or "").strip().upper()
     sip_name = str(sip.get("fund") or sip.get("fund_name") or sip.get("fundName") or "").strip().lower()
-    
+
     fund_sym = str(fund_profile.get("symbol") or fund_profile.get("tradingsymbol") or fund_profile.get("isin") or "").strip().upper()
     fund_name = str(fund_profile.get("name") or "").strip().lower()
-    
+
     # 1. Exact ISIN / symbol match (e.g. INF204KB12Z0)
     if sip_sym and fund_sym and (sip_sym == fund_sym or sip_sym in fund_sym or fund_sym in sip_sym):
         return True
     if sip_sym and (sip_sym in fund_name.upper() or fund_name.upper() in sip_sym):
         return True
-        
+
     # 2. Scheme name match (cleaned of non-alphanumeric characters)
     if sip_name and fund_name:
         clean_sip_name = re.sub(r'[^a-z0-9]', '', sip_name)
         clean_fund_name = re.sub(r'[^a-z0-9]', '', fund_name)
         if clean_sip_name and clean_fund_name and (clean_sip_name in clean_fund_name or clean_fund_name in clean_sip_name):
             return True
-            
+
     return False
 
 
@@ -561,7 +560,7 @@ class MFOverlapEngine:
         for idx, mf in enumerate(mf_holdings):
             raw_n = mf.get("fund_name") or mf.get("fundName") or ""
             raw_s = mf.get("tradingsymbol") or mf.get("symbol") or ""
-            
+
             # Resolve clean human readable name and ISIN symbol
             if not raw_n or raw_n.startswith("INF"):
                 from orchestrator.portfolio_manager import resolve_mf_name_and_symbol
@@ -598,11 +597,11 @@ class MFOverlapEngine:
         for fp in fund_profiles:
             matching_sips = [s for s in sips_list if _match_sip_to_fund(s, fp)]
             active_sips = [s for s in matching_sips if str(s.get("status") or "").upper() == "ACTIVE"]
-            
+
             fp["has_active_sip"] = len(active_sips) > 0
             fp["active_sip_count"] = len(active_sips)
             fp["total_sip_count"] = len(matching_sips)
-            
+
             # Compute monthly equivalent commitment
             monthly_sip_val = 0.0
             for s in active_sips:
@@ -616,7 +615,7 @@ class MFOverlapEngine:
                     monthly_sip_val += inst / 3.0
                 else:
                     monthly_sip_val += inst
-            
+
             fp["monthly_sip_commitment"] = round(monthly_sip_val, 2)
             if active_sips:
                 fp["sip_status"] = "ACTIVE"
@@ -921,7 +920,7 @@ class MFOverlapEngine:
 
             # Top contributors
             top_direct = sorted(direct_sector_stocks.get(sec, []), key=lambda x: x["value"], reverse=True)[:3]
-            
+
             top_funds = []
             if sec in mf_sector_funds:
                 sorted_f = sorted(mf_sector_funds[sec].items(), key=lambda x: x[1], reverse=True)[:3]
@@ -964,7 +963,7 @@ class MFOverlapEngine:
             top_deficit = deficit_sectors[0]
             excess_pct = max(0.0, top_crowded["combined_weight_pct"] - 20.0)
             suggested_shift_amt = round((excess_pct / 100.0) * combined_portfolio_total, 2) if excess_pct > 0 else 25000.0
-            
+
             blueprint_suggestions.append({
                 "source_sector": top_crowded["sector"],
                 "target_sector": top_deficit["sector"],
@@ -1072,7 +1071,6 @@ class MFOverlapEngine:
 
         # Market-Cap Inflow Steering Blueprint
         small_cap_item = next((t for t in mcap_tier_list if t["tier"] == "SMALL_CAP"), None)
-        large_cap_item = next((t for t in mcap_tier_list if t["tier"] == "LARGE_CAP"), None)
 
         mcap_blueprint = None
         if small_cap_item and small_cap_item["status"] in ("VOLATILITY_HAZARD", "OVERWEIGHT") and combined_portfolio_total > 50000:

@@ -32,7 +32,7 @@ async def run():
             box = await card.bounding_box()
             print(f"Reports Card {i+1} bounding box: width={box['width']:.1f}, height={box['height']:.1f}")
             assert box['width'] >= 320, f"Card {i+1} width is too small ({box['width']}px < 320px) - cut off!"
-        
+
         # Scroll to reports bento cards and capture screenshot
         await cards[0].scroll_into_view_if_needed()
         await page.screenshot(path='/Users/manvenpratapsingh/.gemini/antigravity/brain/c9ce149e-cd71-4058-be45-d14b915eba3b/verified_mobile_reports_cards.png')
@@ -80,7 +80,7 @@ async def run():
         equities_card = page.locator('.portfolio-cell-metric-3 .portfolio-bento-card')
         await equities_card.click()
         await page.wait_for_timeout(800)
-        
+
         # Check active-selection class
         has_active_class = await page.evaluate("document.querySelector('.portfolio-cell-metric-3 .portfolio-bento-card').classList.contains('active-selection')")
         print(f"Direct Equities has active-selection class: {has_active_class}")

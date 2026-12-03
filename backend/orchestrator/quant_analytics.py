@@ -473,7 +473,7 @@ def analyze_derivatives_strategy(
     target_spot: float | None = None,
 ) -> Dict[str, Any]:
     """Compute expiry & T+N payoff curves, breakevens, POP, 1SD/2SD bands, and portfolio Greeks."""
-    active_legs = [l for l in legs if l.get("active", True) and int(l.get("lots") or 0) > 0]
+    active_legs = [leg for leg in legs if leg.get("active", True) and int(leg.get("lots") or 0) > 0]
     if spot_price <= 0 or not active_legs:
         return {
             "status": "empty",
@@ -501,7 +501,7 @@ def analyze_derivatives_strategy(
     tgt_spot = float(target_spot) if (target_spot and target_spot > 0) else spot_price
 
     # Weighted / average IV for SD bands & POP
-    ivs = [float(l.get("iv") or 0.0) for l in active_legs if float(l.get("iv") or 0.0) > 0]
+    ivs = [float(leg.get("iv") or 0.0) for leg in active_legs if float(leg.get("iv") or 0.0) > 0]
     base_iv = max(5.0, (sum(ivs) / len(ivs) if ivs else 15.0) + float(iv_shift_pct))
     sigma_t = (base_iv / 100.0) * math.sqrt(t_now)
     sd1_move = spot_price * sigma_t
@@ -553,7 +553,7 @@ def analyze_derivatives_strategy(
     span_half = max(spot_price * 0.045, 2.2 * sd1_move)
     min_s = spot_price - span_half
     max_s = spot_price + span_half
-    strikes = [float(l.get("strike") or spot_price) for l in active_legs if str(l.get("option_type") or "").upper() != "FUT"]
+    strikes = [float(leg.get("strike") or spot_price) for leg in active_legs if str(leg.get("option_type") or "").upper() != "FUT"]
     if strikes:
         strike_pad = max(spot_price * 0.02, (max(strikes) - min(strikes)) * 0.45)
         min_s = min(min_s, min(strikes) - strike_pad)

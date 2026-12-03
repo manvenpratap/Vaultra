@@ -26,7 +26,7 @@ def test_statutory_costs():
     assert cost_buy["stamp_duty"] == 15.0, f"Stamp duty should be 0.015% (₹15), got {cost_buy['stamp_duty']}"
     assert cost_buy["brokerage"] == 20.0
     assert cost_buy["total"] > 135.0, f"Total taxes should account for STT, stamp duty, GST: {cost_buy['total']}"
-    
+
     # ₹1,00,000 delivery sell
     cost_sell = calculate_indian_statutory_costs(100000.0, side="SELL", brokerage_fixed=20.0)
     assert cost_sell["stt"] == 100.0, f"STT delivery sell should be 0.1% (₹100), got {cost_sell['stt']}"
@@ -47,10 +47,10 @@ async def test_zero_lookahead_and_signals():
         brokerage_per_trade=20.0,
         params={"entry_period": 20, "exit_period": 10}
     )
-    
+
     trades = result.get("trade_log", [])
     assert len(trades) > 0, f"Donchian breakout should generate at least one trade for RELIANCE, got {len(trades)}"
-    
+
     first_trade = trades[0]
     assert first_trade["entry_price"] > 0, "Trade entry price must be positive"
     assert "statutory_fees" in first_trade, "Trade must account for statutory fees"
@@ -60,7 +60,7 @@ async def test_zero_lookahead_and_signals():
 async def test_monte_carlo_and_walk_forward():
     print("Testing Monte Carlo bootstrap & Walk-Forward Analysis...")
     engine = BacktestEngine()
-    
+
     result = await engine.run_backtest(
         symbol="RELIANCE",
         strategy_type="sma_cross",
@@ -71,7 +71,7 @@ async def test_monte_carlo_and_walk_forward():
         brokerage_per_trade=20.0,
         params={"fast_period": 20, "slow_period": 50}
     )
-    
+
     # 1. Monte Carlo assertions
     mc = result.get("monte_carlo")
     assert mc is not None, "Monte Carlo results must be present"
@@ -81,7 +81,7 @@ async def test_monte_carlo_and_walk_forward():
     assert "sample_paths" in mc
     assert "prob_loss_1m" in mc
     print(f"  ✓ Monte Carlo verified: 1,000 simulations, Worst 95% DD: {mc['worst_95pct_dd']}%")
-    
+
     # 2. Walk-Forward assertions
     wf = result.get("walk_forward")
     assert wf is not None, "Walk-forward analysis results must be present"
@@ -89,7 +89,7 @@ async def test_monte_carlo_and_walk_forward():
     assert wf["wfe_ratio"] is not None
     assert wf["verdict"] in ["ROBUST", "MODERATE", "OVERFIT_RISK"]
     print(f"  ✓ Walk-Forward verified: WFE={wf['wfe_ratio']}%, Verdict={wf['verdict']}")
-    
+
     # 3. Institutional Metrics assertions
     perf = result.get("metrics", {})
     assert "calmar_ratio" in perf, "Calmar ratio must be present"
@@ -110,7 +110,7 @@ async def test_strategy_compare():
     )
     leaderboard = compare_result.get("leaderboard", [])
     assert len(leaderboard) >= 5, f"Expected at least 5 benchmarked strategies, got {len(leaderboard)}"
-    
+
     top_strategy = leaderboard[0]
     print(f"  ✓ Leaderboard generated: {len(leaderboard)} strategies ranked. Top: {top_strategy['strategy_name']} (CAGR: {top_strategy['cagr']}%, Calmar: {top_strategy['calmar_ratio']})")
 
@@ -195,18 +195,18 @@ async def test_automated_strategy_inference_and_noise_sieve():
     assert "noise_reduction_impact" in res
     assert "institutional_rationale" in res
     assert len(res["leaderboard"]) >= 10
-    
+
     champ = res["champion"]
     reg = res["regime_diagnosis"]
     impact = res["noise_reduction_impact"]
-    
+
     assert champ["inference_score"] > 0
     assert champ["probability_of_profit"] > 0
     assert "efficiency_ratio" in reg
     assert reg["noise_level"] in ["LOW", "MODERATE", "HIGH_CHOP"]
     assert "summary" in impact
     assert "full_backtest_result" in res
-    
+
     print(f"  ✓ Inferred Champion: {champ['strategy_name']} (Score: {champ['inference_score']}, Prob Profit: {champ['probability_of_profit']}%)")
     print(f"  ✓ Regime Diagnosed: {reg['regime_label']} (ER: {reg['efficiency_ratio']}, Noise: {reg['noise_level']})")
     print(f"  ✓ Noise Sieve: {impact['summary']}")

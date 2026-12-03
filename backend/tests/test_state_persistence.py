@@ -122,7 +122,7 @@ class TestStatePersistence(unittest.TestCase):
         from api.profile import load_raw_profiles_store, save_raw_profiles_store
 
         # Phase 2: Preferences API + RiskManager side effect
-        from typing import Any, cast
+        from typing import cast
         from fastapi import Request
         rm = RiskManager()
         req = cast(Request, SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(risk_manager=rm))))

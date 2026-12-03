@@ -670,7 +670,6 @@ class ForeignRetirement89ASieve:
         accounts = ledger.get("accounts", [])
         timestamp = datetime.now().strftime("%d-%b-%Y %H:%M:%S")
 
-        exercised_accounts = [a for a in accounts if a.get("form_10ee_status") == "EXERCISED"]
         pending_accounts = [a for a in accounts if a.get("form_10ee_status") != "EXERCISED"]
 
         memo: List[str] = []
@@ -750,7 +749,7 @@ class ForeignRetirement89ASieve:
         memo.append("and Form 10-EE e-filing acknowledgments of the assessee. The tax deferral claimed under")
         memo.append("Section 89A and Rule 21AAA is in full compliance with the statutory provisions.")
         memo.append("")
-        memo.append(f"Certified By: CA Sandeep Mahapatra, FCA | M.No. 408912 | UDIN: 25408912BGXZ9810")
+        memo.append("Certified By: CA Sandeep Mahapatra, FCA | M.No. 408912 | UDIN: 25408912BGXZ9810")
         memo.append("=" * 88)
         return "\n".join(memo)
 
@@ -820,7 +819,7 @@ class ForeignRetirement89ASieve:
         for a in dist_accounts:
             cinfo = NOTIFIED_COUNTRIES.get(a.get("country_code"), {})
             memo.append(f"  * Country Code: {a.get('country_code')} ({cinfo.get('name')})")
-            memo.append(f"    - Head of Income              : Income from Other Sources / Salary Pension")
+            memo.append("    - Head of Income              : Income from Other Sources / Salary Pension")
             memo.append(f"    - Income from outside India   : INR {a.get('current_year_distribution_inr', 0):,.2f}")
             memo.append(f"    - Tax paid outside India       : INR {a.get('foreign_tax_withheld_inr', 0):,.2f}")
             memo.append(f"    - Tax relief available u/s 90 : INR {a.get('eligible_ftc_inr', 0):,.2f}")

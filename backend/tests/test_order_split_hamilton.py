@@ -22,7 +22,7 @@ async def run_checks():
 
 async def _run_hamilton_inner():
     mock_token_manager = MagicMock()
-    
+
     # 4 accounts with unequal real-world weights
     mock_clients = []
     weights = [0.75, 0.15, 0.08, 0.02]
@@ -34,7 +34,7 @@ async def _run_hamilton_inner():
         client.config.user_id = f"user_{i}"
         client.place_order = AsyncMock(return_value={"status": "success", "client_id": f"acc_{i}"})
         mock_clients.append(client)
-        
+
     mock_token_manager.get_all_clients.return_value = mock_clients
     orchestrator = MultiBrokerOrchestrator(mock_token_manager)
 
@@ -43,7 +43,7 @@ async def _run_hamilton_inner():
     for total_qty in test_quantities:
         for c in mock_clients:
             c.place_order.reset_mock()
-            
+
         await orchestrator.execute_order_basket(
             symbol="INFY",
             total_qty=total_qty,
@@ -51,7 +51,7 @@ async def _run_hamilton_inner():
             order_type="MARKET",
             product="CNC"
         )
-        
+
         placed_qty_sum = sum(
             c.place_order.call_args[0][1] for c in mock_clients if c.place_order.called
         )

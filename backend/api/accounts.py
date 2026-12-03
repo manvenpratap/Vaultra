@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import re
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Optional
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel, Field
 from config import AccountConfig
@@ -59,13 +59,13 @@ async def list_accounts(request: Request):
                     breakdowns[a["account_id"]] = a
                 if a.get("user_id"):
                     breakdowns[a["user_id"]] = a
-            
+
             total_holdings = sum(
                 (a.get("stock_value", 0.0) + a.get("mf_value", 0.0))
                 for a in breakdowns_list
             )
             total_wealth = analysis.get("family_total_value", 0.0)
-            
+
             # Check if all accounts have identical legacy/default weights (e.g. 0.2, 0.25, or 0.0)
             raw_weights = [acc.get("allocation_weight") for acc in accounts_status]
             is_legacy_default = (
@@ -86,7 +86,7 @@ async def list_accounts(request: Request):
                 cash_val = round(float(b.get("cash_balance") or 0.0), 2)
                 holdings_val = round(stock_val + mf_val, 2)
                 total_val = round(float(b.get("total_account_value") or (holdings_val + cash_val)), 2)
-                
+
                 acc["stock_value"] = stock_val
                 acc["mf_value"] = mf_val
                 acc["holdings_value"] = holdings_val
@@ -111,10 +111,10 @@ async def list_accounts(request: Request):
                 total_val = acc.get("total_account_value", 0.0)
                 holdings_pct = round((holdings_val / total_holdings * 100), 2) if total_holdings > 0 else 0.0
                 wealth_pct = round((total_val / total_wealth * 100), 2) if total_wealth > 0 else 0.0
-                
+
                 acc["holdings_allocation_pct"] = holdings_pct
                 acc["wealth_allocation_pct"] = wealth_pct
-                
+
                 if is_legacy_default:
                     derived_weight = round(holdings_pct / 100.0, 4)
                     acc["allocation_weight"] = derived_weight
@@ -137,7 +137,7 @@ async def get_session_health(request: Request):
 @router.post("/save")
 async def save_account(payload: AccountCreateUpdateRequest, request: Request):
     token_manager = request.app.state.token_manager
-    
+
     # Generate account_id if not supplied
     acc_id = payload.account_id or f"{payload.broker.lower()}_{payload.user_id.strip()}"
 
@@ -173,7 +173,7 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
         proxy_url=proxy,
         avatar_url=avatar
     )
-    
+
     success = await token_manager.add_or_update_account(config)
 
     return {
@@ -209,10 +209,10 @@ async def update_account_avatar(account_id: str, payload: AvatarUpdateRequest, r
 async def test_credentials(payload: AccountCreateUpdateRequest, request: Request):
     from brokers.zerodha import ZerodhaClient
     from brokers.upstox import UpstoxClient
-    
+
     token_manager = request.app.state.token_manager
     acc_id = payload.account_id or f"{payload.broker.lower()}_{payload.user_id.strip()}"
-    
+
     existing_client = token_manager.get_client(acc_id)
     pwd = payload.password.strip()
     totp = payload.totp_secret.strip()
@@ -269,7 +269,7 @@ async def reconnect_account(account_id: str, request: Request):
     client = token_manager.get_client(account_id)
     if not client:
         raise HTTPException(status_code=404, detail="Account not found")
-    
+
     # Authenticate using stored encrypted vault credentials (respecting retry limit)
     success = await token_manager.reauthenticate_account(account_id)
     auth_err = getattr(client, "_last_auth_error", "")
@@ -302,7 +302,7 @@ async def reconnect_all_accounts(request: Request):
     attempts_map = getattr(token_manager, "_reauth_attempts", {})
     max_retries = getattr(token_manager, "MAX_REAUTH_ATTEMPTS", 3)
     any_limit_reached = any(attempts_map.get(acc_id, 0) >= max_retries for acc_id in failed)
-    
+
     if all_success:
         msg = "All broker sessions auto-restored using locally saved encrypted credentials."
     elif any_limit_reached:
@@ -369,10 +369,10 @@ async def api_upstox_network_diagnostic(request: Request, account_id: Optional[s
     """Diagnose current public egress IP vs Upstox registered static IP."""
     from brokers.upstox import _get_public_ip, test_proxy_egress, UpstoxClient
     import asyncio
-    
+
     local_ip = await asyncio.to_thread(_get_public_ip)
     proxy_to_test = proxy_url or os.getenv("UPSTOX_PROXY") or ""
-    
+
     token_manager = request.app.state.token_manager
     client = token_manager.get_client(account_id) if account_id else None
     if client and hasattr(client, "config") and getattr(client.config, "proxy_url", ""):
@@ -413,11 +413,11 @@ async def api_register_upstox_ip(payload: UpstoxIpRegisterRequest, request: Requ
     """Register primary and optional secondary static IP with Upstox via PUT /v2/user/ip."""
     from brokers.upstox import UpstoxClient
     token_manager = request.app.state.token_manager
-    
+
     client = None
     if payload.account_id:
         client = token_manager.get_client(payload.account_id)
-        
+
     if not client and payload.access_token:
         # Create ad-hoc client for direct registration
         cfg = AccountConfig(
@@ -430,10 +430,10 @@ async def api_register_upstox_ip(payload: UpstoxIpRegisterRequest, request: Requ
             proxy_url=payload.proxy_url or ""
         )
         client = UpstoxClient(cfg)
-        
+
     if not client or not isinstance(client, UpstoxClient):
         raise HTTPException(status_code=400, detail="Valid Upstox account or access_token required")
-        
+
     res = await client.update_registered_static_ip(payload.primary_ip, payload.secondary_ip)
     return res
 
@@ -585,7 +585,7 @@ async def upstox_panic_kill(request: Request):
 
     # Step 1: Exit all positions
     exit_res = await upstox_client.exit_positions()
-    
+
     # Step 2: Toggle kill switch for active F&O segments
     kill_updates = [
         {"segment": "NSE_FO", "action": "DISABLE"},

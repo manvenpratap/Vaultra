@@ -4,7 +4,6 @@ and exact tick breakeven point calculation.
 """
 from __future__ import annotations
 from typing import Dict, Any, List, Optional, Callable
-from dataclasses import dataclass
 
 # ── 2026 Statutory Rate Constants ──────────────────────────────────────────
 # STT Rates (Post-Union Budget 2024 / 2026 Schedules)
@@ -108,7 +107,7 @@ class DalalStreetChargesEngine:
         """
         seg = segment.lower()
         broker = BROKER_SCHEDULES.get(broker_id.lower(), BROKER_SCHEDULES["zerodha"])
-        
+
         buy_turnover = round(buy_price * qty, 2)
         sell_turnover = round(sell_price * qty, 2)
         total_turnover = round(buy_turnover + sell_turnover, 2)
@@ -247,15 +246,15 @@ class DalalStreetChargesEngine:
             "highest_net_pnl_broker": highest_pnl,
             "savings_vs_most_expensive": round(
                 max(c["total_charges"] for c in comparison.values()) -
-                min(c["total_charges"] for c in comparison.values()), 
+                min(c["total_charges"] for c in comparison.values()),
                 2
             )
         }
 
 
 def calculate_indian_statutory_costs(
-    turnover: float, 
-    side: str = "BUY", 
+    turnover: float,
+    side: str = "BUY",
     product: str = "CNC",
     brokerage_fixed: float = 20.0
 ) -> Dict[str, float]:
@@ -293,7 +292,7 @@ def calculate_indian_statutory_costs(
 
 
 def compute_order_contract_note(
-    orders: List[Dict[str, Any]], 
+    orders: List[Dict[str, Any]],
     fallback_price_func: Optional[Callable[[str], float]] = None
 ) -> List[Dict[str, Any]]:
     """Generates detailed virtual contract notes with itemized charges and breakeven point."""

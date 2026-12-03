@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import datetime
-from typing import Any, Dict, List, Tuple, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 import state_db
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
 from market_data.symbols import apportion_units, resolve_symbol_exchange
@@ -142,7 +142,7 @@ class MultiBrokerOrchestrator:
                     tasks.append(client.place_order(resolved_sym, qty, tx_type, order_type, product, **order_kwargs))
                     b_name = getattr(client, "broker_name", "ZERODHA").upper()
                     planned.append((client.account_id, b_name, qty))
-            
+
             results = await asyncio.gather(*tasks, return_exceptions=True)
             responses: List[OrderResponse] = []
             now = datetime.datetime.now()

@@ -8,7 +8,8 @@ recommends optimal Direct ELSS fund allocations, and compares Old vs New Regime 
 import os
 import json
 import logging
-from datetime import datetime, date, timedelta
+import uuid
+from datetime import datetime, date
 from typing import Dict, List, Any, Optional
 
 logger = logging.getLogger(__name__)
@@ -79,8 +80,6 @@ DEFAULT_ELSS_LOTS: list = []
 DEFAULT_DEDUCTIONS: list = []
 
 
-import uuid
-
 class TaxDeductionOptimizer:
     """
     Optimizes Section 80C, 80CCD(1B), and 80D tax deductions, tracks ELSS 3-year lock-in
@@ -142,7 +141,7 @@ class TaxDeductionOptimizer:
         lots = data.get("elss_lots", [])
 
         if taxpayer_pan and taxpayer_pan != "ALL":
-            lots = [l for l in lots if l.get("taxpayer_pan") == taxpayer_pan]
+            lots = [lot for lot in lots if lot.get("taxpayer_pan") == taxpayer_pan]
 
         schedule = []
         for lot in lots:
@@ -219,7 +218,7 @@ class TaxDeductionOptimizer:
         """
         data = self._load_data()
         all_deductions = data.get("deductions", [])
-        
+
         # Filter by FY and PAN
         deductions = [d for d in all_deductions if d.get("financial_year") == financial_year]
         if taxpayer_pan and taxpayer_pan != "ALL":
@@ -237,10 +236,10 @@ class TaxDeductionOptimizer:
             fy_end = date(2025, 3, 31)
 
         elss_in_fy = 0.0
-        for l in elss_lots:
-            p_dt = datetime.strptime(l["purchase_date"], "%Y-%m-%d").date()
+        for lot in elss_lots:
+            p_dt = datetime.strptime(lot["purchase_date"], "%Y-%m-%d").date()
             if fy_start <= p_dt <= fy_end:
-                elss_in_fy += float(l["invested_amount"])
+                elss_in_fy += float(lot["invested_amount"])
 
         # Aggregate deductions by category
         sec_80c_items = []

@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import List, Dict, Any, Optional, Tuple, Union
-from brokers.base import BrokerClient, Holding, Position, MFHolding, SIPItem
 from .multi_broker import MultiBrokerOrchestrator
 
 logger = logging.getLogger(__name__)
@@ -23,7 +22,6 @@ SECTOR_MAPPING = {
     "CYIENT": "IT / Tech",
     "HEXAWARE": "IT / Tech",
     "KPITTECH": "IT / Tech",
-    "TATAELXSI": "IT / Tech",
     "MASTEK": "IT / Tech",
     "NIIT": "IT / Tech",
     "RAMSARUP": "IT / Tech",
@@ -67,9 +65,6 @@ SECTOR_MAPPING = {
     "MUTHOOTFIN": "Banking & Financials",
     "MANAPPURAM": "Banking & Financials",
     "LICHSGFIN": "Banking & Financials",
-    "RECLTD": "Banking & Financials",
-    "PFC": "Banking & Financials",
-    "IRFC": "Banking & Financials",
     "SBICARD": "Banking & Financials",
     "HDFCAMC": "Banking & Financials",
     "NIPPONLIFE": "Banking & Financials",
@@ -231,9 +226,6 @@ SECTOR_MAPPING = {
     "SIEMENS": "Infrastructure & Eng",
     "ABB": "Infrastructure & Eng",
     "BHEL": "Infrastructure & Eng",
-    "HAL": "Infrastructure & Eng",
-    "BEL": "Infrastructure & Eng",
-    "BHARAT": "Infrastructure & Eng",
     "THERMAX": "Infrastructure & Eng",
     "CUMMINSIND": "Infrastructure & Eng",
     "KEC": "Infrastructure & Eng",
@@ -257,7 +249,6 @@ SECTOR_MAPPING = {
     "KNR": "Infrastructure & Eng",
     "AHLUCONT": "Infrastructure & Eng",
     "ITI": "Infrastructure & Eng",
-    "COCHINSHIP": "Infrastructure & Eng",
 
     # ── Real Estate ──────────────────────────────────────────────
     "DLF": "Real Estate",
@@ -295,7 +286,6 @@ SECTOR_MAPPING = {
     "BERGER": "Cement & Materials",
     "KANSAINER": "Cement & Materials",
     "AKZOINDIA": "Cement & Materials",
-    "INDIGO": "Cement & Materials",
 
     # ── Telecom & Media ──────────────────────────────────────────
     "BHARTIARTL": "Telecom & Media",
@@ -569,8 +559,8 @@ MF_ISIN_MAP = {
 }
 
 def resolve_mf_name_and_symbol(
-    raw_name: str, 
-    raw_symbol: str = "", 
+    raw_name: str,
+    raw_symbol: str = "",
     extra_map: Optional[Dict[str, str]] = None
 ) -> Tuple[str, str]:
     """Resolve clean human-readable Mutual Fund name and symbol/ISIN code."""
@@ -734,7 +724,7 @@ class PortfolioManager:
 
             tasks = [client.get_holdings() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
-            
+
             holdings_list: List[Dict[str, Any]] = []
             for account_holdings in results:
                 if isinstance(account_holdings, BaseException):
@@ -783,7 +773,7 @@ class PortfolioManager:
 
             tasks = [client.get_mf_holdings() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
-            
+
             mf_list = []
             for account_mf in results:
                 if isinstance(account_mf, BaseException):
@@ -791,7 +781,7 @@ class PortfolioManager:
                     continue
                 for mf in (account_mf or []):
                     clean_name, clean_sym = resolve_mf_name_and_symbol(
-                        mf.fund_name, 
+                        mf.fund_name,
                         getattr(mf, "tradingsymbol", "")
                     )
                     mf_list.append({
@@ -886,7 +876,7 @@ class PortfolioManager:
 
             tasks = [client.get_sips() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
-            
+
             sip_list = []
             for account_sips in results:
                 if isinstance(account_sips, BaseException):
@@ -894,7 +884,7 @@ class PortfolioManager:
                     continue
                 for s in (account_sips or []):
                     clean_name, clean_sym = resolve_mf_name_and_symbol(
-                        s.fund_name, 
+                        s.fund_name,
                         getattr(s, "tradingsymbol", ""),
                         extra_map=mf_lookup
                     )
@@ -936,7 +926,7 @@ class PortfolioManager:
 
             tasks = [client.get_positions() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
-            
+
             positions_list: List[Dict[str, Any]] = []
             for account_positions in results:
                 if isinstance(account_positions, BaseException):
@@ -975,7 +965,7 @@ class PortfolioManager:
 
             tasks = [client.get_order_book() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
-            
+
             open_orders = []
             for account_orders in results:
                 if isinstance(account_orders, BaseException):
@@ -1042,7 +1032,7 @@ class PortfolioManager:
             margin_utilization_pct = round((total_used / total_margin_limit * 100), 2) if total_margin_limit > 0 else 0.0
             margin_deficit = max(0.0, total_used - (total_cash + total_collateral)) if (total_cash + total_collateral) < total_used else 0.0
             margin_status = "DEFICIT" if margin_deficit > 0 else ("WARNING" if margin_utilization_pct >= 80 else ("ELEVATED" if margin_utilization_pct >= 70 else "NORMAL"))
-            
+
             stock_pnl = sum((h.get("pnl") or h.get("total_pnl") or 0.0) for h in stock_holdings)
             stock_holdings_value = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) for h in stock_holdings)
             stock_invested = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("avgPrice") or h.get("avg_price") or 0.0) for h in stock_holdings)
@@ -1114,9 +1104,6 @@ class PortfolioManager:
                 "hasWeeklySip": has_weekly_sip,
                 "open_orders_count": open_orders_count,
                 "openOrdersCount": open_orders_count,
-
-                "total_used_margin": round(total_used, 2),
-                "totalUsedMargin": round(total_used, 2)
             }
 
         return await self._cached_call(key, _fetch, force_refresh=force_refresh)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from fastapi import APIRouter, Request, Query, HTTPException
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 from pydantic import BaseModel
 
 from orchestrator.news_aggregator import NewsAggregator

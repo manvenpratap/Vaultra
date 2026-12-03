@@ -20,7 +20,7 @@ import json
 import logging
 import os
 import re
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -132,7 +132,7 @@ class CASParser:
         folio_blocks = re.split(r'(?:Folio\s*(?:No|Number)?\s*[:\-])\s*', text, flags=re.IGNORECASE)
 
         for block in folio_blocks[1:]:
-            lines = [l.strip() for l in block.split("\n") if l.strip()]
+            lines = [line.strip() for line in block.split("\n") if line.strip()]
             if not lines:
                 continue
 
@@ -142,15 +142,15 @@ class CASParser:
             # Search scheme name in subsequent lines
             scheme_name = None
             isin = ""
-            for l in lines[1:8]:
-                isin_m = re.search(r'\b(INF[A-Z0-9]{9})\b', l)
+            for line in lines[1:8]:
+                isin_m = re.search(r'\b(INF[A-Z0-9]{9})\b', line)
                 if isin_m:
                     isin = isin_m.group(1)
-                
+
                 # Check if line looks like a mutual fund scheme name
-                if ("fund" in l.lower() or "growth" in l.lower() or "direct" in l.lower() or "regular" in l.lower()) and len(l) > 10:
+                if ("fund" in line.lower() or "growth" in line.lower() or "direct" in line.lower() or "regular" in line.lower()) and len(line) > 10:
                     if not scheme_name:
-                        scheme_name = l
+                        scheme_name = line
 
             if not scheme_name and len(lines) > 1:
                 scheme_name = lines[1]
@@ -224,11 +224,11 @@ class CASParser:
     def _fallback_text_extraction(self, text: str, rta: str) -> List[Dict[str, Any]]:
         """Fallback pattern extractor scanning line-by-line for Indian MF keywords."""
         folios = []
-        lines = [l.strip() for l in text.split("\n") if l.strip()]
-        for i, l in enumerate(lines):
+        lines = [line.strip() for line in text.split("\n") if line.strip()]
+        for i, line in enumerate(lines):
             # Check for scheme indicators
-            if ("fund" in l.lower() or "growth" in l.lower()) and ("plan" in l.lower() or "direct" in l.lower() or "regular" in l.lower()):
-                scheme_name = l
+            if ("fund" in line.lower() or "growth" in line.lower()) and ("plan" in line.lower() or "direct" in line.lower() or "regular" in line.lower()):
+                scheme_name = line
                 # Search nearby lines for numbers
                 surrounding = " ".join(lines[max(0, i-2):min(len(lines), i+6)])
                 nums = re.findall(r'\b[0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]+)?\b', surrounding)

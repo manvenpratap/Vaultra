@@ -304,8 +304,8 @@ class MultiBrokerTaxSieve:
                 "tax_underpayment_scrutiny_shield_inr": tax_underpayment_prevented
             },
             "statutory_framework": {
-                "section_112a": f"Equity LTCG taxed @ 12.5% (+4% cess = 13.0%) on gains exceeding ₹1,25,000 unified annual cap across all brokers.",
-                "section_111a": f"Equity STCG taxed @ 20.0% (+4% cess = 20.8%) flat (Finance Act 2024 revised from 15%).",
+                "section_112a": "Equity LTCG taxed @ 12.5% (+4% cess = 13.0%) on gains exceeding ₹1,25,000 unified annual cap across all brokers.",
+                "section_111a": "Equity STCG taxed @ 20.0% (+4% cess = 20.8%) flat (Finance Act 2024 revised from 15%).",
                 "speculative_intraday": "Section 43(5) intraday equity P&L classified as speculative business income, taxed at applicable slab rates.",
                 "fno_business_income": "Equity derivatives (Futures & Options) classified as non-speculative business income under proviso to Section 43(5)."
             },
@@ -325,8 +325,8 @@ class MultiBrokerTaxSieve:
 
         lines = [
             "MULTI-BROKER CONSOLIDATED CAPITAL GAINS & TAX P&L AUDIT REPORT",
-            f"Assessment Year,2026-27",
-            f"Financial Year,2025-26",
+            "Assessment Year,2026-27",
+            "Financial Year,2025-26",
             f"Active Brokers Count,{summary.get('total_brokers_count', 0)}",
             f"Total Trades Consolidated,{summary.get('total_trades_count', 0)}",
             f"Consolidated Gross Turnover (INR),{summary.get('total_consolidated_turnover', 0.0):.2f}",

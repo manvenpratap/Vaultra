@@ -18,7 +18,7 @@ import json
 import logging
 import zipfile
 from datetime import date, datetime
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -412,7 +412,7 @@ class Schedule112ATaxExporter:
         return {
             "financial_year": financial_year,
             "assessment_year": f"{start_yr + 1}-{str(start_yr + 2)[-2:]}",
-            "statutory_regime": f"Section 112A (12.5% above ₹1.25L) & Section 111A (20.0%) - Budget 2024",
+            "statutory_regime": "Section 112A (12.5% above ₹1.25L) & Section 111A (20.0%) - Budget 2024",
             "summary": {
                 "total_trades_analyzed": len(working_trades),
                 "total_lots_matched": len(fy_lots),

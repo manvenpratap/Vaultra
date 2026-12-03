@@ -156,7 +156,7 @@ async def place_order(order: OrderRequest, request: Request):
         raise HTTPException(status_code=400, detail="Symbol is required")
     if is_spot_index(symbol):
         raise HTTPException(
-            status_code=400, 
+            status_code=400,
             detail=f"'{symbol}' is a non-tradable cash spot index. Direct orders cannot be placed on benchmark indices. "
                    f"Please route orders to an active Futures contract (e.g. NIFTY26NOVFUT) or cash ETF (e.g. NIFTYBEES)."
         )
@@ -411,7 +411,7 @@ async def zerodha_postback(request: Request):
         payload = await request.json()
     except Exception:
         payload = {}
-    
+
     order_id = payload.get("order_id") or payload.get("exchange_order_id")
     status = payload.get("status", "UPDATE")
     symbol = payload.get("tradingsymbol") or payload.get("symbol", "")

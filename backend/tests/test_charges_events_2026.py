@@ -3,8 +3,7 @@ from __future__ import annotations
 import unittest
 from datetime import date
 from orchestrator.statutory_costs import (
-    DalalStreetChargesEngine, 
-    calculate_indian_statutory_costs,
+    DalalStreetChargesEngine,
     STT_FUTURES_SELL,
     STT_OPTIONS_SELL
 )

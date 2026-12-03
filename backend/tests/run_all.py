@@ -32,7 +32,7 @@ def main():
     print("\n=======================================================")
     print("RUNNING MULTITRADER CONSOLIDATED TEST SUITES")
     print("=======================================================\n")
-    
+
     passed = 0
     failed = 0
     for name, rel_path in SUITES:

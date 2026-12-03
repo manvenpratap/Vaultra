@@ -49,7 +49,7 @@ LONG_TERM_KEYWORDS = ["capex", "expansion", "guidance", "order book", "dividend"
 
 class NewsAggregator:
   """Aggregates market news and correlates with user holdings for AI rebalancing."""
-  
+
   def __init__(self):
     self._cached_news: List[Dict[str, Any]] = []
     self._last_fetch_time: Optional[datetime] = None
@@ -119,15 +119,17 @@ class NewsAggregator:
     Correlates market news against user's specific stock & mutual fund holdings.
     Generates sentiment scores, impact ratings, and AI rebalancing suggestions.
     """
-    import json, os
+    import os
     def _load_profile():
         path = os.path.expanduser('~/.vaultra_profile.json')
         defaults = {"horizon": "5-10 YEARS", "sector_preference": "DIVERSIFIED", "risk_tolerance": "MODERATE"}
         try:
             if os.path.exists(path):
                 import json
-                with open(path) as f: return {**defaults, **json.load(f)}
-        except: pass
+                with open(path) as f:
+                    return {**defaults, **json.load(f)}
+        except Exception:
+            pass
         return defaults
 
     profile = _load_profile()

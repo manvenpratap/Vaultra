@@ -8,6 +8,7 @@ import sys
 import unittest
 import urllib.request
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -178,8 +179,8 @@ class TestDailyPnlSummaryWidget(unittest.TestCase):
                     _lock_theme_prefs(ctx, theme_name)
                     page = ctx.new_page()
                     page._console_errors = []
-                    page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
-                    page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+                    page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+                    page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
 
                     page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=30000)
                     page.wait_for_function(
@@ -254,8 +255,8 @@ class TestDailyPnlSummaryWidget(unittest.TestCase):
                     _lock_theme_prefs(ctx, theme_name)
                     page = ctx.new_page()
                     page._console_errors = []
-                    page.on("console", lambda m: page._console_errors.append(m.text) if m.type == "error" else None)
-                    page.on("pageerror", lambda e: page._console_errors.append(f"PAGEERROR: {e}"))
+                    page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+                    page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
 
                     page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=30000)
                     page.wait_for_function("() => document.querySelectorAll('.loading-state-card').length === 0", timeout=25000)

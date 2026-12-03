@@ -3,7 +3,6 @@ import json
 import os
 import sqlite3
 import urllib.request
-import re
 from datetime import datetime, timedelta
 
 EQUITY_URL = "https://archives.nseindia.com/content/equities/EQUITY_L.csv"
@@ -68,7 +67,7 @@ def ingest():
 
     records = []
     seen_syms = set()
-    
+
     # 1. Add benchmarks and market infrastructure first
     for b in BENCHMARKS:
         sym = b["symbol"].strip().upper()
@@ -110,7 +109,6 @@ def ingest():
 
     # 3. Add NFO Derivatives (Futures & Options)
     nfo_records = []
-    today_str = datetime.now().strftime("%Y-%m-%d")
     near_threshold = (datetime.now() + timedelta(days=45)).strftime("%Y-%m-%d")
 
     if os.path.exists(NFO_CSV_PATH):
@@ -123,7 +121,7 @@ def ingest():
                 expiry = row.get("expiry", "").strip()
                 strike_str = row.get("strike", "0").strip()
                 lot_size_str = row.get("lot_size", "1").strip()
-                
+
                 try:
                     strike = float(strike_str)
                 except ValueError:
@@ -211,10 +209,10 @@ def ingest():
     # - ALL Futures (~667)
     # - Near-expiry ATM/liquid options for NIFTY, BANKNIFTY, FINNIFTY (~400 key options)
     os.makedirs(FRONTEND_DATA_DIR, exist_ok=True)
-    
+
     key_underlyings = {"NIFTY", "BANKNIFTY", "FINNIFTY"}
     client_records = []
-    
+
     for r in records:
         if r["exchange"] != "NFO":
             client_records.append(r)
@@ -232,18 +230,18 @@ def ingest():
 
     client_list = [
         {
-            "s": r["symbol"], 
-            "n": r["name"], 
-            "e": r["exchange"], 
+            "s": r["symbol"],
+            "n": r["name"],
+            "e": r["exchange"],
             "t": r["series"],
             "l": r.get("lot_size", 1)
-        } 
+        }
         for r in client_records
     ]
 
     with open(FRONTEND_JSON_PATH, "w", encoding="utf-8") as f:
         json.dump(client_list, f, separators=(',', ':'))
-    
+
     file_size_kb = os.path.getsize(FRONTEND_JSON_PATH) / 1024
     print(f"Saved {len(client_list)} instruments to {FRONTEND_JSON_PATH} ({file_size_kb:.1f} KB)")
 

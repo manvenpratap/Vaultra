@@ -12,7 +12,7 @@ import json
 import uuid
 import logging
 from datetime import datetime, date
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any
 
 logger = logging.getLogger(__name__)
 

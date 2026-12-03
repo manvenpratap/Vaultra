@@ -6,7 +6,6 @@ ensuring all data tables, SVG charts, and modules are 100% loaded with ZERO load
 """
 import os
 import re
-import time
 from playwright.sync_api import sync_playwright
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -92,11 +91,11 @@ def main():
             print(f"Loading {name} ({url})...")
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_selector(item["wait_sel"], state="visible", timeout=12000)
-            
+
             if item["action"]:
                 item["action"](page)
                 page.wait_for_timeout(1000)
-            
+
             # Ensure any lazy loading or Suspense spinners are gone
             try:
                 page.wait_for_selector(".vaults-mgmt-loading", state="detached", timeout=8000)
@@ -105,14 +104,14 @@ def main():
 
             # Generous settle time for charts, websockets, and data tables
             page.wait_for_timeout(3500)
-            
+
             # Verify visible text has NO loading
             visible = page.locator("body").inner_text()
             loading_hits = re.findall(r"[^\n]*(?:loading\s+[a-z]|fetching\s+backoffice)[^\n]*", visible, re.IGNORECASE)
             if loading_hits:
                 print(f"  Warning: Loading detected on {name}: {loading_hits}. Waiting extra 3s...")
                 page.wait_for_timeout(3000)
-            
+
             page.screenshot(path=path)
             print(f"  ✓ {name} cleanly saved -> {path}")
 

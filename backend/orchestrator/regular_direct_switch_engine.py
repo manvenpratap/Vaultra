@@ -23,7 +23,6 @@ from __future__ import annotations
 import logging
 import os
 import json
-import time
 from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, date, timedelta
 
@@ -200,7 +199,7 @@ class RegularToDirectSwitchEngine:
                 tranche = 3
                 tranche_name = "Tranche 3: Exemption Capped / Phase Next FY"
                 tranche_badge = "PHASED_NEXT_FY"
-                recommendation = f"Switch partially or queue for April 1st next FY to harvest fresh ₹1.25L tax exemption."
+                recommendation = "Switch partially or queue for April 1st next FY to harvest fresh ₹1.25L tax exemption."
 
             total_regular_valuation += cur_val
             total_regular_invested += invested

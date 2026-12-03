@@ -18,9 +18,12 @@ Capabilities:
 """
 from __future__ import annotations
 
-import logging
+import asyncio
 import datetime
+import json
+import logging
 import math
+import os
 from typing import List, Dict, Any, Optional
 import pandas as pd
 import numpy as np
@@ -29,7 +32,6 @@ from market_data.historical import HistoricalDataService
 
 logger = logging.getLogger(__name__)
 
-import json, os
 PROFILE_PATH = os.path.expanduser("~/.vaultra_profile.json")
 
 def _load_profile() -> dict:
@@ -46,32 +48,30 @@ def _load_profile() -> dict:
         pass
     return defaults
 
-import asyncio
-
 SCAN_SYMBOLS = [
     # Banking & Financial Services
-    "HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "KOTAKBANK", "BANKBARODA", "PNB", "INDUSINDBK", 
-    "CANBK", "JIOFIN", "POONAWALLA", "BAJFINANCE", "BAJAJFINSV", "CHOLAFIN", "RECLTD", "PFC", 
+    "HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "KOTAKBANK", "BANKBARODA", "PNB", "INDUSINDBK",
+    "CANBK", "JIOFIN", "POONAWALLA", "BAJFINANCE", "BAJAJFINSV", "CHOLAFIN", "RECLTD", "PFC",
     "MUTHOOTFIN", "SHRIRAMFIN",
     # IT & Technology
-    "TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "CYIENT", "PERSISTENT", "COFORGE", "OFSS", 
+    "TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "CYIENT", "PERSISTENT", "COFORGE", "OFSS",
     "MPHASIS", "TATAELXSI", "KPITTECH",
     # Energy, Oil & Power
-    "RELIANCE", "ONGC", "NTPC", "POWERGRID", "BPCL", "IOC", "GAIL", "COALINDIA", "ADANIENT", 
+    "RELIANCE", "ONGC", "NTPC", "POWERGRID", "BPCL", "IOC", "GAIL", "COALINDIA", "ADANIENT",
     "ADANIPORTS", "TATAPOWER", "SUZLON", "NHPC", "SJVN", "IREDA",
     # Automobiles & Auto Components
-    "TATAMOTORS", "MARUTI", "M&M", "HEROMOTOCO", "BAJAJ-AUTO", "EICHERMOT", "TVSMOTOR", 
+    "TATAMOTORS", "MARUTI", "M&M", "HEROMOTOCO", "BAJAJ-AUTO", "EICHERMOT", "TVSMOTOR",
     "BOSCHLTD", "MOTHERSON", "BALKRISIND",
     # Pharma & Healthcare
-    "SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "APOLLOHOSP", "LUPIN", "AUROPHARMA", "MANKIND", 
+    "SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "APOLLOHOSP", "LUPIN", "AUROPHARMA", "MANKIND",
     "TORNTPHARM", "ZYDUSLIFE", "GLENMARK", "GUFICBIO", "EMCURE",
     # FMCG, Retail & Consumer Durables
-    "HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "TATACONSUM", "DABUR", "MARICO", "GODREJCP", 
+    "HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "TATACONSUM", "DABUR", "MARICO", "GODREJCP",
     "VBL", "COLPAL", "TITAN", "HAVELLS", "POLYCAB", "TRENT",
     # Metals, Mining & Materials
     "TATASTEEL", "JSWSTEEL", "HINDALCO", "VEDL", "NATIONALUM", "NMDC", "SAIL", "JINDALSTEL",
     # Infrastructure, Engineering & Real Estate
-    "LT", "ULTRACEMCO", "GRASIM", "AMBUJACEM", "ACC", "DLF", "GODREJPROP", "PRESTIGE", "OBEROIRLTY", 
+    "LT", "ULTRACEMCO", "GRASIM", "AMBUJACEM", "ACC", "DLF", "GODREJPROP", "PRESTIGE", "OBEROIRLTY",
     "WABAG", "ACE",
     # Defence & Capital Goods
     "HAL", "BEL", "MAZDOCK", "BDL", "CGPOWER", "SIEMENS", "ABB",
@@ -433,21 +433,21 @@ class AIEngine:
         if macd_val > sig_val and hist_now > 0 and macd_momentum == "ACCELERATING":
             score += 6
             bullish_signals += 1
-            analysis_notes.append(f"MACD bullish with accelerating histogram momentum. Trend strength increasing.")
+            analysis_notes.append("MACD bullish with accelerating histogram momentum. Trend strength increasing.")
         elif macd_val > sig_val and hist_now > 0:
             score += 3
             bullish_signals += 1
-            analysis_notes.append(f"MACD bullish crossover in place, histogram decelerating: trend intact but maturing.")
+            analysis_notes.append("MACD bullish crossover in place, histogram decelerating: trend intact but maturing.")
         elif macd_val < sig_val and hist_now < 0 and macd_momentum == "ACCELERATING":
             score -= 6
             bearish_signals += 1
-            analysis_notes.append(f"MACD bearish with accelerating downside momentum.")
+            analysis_notes.append("MACD bearish with accelerating downside momentum.")
         elif macd_val < sig_val:
             score -= 3
             bearish_signals += 1
-            analysis_notes.append(f"MACD below signal line. Bearish momentum prevails.")
+            analysis_notes.append("MACD below signal line. Bearish momentum prevails.")
         else:
-            analysis_notes.append(f"MACD neutral: no clear momentum signal.")
+            analysis_notes.append("MACD neutral: no clear momentum signal.")
 
         # Dimension 5: Volume confirmation
         if vol_ratio > 1.3 and obv_slope > 0:
@@ -520,13 +520,13 @@ class AIEngine:
         if weekly_trend_aligned and cmp > sma50:
             score += 5
             bullish_signals += 1
-            analysis_notes.append(f"Weekly trend confirmed bullish: daily and weekly timeframes aligned upward.")
+            analysis_notes.append("Weekly trend confirmed bullish: daily and weekly timeframes aligned upward.")
         elif not weekly_trend_aligned and cmp < sma50:
             score -= 4
             bearish_signals += 1
-            analysis_notes.append(f"Weekly trend bearish: multi-timeframe weakness confirmed.")
+            analysis_notes.append("Weekly trend bearish: multi-timeframe weakness confirmed.")
         else:
-            analysis_notes.append(f"Daily and weekly timeframes not fully aligned. Mixed conviction.")
+            analysis_notes.append("Daily and weekly timeframes not fully aligned. Mixed conviction.")
 
         # Dimension 11: Bollinger Band context
         if bb_position < 10:
@@ -889,7 +889,7 @@ class AIEngine:
                 ts = datetime.datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
                 if (now - ts).days < cooldown_days:
                     recently_signalled.add(sym)
-            except:
+            except Exception:
                 pass
 
         # Filter out recently signalled symbols
@@ -1047,14 +1047,14 @@ class AIEngine:
         sig = self.active_signals.get(ticket_id)
         if not sig:
             raise ValueError(f"Signal {ticket_id} not found")
-        
+
         sig["status"] = "APPROVED"
         sig["actioned_at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        
+
         self.signal_history.insert(0, sig)
         del self.active_signals[ticket_id]
         self._journal_decision_to_brain(sig, "APPROVED")
-        
+
         return sig
 
     def reject_signal(self, ticket_id: str) -> Dict[str, Any]:
@@ -1062,12 +1062,12 @@ class AIEngine:
         sig = self.active_signals.get(ticket_id)
         if not sig:
             raise ValueError(f"Signal {ticket_id} not found")
-        
+
         sig["status"] = "REJECTED"
         sig["actioned_at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        
+
         self.signal_history.insert(0, sig)
         del self.active_signals[ticket_id]
         self._journal_decision_to_brain(sig, "REJECTED")
-        
+
         return sig

@@ -352,7 +352,7 @@ async def ratchet_trailing_gtts(request: Request):
     """
     orchestrator = getattr(request.app.state, "orchestrator", None)
     broadcaster = getattr(request.app.state, "market_broadcaster", None)
-    
+
     # Collect quotes map
     quotes_map = {}
     if broadcaster and hasattr(broadcaster, "last_fetched_ticks"):

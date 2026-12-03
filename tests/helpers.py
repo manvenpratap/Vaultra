@@ -4,7 +4,6 @@ Local machine assertions, bounding box collision checks, screenshot persistence,
 console error interception, and offline visual catalog generator.
 """
 
-import os
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 
@@ -163,4 +162,4 @@ def assert_no_critical_errors(page, custom_keywords: Optional[List[str]] = None)
     keywords = custom_keywords or default_keywords
     errors = getattr(page, "_console_errors", [])
     hits = [e for e in errors if any(kw.lower() in e.lower() for kw in keywords)]
-    assert not hits, f"Critical JS errors detected:\n" + "\n".join(hits)
+    assert not hits, "Critical JS errors detected:\n" + "\n".join(hits)

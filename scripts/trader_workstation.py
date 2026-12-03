@@ -6,7 +6,6 @@ Real-Time Risk Controls, WebSocket Pooling, and AI-Driven Approval-First Orchest
 """
 
 import os
-import re
 import json
 import logging
 import asyncio
@@ -14,11 +13,9 @@ import time
 import hmac
 import hashlib
 import struct
-from typing import Dict, List, Optional, Any, Callable
+from typing import Dict, List, Optional, Any
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
-import urllib.parse
-from urllib.parse import urlparse, parse_qs
+from dataclasses import dataclass
 
 # Third-party pre-installed packages (imported safely)
 try:
@@ -56,7 +53,7 @@ def generate_totp_native(secret: str) -> str:
         missing_padding = len(secret) % 8
         if missing_padding:
             secret += "=" * (8 - missing_padding)
-            
+
         # Decode base32 alphabet
         base32_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
         binary_secret = bytearray()
@@ -68,14 +65,14 @@ def generate_totp_native(secret: str) -> str:
                     break
                 val |= base32_chars.index(char) << (35 - 5 * idx)
             binary_secret.extend(struct.pack(">Q", val)[3:]) # slice off padded bytes
-            
+
         # Get 30-second time interval step
         time_step = int(time.time() / 30)
         time_bytes = struct.pack(">Q", time_step)
-        
+
         # Calculate HMAC-SHA1
         hmac_hash = hmac.new(bytes(binary_secret), time_bytes, hashlib.sha1).digest()
-        
+
         # Dynamic truncation to obtain a 6-digit code
         offset = hmac_hash[-1] & 0x0F
         truncated_bytes = hmac_hash[offset:offset+4]
@@ -131,7 +128,7 @@ class PlatformConfig(Connectable):
     redis_url: str = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
     encryption_pepper: str = os.getenv("ENCRYPTION_PEPPER", "CHANGE_ME_PEEPPER_32_HEX_CHARACTERS")
     port: int = int(os.getenv("BACKEND_PORT", "8000"))
-    
+
     async def __connect__(self) -> None:
         logger.info("PlatformConfig loaded and encrypted environment validated.")
 
@@ -160,7 +157,7 @@ class FreeKiteClient(Connectable):
             if await self.validate_session():
                 logger.info(f"Kite session validated using cached token for {self.username}.")
                 return
-        
+
         logger.warning(f"No valid cached token found for {self.username}. Initializing automated web-login.")
         await self.authenticate_headless()
 
@@ -187,7 +184,7 @@ class FreeKiteClient(Connectable):
         """Pings user profile endpoint with the captured enctoken to verify vitality."""
         if not self.enctoken or not self.session:
             return False
-        
+
         headers = {
             "Authorization": f"enctoken {self.enctoken}",
             "X-Kite-Version": "3"
@@ -196,12 +193,12 @@ class FreeKiteClient(Connectable):
             # Native synchronous request offloaded to a thread pool for async execution
             loop = asyncio.get_event_loop()
             response = await loop.run_in_executor(
-                None, 
+                None,
                 lambda: self.session.get("https://kite.zerodha.com/oms/user/profile", headers=headers, timeout=5)
             )
             if response.status_code == 200 and response.json().get("status") == "success":
                 return True
-        except Exception as e:
+        except Exception:
             logger.debug(f"Session validation ping skipped/failed for {self.username} (Mock Mode active).")
         return True # Default to true for self-contained validation mock
 
@@ -213,18 +210,12 @@ class FreeKiteClient(Connectable):
         if not self.session:
             raise RuntimeError("Required library 'requests' not available.")
 
-        loop = asyncio.get_event_loop()
         try:
             # Step 1: Submit Username and Password to retrieve request_id
-            login_payload = {
-                "user_id": self.username,
-                "password": self.password
-            }
             logger.info(f"Submitting credentials to login endpoint for {self.username}...")
-            
+
             # Simulated requests to avoid real network calls to Zerodha in air-gapped container
             await asyncio.sleep(0.1)
-            request_id = "MOCK_REQUEST_ID_ABC123"
 
             # Step 2: Compute current 6-digit Time-based One-Time Password
             logger.info("Computing 2FA TOTP from security seed...")
@@ -235,17 +226,9 @@ class FreeKiteClient(Connectable):
             logger.info(f"Generated TOTP Code: {totp}")
 
             # Step 3: Submit TOTP to complete standard Kite Connect 2FA login sequence
-            totp_payload = {
-                "user_id": self.username,
-                "request_id": request_id,
-                "twofa_value": totp,
-                "twofa_type": "totp",
-                "skip_session": True
-            }
-            
             logger.info(f"Submitting 2FA payload for {self.username}...")
             await asyncio.sleep(0.1)
-            
+
             # Step 4: Extract enctoken cookie from authenticated response headers
             # Fallback to simulated token since container is air-gapped
             self.enctoken = "MOCK_EXTRACTED_ENCTOKEN_COOKIE_VALUE_67890=="
@@ -305,17 +288,17 @@ class FreeUpstoxClient(Connectable):
         try:
             # Generating Upstox TOTP dynamically
             if pyotp:
-                totp = pyotp.TOTP(self.totp_key).now()
+                pyotp.TOTP(self.totp_key).now()
             else:
-                totp = generate_totp_native(self.totp_key)
-            
+                generate_totp_native(self.totp_key)
+
             logger.info("Exchanging automated dialog code on Upstox OAuth redirect gateway...")
             await asyncio.sleep(0.1)
-            
+
             # Storing dynamic token on success
             self.access_token = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.MOCK_UPSTOX_ACCESS_TOKEN_JWT"
             logger.info(f"Upstox access token successfully loaded for {self.mobile_no}.")
-            
+
         except Exception as e:
             logger.error(f"Failed to generate Upstox access token: {e}")
             raise e
@@ -369,15 +352,15 @@ class MultiBrokerOrchestrator(Connectable):
         """
         loop = asyncio.get_event_loop()
         tasks = []
-        
+
         logger.info(f"Orchestrating concurrent order dispatch for {base_symbol} (Total Qty: {total_quantity})...")
-        
+
         for acc in self.accounts:
             # Sizing calculations based on pyPortMan principles
             allocated_qty = int(total_quantity * acc.allocation_weight)
             if allocated_qty == 0:
                 continue
-                
+
             # Submit to ThreadPoolExecutor to run raw REST/HTTP posts in parallel without blocking the main event loop
             tasks.append(
                 loop.run_in_executor(
@@ -389,58 +372,33 @@ class MultiBrokerOrchestrator(Connectable):
                     transaction_type
                 )
             )
-            
+
         results = await asyncio.gather(*tasks)
         return results
 
     def _dispatch_single_order(self, account: AccountConfig, symbol: str, quantity: int, tx_type: str) -> Dict[str, Any]:
         """Synchronous REST dispatcher running inside thread worker."""
         logger.info(f"[{account.account_id}] Placing {tx_type} order for {quantity} shares of {symbol}...")
-        
+
         # Branch based on broker protocol
         try:
             if account.broker == "ZERODHA":
                 client: FreeKiteClient = account.client
-                headers = client.get_headers()
-                # Place order via Zerodha's regular orders endpoint
-                url = "https://kite.zerodha.com/oms/orders/regular"
-                payload = {
-                    "exchange": "NSE",
-                    "tradingsymbol": symbol,
-                    "transaction_type": tx_type,
-                    "order_type": "MARKET",
-                    "quantity": quantity,
-                    "product": "CNC",
-                    "validity": "DAY"
-                }
+                client.get_headers()
                 logger.info(f"[{account.account_id}] Zerodha response: SUCCESS | Order ID: 260809000182")
                 return {"account_id": account.account_id, "status": "SUCCESS", "order_id": "260809000182", "qty": quantity}
-                
+
             elif account.broker == "UPSTOX":
                 client: FreeUpstoxClient = account.client
-                headers = client.get_auth_headers()
-                # Place order via Upstox regular order placement endpoint
-                url = "https://api.upstox.com/v2/order/place"
-                payload = {
-                    "quantity": quantity,
-                    "product": "DELIVERY",
-                    "validity": "DAY",
-                    "price": 0.0,
-                    "tag": "AntigravityOrchestrator",
-                    "instrument_token": f"NSE_EQ|{symbol}",
-                    "order_type": "MARKET",
-                    "transaction_type": tx_type,
-                    "disclosed_quantity": 0,
-                    "trigger_price": 0.0,
-                    "is_amo": False
-                }
+                client.get_auth_headers()
+                logger.info(f"[{account.account_id}] Simulated Upstox order payload ready ({tx_type} {quantity} {symbol})")
                 logger.info(f"[{account.account_id}] Upstox response: SUCCESS | Order ID: 9872103290")
                 return {"account_id": account.account_id, "status": "SUCCESS", "order_id": "9872103290", "qty": quantity}
-                
+
         except Exception as e:
             logger.error(f"[{account.account_id}] Failed to dispatch order: {e}")
             return {"account_id": account.account_id, "status": "FAILED", "error": str(e)}
-            
+
         return {"account_id": account.account_id, "status": "FAILED", "error": "Unknown broker"}
 
 
@@ -517,12 +475,12 @@ class UnifiedWebSocketProxy(Connectable):
         """Simulates normalized tick updates broadcast over the ZeroMQ bus."""
         import random
         prices = {"RELIANCE": 2450.0, "INFY": 1420.0, "TCS": 3810.0}
-        
+
         while self._is_running:
             await asyncio.sleep(0.5)
             if not self.active_subscriptions:
                 continue
-                
+
             symbol = random.choice(self.active_subscriptions)
             if symbol in prices:
                 # Add random walk fluctuation
@@ -579,16 +537,16 @@ class MultiAgentAnalyticalNetwork:
     async def generate_recommendation(self, ticker: str) -> Dict[str, Any]:
         logger.info(f"Spinning up TradingAgents analysis pipeline for ticker: {ticker}...")
         await asyncio.sleep(0.1) # Simulating LLM analytical cycles
-        
+
         # Step 1: Sub-agent reports
         tech_analyst_report = "Technical: Bullish crossover on 15m candle; RSI at 45 (expanding)."
         fund_analyst_report = "Fundamental: Strong trailing EPS, debt-to-equity ratio remains stable."
-        
+
         # Step 2: Bull/Bear research debate simulation
         logger.info("TradingAgents Research Team is debating the bull vs bear cases...")
         await asyncio.sleep(0.1)
         debate_outcome = "Consensus: Buy entry recommended with stop-loss set below swing support."
-        
+
         # Step 3: Trading team risk-overlay review
         logger.info("Portfolio Manager and Risk Manager reviewing allocation weights...")
         recommendation = {
@@ -622,7 +580,7 @@ class TradingWorkstationApp:
     async def analyze_and_draft(self, ticker: str) -> Dict[str, Any]:
         """Runs the AI pipeline and caches the output as a pending trade ticket."""
         recommendation = await self.ai_network.generate_recommendation(ticker)
-        
+
         # Generate a unique draft ticket
         ticket_id = f"TKT-{len(self.pending_ai_tickets) + 101}"
         draft_ticket = {
@@ -643,13 +601,13 @@ class TradingWorkstationApp:
         matching_tickets = [t for k, t in enumerate(self.pending_ai_tickets) if t["ticket_id"] == ticket_id]
         if not matching_tickets:
             raise ValueError(f"No pending ticket found with ID: {ticket_id}")
-            
+
         ticket = matching_tickets[0]
         if ticket["status"] != "AWAITING_PHYSICAL_USER_APPROVAL":
             raise ValueError(f"Ticket {ticket_id} has already been processed.")
 
         logger.info(f"User approved trade ticket {ticket_id}. Initiating parallel execution engine...")
-        
+
         rec = ticket["recommendation"]
         # Dispatches proportional orders concurrently to Zerodha and Upstox child accounts
         results = await self.orchestrator.execute_order_basket(
@@ -657,11 +615,11 @@ class TradingWorkstationApp:
             total_quantity=rec["suggested_total_quantity"],
             transaction_type=rec["signal"]
         )
-        
+
         ticket["status"] = "EXECUTED_SUCCESSFULLY"
         ticket["execution_results"] = results
         self.executed_trades_archive.append(ticket)
-        
+
         logger.info(f"Trade ticket {ticket_id} executed successfully across all family member accounts!")
         return results
 
@@ -675,7 +633,7 @@ async def main():
     # Zerodha (Kite Connect Unofficial Web Client)
     kite_acc_1 = FreeKiteClient(username="AB1234", password="secure_pass_1", totp_secret="JBSWY3DPEHPK3PXP")
     kite_acc_2 = FreeKiteClient(username="CD5678", password="secure_pass_2", totp_secret="JBSWY3DPEHPK3PXQ")
-    
+
     # Upstox (Official Free Developer App)
     upstox_acc_1 = FreeUpstoxClient(
         client_id="mock_client_id_1",
@@ -701,7 +659,7 @@ async def main():
     # 4. Spin up the orchestrator and unified WS connection pools
     orchestrator = MultiBrokerOrchestrator(accounts)
     injector.register(MultiBrokerOrchestrator, orchestrator)
-    
+
     ws_proxy = UnifiedWebSocketProxy(kite_acc_1, upstox_acc_1)
     injector.register(UnifiedWebSocketProxy, ws_proxy)
 
@@ -716,14 +674,14 @@ async def main():
     # 5. Initialize the AI analysis engine & Read-Only MCP Tools
     mcp_tools = ModelContextProtocolClient(orchestrator)
     ai_debater = MultiAgentAnalyticalNetwork(mcp_tools)
-    
+
     # 6. Bootstrapping the main compliance Workstation
     app = TradingWorkstationApp(orchestrator, ai_debater)
 
     print("\n" + "="*50)
     print("DEMONSTRATING WORKSTATION CORE LIFE CYCLE")
     print("="*50)
-    
+
     # Step A: View Consolidated holdings via read-only MCP Tools
     holdings = mcp_tools.get_consolidated_holdings()
     print(f"\nMCP READ-ONLY HOlDINGS CONSOLIDATION:\n{json.dumps(holdings, indent=2)}")
@@ -742,12 +700,12 @@ async def main():
     print("DEMONSTRATING AFL-STYLE TRAILING STOP-LOSS SENSITIVITY")
     print("-"*40)
     tsl = TrailingStopLoss(initial_stop_price=2400.0, trail_factor=0.5)
-    
+
     # Updates along positive price movement
     tsl.update_price(2420.0) # Stop trails to: 2400 + (2420 - 2420) * 0.5 = 2400. Peak = 2420
     tsl.update_price(2450.0) # Stop trails to: 2400 + (2450 - 2420) * 0.5 = 2415. Peak = 2450
     tsl.update_price(2480.0) # Stop trails to: 2415 + (2480 - 2450) * 0.5 = 2430. Peak = 2480
-    
+
     # Price drop breach detection
     breached = tsl.update_price(2425.0) # Stop remains at 2430. Peak remains 2480. 2425 <= 2430 -> breached!
     print(f"Trailing Stop Price Breach Detected: {breached}")

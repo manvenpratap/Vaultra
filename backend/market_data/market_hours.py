@@ -37,8 +37,6 @@ def is_market_open() -> bool:
     Returns True if Indian stock market (NSE/BSE) is currently open for live trading,
     or if the master polling override is set to FORCE_ON. Returns False if set to PAUSED.
     """
-    global MASTER_POLLING_MODE
-
     if MASTER_POLLING_MODE == PollingModeState.FORCE_ON:
         return True
     if MASTER_POLLING_MODE == PollingModeState.PAUSED:

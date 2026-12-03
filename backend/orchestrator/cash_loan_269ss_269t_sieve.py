@@ -468,8 +468,8 @@ class CashLoan269ss269tSieve:
         memo.append(f"Permanent Acct (PAN): {taxpayer.get('pan')}")
         memo.append(f"Assessment Year     : {taxpayer.get('assessment_year')}")
         memo.append(f"Financial Year      : {taxpayer.get('financial_year')}")
-        memo.append(f"Statutory Threshold : INR 20,000.00 (Section 269SS / 269T)")
-        memo.append(f"Mandatory Penalty   : 100% of contravention amount (Section 271D / 271E)")
+        memo.append("Statutory Threshold : INR 20,000.00 (Section 269SS / 269T)")
+        memo.append("Mandatory Penalty   : 100% of contravention amount (Section 271D / 271E)")
         memo.append("-" * 92)
         memo.append("")
 
@@ -556,7 +556,6 @@ class CashLoan269ss269tSieve:
         txns = raw.get("transactions", [])
 
         if not txn_data.get("txn_id"):
-            year = datetime.now().year
             txn_data["txn_id"] = f"TXN-269-{datetime.now().strftime('%m%d%H%M%S')}"
 
         try:
