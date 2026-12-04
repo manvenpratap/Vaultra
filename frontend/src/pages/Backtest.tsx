@@ -18,6 +18,8 @@ import {
   getUniverseBacktestStatus,
   getUniverseBacktestResults,
   cancelUniverseBacktest,
+  fetchMarketLabSwingRadar,
+  fetchAdaptiveRotationReport,
   UniverseResultsResponse,
   UniverseStatusResponse
 } from '../utils/api';
@@ -154,6 +156,9 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [robustnessData, setRobustnessData] = useState<any>(null);
   const [robustnessLoading, setRobustnessLoading] = useState(false);
   const [tearsheetLoading, setTearsheetLoading] = useState(false);
+  const [swingRadarData, setSwingRadarData] = useState<any>(null);
+  const [adaptiveRotData, setAdaptiveRotData] = useState<any>(null);
+  const [marketLabLoading, setMarketLabLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const [linkedBrainNotes, setLinkedBrainNotes] = useState<any[]>([]);
 
@@ -563,6 +568,17 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
     else if (stId === 'sda2') { setParamFast(20); setParamSlow(7); }
     else if (stId === 'double_momentum') { setParamFast(20); setParamSlow(5); }
     else if (stId === 'kama_trend') { setParamFast(10); setParamSlow(21); }
+    else if (stId === 'pocket_pivot') { setParamFast(10); setParamSlow(50); }
+    else if (stId === 'vcp_break') { setParamFast(20); setParamSlow(50); }
+    else if (stId === 'rs_leader') { setParamFast(63); setParamSlow(20); }
+    else if (stId === 'pullback_20ema') { setParamFast(20); setParamSlow(50); }
+    else if (stId === 'rsi2_dip') { setParamFast(200); setParamSlow(5); setParamRsiOversold(10); }
+    else if (stId === 'three_down_uptrend') { setParamFast(200); setParamSlow(10); }
+    else if (stId === 'nr7_break') { setParamFast(7); setParamSlow(50); }
+    else if (stId === 'inside_day_break') { setParamFast(50); setParamSlow(21); }
+    else if (stId === 'orb15') { setParamFast(5); setParamSlow(20); }
+    else if (stId === 'cpr_break') { setParamFast(1); setParamSlow(20); }
+    else if (stId === 'vwap_reclaim') { setParamFast(20); setParamSlow(20); }
   };
 
   const buildCurrentRequest = (): BacktestRunRequest => ({
@@ -735,6 +751,16 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
     }
     if (activeTab === 'robustness' && !robustnessData && !robustnessLoading && result) {
       handleRunRobustness();
+    }
+    if (activeTab === 'walk_forward' && !swingRadarData && !marketLabLoading) {
+      setMarketLabLoading(true);
+      Promise.all([fetchMarketLabSwingRadar(), fetchAdaptiveRotationReport()])
+        .then(([radar, rot]) => {
+          if (radar) setSwingRadarData(radar);
+          if (rot) setAdaptiveRotData(rot);
+        })
+        .catch(() => {})
+        .finally(() => setMarketLabLoading(false));
     }
   }, [activeTab, result]);
 
@@ -1678,22 +1704,37 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   onChange={(e) => handleStrategyChange(e.target.value)}
                   className="config-select"
                 >
-                  <option value="sma_cross">SMA Golden/Death Crossover (20/50)</option>
-                  <option value="ema_cross">EMA Fast Momentum Crossover (9/21)</option>
-                  <option value="rsi">RSI Oversold / Overbought Reversion (14)</option>
-                  <option value="macd">MACD Signal Line Crossover (12/26/9)</option>
-                  <option value="bollinger">Bollinger Bands Reversion (20, 2.0)</option>
-                  <option value="supertrend">Supertrend ATR Breakout (10, 3.0)</option>
-                  <option value="donchian">Donchian Channel Breakout (Turtle 20/10)</option>
-                  <option value="dual_momentum">Dual Momentum (Relative Strength vs Nifty)</option>
-                  <option value="connors_rsi2">Larry Connors RSI(2) Mean Reversion (Trend/RSI&lt;10)</option>
-                  <option value="keltner_squeeze">John Carter TTM Squeeze Breakout (BB/Keltner)</option>
-                  <option value="weinstein_stage">Stan Weinstein Stage 2 Markup Trend (Triple EMA)</option>
-                  <option value="darvas_box">Nicolas Darvas Volume Box Breakout (55-High/1.5x Vol)</option>
-                  <option value="chandelier_trend">Chuck LeBeau Chandelier Volatility Trend (3x ATR)</option>
-                  <option value="sda2">SDA2 Channel Trend (WMA/ATR Breakout)</option>
-                  <option value="double_momentum">Double Momentum Breakout (MOM + Accel)</option>
-                  <option value="kama_trend">Kaufman Adaptive MA (KAMA) Trend</option>
+                  <optgroup label="Core Systematic Strategies">
+                    <option value="sma_cross">SMA Golden/Death Crossover (20/50)</option>
+                    <option value="ema_cross">EMA Fast Momentum Crossover (9/21)</option>
+                    <option value="rsi">RSI Oversold / Overbought Reversion (14)</option>
+                    <option value="macd">MACD Signal Line Crossover (12/26/9)</option>
+                    <option value="bollinger">Bollinger Bands Reversion (20, 2.0)</option>
+                    <option value="supertrend">Supertrend ATR Breakout (10, 3.0)</option>
+                    <option value="donchian">Donchian Channel Breakout (Turtle 20/10)</option>
+                    <option value="dual_momentum">Dual Momentum (Relative Strength vs Nifty)</option>
+                    <option value="connors_rsi2">Larry Connors RSI(2) Mean Reversion (Trend/RSI&lt;10)</option>
+                    <option value="keltner_squeeze">John Carter TTM Squeeze Breakout (BB/Keltner)</option>
+                    <option value="weinstein_stage">Stan Weinstein Stage 2 Markup Trend (Triple EMA)</option>
+                    <option value="darvas_box">Nicolas Darvas Volume Box Breakout (55-High/1.5x Vol)</option>
+                    <option value="chandelier_trend">Chuck LeBeau Chandelier Volatility Trend (3x ATR)</option>
+                    <option value="sda2">SDA2 Channel Trend (WMA/ATR Breakout)</option>
+                    <option value="double_momentum">Double Momentum Breakout (MOM + Accel)</option>
+                    <option value="kama_trend">Kaufman Adaptive MA (KAMA) Trend</option>
+                  </optgroup>
+                  <optgroup label="Market-Lab Swing &amp; Intraday">
+                    <option value="pocket_pivot">Pocket Pivot (O'Neil Volume Breakout)</option>
+                    <option value="vcp_break">VCP Volatility Contraction Breakout</option>
+                    <option value="rs_leader">RS(63) Benchmark Leader Breakout</option>
+                    <option value="pullback_20ema">20 EMA Uptrend Pullback</option>
+                    <option value="rsi2_dip">RSI(2) Uptrend Snapback (&lt;10)</option>
+                    <option value="three_down_uptrend">3-Down Days Reversal in Uptrend</option>
+                    <option value="nr7_break">NR7 Narrow Range Volatility Expansion</option>
+                    <option value="inside_day_break">Inside Bar Volatility Breakout</option>
+                    <option value="orb15">Opening Range Expansion (ORB)</option>
+                    <option value="cpr_break">CPR Pivot Range Breakout</option>
+                    <option value="vwap_reclaim">Session / Rolling VWAP Reclaim</option>
+                  </optgroup>
                 </select>
               </div>
 
@@ -3104,6 +3145,126 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                       </table>
                     </div>
                   )}
+
+                  {/* Market-Lab Pre-Session Regime, Adaptive Monthly Rotation & Live Swing Radar */}
+                  <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--border-subtle)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '14.5px', color: 'var(--text-primary)' }}>
+                          Market-Lab Adaptive Rotation &amp; Live Swing Radar (5Y Backfill)
+                        </h4>
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                          Lagged pre-session NSE regime, monthly rolling walk-forward rotation, and VCP / Pullback live setups
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={marketLabLoading}
+                        onClick={() => {
+                          setMarketLabLoading(true);
+                          Promise.all([fetchMarketLabSwingRadar(), fetchAdaptiveRotationReport()])
+                            .then(([radar, rot]) => {
+                              if (radar) setSwingRadarData(radar);
+                              if (rot) setAdaptiveRotData(rot);
+                            })
+                            .catch(() => {})
+                            .finally(() => setMarketLabLoading(false));
+                        }}
+                        style={{ padding: '6px 12px', fontSize: '12px' }}
+                      >
+                        {marketLabLoading ? 'Refreshing...' : 'Refresh Radar'}
+                      </button>
+                    </div>
+
+                    {swingRadarData?.regime?.status === 'success' && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                        <div className="wfo-metric-tile">
+                          <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Pre-Session Posture</span>
+                          <div className="mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--accent-cyan)', marginTop: '4px' }}>
+                            {String(swingRadarData.regime.posture || '').replace(/_/g, ' ')}
+                          </div>
+                          <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{swingRadarData.regime.trend} · As of {swingRadarData.regime.as_of}</span>
+                        </div>
+                        <div className="wfo-metric-tile">
+                          <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Efficiency Ratio (10D) &amp; VIX</span>
+                          <div className="mono" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '4px' }}>
+                            ER {swingRadarData.regime.efficiency_ratio_10d} {swingRadarData.regime.india_vix != null ? `· VIX ${swingRadarData.regime.india_vix}` : ''}
+                          </div>
+                          <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{swingRadarData.regime.guidance}</span>
+                        </div>
+                        {adaptiveRotData?.status === 'success' && (
+                          <div className="wfo-metric-tile">
+                            <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Monthly Adaptive Leader</span>
+                            <div className="mono" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--profit-green)', marginTop: '4px' }}>
+                              {adaptiveRotData.current_recommended_strategy}
+                            </div>
+                            <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                              OOS {adaptiveRotData.adaptive_total_return_pct}% vs Nifty {adaptiveRotData.benchmark_total_return_pct}%
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {Array.isArray(swingRadarData?.setups) && swingRadarData.setups.length > 0 ? (
+                      <div style={{ overflowX: 'auto' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                          <thead>
+                            <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
+                              <th style={{ padding: '8px' }}>Symbol</th>
+                              <th style={{ padding: '8px' }}>Stage</th>
+                              <th style={{ padding: '8px' }}>Pattern</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>LTP</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>Pivot</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>RS 63D</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>Stop / Target</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>Score</th>
+                              <th style={{ padding: '8px', textAlign: 'center' }}>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {swingRadarData.setups.slice(0, 12).map((row: any) => (
+                              <tr key={row.symbol} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                                <td className="mono" style={{ padding: '8px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                  {row.symbol} <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 400 }}>{row.sector}</span>
+                                </td>
+                                <td style={{ padding: '8px' }}>
+                                  <span className={`badge ${row.state === 'SIGNAL' ? 'badge-success' : row.state === 'OPEN' ? 'badge-warning' : 'badge-info'} mono`} style={{ fontSize: '10px' }}>
+                                    {row.state}
+                                  </span>
+                                </td>
+                                <td style={{ padding: '8px', color: 'var(--text-secondary)' }}>{row.pattern}</td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>₹{row.ltp}</td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>₹{row.pivot_level} ({row.dist_to_pivot_pct > 0 ? '+' : ''}{row.dist_to_pivot_pct}%)</td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right', color: row.rs63_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>{row.rs63_pct > 0 ? '+' : ''}{row.rs63_pct}%</td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right', color: 'var(--text-muted)' }}>₹{row.stop_loss} / ₹{row.target}</td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right', fontWeight: 700, color: 'var(--profit-green)' }}>{row.score}</td>
+                                <td style={{ padding: '8px', textAlign: 'center' }}>
+                                  <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    style={{ padding: '3px 8px', fontSize: '11px' }}
+                                    onClick={() => {
+                                      setSymbol(row.symbol);
+                                      handleStrategyChange(row.pattern?.includes('Pullback') ? 'pullback_20ema' : 'vcp_break');
+                                      setActiveTab('overview');
+                                    }}
+                                  >
+                                    Load
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '10px 0' }}>
+                        {swingRadarData?.message || adaptiveRotData?.message || 'Market-Lab backfill data not populated yet or loading live daily bars.'}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 

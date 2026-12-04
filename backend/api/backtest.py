@@ -7,12 +7,18 @@ equity curves, Monte Carlo resamplings, and walk-forward evaluations.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Dict, Any, Optional, List
 from pydantic import BaseModel, Field
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from orchestrator.backtest_engine import BacktestEngine
+from orchestrator.market_lab_strategies import (
+    MARKET_LAB_STRATEGY_CATALOG,
+    get_adaptive_rotation_report,
+    get_market_lab_swing_radar,
+)
 from orchestrator.universe_backtest_manager import UniverseBacktestManager
 
 logger = logging.getLogger(__name__)
@@ -426,6 +432,24 @@ async def get_preset_strategies():
                 "name": "Kaufman Adaptive MA (KAMA) Trend",
                 "description": "Efficiency-ratio adaptive moving average that tightens in clean trends and filters sideways chop.",
                 "default_params": {"er_period": 10, "atr_multiplier": 1.2}
-            }
+            },
+            *MARKET_LAB_STRATEGY_CATALOG,
         ]
     }
+
+
+@router.get("/market-lab-swing")
+async def get_market_lab_swing_signals(
+    limit: int = Query(25, ge=5, le=100),
+    force_refresh: bool = Query(False),
+) -> Dict[str, Any]:
+    """Return Market-Lab live Swing Radar (VCP/Pullback/Pocket Pivot) & Pre-Session NSE Regime."""
+    return await asyncio.to_thread(get_market_lab_swing_radar, limit, force_refresh)
+
+
+@router.get("/adaptive-rotation")
+async def get_market_lab_adaptive_rotation(
+    force_refresh: bool = Query(False),
+) -> Dict[str, Any]:
+    """Run monthly rolling out-of-sample walk-forward strategy rotation across Market-Lab daily history."""
+    return await asyncio.to_thread(get_adaptive_rotation_report, force_refresh)

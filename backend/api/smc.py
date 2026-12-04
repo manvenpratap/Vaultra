@@ -99,7 +99,7 @@ async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFra
 async def get_smc_scanner(
     timeframe: str = Query("15m", pattern="^(5m|15m|1h|1d)$"),
     direction: str = Query("ALL", pattern="^(ALL|BULLISH|BEARISH)$"),
-    setup_type: str = Query("ALL", pattern="^(ALL|ORDER_BLOCK|FVG)$"),
+    setup_type: str = Query("ALL", pattern="^(ALL|ORDER_BLOCK|FVG|SWEEP)$"),
     min_score: float = Query(50.0, ge=0.0, le=100.0),
 ) -> Dict[str, Any]:
     """Scans NSE F&O universe for active institutional Order Blocks and Fair Value Gaps."""
@@ -162,7 +162,10 @@ async def get_smc_zones(
         "bias": analysis.bias,
         "order_blocks": analysis.order_blocks,
         "fair_value_gaps": analysis.fair_value_gaps,
+        "liquidity_sweeps": analysis.liquidity_sweeps,
         "structure_points": analysis.structure_points,
+        "vwap": analysis.vwap,
+        "last_structure_event": analysis.last_structure_event,
         "active_setups_count": analysis.active_setups_count,
         "top_setup_score": analysis.top_setup_score,
         "timestamp": datetime.datetime.now().isoformat(),

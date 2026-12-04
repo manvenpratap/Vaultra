@@ -26,6 +26,7 @@ from market_data.symbols import FNO_LOT_SIZES
 from orchestrator.quant_analytics import compute_sharpe_diagnostics, compute_kelly_sizing
 from .statutory_costs import calculate_indian_statutory_costs
 from .backtest_robustness import run_robustness_battery, build_tearsheet_html
+from .market_lab_strategies import MARKET_LAB_STRATEGY_IDS, compute_market_lab_signal
 
 SEGMENT_TO_PRODUCT: Dict[str, str] = {
     "delivery": "CNC",
@@ -295,9 +296,11 @@ class BacktestEngine:
         trend_strategies = {
             "sma_cross", "ema_cross", "supertrend", "donchian",
             "weinstein_stage", "keltner_squeeze", "macd",
-            "darvas_box", "chandelier_trend", "dual_momentum"
+            "darvas_box", "chandelier_trend", "dual_momentum",
+            "pocket_pivot", "vcp_break", "rs_leader", "pullback_20ema",
+            "nr7_break", "inside_day_break", "orb15", "cpr_break", "vwap_reclaim",
         }
-        mean_reversion_strategies = {"connors_rsi2", "rsi", "bollinger"}
+        mean_reversion_strategies = {"connors_rsi2", "rsi", "bollinger", "rsi2_dip", "three_down_uptrend"}
 
         clean_buy = buy_cond.copy()
         clean_sell = sell_cond.copy()
@@ -575,6 +578,8 @@ class BacktestEngine:
             atr14 = tr.rolling(14).mean().fillna(0.0)
             buy_cond = (close > df["kama"] + 0.25 * atr14) & (close.shift(1) <= df["kama"].shift(1) + 0.25 * atr14.shift(1))
             sell_cond = close < df["kama"] - atr_mult * atr14
+        elif strategy in MARKET_LAB_STRATEGY_IDS:
+            buy_cond, sell_cond = compute_market_lab_signal(df, strategy, params, bm_df=bm_df)
 
         # Apply noise reduction filter if enabled
         if noise_filter:
@@ -1440,7 +1445,8 @@ class BacktestEngine:
         strategies_to_test = strategy_types or [
             "sma_cross", "ema_cross", "rsi", "macd", "bollinger",
             "supertrend", "donchian", "dual_momentum", "connors_rsi2",
-            "keltner_squeeze", "weinstein_stage", "darvas_box", "chandelier_trend"
+            "keltner_squeeze", "weinstein_stage", "darvas_box", "chandelier_trend",
+            "pocket_pivot", "vcp_break", "rs_leader", "pullback_20ema"
         ]
 
         leaderboard = []
@@ -1715,6 +1721,12 @@ class BacktestEngine:
             ("sda2", "SDA2 Channel Trend System", "Trend Following", {"derived_period": 3, "sd_period": 7, "atr_period": 2}),
             ("double_momentum", "Double Momentum Breakout", "Momentum / Volatility Breakout", {"mom_length": 12}),
             ("kama_trend", "Kaufman Adaptive MA (KAMA)", "Trend Following", {"er_period": 10, "atr_multiplier": 1.2}),
+            ("pocket_pivot", "Pocket Pivot (O'Neil Volume)", "Market-Lab Swing", {"vol_lookback": 10, "trend_ma": 50}),
+            ("vcp_break", "VCP Volatility Contraction Breakout", "Market-Lab Swing", {"pivot_period": 20, "vol_mult": 1.25}),
+            ("rs_leader", "RS(63) Benchmark Leader Breakout", "Market-Lab Swing", {"rs_period": 63, "breakout_period": 20}),
+            ("pullback_20ema", "20 EMA Uptrend Pullback", "Market-Lab Swing", {"fast_ema": 20, "slow_ema": 50}),
+            ("rsi2_dip", "RSI(2) Uptrend Snapback (<10)", "Market-Lab Swing", {"rsi_thresh": 10, "sma_period": 200}),
+            ("nr7_break", "NR7 Narrow Range Expansion", "Market-Lab Swing", {"range_window": 7, "trend_ma": 50}),
         ]
 
         leaderboard = []

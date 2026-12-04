@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 import re
+from orchestrator.market_lab_bridge import classify_news_event_tag, fetch_google_sector_news
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +97,7 @@ class NewsAggregator:
                   "summary": clean_summary[:280] if clean_summary else clean_title,
                   "source": feed["source"],
                   "category": feed["category"],
+                  "event_tag": classify_news_event_tag(clean_title),
                   "published_at": pub_date or datetime.now(timezone.utc).isoformat(),
                   "url": link,
                   "trust_score": feed["trust_score"],
@@ -103,6 +105,29 @@ class NewsAggregator:
                 })
         except Exception:
           continue
+
+      # Supplement with Market-Lab India Google News RSS tagged RESULTS / POLICY / NEWS
+      try:
+        seen_titles = {it["title"].lower()[:60] for it in news_items}
+        gnews = fetch_google_sector_news("sensex OR nifty OR rbi OR sebi india", days=7, limit=12)
+        for idx, g in enumerate(gnews):
+          gt = str(g.get("title") or "").strip()
+          if gt and gt.lower()[:60] not in seen_titles:
+            seen_titles.add(gt.lower()[:60])
+            news_items.append({
+              "id": f"gnews_{idx}",
+              "title": gt,
+              "summary": gt,
+              "source": g.get("source") or "Google News India",
+              "category": "India Markets RSS",
+              "event_tag": g.get("event_tag") or classify_news_event_tag(gt),
+              "published_at": g.get("published_at") or datetime.now(timezone.utc).isoformat(),
+              "url": g.get("url") or "",
+              "trust_score": 90,
+              "keywords": gt.lower().split(),
+            })
+      except Exception:
+        pass
 
       if news_items:
         self._cached_news = news_items
@@ -247,6 +272,7 @@ class NewsAggregator:
 
       item_analysis = {
         **item,
+        "event_tag": item.get("event_tag") or classify_news_event_tag(item.get("title", "")),
         "sentiment": sentiment,
         "sentiment_score": sentiment_score,
         "impact_level": impact,

@@ -13,7 +13,7 @@ import datetime
 import statistics
 import logging
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 import numpy as np
@@ -362,6 +362,7 @@ class NSESectorRotationEngine:
                 lagging_sectors=lagging,
                 sectors=details,
             )
+            self._record_intraday_snapshot(report)
             self._cache = (now_ts, report)
             return report
 
@@ -381,3 +382,61 @@ class NSESectorRotationEngine:
             )
             self._cache = (now_ts, report)
             return report
+
+    def _record_intraday_snapshot(self, report: SectorRotationReport) -> None:
+        """Append 5-minute deduplicated intraday sector snapshot for rotation replay."""
+        if not report.sectors:
+            return
+        hist = getattr(self, "_intraday_snaps", None)
+        if hist is None:
+            hist = []
+            self._intraday_snaps = hist
+        now_ts = datetime.datetime.now()
+        if hist and (now_ts.timestamp() - float(hist[-1].get("ts", 0.0))) < 240.0:
+            return
+        hist.append({
+            "ts": now_ts.timestamp(),
+            "time": now_ts.strftime("%H:%M"),
+            "sectors": {
+                s.key: {
+                    "label": s.label,
+                    "change_pct": s.change_pct,
+                    "rs_ratio": s.rs_ratio,
+                    "rs_momentum": s.rs_momentum,
+                    "quadrant": s.quadrant,
+                }
+                for s in report.sectors
+            },
+        })
+        if len(hist) > 72:
+            del hist[0 : len(hist) - 72]
+
+    def get_intraday_replay(self) -> Dict[str, Any]:
+        """Return accumulated intraday sector snapshots + Market-Lab 20 NSE thematic baskets."""
+        from orchestrator.market_lab_bridge import NSE_THEMATIC_SECTORS
+        snaps = list(getattr(self, "_intraday_snaps", []) or [])
+        deltas: List[Dict[str, Any]] = []
+        if snaps:
+            latest = snaps[-1]["sectors"]
+            baseline = snaps[-6]["sectors"] if len(snaps) >= 6 else snaps[0]["sectors"]
+            base_time = snaps[-6]["time"] if len(snaps) >= 6 else snaps[0]["time"]
+            for key, cur in latest.items():
+                prev = baseline.get(key) or {}
+                deltas.append({
+                    "key": key,
+                    "label": cur["label"],
+                    "now_chg_pct": cur["change_pct"],
+                    "prev_chg_pct": prev.get("change_pct"),
+                    "delta_pct": round(float(cur["change_pct"]) - float(prev.get("change_pct", cur["change_pct"])), 2),
+                    "rs_ratio_delta": round(float(cur["rs_ratio"]) - float(prev.get("rs_ratio", cur["rs_ratio"])), 2),
+                    "quadrant": cur["quadrant"],
+                    "baseline_time": base_time,
+                })
+            deltas.sort(key=lambda x: x["delta_pct"], reverse=True)
+        return {
+            "status": "success",
+            "snapshot_count": len(snaps),
+            "snapshots": snaps[-12:],
+            "intraday_movers": deltas,
+            "thematic_baskets": NSE_THEMATIC_SECTORS,
+        }

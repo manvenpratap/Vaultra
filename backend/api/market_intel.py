@@ -10,6 +10,7 @@ FastAPI router exposing:
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Dict, Any, Optional, List, Union
 from fastapi import APIRouter, Query, HTTPException, Request
@@ -243,6 +244,18 @@ async def get_sector_rotation(
         return asdict(report)
     except Exception as e:
         logger.error(f"Error evaluating sector rotation: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/sector-rotation/replay")
+async def get_sector_rotation_replay() -> Dict[str, Any]:
+    """Return intraday sector rotation replay deltas and 20 Market-Lab NSE thematic baskets."""
+    try:
+        engine = get_sector_rotation_engine()
+        await engine.evaluate_rotation(force_refresh=False)
+        return engine.get_intraday_replay()
+    except Exception as e:
+        logger.error(f"Error fetching sector rotation replay: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -646,5 +659,29 @@ async def analyze_strategy_postmortem(req: PostMortemRequest) -> Dict[str, Any]:
         strategy_id=req.strategy_id,
         operating_cost_inr=req.operating_cost_inr,
     )
+
+
+@router.get("/market-lab/status")
+async def get_market_lab_status() -> Dict[str, Any]:
+    """Return Market-Lab backfill cache inventory and lagged pre-session Nifty/VIX regime."""
+    from orchestrator.market_lab_bridge import get_backfill_status, get_pre_session_market_regime
+    return {
+        "status": "success",
+        "backfill": await asyncio.to_thread(get_backfill_status),
+        "pre_session_regime": await asyncio.to_thread(get_pre_session_market_regime),
+    }
+
+
+@router.get("/research-dossier/{symbol}")
+async def get_nse_research_dossier(
+    symbol: str,
+    force_refresh: bool = Query(False),
+) -> Dict[str, Any]:
+    """Return Market-Lab NSE Integrated Filings, Delivery %, 11-driver macro scorecard & SWOT dossier."""
+    from orchestrator.market_lab_bridge import fetch_nse_research_dossier
+    clean = (symbol or "").strip().upper()
+    if not clean:
+        raise HTTPException(status_code=400, detail="Symbol is required")
+    return await asyncio.to_thread(fetch_nse_research_dossier, clean, force_refresh)
 
 

@@ -16,7 +16,7 @@ export interface SMCSetup {
   id: string;
   symbol: string;
   timeframe: string;
-  setup_type: 'ORDER_BLOCK' | 'FVG';
+  setup_type: 'ORDER_BLOCK' | 'FVG' | 'SWEEP';
   direction: 'BULLISH' | 'BEARISH';
   zone_high: number;
   zone_low: number;
@@ -27,6 +27,10 @@ export interface SMCSetup {
   score: number;
   timestamp: string;
   status: string;
+  lifecycle?: 'UNTOUCHED' | 'TOUCHED' | 'FILLED' | string;
+  level_name?: string;
+  vwap?: number | null;
+  last_structure_event?: { type?: string; direction?: string; price?: number } | null;
 }
 
 interface SMCScannerProps {
@@ -39,7 +43,7 @@ interface SMCScannerProps {
 export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, sharedSearch }: SMCScannerProps) {
   const [timeframe, setTimeframe] = useState<string>('15m');
   const [direction, setDirection] = useState<'ALL' | 'BULLISH' | 'BEARISH'>('ALL');
-  const [setupType, setSetupType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG'>('ALL');
+  const [setupType, setSetupType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG' | 'SWEEP'>('ALL');
   const [minScore, setMinScore] = useState<number>(50);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>(isCockpit ? 'scatter' : 'table');
@@ -56,7 +60,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
   // Scatter Map controls
   const [scatterDedupe, setScatterDedupe] = useState<boolean>(true); // default true: 1 prime zone per symbol
   const [scatterLabelMode, setScatterLabelMode] = useState<'smart' | 'hover' | 'all'>('smart');
-  const [scatterFilterType, setScatterFilterType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG'>('ALL');
+  const [scatterFilterType, setScatterFilterType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG' | 'SWEEP'>('ALL');
   const [scatterSearch, setScatterSearch] = useState<string>('');
 
   const [setups, setSetups] = useState<SMCSetup[]>([]);
@@ -607,6 +611,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                   { id: 'ALL', label: 'All' },
                   { id: 'ORDER_BLOCK', label: 'Order Blocks' },
                   { id: 'FVG', label: 'FVG Imbalances' },
+                  { id: 'SWEEP', label: 'Liquidity Sweeps' },
                 ].map(t => (
                   <button
                     key={t.id}
@@ -695,7 +700,8 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
         const bullCount = filteredSetups.filter(s => s.direction === 'BULLISH').length;
         const bullPct = Math.round((bullCount / filteredSetups.length) * 100);
         const obCount = filteredSetups.filter(s => s.setup_type === 'ORDER_BLOCK').length;
-        const fvgCount = filteredSetups.length - obCount;
+        const fvgCount = filteredSetups.filter(s => s.setup_type === 'FVG').length;
+        const sweepCount = filteredSetups.filter(s => s.setup_type === 'SWEEP').length;
         const nearCount = filteredSetups.filter(s => Math.abs(s.distance_pct) <= 1.0).length;
         const avgScore = Math.round(filteredSetups.reduce((acc, s) => acc + s.score, 0) / filteredSetups.length);
         return (
@@ -724,7 +730,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
               <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                OB: <strong>{obCount}</strong> · FVG: <strong>{fvgCount}</strong>
+                OB: <strong>{obCount}</strong> · FVG: <strong>{fvgCount}</strong> · Sweep: <strong>{sweepCount}</strong>
               </span>
               <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber, #f59e0b)' }}>
                 Near Zone (≤1%): <strong>{nearCount}</strong>
@@ -782,7 +788,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                         {isBull ? 'DEMAND ZONE' : 'SUPPLY ZONE'}
                       </span>
                       <span className="smc-type-tag">
-                        {setup.setup_type === 'ORDER_BLOCK' ? 'ORDER BLOCK' : 'FAIR VALUE GAP'}
+                        {setup.setup_type === 'ORDER_BLOCK' ? 'ORDER BLOCK' : setup.setup_type === 'SWEEP' ? `SWEEP (${setup.level_name || 'LIQ'})` : `FVG${setup.lifecycle ? ` · ${setup.lifecycle}` : ''}`}
                       </span>
                     </div>
                   </div>
@@ -888,7 +894,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                     <td className="font-bold">{setup.symbol}</td>
                     <td>
                       <span className="smc-type-pill">
-                        {setup.setup_type === 'ORDER_BLOCK' ? 'OB' : 'FVG'}
+                        {setup.setup_type === 'ORDER_BLOCK' ? 'OB' : setup.setup_type === 'SWEEP' ? 'SWEEP' : 'FVG'}
                       </span>
                     </td>
                     <td>
@@ -1007,6 +1013,13 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                   onClick={() => setScatterFilterType('FVG')}
                 >
                   FVG
+                </button>
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${scatterFilterType === 'SWEEP' ? 'active' : ''}`}
+                  onClick={() => setScatterFilterType('SWEEP')}
+                >
+                  SWEEP
                 </button>
               </div>
 
@@ -1434,7 +1447,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                   <div className="sft-title-row">
                     <span className="sft-symbol mono">{hoveredPoint.setup.symbol}</span>
                     <span className={`sft-direction-badge ${hoveredPoint.isBull ? 'bull' : 'bear'}`}>
-                      {hoveredPoint.isBull ? 'DEMAND' : 'SUPPLY'} · {hoveredPoint.setup.setup_type === 'ORDER_BLOCK' ? 'OB' : 'FVG'}
+                      {hoveredPoint.isBull ? 'DEMAND' : 'SUPPLY'} · {hoveredPoint.setup.setup_type === 'ORDER_BLOCK' ? 'OB' : hoveredPoint.setup.setup_type === 'SWEEP' ? 'SWEEP' : 'FVG'}
                     </span>
                   </div>
                   <span className="sft-score-chip mono">
@@ -1498,8 +1511,26 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               </div>
               <div className="smc-spec-row">
                 <span className="smc-spec-label">Setup Type</span>
-                <span className="smc-spec-val font-mono">{previewSetup.setup_type}</span>
+                <span className="smc-spec-val font-mono">
+                  {previewSetup.setup_type}
+                  {previewSetup.lifecycle ? ` (${previewSetup.lifecycle})` : ''}
+                  {previewSetup.level_name ? ` (${previewSetup.level_name})` : ''}
+                </span>
               </div>
+              {previewSetup.vwap != null && (
+                <div className="smc-spec-row">
+                  <span className="smc-spec-label">Session VWAP</span>
+                  <span className="smc-spec-val font-mono">{formatCurrency(previewSetup.vwap)}</span>
+                </div>
+              )}
+              {previewSetup.last_structure_event?.type && (
+                <div className="smc-spec-row">
+                  <span className="smc-spec-label">Last Structure Event</span>
+                  <span className="smc-spec-val font-mono">
+                    {previewSetup.last_structure_event.direction} {previewSetup.last_structure_event.type} @ {formatCurrency(Number(previewSetup.last_structure_event.price || 0))}
+                  </span>
+                </div>
+              )}
               <div className="smc-spec-row">
                 <span className="smc-spec-label">Institutional Bias</span>
                 <span className={`smc-spec-val font-bold ${previewSetup.direction === 'BULLISH' ? 'text-emerald' : 'text-rose'}`}>

@@ -8,6 +8,7 @@ import {
 import { playMicroTickSound } from '../../utils/soundService';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
+import { fetchSectorReplayAndThemes } from '../../utils/api';
 import './SectorRotationRRG.css';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 
@@ -90,6 +91,7 @@ export function SectorRotationRRG() {
   const [rotationData, setRotationData] = useState<SectorRotationReport | null>(null);
   const [breadthData, setBreadthData] = useState<BreadthSnapshot | null>(null);
   const [valuationData, setValuationData] = useState<ValuationFrothReport | null>(null);
+  const [replayData, setReplayData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -120,6 +122,7 @@ export function SectorRotationRRG() {
       setRotationData(rot);
       setBreadthData(br);
       setValuationData(val);
+      fetchSectorReplayAndThemes().then(setReplayData).catch(() => {});
       if (forceRefresh) {
         setWeeksBack(0);
       }
@@ -779,6 +782,63 @@ export function SectorRotationRRG() {
           />
         )}
       </div>
+
+      {/* ── Market-Lab Intraday Sector Drift & 20 NSE Thematic Baskets ── */}
+      {replayData && (
+        <div className="rrg-quadrants-container" style={{ marginTop: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+            <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <History size={15} /> Intraday Sector Replay &amp; 20 NSE Thematic Baskets
+            </h3>
+            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              {replayData.snapshot_count || 0} session snapshots captured · {replayData.thematic_baskets?.length || 0} thematic indices
+            </span>
+          </div>
+
+          {Array.isArray(replayData.intraday_movers) && replayData.intraday_movers.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: '8px', marginBottom: '12px' }}>
+              {replayData.intraday_movers.slice(0, 6).map((m: any) => (
+                <div key={m.key} className="glass-card" style={{ padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700 }}>{m.label}</div>
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Since {m.baseline_time || 'Open'}</div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div className="mono" style={{ fontSize: '12px', fontWeight: 700, color: m.delta_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                      {m.delta_pct >= 0 ? '+' : ''}{m.delta_pct}%
+                    </div>
+                    <div className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                      Now {m.now_chg_pct >= 0 ? '+' : ''}{m.now_chg_pct}%
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {Array.isArray(replayData.thematic_baskets) && replayData.thematic_baskets.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              {replayData.thematic_baskets.map((tb: any) => (
+                <span
+                  key={tb.name}
+                  className="mono"
+                  style={{
+                    fontSize: '11px',
+                    padding: '4px 9px',
+                    borderRadius: '6px',
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-color)',
+                    color: 'var(--text-secondary)',
+                  }}
+                  title={tb.symbols ? `Constituents: ${tb.symbols.join(', ')}` : tb.index}
+                >
+                  {tb.name} · <span style={{ color: 'var(--text-muted)' }}>{tb.group}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from typing import List, Dict, Any, Optional, Tuple
 import numpy as np
 import pandas as pd
@@ -80,6 +80,22 @@ class FairValueGap:
     mitigated: bool
     fill_pct: float = 0.0
     score: float = 70.0
+    lifecycle: str = "UNTOUCHED"  # 'UNTOUCHED' | 'TOUCHED' | 'FILLED'
+
+
+@dataclass
+class LiquiditySweep:
+    id: str
+    symbol: str
+    direction: str  # 'BULLISH' | 'BEARISH'
+    level_name: str  # 'PDH' | 'PDL' | 'ORH' | 'ORL' | 'SWING_HIGH' | 'SWING_LOW'
+    swept_level: float
+    sweep_extreme: float
+    close_price: float
+    bar_index: int
+    timestamp: str
+    volume_ratio: float = 1.0
+    score: float = 78.0
 
 
 @dataclass
@@ -103,6 +119,9 @@ class SMCAnalysisResult:
     active_setups_count: int
     top_setup_score: float
     bias: str  # 'BULLISH' | 'BEARISH' | 'NEUTRAL'
+    liquidity_sweeps: List[Dict[str, Any]] = field(default_factory=list)
+    vwap: Optional[float] = None
+    last_structure_event: Optional[Dict[str, Any]] = None
 
 
 class SMCEngine:
@@ -277,6 +296,7 @@ class SMCEngine:
                     mitigated=mitigated,
                     bars_ago=(n - 1) - (i - 1),
                 )
+                lifecycle = "FILLED" if (mitigated or fill_pct >= 80.0) else ("TOUCHED" if fill_pct > 0.0 else "UNTOUCHED")
                 fvgs.append(FairValueGap(
                     id=f"fvg_bull_{symbol}_{i-1}",
                     symbol=symbol,
@@ -288,6 +308,7 @@ class SMCEngine:
                     mitigated=mitigated,
                     fill_pct=fill_pct,
                     score=score,
+                    lifecycle=lifecycle,
                 ))
 
             # Bearish FVG: High of candle i < Low of candle i-2
@@ -319,6 +340,7 @@ class SMCEngine:
                     mitigated=mitigated,
                     bars_ago=(n - 1) - (i - 1),
                 )
+                lifecycle = "FILLED" if (mitigated or fill_pct >= 80.0) else ("TOUCHED" if fill_pct > 0.0 else "UNTOUCHED")
                 fvgs.append(FairValueGap(
                     id=f"fvg_bear_{symbol}_{i-1}",
                     symbol=symbol,
@@ -330,6 +352,7 @@ class SMCEngine:
                     mitigated=mitigated,
                     fill_pct=fill_pct,
                     score=score,
+                    lifecycle=lifecycle,
                 ))
 
         return fvgs
@@ -556,8 +579,8 @@ class SMCEngine:
                 bias="NEUTRAL",
             )
 
-        # Normalize column names to Title case
-        col_map = {c: c.title() for c in df.columns}
+        # Normalize OHLCV column names to Title case while preserving lowercase `timestamp`
+        col_map = {c: (c.lower() if c.lower() == "timestamp" else c.title()) for c in df.columns}
         df = df.rename(columns=col_map)
         for col in ["Open", "High", "Low", "Close"]:
             if col not in df.columns:
@@ -576,6 +599,8 @@ class SMCEngine:
         atr_series = self.calculate_atr(df, period=14)
         order_blocks, structure_points = self.detect_order_blocks_and_structure(df, symbol, atr_series)
         fvgs = self.detect_fair_value_gaps(df, symbol, atr_series)
+        vwap_val = self.compute_intraday_vwap(df)
+        liquidity_sweeps = self.detect_liquidity_sweeps(df, symbol, vwap_val=vwap_val)
 
         last_price = float(df["Close"].iloc[-1])
 
@@ -584,8 +609,8 @@ class SMCEngine:
         active_fvgs = [fvg for fvg in fvgs if not fvg.mitigated]
 
         # Overall bias based on latest structure break & unmitigated order blocks
-        bullish_count = sum(1 for ob in active_obs if ob.direction == "BULLISH")
-        bearish_count = sum(1 for ob in active_obs if ob.direction == "BEARISH")
+        bullish_count = sum(1 for ob in active_obs if ob.direction == "BULLISH") + sum(1 for sw in liquidity_sweeps if sw.direction == "BULLISH")
+        bearish_count = sum(1 for ob in active_obs if ob.direction == "BEARISH") + sum(1 for sw in liquidity_sweeps if sw.direction == "BEARISH")
         if bullish_count > bearish_count:
             bias = "BULLISH"
         elif bearish_count > bullish_count:
@@ -594,8 +619,9 @@ class SMCEngine:
             bias = "NEUTRAL"
 
         # Determine top setup score
-        all_scores = [ob.score for ob in active_obs] + [fvg.score for fvg in active_fvgs]
+        all_scores = [ob.score for ob in active_obs] + [fvg.score for fvg in active_fvgs] + [sw.score for sw in liquidity_sweeps]
         top_score = max(all_scores) if all_scores else 50.0
+        last_struct = asdict(structure_points[-1]) if structure_points else None
 
         return SMCAnalysisResult(
             symbol=symbol,
@@ -604,10 +630,142 @@ class SMCEngine:
             order_blocks=[asdict(ob) for ob in order_blocks],
             fair_value_gaps=[asdict(fvg) for fvg in fvgs],
             structure_points=[asdict(sp) for sp in structure_points],
-            active_setups_count=len(active_obs) + len(active_fvgs),
+            active_setups_count=len(active_obs) + len(active_fvgs) + len(liquidity_sweeps),
             top_setup_score=top_score,
             bias=bias,
+            liquidity_sweeps=[asdict(sw) for sw in liquidity_sweeps],
+            vwap=vwap_val,
+            last_structure_event=last_struct,
         )
+
+    def _parse_session_dates(self, df: pd.DataFrame) -> Optional[pd.Series]:
+        raw_ts = df["timestamp"] if "timestamp" in df.columns else (df["Timestamp"] if "Timestamp" in df.columns else df.index)
+        try:
+            dt = pd.to_datetime(raw_ts, errors="coerce", utc=False)
+            if isinstance(dt, pd.DatetimeIndex):
+                dt = pd.Series(dt, index=df.index)
+            if dt.isna().all():
+                return None
+            if getattr(dt.dt, "tz", None) is not None:
+                dt = dt.dt.tz_convert("Asia/Kolkata")
+            return dt.dt.date
+        except Exception:
+            return None
+
+    def compute_intraday_vwap(self, df: pd.DataFrame) -> Optional[float]:
+        """Compute session-anchored VWAP for latest session using OHLCV."""
+        if df.empty or "Volume" not in df.columns:
+            return None
+        typical = (df["High"].astype(float) + df["Low"].astype(float) + df["Close"].astype(float)) / 3.0
+        vol = df["Volume"].astype(float).clip(lower=0.0)
+        dates = self._parse_session_dates(df)
+        if dates is not None and not dates.isna().all():
+            latest_date = dates.dropna().iloc[-1]
+            mask = dates == latest_date
+            if mask.any():
+                sub_v = vol[mask]
+                if float(sub_v.sum()) > 0:
+                    return round(float((typical[mask] * sub_v).sum() / sub_v.sum()), 2)
+        if float(vol.tail(20).sum()) > 0:
+            return round(float((typical.tail(20) * vol.tail(20)).sum() / vol.tail(20).sum()), 2)
+        return None
+
+    def detect_liquidity_sweeps(
+        self,
+        df: pd.DataFrame,
+        symbol: str,
+        vwap_val: Optional[float] = None,
+    ) -> List[LiquiditySweep]:
+        """
+        Detect PDH / PDL / Opening Range / Prior Swing liquidity sweeps (stop hunts + reclaim)
+        inspired by Market-Lab sm/smc & IST session market structure.
+        """
+        n = len(df)
+        sweeps: List[LiquiditySweep] = []
+        if n < 12:
+            return sweeps
+
+        highs = np.asarray(df["High"], dtype=np.float64)
+        lows = np.asarray(df["Low"], dtype=np.float64)
+        closes = np.asarray(df["Close"], dtype=np.float64)
+        volumes = np.asarray(df["Volume"], dtype=np.float64) if "Volume" in df.columns else np.ones(n, dtype=np.float64)
+        vol_avg = float(np.mean(volumes[max(0, n - 20) : n])) if n > 0 else 1.0
+
+        levels: List[Tuple[str, float, str]] = []  # (level_name, price, side: HIGH|LOW)
+        dates = self._parse_session_dates(df)
+        scan_start = max(5, n - 6)
+
+        if dates is not None:
+            uniq_dates = list(dict.fromkeys(dates.dropna().tolist()))
+            if len(uniq_dates) >= 2:
+                prev_date = uniq_dates[-2]
+                curr_date = uniq_dates[-1]
+                prev_mask = (dates == prev_date).to_numpy()
+                curr_mask = (dates == curr_date).to_numpy()
+                if prev_mask.any():
+                    levels.append(("PDH", float(np.max(highs[prev_mask])), "HIGH"))
+                    levels.append(("PDL", float(np.min(lows[prev_mask])), "LOW"))
+                curr_indices = np.where(curr_mask)[0]
+                if len(curr_indices) >= 4:
+                    scan_start = max(int(curr_indices[3]), n - 6)
+                    or_slice = curr_indices[:3]
+                    levels.append(("ORH", float(np.max(highs[or_slice])), "HIGH"))
+                    levels.append(("ORL", float(np.min(lows[or_slice])), "LOW"))
+
+        prior_end = max(5, scan_start)
+        levels.append(("SWING_HIGH", float(np.max(highs[max(0, prior_end - 20) : prior_end])), "HIGH"))
+        levels.append(("SWING_LOW", float(np.min(lows[max(0, prior_end - 20) : prior_end])), "LOW"))
+
+        seen_pairs = set()
+        for i in range(scan_start, n):
+            ts = str(df.index[i]) if hasattr(df.index, "strftime") else str(df.iloc[i].get("timestamp", i))
+            vol_ratio = round(float(volumes[i] / max(vol_avg, 1.0)), 2) if vol_avg > 0 else 1.0
+            for lname, lvl, side in levels:
+                if lvl <= 0:
+                    continue
+                if side == "HIGH" and highs[i] > lvl * 1.0005 and closes[i] < lvl:
+                    key = ("BEARISH", lname)
+                    if key in seen_pairs:
+                        continue
+                    seen_pairs.add(key)
+                    score = 74.0 + (8.0 if lname in ("PDH", "ORH") else 4.0) + (8.0 if vol_ratio >= 1.25 else 0.0)
+                    if vwap_val and closes[i] < vwap_val:
+                        score += 5.0
+                    sweeps.append(LiquiditySweep(
+                        id=f"sweep_bear_{symbol}_{lname}_{i}",
+                        symbol=symbol,
+                        direction="BEARISH",
+                        level_name=lname,
+                        swept_level=round(lvl, 2),
+                        sweep_extreme=round(float(highs[i]), 2),
+                        close_price=round(float(closes[i]), 2),
+                        bar_index=i,
+                        timestamp=ts,
+                        volume_ratio=vol_ratio,
+                        score=round(min(97.0, score), 1),
+                    ))
+                elif side == "LOW" and lows[i] < lvl * 0.9995 and closes[i] > lvl:
+                    key = ("BULLISH", lname)
+                    if key in seen_pairs:
+                        continue
+                    seen_pairs.add(key)
+                    score = 74.0 + (8.0 if lname in ("PDL", "ORL") else 4.0) + (8.0 if vol_ratio >= 1.25 else 0.0)
+                    if vwap_val and closes[i] > vwap_val:
+                        score += 5.0
+                    sweeps.append(LiquiditySweep(
+                        id=f"sweep_bull_{symbol}_{lname}_{i}",
+                        symbol=symbol,
+                        direction="BULLISH",
+                        level_name=lname,
+                        swept_level=round(lvl, 2),
+                        sweep_extreme=round(float(lows[i]), 2),
+                        close_price=round(float(closes[i]), 2),
+                        bar_index=i,
+                        timestamp=ts,
+                        volume_ratio=vol_ratio,
+                        score=round(min(97.0, score), 1),
+                    ))
+        return sweeps
 
     def scan_universe(
         self,
@@ -676,6 +834,8 @@ class SMCEngine:
                         "score": ob_dict["score"],
                         "timestamp": ob_dict["timestamp"],
                         "status": "ACTIVE_UNMITIGATED",
+                        "vwap": analysis.vwap,
+                        "last_structure_event": analysis.last_structure_event,
                     })
 
                 # Check FVGs
@@ -691,6 +851,7 @@ class SMCEngine:
                         continue
 
                     dist_pct = abs(last_price - (fvg_dict["top"] + fvg_dict["bottom"]) / 2) / last_price * 100
+                    lifecycle = fvg_dict.get("lifecycle", "UNTOUCHED")
 
                     ranked_setups.append({
                         "id": fvg_dict["id"],
@@ -707,6 +868,45 @@ class SMCEngine:
                         "score": fvg_dict["score"],
                         "timestamp": fvg_dict["timestamp"],
                         "status": f"ACTIVE_{round(fvg_dict['fill_pct'])}%_FILLED",
+                        "lifecycle": lifecycle,
+                        "vwap": analysis.vwap,
+                        "last_structure_event": analysis.last_structure_event,
+                    })
+
+                # Check Liquidity Sweeps (PDH/PDL/ORH/ORL/Swing stop hunts + reclaim)
+                for sw_dict in analysis.liquidity_sweeps:
+                    sw_dir = sw_dict["direction"]
+                    if direction != "ALL" and sw_dir != direction:
+                        continue
+                    if setup_type not in ("ALL", "SWEEP"):
+                        continue
+                    if sw_dict["score"] < min_score:
+                        continue
+
+                    lvl = sw_dict["swept_level"]
+                    ext = sw_dict["sweep_extreme"]
+                    z_high = max(lvl, ext)
+                    z_low = min(lvl, ext)
+                    dist_pct = ((last_price - lvl) / last_price) * 100.0 if last_price > 0 else 0.0
+
+                    ranked_setups.append({
+                        "id": sw_dict["id"],
+                        "symbol": sym,
+                        "timeframe": timeframe,
+                        "setup_type": "SWEEP",
+                        "direction": sw_dir,
+                        "zone_high": z_high,
+                        "zone_low": z_low,
+                        "last_price": last_price,
+                        "distance_pct": round(dist_pct, 2),
+                        "volume_ratio": sw_dict.get("volume_ratio", 1.0),
+                        "displacement_ratio": 1.0,
+                        "score": sw_dict["score"],
+                        "timestamp": sw_dict["timestamp"],
+                        "status": f"{sw_dict['level_name']}_{'RECLAIM' if sw_dir == 'BULLISH' else 'REJECT'}",
+                        "level_name": sw_dict["level_name"],
+                        "vwap": analysis.vwap,
+                        "last_structure_event": analysis.last_structure_event,
                     })
 
             except Exception as e:

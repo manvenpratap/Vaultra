@@ -423,11 +423,23 @@ def get_sector(symbol: str) -> str:
     if symbol in SECTOR_MAPPING:
         return SECTOR_MAPPING[symbol]
 
-    # 2. In-memory cache from previous yfinance lookups
+    # 2. In-memory cache from previous lookups
     if symbol in _sector_cache:
         return _sector_cache[symbol]
 
-    # 3. Try yfinance (best-effort, no crash)
+    # 3. Dynamic Nifty 500 NSE 4-level taxonomy (Market-Lab store / NSE CSV)
+    try:
+        from orchestrator.market_lab_bridge import get_dynamic_sector
+        dyn_raw = get_dynamic_sector(symbol)
+        if dyn_raw:
+            sector = _normalise_yf_sector(dyn_raw)
+            _sector_cache[symbol] = sector
+            SECTOR_MAPPING[symbol] = sector
+            return sector
+    except Exception:
+        pass
+
+    # 4. Try yfinance (best-effort, no crash)
     try:
         import yfinance as yf
         ticker = yf.Ticker(f"{symbol}.NS")

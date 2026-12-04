@@ -2598,7 +2598,7 @@ export const fetchRebalanceHistory = (accountId?: string) => {
 export interface SMCScannerParams {
   timeframe?: string;
   direction?: 'ALL' | 'BULLISH' | 'BEARISH';
-  setup_type?: 'ALL' | 'ORDER_BLOCK' | 'FVG';
+  setup_type?: 'ALL' | 'ORDER_BLOCK' | 'FVG' | 'SWEEP';
   min_score?: number;
 }
 
@@ -8644,3 +8644,20 @@ export const scanFiveMarketDesks = (minTurnoverCr = 10) =>
 
 export const fetchEquitySafetyCheck = (symbol: string) =>
   apiFetch<any>(`/market-intel/safety-check/${encodeURIComponent(symbol.trim().toUpperCase())}`);
+
+export const fetchResearchDossier = (symbol: string, forceRefresh = false) =>
+  apiFetch<any>(
+    `/market-intel/research-dossier/${encodeURIComponent(symbol.trim().toUpperCase())}?force_refresh=${forceRefresh ? 'true' : 'false'}`
+  );
+
+export const fetchMarketLabStatus = () =>
+  apiFetch<any>('/market-intel/market-lab/status');
+
+export const fetchSectorReplayAndThemes = () =>
+  apiFetch<any>('/market-intel/sector-rotation/replay');
+
+export const fetchMarketLabSwingRadar = () =>
+  apiFetch<any>('/backtest/market-lab-swing');
+
+export const fetchAdaptiveRotationReport = () =>
+  apiFetch<any>('/backtest/adaptive-rotation');

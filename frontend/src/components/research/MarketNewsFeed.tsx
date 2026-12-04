@@ -27,6 +27,7 @@ interface NewsItem {
   summary: string;
   source: string;
   category: string;
+  event_tag?: 'RESULTS' | 'POLICY' | 'NEWS' | string;
   published_at: string;
   url: string;
   trust_score: number;
@@ -51,7 +52,7 @@ interface NewsItem {
 export function MarketNewsFeed() {
   const [loading, setLoading] = useState(true);
   const [newsData, setNewsData] = useState<any>(null);
-  const [filterMode, setFilterMode] = useState<'all' | 'holdings_only' | 'suggestions_only' | 'high_impact'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'holdings_only' | 'suggestions_only' | 'high_impact' | 'results' | 'policy'>('all');
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   
   // Execution status toasts
@@ -212,6 +213,8 @@ export function MarketNewsFeed() {
     if (filterMode === 'holdings_only') return item.affected_holdings && item.affected_holdings.length > 0;
     if (filterMode === 'suggestions_only') return item.ai_suggestion !== null && item.ai_suggestion !== undefined;
     if (filterMode === 'high_impact') return item.impact_level === 'HIGH_IMPACT';
+    if (filterMode === 'results') return item.event_tag === 'RESULTS';
+    if (filterMode === 'policy') return item.event_tag === 'POLICY';
     return true;
   });
 
@@ -386,6 +389,26 @@ export function MarketNewsFeed() {
           <Flame size={13} className="news-tab-icon" color="var(--loss-red)" />
           <span>High Market Impact</span>
         </button>
+        <button
+          type="button"
+          className={`news-tab-btn ${filterMode === 'results' ? 'active' : ''}`}
+          onClick={() => setFilterMode('results')}
+          role="tab"
+          aria-selected={filterMode === 'results'}
+        >
+          <span>Earnings &amp; Results</span>
+          <span className="news-tab-count mono">{allNews.filter((n: any) => n.event_tag === 'RESULTS').length}</span>
+        </button>
+        <button
+          type="button"
+          className={`news-tab-btn ${filterMode === 'policy' ? 'active' : ''}`}
+          onClick={() => setFilterMode('policy')}
+          role="tab"
+          aria-selected={filterMode === 'policy'}
+        >
+          <span>Policy &amp; RBI/SEBI</span>
+          <span className="news-tab-count mono">{allNews.filter((n: any) => n.event_tag === 'POLICY').length}</span>
+        </button>
       </div>
 
       {/* News List */}
@@ -414,6 +437,27 @@ export function MarketNewsFeed() {
                     {item.source}
                   </span>
                   <span className="category-badge-tech">{item.category}</span>
+                  {(item as any).event_tag && (
+                    <span className="mono" style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      padding: '2px 7px',
+                      borderRadius: '4px',
+                      background: (item as any).event_tag === 'RESULTS'
+                        ? 'rgba(16, 185, 129, 0.14)'
+                        : (item as any).event_tag === 'POLICY'
+                        ? 'rgba(245, 158, 11, 0.15)'
+                        : 'var(--bg-surface)',
+                      color: (item as any).event_tag === 'RESULTS'
+                        ? 'var(--profit-green)'
+                        : (item as any).event_tag === 'POLICY'
+                        ? 'var(--accent-amber)'
+                        : 'var(--text-secondary)',
+                      border: '1px solid var(--border-color)',
+                    }}>
+                      {(item as any).event_tag}
+                    </span>
+                  )}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginLeft: '4px' }}>
                     <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>RELEVANCE:</span>
                     <div style={{ width: '40px', height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px', overflow: 'hidden' }}>

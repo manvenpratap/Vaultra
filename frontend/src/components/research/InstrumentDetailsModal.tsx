@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { fetchInstrumentAnalytics, fetchMultibaggerAnalysis, MultibaggerAnalysis } from '../../utils/api';
+import { fetchInstrumentAnalytics, fetchMultibaggerAnalysis, fetchResearchDossier, MultibaggerAnalysis } from '../../utils/api';
 import { formatCurrency, getPnlClass } from '../../utils/formatters';
 import {
   X, TrendingUp, BarChart2, Zap, Activity, Info, Gem,
@@ -14,7 +14,7 @@ interface InstrumentDetailsModalProps {
   onQuickTrade?: (symbol: string) => void;
 }
 
-type ModalTab = 'technicals' | 'fundamentals' | 'news' | 'multibagger' | 'history';
+type ModalTab = 'technicals' | 'fundamentals' | 'dossier' | 'news' | 'multibagger' | 'history';
 type ChartHorizon = '1M' | '3M' | '6M' | '1Y';
 
 const HORIZON_BARS: Record<ChartHorizon, number> = {
@@ -43,11 +43,23 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [mbData, setMbData] = useState<MultibaggerAnalysis | null>(null);
   const [mbLoading, setMbLoading] = useState<boolean>(false);
+  const [dossierData, setDossierData] = useState<any>(null);
+  const [dossierLoading, setDossierLoading] = useState<boolean>(false);
 
   useEffect(() => {
     setMbData(null);
+    setDossierData(null);
     setHoverIdx(null);
   }, [symbol]);
+
+  useEffect(() => {
+    if (!symbol || activeTab !== 'dossier' || dossierData || dossierLoading) return;
+    setDossierLoading(true);
+    fetchResearchDossier(symbol)
+      .then(setDossierData)
+      .catch(() => {})
+      .finally(() => setDossierLoading(false));
+  }, [symbol, activeTab, dossierData, dossierLoading]);
 
   useEffect(() => {
     if (!symbol || activeTab !== 'multibagger' || mbData || mbLoading) return;
@@ -206,6 +218,9 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
           </button>
           <button className={`im-tab-btn ${activeTab === 'fundamentals' ? 'active' : ''}`} onClick={() => setActiveTab('fundamentals')}>
             <BarChart2 size={14} /> Fundamentals
+          </button>
+          <button className={`im-tab-btn ${activeTab === 'dossier' ? 'active' : ''}`} onClick={() => setActiveTab('dossier')}>
+            <Info size={14} /> NSE Dossier & SWOT
           </button>
           <button className={`im-tab-btn ${activeTab === 'news' ? 'active' : ''}`} onClick={() => setActiveTab('news')}>
             <Newspaper size={14} /> News ({newsItems.length})
@@ -579,6 +594,145 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                         </a>
                       ))}
                     </div>
+                  )}
+                </div>
+              )}
+
+              {/* ── TAB 3: NSE RESEARCH DOSSIER & SWOT ── */}
+              {activeTab === 'dossier' && (
+                <div className="im-tab-stack">
+                  {dossierLoading ? (
+                    <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--accent-cyan)' }} className="mono">
+                      Loading official NSE filings, Delivery %, Macro drivers & SWOT for {symbol}…
+                    </div>
+                  ) : !dossierData || dossierData.status === 'unavailable' ? (
+                    <div style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                      {dossierData?.message || `NSE Research Dossier unavailable for ${symbol}.`}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="glass-card" style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                        <div style={{ flex: 1, minWidth: 220 }}>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                            {[dossierData.macro, dossierData.sector, dossierData.basic_industry].filter(Boolean).join(' · ') || 'NSE Listed Equity'}
+                          </div>
+                          <div style={{ fontSize: '13px', color: 'var(--text-primary)', lineHeight: 1.45 }}>
+                            {dossierData.what_it_does}
+                          </div>
+                          {dossierData.wiki?.text && (
+                            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.45 }}>
+                              {dossierData.wiki.text}
+                            </p>
+                          )}
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <span className="section-tag">Market-Lab Grade</span>
+                          <div className="mono" style={{ fontSize: '22px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                            {dossierData.total_score !== null && dossierData.total_score !== undefined ? `${dossierData.total_score}/100` : 'N/A'}
+                          </div>
+                          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                            {dossierData.grade || 'Unrated'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '8px' }}>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>NSE Delivery %</div>
+                          <div className="mono" style={{ fontSize: '14px', fontWeight: 700 }}>{formatNum(dossierData.delivery_pct, '%')}</div>
+                        </div>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>P/E vs Sector P/E</div>
+                          <div className="mono" style={{ fontSize: '14px', fontWeight: 700 }}>{formatNum(dossierData.pe, 'x')} / {formatNum(dossierData.sector_pe, 'x')}</div>
+                        </div>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>TTM PAT & YoY</div>
+                          <div className="mono" style={{ fontSize: '14px', fontWeight: 700 }}>
+                            {formatCrore(dossierData.ttm?.profit_cr)} {dossierData.ttm?.profit_growth_yoy != null ? `(${dossierData.ttm.profit_growth_yoy > 0 ? '+' : ''}${dossierData.ttm.profit_growth_yoy}%)` : ''}
+                          </div>
+                        </div>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Debt / Equity</div>
+                          <div className="mono" style={{ fontSize: '14px', fontWeight: 700 }}>{formatNum(dossierData.balance?.de, 'x')}</div>
+                        </div>
+                      </div>
+
+                      {Array.isArray(dossierData.economy) && dossierData.economy.length > 0 && (
+                        <div className="glass-card" style={{ padding: '12px 14px' }}>
+                          <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                            Macro Sensitivity Drivers (3M Live)
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                            {dossierData.economy.map((ec: any, idx: number) => (
+                              <span
+                                key={idx}
+                                className="mono"
+                                style={{
+                                  fontSize: '11.5px',
+                                  padding: '4px 9px',
+                                  borderRadius: '6px',
+                                  background: ec.push === 1 ? 'rgba(16, 185, 129, 0.14)' : ec.push === -1 ? 'rgba(244, 63, 94, 0.14)' : 'var(--bg-surface)',
+                                  border: '1px solid var(--border-color)',
+                                  color: ec.push === 1 ? 'var(--profit-green)' : ec.push === -1 ? 'var(--loss-red)' : 'var(--text-secondary)',
+                                }}
+                                title={ec.why}
+                              >
+                                {ec.name} {ec.reading?.chg3m != null ? `(${ec.reading.chg3m > 0 ? '+' : ''}${ec.reading.chg3m}%)` : ''}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
+                        {(['Strengths', 'Weaknesses', 'Opportunities', 'Threats'] as const).map((quad) => (
+                          <div key={quad} className="glass-card" style={{ padding: '12px 14px' }}>
+                            <div style={{
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                              marginBottom: '6px',
+                              color: quad === 'Strengths' || quad === 'Opportunities' ? 'var(--profit-green)' : 'var(--loss-red)',
+                            }}>
+                              {quad}
+                            </div>
+                            <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              {(dossierData.swot?.[quad] || []).map((pt: string, i: number) => (
+                                <li key={i}>{pt}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+
+                      {Array.isArray(dossierData.results) && dossierData.results.length > 0 && (
+                        <div style={{ overflowX: 'auto' }}>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Quarter</th>
+                                <th>Scope</th>
+                                <th>Total Income</th>
+                                <th>PBT</th>
+                                <th>Net Profit</th>
+                                <th>EPS</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {dossierData.results.slice().reverse().map((qrow: any, i: number) => (
+                                <tr key={i}>
+                                  <td className="mono">{qrow.label || qrow.quarter}</td>
+                                  <td>{qrow.kind || '—'}</td>
+                                  <td className="mono">{formatCrore(qrow.income)}</td>
+                                  <td className="mono">{formatCrore(qrow.pbt)}</td>
+                                  <td className={`mono ${qrow.profit != null ? getPnlClass(qrow.profit) : ''}`}>{formatCrore(qrow.profit)}</td>
+                                  <td className="mono">{formatNum(qrow.eps)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}

@@ -24,6 +24,7 @@ SUITES = [
     ("Statistical Pairs & Climax Exhaustion Suite", "backend/tests/test_pair_trading_exhaustion.py"),
     ("2026 Dalal Street Trading Costs & Event Calendar", "backend/tests/test_charges_events_2026.py"),
     ("Quant Strategies, Robustness, Timezones & Strategy Brain", "backend/tests/test_quant_features_and_brain.py"),
+    ("Market-Lab 4-Pillar Integration Suite", "backend/tests/test_market_lab_integration.py"),
 ]
 
 def main():
