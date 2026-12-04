@@ -399,6 +399,11 @@ class TestAlgoScheduler(unittest.TestCase):
         )
 
         KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
+        today_cal = datetime.date.today()
+        days_to_thu = (3 - today_cal.weekday()) % 7
+        sim_date = today_cal + datetime.timedelta(days=days_to_thu or 7)
+        nifty_exp = (sim_date + datetime.timedelta(days=5)).isoformat()
+        sensex_exp = (sim_date + datetime.timedelta(days=2)).isoformat()
         test_db = os.path.join(self._tmp.name, "test_instruments.db")
         conn = sqlite3.connect(test_db)
         conn.execute(
@@ -421,11 +426,11 @@ class TestAlgoScheduler(unittest.TestCase):
         conn.executemany(
             "INSERT INTO instruments (symbol, name, exchange, series, isin, expiry, lot_size, strike, tick_size) VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)",
             [
-                ("NIFTY26D0825650CE", "NIFTY 25650 CE (2026-12-08)", "NFO", "CE", "2026-12-08", 65, 25650.0, 0.05),
-                ("NIFTY26D0825650PE", "NIFTY 25650 PE (2026-12-08)", "NFO", "PE", "2026-12-08", 65, 25650.0, 0.05),
-                ("NIFTY26D0825850CE", "NIFTY 25850 CE (2026-12-08)", "NFO", "CE", "2026-12-08", 65, 25850.0, 0.05),
-                ("SENSEX26D0383600CE", "SENSEX 83600 CE (2026-12-03)", "BFO", "CE", "2026-12-03", 20, 83600.0, 0.05),
-                ("SENSEX26D0384100CE", "SENSEX 84100 CE (2026-12-03)", "BFO", "CE", "2026-12-03", 20, 84100.0, 0.05),
+                ("NIFTY26D0825650CE", f"NIFTY 25650 CE ({nifty_exp})", "NFO", "CE", nifty_exp, 65, 25650.0, 0.05),
+                ("NIFTY26D0825650PE", f"NIFTY 25650 PE ({nifty_exp})", "NFO", "PE", nifty_exp, 65, 25650.0, 0.05),
+                ("NIFTY26D0825850CE", f"NIFTY 25850 CE ({nifty_exp})", "NFO", "CE", nifty_exp, 65, 25850.0, 0.05),
+                ("SENSEX26D0383600CE", f"SENSEX 83600 CE ({sensex_exp})", "BFO", "CE", sensex_exp, 20, 83600.0, 0.05),
+                ("SENSEX26D0384100CE", f"SENSEX 84100 CE ({sensex_exp})", "BFO", "CE", sensex_exp, 20, 84100.0, 0.05),
             ],
         )
         conn.commit()
@@ -439,7 +444,7 @@ class TestAlgoScheduler(unittest.TestCase):
                 {"code": "IA-2", "index": "NIFTY", "dte": 2, "type": "Option Spread", "direction": "Bearish"},
                 spot_price=25670.0,
                 nifty_spread_width=200,
-                today_date=datetime.date(2026, 12, 3),
+                today_date=sim_date,
                 db_path=test_db,
             )
             self.assertEqual(len(spread_legs), 2)
@@ -530,7 +535,7 @@ class TestAlgoScheduler(unittest.TestCase):
                             status="COMPLETE",
                             broker="zerodha",
                             account_id=self.account_id,
-                            timestamp=datetime.datetime(2026, 12, 3, 9, 20, tzinfo=KOLKATA_TZ),
+                            timestamp=datetime.datetime.combine(sim_date, datetime.time(9, 20), tzinfo=KOLKATA_TZ),
                             order_type=p["order_type"],
                             average_price=200.0 if "25650" in p["symbol"] else 80.0,
                             filled_qty=p["qty"],
@@ -569,7 +574,7 @@ class TestAlgoScheduler(unittest.TestCase):
                 c_bad = DummyBroker("z_bad", authenticated=False, avail_cash=200000.0)
                 c_neg = DummyBroker("z_neg", authenticated=True, avail_cash=-89.9)
                 sched = AlgoScheduler()
-                sched.get_current_ist_time = lambda: datetime.datetime(2026, 12, 3, 9, 20, 5, tzinfo=KOLKATA_TZ)
+                sched.get_current_ist_time = lambda: datetime.datetime.combine(sim_date, datetime.time(9, 20, 5), tzinfo=KOLKATA_TZ)
                 sched.set_orchestrator(DummyOrch([c_ok, c_bad, c_neg]))
 
                 fam_bad = [
@@ -623,7 +628,7 @@ class TestAlgoScheduler(unittest.TestCase):
                 self.assertEqual(c_ok.placed[2]["tx_type"], "SELL")
 
                 # 5) 15:15 IST square-off cancels pending SL orders FIRST, then exits SHORT legs BEFORE LONG legs
-                sched.get_current_ist_time = lambda: datetime.datetime(2026, 12, 3, 15, 16, 0, tzinfo=KOLKATA_TZ)
+                sched.get_current_ist_time = lambda: datetime.datetime.combine(sim_date, datetime.time(15, 16, 0), tzinfo=KOLKATA_TZ)
                 await sched._process_schedule_tick()
                 self.assertEqual(len(c_ok.cancelled), 3)
                 exit_orders = c_ok.placed[6:]
@@ -635,7 +640,7 @@ class TestAlgoScheduler(unittest.TestCase):
                 c_ok2 = DummyBroker("z_ok", authenticated=True, avail_cash=200000.0)
                 c_ok2.reject_next = True
                 sched2 = AlgoScheduler()
-                sched2.get_current_ist_time = lambda: datetime.datetime(2026, 12, 3, 9, 20, 5, tzinfo=KOLKATA_TZ)
+                sched2.get_current_ist_time = lambda: datetime.datetime.combine(sim_date, datetime.time(9, 20, 5), tzinfo=KOLKATA_TZ)
                 sched2.set_orchestrator(DummyOrch([c_ok2]))
                 await sched2.arm_deployment(500000, "Balanced", "0%", "LIVE", "z_ok", fam_good, [strats[0]])
                 await sched2.execute_trigger(force=False)

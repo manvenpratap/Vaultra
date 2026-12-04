@@ -7,6 +7,7 @@ import io
 import math
 import os
 import sqlite3
+import ssl
 import time
 import urllib.request
 from typing import Dict, Set, List, Any, Optional, Tuple
@@ -324,7 +325,13 @@ def sync_live_fno_instruments(force: bool = False, db_path: Optional[str] = None
         url = f"https://api.kite.trade/instruments/{exch}"
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Vaultra/1.0"})
-            with urllib.request.urlopen(req, timeout=20) as resp:
+            ssl_ctx = None
+            try:
+                import certifi
+                ssl_ctx = ssl.create_default_context(cafile=certifi.where())
+            except Exception:
+                ssl_ctx = ssl.create_default_context()
+            with urllib.request.urlopen(req, timeout=20, context=ssl_ctx) as resp:
                 text = resp.read().decode("utf-8", errors="ignore")
             for row in csv.DictReader(io.StringIO(text)):
                 sym = (row.get("tradingsymbol") or "").strip().upper()

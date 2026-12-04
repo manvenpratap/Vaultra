@@ -256,6 +256,13 @@
   line-height: 1;
 }
 
+[data-theme="daylight"] .pulse-shift-warning,
+.theme-light .pulse-shift-warning,
+[data-theme="light"] .pulse-shift-warning,
+[data-theme="editorial"] .pulse-shift-warning {
+  color: #ffffff;
+}
+
 .pulse-chevron {
   color: var(--text-muted, #a1a1a6);
   transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
