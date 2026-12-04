@@ -684,7 +684,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                         </div>
                       )}
 
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
                         {(['Strengths', 'Weaknesses', 'Opportunities', 'Threats'] as const).map((quad) => (
                           <div key={quad} className="glass-card" style={{ padding: '12px 14px' }}>
                             <div style={{

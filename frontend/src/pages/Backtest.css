@@ -2844,7 +2844,12 @@
 
 .bt-period-btn.active {
   background: var(--accent-cyan);
-  color: var(--color-accent-ink, #041019);
+  color: #041019;
+}
+
+[data-theme="light"] .bt-period-btn.active {
+  background: var(--accent-cyan);
+  color: #ffffff;
 }
 
 .bt-config-substrip {
@@ -3131,6 +3136,20 @@
   }
   .bt-period-seg {
     height: 44px;
+  }
+  .bt-ticker-pill {
+    min-height: 36px !important;
+    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .bt-inline-noise-pill {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+  .bt-adv-toggle {
+    min-height: 36px !important;
+    padding: 6px 12px;
   }
   .growth-readout-strip .gr-pos {
     margin-left: 0;

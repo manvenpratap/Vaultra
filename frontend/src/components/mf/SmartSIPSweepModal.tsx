@@ -110,31 +110,38 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
 
   // Reset modal state & fetch intelligent ETF matching / valuation advisor on open
   useEffect(() => {
-    if (isOpen && sip) {
-      setExecutionResult(null);
-      setExecutionError(null);
-      setIsExecuting(false);
-      if (initialTargetEtf?.symbol) {
-        setSelectedSweepMode('ETF');
-        setSelectedEtfSymbol(initialTargetEtf.symbol);
-      }
-      const fd = resolveSipFundDisplay(sip);
-      setSourceExpenseRatio(0);
-      const amt = sip.installment_amount ?? (sip as any).installmentAmount ?? 5000;
-      const isin = sip.tradingsymbol || (sip as any).isin || '';
-      setAdvisorLoading(true);
-      fetchSipSweepAdvisor(fd.displayName, amt, null, isin)
-        .then((res) => {
-          setAdvisorData(res);
-          if (typeof res?.source_ter === 'number' && res.source_ter >= 0) {
-            setSourceExpenseRatio(res.source_ter);
-          }
-          if (!initialTargetEtf?.symbol && res?.matched_etf_symbol) {
-            setSelectedEtfSymbol(res.matched_etf_symbol);
-          }
-        })
-        .finally(() => setAdvisorLoading(false));
+    if (!isOpen || !sip) return;
+    const controller = new AbortController();
+    setExecutionResult(null);
+    setExecutionError(null);
+    setIsExecuting(false);
+    if (initialTargetEtf?.symbol) {
+      setSelectedSweepMode('ETF');
+      setSelectedEtfSymbol(initialTargetEtf.symbol);
     }
+    const fd = resolveSipFundDisplay(sip);
+    setSourceExpenseRatio(0);
+    const amt = sip.installment_amount ?? (sip as any).installmentAmount ?? 5000;
+    const isin = sip.tradingsymbol || (sip as any).isin || '';
+    setAdvisorLoading(true);
+    fetchSipSweepAdvisor(fd.displayName, amt, null, isin, controller.signal)
+      .then((res) => {
+        if (controller.signal.aborted || !res) return;
+        setAdvisorData(res);
+        if (typeof res?.source_ter === 'number' && res.source_ter >= 0) {
+          setSourceExpenseRatio(res.source_ter);
+        }
+        if (!initialTargetEtf?.symbol && res?.matched_etf_symbol) {
+          setSelectedEtfSymbol(res.matched_etf_symbol);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAdvisorData(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAdvisorLoading(false);
+      });
+    return () => controller.abort();
   }, [isOpen, sip, initialTargetEtf?.symbol]);
 
   // Lock body scroll

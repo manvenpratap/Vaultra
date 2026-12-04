@@ -149,6 +149,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
   padding: 7px 14px;
   border-radius: 8px;
   border: 1px solid transparent;
@@ -499,6 +500,25 @@
 }
 
 @media (max-width: 768px) {
+  .instrument-modal-header {
+    padding: 14px 16px;
+  }
+  .instrument-modal-body {
+    padding: 14px 16px 20px;
+  }
+  .im-tabs-bar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .im-tab-btn {
+    flex: 1 1 calc(50% - 6px);
+    justify-content: center;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    min-height: 38px;
+  }
   .im-grid-4,
   .im-grid-5,
   .im-grid-2,

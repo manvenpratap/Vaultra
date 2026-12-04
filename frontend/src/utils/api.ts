@@ -8249,7 +8249,8 @@ export const fetchSipSweepAdvisor = (
   fundName: string,
   monthlyAmount: number,
   sourceTer?: number | null,
-  isin?: string
+  isin?: string,
+  signal?: AbortSignal
 ) => {
   const params = new URLSearchParams({
     fund_name: fundName,
@@ -8261,7 +8262,15 @@ export const fetchSipSweepAdvisor = (
   if (isin) {
     params.set('isin', isin);
   }
-  return apiFetch<SipSweepAdvisorResponse>(`/mf/sip/sweep-advisor?${params.toString()}`);
+  const timeoutSignal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(15000) : undefined;
+  const combinedSignal = signal && timeoutSignal && 'any' in AbortSignal
+    ? AbortSignal.any([signal, timeoutSignal])
+    : (signal || timeoutSignal);
+  return apiFetch<SipSweepAdvisorResponse>(
+    `/mf/sip/sweep-advisor?${params.toString()}`,
+    combinedSignal ? { signal: combinedSignal } : {},
+    null as any
+  );
 };
 
 

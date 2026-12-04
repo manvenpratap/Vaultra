@@ -807,6 +807,12 @@ class TestMobileFirstAudit(unittest.TestCase):
             page.keyboard.press("Escape")
             modal.wait_for(state="detached", timeout=3000)
 
+            # Ensure lazy-loaded route bundles (React.lazy Portfolio.tsx) finish before simulating offline
+            page.wait_for_function(
+                "() => document.querySelectorAll('.loading-state-card').length === 0",
+                timeout=25000,
+            )
+            page.wait_for_load_state("networkidle", timeout=25000)
             ctx.set_offline(True)
             page.evaluate("window.dispatchEvent(new Event('offline'))")
             page.wait_for_timeout(200)

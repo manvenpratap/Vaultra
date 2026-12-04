@@ -3514,6 +3514,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                             setDirCompareLoading(true);
                             compareDirections({ symbol, strategy_type: strategyType, from_date: fromDate || undefined, to_date: toDate || undefined, initial_capital: capital, segment })
                               .then(setDirectionCompareData)
+                              .catch(() => {})
                               .finally(() => setDirCompareLoading(false));
                           }
                         }}
@@ -3539,6 +3540,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                             setDirCompareLoading(true);
                             compareDirections({ symbol, strategy_type: strategyType, from_date: fromDate || undefined, to_date: toDate || undefined, initial_capital: capital, segment })
                               .then(setDirectionCompareData)
+                              .catch(() => {})
                               .finally(() => setDirCompareLoading(false));
                           }}
                         >
