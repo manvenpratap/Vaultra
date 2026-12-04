@@ -478,7 +478,7 @@
 
 .table-wrapper table[data-density="comfortable"] tbody tr.holding-data-row td:first-child,
 .table-wrapper table[data-density="comfortable"] tbody tr.group-row td:first-child {
-  border-left: 3px solid color-mix(in srgb, var(--accent-cyan) 45%, var(--border-subtle));
+  border-left: 1px solid color-mix(in srgb, var(--accent-cyan) 45%, var(--border-subtle));
   border-radius: 8px 0 0 8px;
 }
 

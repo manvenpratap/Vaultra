@@ -2,35 +2,39 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "MultiTrader - System Architecture",
+    "title": "Vaultra (MultiTrader) - System Architecture",
     "output": "architecture.html",
     "quality_profile": "showcase"
   },
   "components": [
-    { "id": "trader_ui", "type": "frontend", "label": "Trader Console", "sublabel": "React Vite SPA", "pos": [40, 260], "size": [140, 60] },
-    { "id": "fastapi", "type": "backend", "label": "FastAPI Gateway", "sublabel": "Python ASGI :8000", "pos": [280, 260], "size": [140, 60], "tag": "Core Desk" },
-    { "id": "totp_mgr", "type": "security", "label": "TOTP Auth Engine", "sublabel": "Multi-Account Session", "pos": [280, 110], "size": [140, 60] },
-    { "id": "risk_gate", "type": "security", "label": "Risk Sentinel", "sublabel": "Margin & Max Loss Guard", "pos": [520, 260], "size": [140, 60] },
-    { "id": "broker_router", "type": "backend", "label": "Broker Router", "sublabel": "Concurrent Dispatcher", "pos": [760, 260], "size": [140, 60] },
-    { "id": "zerodha_api", "type": "external", "label": "Zerodha API", "sublabel": "Kite Connect Accounts", "pos": [1000, 180], "size": [140, 60] },
-    { "id": "upstox_api", "type": "external", "label": "Upstox API", "sublabel": "Upstox V2 Accounts", "pos": [1000, 340], "size": [140, 60] },
-    { "id": "sqlite_db", "type": "database", "label": "Local SQLite DB", "sublabel": "Orders & P&L Ledger", "pos": [520, 410], "size": [140, 60] }
+    { "id": "trader_ui", "type": "frontend", "label": "Vaultra Web & Mobile", "sublabel": "React Vite SPA + Capacitor iOS/Android", "pos": [40, 260], "size": [155, 64] },
+    { "id": "fastapi", "type": "backend", "label": "FastAPI Core (:8001)", "sublabel": "19 Routers · Async WS", "pos": [290, 260], "size": [150, 64], "tag": "Core Desk" },
+    { "id": "totp_mgr", "type": "security", "label": "Fernet AES Vault", "sublabel": "TOTP + SEBI Proxy Egress", "pos": [290, 100], "size": [150, 64] },
+    { "id": "quant_engine", "type": "backend", "label": "Awesome-Quant & ML", "sublabel": "SABR · HRP · GARCH · CPCV", "pos": [290, 415], "size": [155, 64], "tag": "65 Engines" },
+    { "id": "risk_gate", "type": "security", "label": "Risk & Quant Gate", "sublabel": "VPIN · PSR >= 75% · Margin", "pos": [535, 260], "size": [160, 64] },
+    { "id": "broker_router", "type": "backend", "label": "Hamilton & SOR Router", "sublabel": "5-Vault Pro-Rata Dispatch", "pos": [785, 260], "size": [155, 64] },
+    { "id": "zerodha_api", "type": "external", "label": "Zerodha Kite (4)", "sublabel": "Enctoken + OMS APIs", "pos": [1030, 180], "size": [145, 60] },
+    { "id": "upstox_api", "type": "external", "label": "Upstox v2/v3 (1)", "sublabel": "REST + Static IP Proxy", "pos": [1030, 340], "size": [145, 60] },
+    { "id": "sqlite_db", "type": "database", "label": "Local State & 5Y Store", "sublabel": "SQLite + Market-Lab 515", "pos": [535, 415], "size": [160, 64] },
+    { "id": "tax_suite", "type": "backend", "label": "35 ITR & Tax Sieves", "sublabel": "ITR-2/3 JSON + .xlsx Pack", "pos": [785, 415], "size": [155, 64] }
   ],
   "boundaries": [
-    { "kind": "region", "label": "Local MultiTrader Workstation (Zero Cloud Subscription)", "wraps": ["trader_ui", "fastapi", "totp_mgr", "risk_gate", "broker_router", "sqlite_db"] },
-    { "kind": "security-group", "label": "Risk & Execution Engine", "wraps": ["risk_gate", "broker_router"] }
+    { "kind": "region", "label": "Zero-Cloud Local Workstation (127.0.0.1 / LAN Mobile Sync)", "wraps": ["trader_ui", "fastapi", "totp_mgr", "quant_engine", "risk_gate", "broker_router", "sqlite_db", "tax_suite"] },
+    { "kind": "security-group", "label": "Fail-Closed Safety & Compliance Layer", "wraps": ["totp_mgr", "risk_gate"] }
   ],
   "connections": [
     { "id": "c1", "from": "trader_ui", "to": "fastapi", "label": "REST / WS", "variant": "emphasis" },
     { "id": "c2", "from": "totp_mgr", "to": "fastapi", "label": "sessions", "fromSide": "bottom", "toSide": "top" },
-    { "id": "c3", "from": "fastapi", "to": "risk_gate", "label": "basket orders", "variant": "emphasis" },
-    { "id": "c4", "from": "risk_gate", "to": "broker_router", "label": "approved", "variant": "security" },
-    { "id": "c5", "from": "broker_router", "to": "zerodha_api", "label": "orders", "variant": "emphasis" },
-    { "id": "c6", "from": "broker_router", "to": "upstox_api", "label": "orders", "variant": "emphasis" },
-    { "id": "c7", "from": "risk_gate", "to": "sqlite_db", "fromSide": "bottom", "toSide": "top" }
+    { "id": "c3", "from": "fastapi", "to": "quant_engine", "label": "analytics", "fromSide": "bottom", "toSide": "top", "variant": "emphasis" },
+    { "id": "c4", "from": "fastapi", "to": "risk_gate", "label": "order intents", "variant": "emphasis" },
+    { "id": "c5", "from": "risk_gate", "to": "broker_router", "label": "approved", "variant": "security" },
+    { "id": "c6", "from": "broker_router", "to": "zerodha_api", "label": "async orders", "variant": "emphasis" },
+    { "id": "c7", "from": "broker_router", "to": "upstox_api", "label": "async orders", "variant": "emphasis" },
+    { "id": "c8", "from": "risk_gate", "to": "sqlite_db", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c9", "from": "sqlite_db", "to": "tax_suite", "label": "trades & fills", "variant": "emphasis" }
   ],
   "cards": [
-    { "dot": "emerald", "title": "Zero-Cost Broker Routing", "items": ["Manages 4 Zerodha + 1 Upstox family account simultaneously", "Direct REST/WebSocket broker API connections with zero third-party fees", "Local SQLite audit trail for all order legs"] },
-    { "dot": "rose", "title": "Risk Sentinel", "items": ["Enforces kill switch, maximum loss limits, and margin checks before routing", "Prevents single-account overexposure during basket orders"] }
+    { "dot": "emerald", "title": "Institutional Quant & Market-Lab Stack", "items": ["Python 3.14 stack: Black-76 SABR/SVI, Ledoit-Wolf HRP/NCO/CVaR, GJR-GARCH(1,1,1)-t", "Kalman & Johansen cointegration, Purged-CV Meta-Labeling, CPCV/PBO, Romano-Wolf, VPIN", "515-symbol 5Y Market-Lab backfill + 35 Indian statutory ITR/compliance engines & formula .xlsx"] },
+    { "dot": "rose", "title": "Fail-Closed Risk & Zero-Cloud Security", "items": ["Local Fernet AES-256 vault, RFC-6238 TOTP & SEBI static-IP forward proxy", "LIVE deployment blocked unless vault auth, NFO/BFO master, live quotes, margins & PSR >= 75% pass"] }
   ]
 }

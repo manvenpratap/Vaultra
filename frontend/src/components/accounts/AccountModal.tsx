@@ -732,7 +732,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   </code>
                   {proxyTestResult?.latency_ms && (
                     <span className="upstox-latency-pill mono">
-                      ⚡ {proxyTestResult.latency_ms}ms
+                      <Zap size={11} style={{ display: 'inline', verticalAlign: '-1px', marginRight: 3 }} />{proxyTestResult.latency_ms}ms
                     </span>
                   )}
                 </div>

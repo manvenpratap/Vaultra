@@ -263,13 +263,13 @@ def test_phase5_smart_sip():
     # 1. Market Condition technical indicator evaluation
     cond_moderate = asyncio.run(get_smart_sip_market_condition(test_nifty_change=-2.4, test_rsi=31.5))
     assert cond_moderate["status"] == "success"
-    assert cond_moderate["dip_level"] == "MODERATE"
+    assert cond_moderate["dip_level"] == "MODERATE_DIP"
     assert cond_moderate["active_multiplier"] == 1.35
     assert cond_moderate["boost_pct"] == 35.0
     assert cond_moderate["is_dip_active"] is True
 
     cond_severe = asyncio.run(get_smart_sip_market_condition(test_nifty_change=-3.6, test_rsi=28.0))
-    assert cond_severe["dip_level"] == "SEVERE"
+    assert cond_severe["dip_level"] == "SEVERE_DIP"
     assert cond_severe["active_multiplier"] == 1.50
     assert cond_severe["boost_pct"] == 50.0
 
@@ -449,6 +449,10 @@ def test_phase5_smart_sip():
     dummy_pm.get_consolidated_holdings = AsyncMock(return_value=[
         {"symbol": "RELIANCE", "qty": 100, "avg_price": 2400.0, "current_price": 3000.0, "pnl": 60000.0},
         {"symbol": "PAYTM", "qty": 50, "avg_price": 900.0, "current_price": 600.0, "pnl": -15000.0}
+    ])
+    dummy_pm.get_consolidated_mf_holdings = AsyncMock(return_value=[
+        {"tradingsymbol": "INF879O01027", "fund_name": "Parag Parikh Flexi Cap Fund", "category": "Flexi Cap", "current_value": 400000.0, "holding_days": 540, "unrealized_gain": 80000.0},
+        {"tradingsymbol": "INF769K01100", "fund_name": "Mirae Asset Large Cap Fund", "category": "Large Cap", "current_value": 200000.0, "holding_days": 180, "unrealized_gain": 30000.0},
     ])
     dummy_req.app.state.portfolio_manager = dummy_pm
     dummy_req.app.state.orchestrator = None
@@ -722,16 +726,43 @@ def test_phase9_cross_vault_arbitrage():
     exp_date, days = _calculate_monthly_expiry_info()
     assert days >= 1, "Days to expiry must be positive"
     assert exp_date.weekday() == 3, "Monthly expiry must fall on a Thursday"
+    exp_suffix = exp_date.strftime("%y%b").upper()
 
-    # 2. Scanner check with covered Demat holdings
+    # 2. Scanner check with covered Demat holdings and mock live broker quotes
     user_holdings = [
         {"symbol": "RELIANCE", "qty": 100, "account_id": "zerodha_123", "broker": "zerodha"},
         {"symbol": "INFY", "qty": 200, "account_id": "upstox_456", "broker": "upstox"}
     ]
 
+    mock_quotes = {
+        "RELIANCE": {"ltp": 2500.0},
+        "TCS": {"ltp": 3900.0},
+        "INFY": {"ltp": 1800.0},
+        f"NFO:RELIANCE{exp_suffix}FUT": {"ltp": 2525.0},
+        f"NFO:TCS{exp_suffix}FUT": {"ltp": 3930.0},
+        f"NFO:INFY{exp_suffix}FUT": {"ltp": 1815.0},
+    }
+    mock_u_quotes = {
+        "RELIANCE": {"ltp": 2502.5},
+        "TCS": {"ltp": 3901.0},
+        "INFY": {"ltp": 1800.5},
+    }
+
+    z_mock = MagicMock()
+    z_mock.broker_name = "zerodha"
+    z_mock.is_authenticated = True
+    z_mock.get_quotes = AsyncMock(side_effect=lambda syms: {s: mock_quotes[s] for s in syms if s in mock_quotes})
+
+    u_mock = MagicMock()
+    u_mock.broker_name = "upstox"
+    u_mock.is_authenticated = True
+    u_mock.get_quotes = AsyncMock(side_effect=lambda syms: {s: mock_u_quotes[s] for s in syms if s in mock_u_quotes})
+
     scan_res = asyncio.run(_scan_cross_vault_arbitrage(
         symbols=["RELIANCE", "TCS", "INFY"],
-        user_holdings=user_holdings
+        user_holdings=user_holdings,
+        zerodha_client=z_mock,
+        upstox_client=u_mock,
     ))
 
     assert scan_res["status"] == "success"
@@ -757,7 +788,9 @@ def test_phase9_cross_vault_arbitrage():
     # 3. Dry-run execution check
     dummy_req = MagicMock()
     dummy_req.app.state.portfolio_manager = None
-    dummy_req.app.state.orchestrator = None
+    dummy_orch = MagicMock()
+    dummy_orch.clients = {"z": z_mock, "u": u_mock}
+    dummy_req.app.state.orchestrator = dummy_orch
 
     exec_req = ArbitrageExecuteRequest(
         symbol="RELIANCE",
@@ -802,6 +835,25 @@ def test_phase10_smart_order_router():
         password="mock_upstox_token", totp_secret="", label="Aryan"
     ))
     uc._is_authenticated = True
+
+    def _make_quote(sym: str, ltp: float):
+        q = MagicMock()
+        q.ltp = ltp
+        q.depth = {
+            "buy": [{"price": round(ltp - 0.5 * (i + 1), 2), "quantity": 50 * (i + 1), "orders": i + 1} for i in range(5)],
+            "sell": [{"price": round(ltp + 0.5 * (i + 1), 2), "quantity": 50 * (i + 1), "orders": i + 1} for i in range(5)],
+        }
+        return {sym: q}
+
+    z_margin = MagicMock()
+    z_margin.available_cash = 500000.0
+    u_margin = MagicMock()
+    u_margin.available_cash = 450000.0
+
+    zc.get_quotes = AsyncMock(side_effect=lambda syms: _make_quote(syms[0], 2500.0 if syms[0] == "RELIANCE" else 3800.0))
+    zc.get_margins = AsyncMock(return_value=z_margin)
+    uc.get_quotes = AsyncMock(side_effect=lambda syms: _make_quote(syms[0], 2501.0 if syms[0] == "RELIANCE" else 3801.0))
+    uc.get_margins = AsyncMock(return_value=u_margin)
 
     tm = _MockTokenManager([zc, uc])
     orch = _MockOrchestrator()

@@ -2,36 +2,36 @@
   "schema_version": 2,
   "diagram_type": "lifecycle",
   "meta": {
-    "title": "MultiTrader - Workstation Session Lifecycle",
-    "output": "lifecycle.html",
+    "title": "Vaultra - Trading Session, Algo Scheduler & Risk Lifecycle",
     "animation": "trace",
     "visual_preset": "signal-flow",
-    "quality_profile": "showcase"
+    "quality_profile": "showcase",
+    "output": "lifecycle.html"
   },
   "lanes": [
     { "id": "main", "label": "Trading Day Lifecycle" },
-    { "id": "risk", "label": "Circuit Breakers" },
-    { "id": "terminal", "label": "Terminal Exits" }
+    { "id": "risk", "label": "Circuit Breakers & Gates" },
+    { "id": "terminal", "label": "EOD & Settlement" }
   ],
   "states": [
-    { "id": "boot", "type": "start", "label": "Workstation Boot", "sublabel": "start uvicorn & UI", "lane": "main", "col": 0, "step": "01", "tag": "init" },
-    { "id": "auth", "type": "active", "label": "TOTP Login", "sublabel": "auto-auth 5 accounts", "lane": "main", "col": 1, "step": "02", "tag": "auth" },
-    { "id": "ready", "type": "waiting", "label": "Pre-Market Ready", "sublabel": "sync balances & limits", "lane": "main", "col": 2, "step": "03", "tag": "synced" },
-    { "id": "active", "type": "success", "label": "Market Live", "sublabel": "live trading active", "lane": "main", "col": 3, "step": "04", "tag": "live" },
-    { "id": "closed", "type": "waiting", "label": "Market Closed", "sublabel": "eod reconciliations", "lane": "main", "col": 4, "step": "05", "tag": "eod" },
-    { "id": "killswitch", "type": "failure", "label": "Kill Switch Tripped", "sublabel": "drawdown exceeded", "lane": "risk", "col": 3, "tag": "halt" },
-    { "id": "shutdown", "type": "success", "label": "Workstation Stop", "sublabel": "session closed", "lane": "terminal", "col": 4, "tag": "terminal" }
+    { "id": "boot", "type": "start", "label": "Workstation Boot", "sublabel": "start uvicorn :8001 + UI", "lane": "main", "col": 0, "step": "01", "tag": "init" },
+    { "id": "auth", "type": "active", "label": "TOTP & XBOM Sync", "sublabel": "5 vaults + NFO/BFO master", "lane": "main", "col": 1, "step": "02", "tag": "auth" },
+    { "id": "ready", "type": "waiting", "label": "Pre-Market Ready", "sublabel": "GJR-GARCH + Quant Gate", "lane": "main", "col": 2, "step": "03", "tag": "armed" },
+    { "id": "active", "type": "success", "label": "Market Live (09:20+)", "sublabel": "12-Algo + SOR active", "lane": "main", "col": 3, "step": "04", "tag": "live" },
+    { "id": "closed", "type": "waiting", "label": "15:15 Square-Off", "sublabel": "short-first flatten & EOD", "lane": "main", "col": 4, "step": "05", "tag": "eod" },
+    { "id": "killswitch", "type": "failure", "label": "Kill Switch Tripped", "sublabel": "daily loss cap breached", "lane": "risk", "col": 3, "tag": "halt" },
+    { "id": "shutdown", "type": "success", "label": "Ledger & Tax Seal", "sublabel": "SQLite + .xlsx + T+1 settled", "lane": "terminal", "col": 4, "tag": "terminal" }
   ],
   "transitions": [
     { "from": "boot", "to": "auth", "label": "launch start.sh" },
-    { "from": "auth", "to": "ready", "label": "tokens valid" },
-    { "from": "ready", "to": "active", "label": "market opens (09:15)" },
-    { "from": "active", "to": "killswitch", "label": "max loss breach", "variant": "security" },
+    { "from": "auth", "to": "ready", "label": "tokens & lots synced", "labelDx": 1, "labelDy": -31 },
+    { "from": "ready", "to": "active", "label": "09:20 IST algo trigger", "labelDx": 1, "labelDy": -31 },
+    { "from": "active", "to": "killswitch", "label": "drawdown / cap breach", "variant": "security" },
     { "from": "killswitch", "to": "closed", "label": "emergency flatten" },
-    { "from": "active", "to": "closed", "label": "market closes (15:30)" },
-    { "from": "closed", "to": "shutdown", "label": "eod ledger saved", "variant": "emphasis" }
+    { "from": "active", "to": "closed", "label": "15:15 IST close window", "labelDx": 1, "labelDy": -31 },
+    { "from": "closed", "to": "shutdown", "label": "capture MTM & archive", "variant": "emphasis" }
   ],
   "cards": [
-    { "dot": "rose", "title": "Automated Risk Protection", "items": ["Kill switch flattens open intraday positions if drawdown exceeds 2%", "Prevents cascading emotional revenge trades across family accounts"] }
+    { "dot": "rose", "title": "Fail-Closed Intraday Protection", "items": ["Daily loss circuit breaker & 15:15 IST square-off cancel stop-losses and exit short-first", "Paper blotter preserves closed contracts across disarms while LIVE mode enforces 5-point gate"] }
   ]
 }

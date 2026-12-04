@@ -1,6 +1,8 @@
-# MultiTrader: Zero-Cost Multi-Broker Family Trading Workstation
+# Vaultra (MultiTrader): Institutional Multi-Broker Family Trading Workstation
 
-A multi-broker, multi-login trader workstation for managing multiple Zerodha and Upstox accounts from a single app. Everything is 100% free of cost with zero monthly subscription fees.
+A local-first institutional multi-broker trader workstation, **Awesome-Quant** research lab, and **36-module** Indian statutory tax compliance suite for managing connected **Zerodha** and **Upstox** accounts (plus 5-broker tax statement ingestion across Zerodha, Upstox, Groww, Angel One, and ICICI Direct) from a single web & mobile interface.
+
+> **Documentation Hub**: [**Product Capability Manual (v3.0 MD)**](./docs/vaultra_product_capability_manual.md) · [**Capability Manual (DOCX)**](./docs/vaultra_product_capability_manual.docx) · [**Architecture & Project Context**](./PROJECT_CONTEXT.md) · [**GitHub Wiki Home**](./wiki/Home.md) · [**Automated Test Suite**](./tests/README.md)
 
 ![AI Trading Command Center Architecture](docs/assets/AI_Trading_Command_Center_Architecture.png)
 
@@ -59,23 +61,6 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **Section 94B Thin Capitalization & Excess Interest Deduction Limitation Sieve (Form 3CD Clause 30B)**: Comprehensive statutory thin capitalization and interest deductibility engine under Section 94B of the Income-tax Act, 1961, implementing OECD BEPS Action 4 recommendations. Audits borrowing costs on debts issued by non-resident Associated Enterprises (AEs) and third-party lenders backed by explicit/implicit AE guarantees or matching deposits under Section 94B(1)(b). Enforces the statutory 30% EBITDA limitation ceiling, automatically disallowing excess interest expenditure in computing PGBP profits (Schedule BP) whenever aggregate AE finance costs exceed the ₹1,00,00,000 (₹1 Crore) de minimis threshold. Manages the 8-Assessment-Year carry-forward aging matrix under Section 94B(4), tracking headroom availability and absorption of brought-forward disallowed interest against future operating profits. Features an interactive real-time EBITDA sensitivity scrubber, screens statutory exclusions for banking and insurance institutions under Section 94B(3), and automatically compiles official Tax Audit Report Form 3CD Clause 30B schedules (sub-clauses 30b_a to 30b_f) and BEPS Action 4 Legal Defense Memorandums with 1-click clipboard copy and RFC-4180 CSV exports.
   - **Section 194J vs Section 194C Technical & Professional Quant Services TDS Arbitrage Sieve with Form 26Q Reconciliation**: Comprehensive statutory classification and rate arbitrage auditor under Section 194J(1)(b) (2.0% TDS on Fees for Technical Services - FTS amended by Finance Act 2020), Section 194J(1)(a) (10.0% TDS on Professional Services), and Section 194C (1.0%/2.0% on Works/Contractor agreements) of the Income-tax Act, 1961. Audits software engineering sprints, colocation rack infrastructure maintenance, market data connectivity, cloud GPU architecture, and specialized quantitative modeling. Computes potential short-deduction exposures (8.0% rate differential) under Section 201(1) and Section 201(1A) penal interest (1.0% per month) if revenue authorities seek to recharacterize 2% FTS payments into 10% professional fees. Implements the landmark judicial safe harbor established by the Calcutta High Court in *CIT v. S.K. Tekriwal [361 ITR 432 (Cal HC)]*, authoritatively precluding Assessing Officers from invoking Section 40(a)(ia) 30% PGBP expenditure disallowances in cases of alleged short-deduction (as opposed to non-deduction). Leverages Supreme Court doctrines in *CIT v. Kotak Securities Ltd. [383 ITR 1 (SC)]* (human touch and intellect prerequisite for FTS vs standard facility automation under 194C) and *Hindustan Coca-Cola Beverages [293 ITR 226 (SC)]* (bar against double taxation when payee declares receipt in ITR). Generates official Form 26Q quarterly schedules across Q1–Q4 with BSR challan reconciliation, drafts CA-certified Classification Legal Defense Memorandums with 1-click clipboard copy, and provides RFC-4180 CSV exports.
   - **Section 194-O E-Commerce Marketplace TDS & Equalisation Levy 2.0 Sieve with Form 26Q & Equalisation Statement Form 1 Reconciliation**: Automated statutory compliance and digital taxation interplay framework under Section 194-O (0.1% / 1.0% TDS on e-commerce operators) of the Income-tax Act, 1961, and Equalisation Levy 2.0 (Chapter VIII of Finance Act, 2016 as amended by Finance Act, 2020). Audits domestic algorithmic marketplace subscriptions, quant bot sales, strategy code distributions, and digital advertisement spends across resident creators and overseas digital platforms (TradingView, AlphaForge, Meta Ireland). Enforces Section 194-O's statutory ₹5,00,000 de minimis threshold for resident individual/HUF creators with PAN, tracks the Finance Act 2024 rate cut from 1.0% to 0.1% effective October 1, 2024, and applies the Section 194-O(3) express non-obstante exclusivity bar prohibiting parallel withholding demands under Section 194C (Works) or Section 194J (Technical Services). Reconciles the landmark legislative repeal and sunset of Equalisation Levy 2.0 (2% on non-resident e-commerce supply) effective August 1, 2024 pursuant to Finance Act, 2024, establishing non-taxable Business Profits treatment under DTAA Article 7 for post-sunset cross-border cloud platform services in the absence of an Indian Permanent Establishment. Verifies complete Section 10(50) income tax exemptions for pre-sunset Equalisation Levy payments, compiles official Form 26Q Schedule 94O quarterly returns, generates Annual Statements of Equalisation Levy (Form No. 1) under Rule 5 of Equalisation Levy Rules, 2016, and drafts CA-certified E-Commerce Legal Defense Memorandums with 1-click clipboard copy and RFC-4180 CSV exports.
-  - **Section 64(1) Spousal & Minor Income Clubbing Sieve & Cross-PAN Asset Trace Engine**: Automated statutory income clubbing auditor and cross-PAN capital tracking engine under Section 64(1)(iv) (assets transferred to spouse without adequate consideration), Section 64(1A) (minor child income clubbing with Section 10(32) ₹1,500 statutory deduction), and Section 64(1)(vi) (transfers to son's wife). Applies the landmark judicial doctrine of accretion (*CIT v. Keshavji Morarji* & *Mohini Thapar*) to forensically isolate non-clubbable reinvested earnings from direct transferred capital gains. Compiles official Schedule SPI (Statement of Income Arising to Spouse/Minor Child) disclosures for ITR-2 and ITR-3 returns to prevent Section 147/148 reassessments and Section 270A under-reporting penalties (50%–200%), complete with CA-certified Form 3CD Clause 33 Asset Trace Memorandums and RFC-4180 CSV exports.
-  - **Section 206AB & Section 206CCA Higher Rate TDS/TCS Non-Filer Verification & Compliance Sieve**: Automated statutory compliance engine under Section 206AB(3) and Section 206CCA(3) verifying non-specified person criteria against historical ITR-V acknowledgments and prior-year aggregate TDS/TCS ($\ge ₹50,000$ threshold). Detects and flags wrongful 20% higher TDS deductions applied by companies and RTAs (KFintech, Link Intime) on dividend distributions under Section 194 or 5% higher TCS on off-market securities under Section 206C(1H). Automatically generates CA-certified Section 206AB Non-Specified Person Declarations and Excess TDS Refund Demand Notices citing ITR-V credentials for immediate broker/RTA rectification and Form 26Q corrections, complete with Form 3CD Clause 34 schedules, 1-click clipboard copy, and RFC-4180 CSV exports.
-  - **Section 194S & Section 206AB VDA/Crypto Broker TDS Discrepancy & Reconciliation Sieve**: Forensic statutory reconciliation engine auditing 1.0% TDS withholdings under Section 194S across domestic crypto exchanges (CoinDCX, WazirX, CoinSwitch, ZebPay) and foreign P2P transfers. Detects and flags wrongful 5% higher deductions under Section 206AB mistakenly applied to compliant ITR filers, cross-verifies withholding credits against Form 26AS Part A2 and AIS VDA records, and tracks uncredited platform withholdings and missing P2P Form 16E certificates. Automatically drafts CA-certified legal requisition demand notices citing ITR-V acknowledgments and Section 205 statutory indemnity against double taxation, with Form 3CD Clause 34 schedules, 1-click clipboard copy, and RFC-4180 CSV exports.
-  - **Section 206C(1G) LRS Foreign Remittance TCS Sieve & Multi-Bank Threshold Engine**: Automated statutory compliance engine tracking Liberalised Remittance Scheme (LRS) transfers across Authorized Dealer (AD Category-I) banks (HDFC, ICICI, SBI, Axis) for funding overseas equity/RSU accounts. Aggregates multi-bank remittances against the statutory ₹7,00,000 threshold (ensuring 0% TCS applies below ₹7L, and 20% on excess for overseas securities). Detects and rectifies wrongful 20% TCS collections applied from Rupee 1 by banks lacking cross-bank visibility, reconciles advance tax credits against Form 26AS Part B and Schedule TCS in ITR-2/3, and links outward flows to foreign asset cost bases in Schedule FA. Automatically drafts CA-certified multi-bank LRS aggregation declarations and bank refund requisition notices, with Form 3CD Clause 34 schedules, 1-click clipboard copy, and RFC-4180 CSV exports.
-  - **Section 194N & Section 269SU Cash Withdrawal Banking TDS Sieve & High-Volume Trading Account Audit Engine**: Automated statutory banking compliance auditor monitoring cash withdrawals across trading and current bank accounts (HDFC, ICICI, SBI, Axis, Kotak) under Section 194N. Verifies Section 139(1) regular filer status against historical 3-year ITR-V acknowledgments to prevent wrongful application of non-filer higher TDS rates (2% on ₹20L–₹1Cr, 5% on >₹1Cr), enforcing the statutory ₹1 Crore exemption threshold for compliant taxpayers. Detects uncredited cash TDS in Form 26AS Part A due to deductor Form 26Q upload delays, verifies statutory exemptions under CBDT Notification No. 70/2019 for authorized stock broker settlements and APMC mandi operations, and audits daily cash transactions exceeding ₹2,00,000 for Form 3CD Clause 31 (Section 269ST) reporting. Automatically drafts CA-certified Section 194N Regular Filer Verification & Bank Exemption Declarations demanding immediate excess TDS refunds and Form 26Q corrections, with 1-click clipboard copy and RFC-4180 CSV exports.
-  - **Section 43(5) & Section 73 Intraday Speculative Loss Quarantine & 4-Year Carry-Forward Sieve**: Automated statutory loss quarantine and carry-forward auditor segregating trading activities under Section 43(5) (Delivery capital gains vs F&O non-speculative business income under proviso (d) vs Intraday equity cash speculative business income). Enforces strict intra-head loss isolation under Section 73(1), preventing illegal cross-head set-offs against F&O derivative trading profits or capital gains in ITR-3 Schedule CYLA. Tracks the statutory 4-year carry-forward expiry horizon under Section 73(2) with interactive visual aging timelines, enforces Section 80 filing timeliness invariants to detect forfeited losses resulting from belated returns under Section 139(4), and compiles CA-certified Form 3CD Clause 32(a) audit memorandums and ITR-3 Schedule CFL/BFLA schedules with 1-click clipboard copy and RFC-4180 CSV exports.
-  - **Section 70, 71 & 74 Capital Loss Inter-Head Quarantine & 8-Year Schedule CFL Carry-Forward Ledger**: Statutory loss quarantine and multi-year absorption engine enforcing Indian Income Tax provisions under Section 70(2) (Short-Term Capital Loss offsettable against both STCG and LTCG) and Section 70(3) (Long-Term Capital Loss quarantined strictly against LTCG, prohibiting LTCL vs STCG offset). Enforces Section 71(3) statutory inter-head barriers preventing capital losses from reducing F&O business profits or other heads. Constructs an 8-Assessment-Year carry-forward aging matrix under Section 74, tracking year-by-year absorption, expiry horizons, and remaining carry-forward balances. Strictly validates Section 80 filing timeliness invariants to detect forfeited losses stemming from belated returns under Section 139(4), safeguards Section 112A grandfathering loss computation (`Min(FMV on 31-Jan-2018, Sale Price) - Cost` cannot create or enhance a loss), and compiles CA-certified Form 3CD Clause 32(a) audit memorandums and ITR Schedule CFL/BFLA schedules with 1-click clipboard copy and RFC-4180 CSV exports.
-  - **Section 89A Foreign Retirement Accounts Relief & Form 67 DTAA Foreign Tax Credit (FTC) Sieve**: Comprehensive statutory relief and foreign tax credit engine under Section 89A read with Rule 21AAA (CBDT Notification No. 24/2022) for notified foreign retirement benefit accounts across the USA (401(k), 403(b), Traditional/Roth IRA), UK (SIPP, QROPS), Canada (RRSP, RRIF), and Australia (Superannuation). Enforces the electronic Form 10-EE election mechanism, deferring Indian income taxation on annual unrealized fund growth and accrued dividends until actual distribution/withdrawal in the foreign jurisdiction, completely resolving the timing mismatch that previously triggered irreversible double taxation. Implements Rule 128 Form 67 Foreign Tax Credit compilation under Section 90/90A/91, calculating country-wise treaty relief, Rule 115 State Bank of India TT Buying Rate conversions on specified dates, and strict statutory credit caps (lower of foreign tax paid vs Indian income tax payable). Features automated anomaly audits flagging missing Form 10-EE elections (at-risk accrual tax), pending Form 67 filings, uncredited excess foreign taxes, and Schedule FA Table B parity, with CA-certified Form 10-EE and Form 67 audit dockets, 1-click clipboard copy, and RFC-4180 CSV exports.
-  - **Section 68, 69 & Section 115BBE Unexplained Cash Credits & 78% Penal Tax Defence Sieve**: Forensic source-of-funds substantiation engine and legal defense ledger under Section 68 (Cash Credits), Section 69 (Unexplained Investments), and Section 69A (Unexplained Money). Enforces the three mandatory judicial limbs established by the Supreme Court in *CIT v. Lovely Exports* and *Sumati Dayal v. CIT* (Identity of the creditor, Creditworthiness/financial capacity, and Genuineness of the banking trail), defending high-volume broker margin deposits, inter-bank transfers, and off-market share credits against punitive additions under Section 115BBE. Computes real-time exposure under Section 115BBE's statutory 78.00% penal rate (60% flat base tax + 25% surcharge + 4% cess) and Section 271AAC's 10% penalty (total 84.00% exposure), while strictly enforcing Section 115BBE(2)'s absolute bar on loss set-offs and expenditure deductions. Features automated evidentiary audits flagging vulnerable credits (missing loan deeds, unsubstantiated creditor ITR-Vs, off-market gift transfers lacking registered stamp deeds) and compiles CA-certified Section 142(1)/148 Legal Substantiation Dossiers with 1-click clipboard copy and RFC-4180 CSV exports.
-  - **Section 269SS & Section 269T Cash Loan / Deposit Prohibition & Section 271D / 271E 100% Penalty Sieve**: Automated statutory compliance auditor enforcing the ₹20,000 threshold restrictions under Section 269SS (prohibiting taking or accepting loans, deposits, or specified property advances in cash or non-prescribed modes) and Section 269T (prohibiting cash repayments of loans or deposits). Computes real-time 100% mandatory penalty exposures imposable by the Joint Commissioner of Income Tax (JCIT) under Section 271D (acceptances) and Section 271E (repayments). Implements Section 273B reasonable cause defense evaluations grounded in landmark Supreme Court and High Court precedents (*CIT v. Vegetable Products Ltd.*, *CIT v. Worldwide Fund for Nature*, *CIT v. Triumph International Finance* for bona fide journal entries), defending emergency medical cash necessities and commercial banking lockdowns. Compiles CA-certified Tax Audit Form 3CD Clause 31(a), 31(b), 31(c), 31(d) & 31(e) compliance schedules and JCIT Penalty Defence Memorandums with 1-click clipboard copy and RFC-4180 CSV exports.
-  - **Section 92E / Rule 10D Transfer Pricing Audit & Form 3CEB Sieve for International Associated Enterprise Transactions**: Comprehensive statutory transfer pricing auditor and economic benchmarking framework under Section 92, 92C, 92D, and 92E of the Income-tax Act, 1961. Audits cross-border trades, algorithmic IP model licenses, cloud GPU compute clusters, and inter-company financing across Associated Enterprises (Delaware LLCs, Dubai DMCC FZEs, Singapore Pte Ltds, UK entities). Evaluates Arm's Length Price (ALP) compliance across statutory methods (TNMM, CUP, CPM, RPM, Other Method) using the Rule 10CA(4) 35th-to-65th percentile range dataset and tolerance bands. Detects primary adjustments under Section 92C, assesses Section 92CE secondary adjustment repatriation obligations (>₹1 Crore threshold), screens for CBDT Safe Harbour Rule 10TD/10THD immunity, and defends against Section 271AA 2% mandatory transaction value penalties for omitted Form 3CEB disclosures or missing Rule 10D documentation. Compiles CA-certified Form No. 3CEB Annexure schedules (Clauses 11 to 20), generates exhaustive Transfer Pricing Defense & FAR (Functions, Assets, Risks) Memorandums with CMIE Prowess IQ comparable matrices, and provides 1-click RFC-4180 CSV exports.
-  - **Section 194R & Section 28(iv) Broker Perk / Incentive Valuation & Form 26Q TDS Audit Sieve**: Automated statutory compliance and fair market valuation (FMV) engine under Section 194R (10% TDS) and Section 28(iv) of the Income-tax Act, 1961. Audits business perquisites, gifts, trading challenge cash prizes, sponsored overseas trader conferences (flights, 5-star accommodations), gifted quant hardware workstations, and infrastructure waivers received from brokers and fintech platforms. Enforces the statutory ₹20,000 threshold under Section 194R's first proviso and applies CBDT Circular No. 12/2022 & 18/2022 decision guidelines, strictly segregating genuine commercial volume rebates (exempt under Circular 12 Q.2) from taxable business perquisites under Section 28(iv). Reconciles broker Form 26AS Part A2 and AIS 194R credits against physical receipts, flags omitted deductor filings, and calculates real-time penal exposures under Section 271C (100% penalty for failure to deduct tax) and Section 201(1A) penal interest. Compiles official quarterly Form 26Q return schedules, drafts CA-certified Section 28(iv) PGBP Legal Defense Memorandums with Section 273B reasonable cause petitions grounded in *CIT v. Mahindra & Mahindra Ltd.* and *CIT v. Alstom T&D India Ltd.*, and provides 1-click RFC-4180 CSV exports.
-  - **Section 195 Non-Resident Royalty & Algorithmic IP Withholding Sieve with Form 15CA / 15CB Certification**: Comprehensive statutory cross-border remittance auditor and electronic certificate engine under Section 195, Section 9(1)(vi) (Royalty), Section 9(1)(vii) (Fees for Technical Services - FTS), Section 40(a)(i), and Section 90(2) of the Income-tax Act, 1961. Audits outward foreign exchange remittances to non-resident technology vendors (AWS USA, Lambda Labs USA, Bloomberg L.P., QuantEdge Singapore, Accelerated Logic UK) for low-latency colocation, algorithmic trading intellectual property, market data feeds, and specialized quantitative consulting. Enforces the landmark Supreme Court precedent in *Engineering Analysis Centre of Excellence Pvt Ltd v. CIT [432 ITR 471 (SC)]*, establishing that standard off-the-shelf software and cloud infrastructure access do not grant copyright and therefore do not constitute taxable Royalty under Indian DTAAs (qualifying as non-taxable Business Profits under Article 7 in the absence of a Permanent Establishment). Determines beneficial tax rates by comparing domestic Section 115A (20% flat rate) against DTAA Article 12 (10% treaty rate) under Section 90(2), verifies Tax Residency Certificates (TRC), Electronic Form 10F filings, and No-PE declarations, and flags 100% PGBP disallowances under Section 40(a)(i) for unwithheld payments. Automatically compiles CA-certified Form 15CB Accountant Certificates under Rule 37BB with UDIN verification, Form 15CA multi-part electronic filing dockets (Parts A, B, C, D), and authoritative DTAA Legal Defense Memorandums with 1-click clipboard copy and RFC-4180 CSV exports.
-  - **Section 206C(1H) & Section 194Q High-Value Securities Purchase/Sale TCS-TDS Arbitrage Sieve & Form 27EQ Quarterly Reconciliation**: Automated statutory interplay engine and double-taxation conflict resolution framework under Section 206C(1H) (0.1% TCS) and Section 194Q (0.1% TDS) of the Income-tax Act, 1961. Audits high-value off-market equity transfers, private unlisted share blocks, physical bullion reserve transactions, and high-performance quant hardware purchases exceeding the statutory ₹50,00,000 threshold. Enforces the statutory primacy of Section 194Q over Section 206C(1H) pursuant to the Second Proviso to Section 206C(1H) and CBDT Circular No. 13 of 2021 (Question 4), verifying buyer prior-year turnover (&gt; ₹10 Crore prerequisite) and prohibiting sellers from collecting TCS once buyer TDS is deducted. Detects double-taxation billing conflicts (sellers unlawfully charging TCS despite buyer TDS deduction), audits statutory exemptions for Recognized Stock Exchange (RSE) trades cleared via NSCCL/ICCL, mitigates Section 40(a)(ia) 30% PGBP expense disallowances for omitted 194Q deductions, tracks Section 206CCA non-filer 5.0% higher rate escalations, and compiles official Form 27EQ quarterly returns with 1-click legal requisition reversal notices and RFC-4180 CSV exports.
-  - **Section 94B Thin Capitalization & Excess Interest Deduction Limitation Sieve (Form 3CD Clause 30B)**: Comprehensive statutory thin capitalization and interest deductibility engine under Section 94B of the Income-tax Act, 1961, implementing OECD BEPS Action 4 recommendations. Audits borrowing costs on debts issued by non-resident Associated Enterprises (AEs) and third-party lenders backed by explicit/implicit AE guarantees or matching deposits under Section 94B(1)(b). Enforces the statutory 30% EBITDA limitation ceiling, automatically disallowing excess interest expenditure in computing PGBP profits (Schedule BP) whenever aggregate AE finance costs exceed the ₹1,00,00,000 (₹1 Crore) de minimis threshold. Manages the 8-Assessment-Year carry-forward aging matrix under Section 94B(4), tracking headroom availability and absorption of brought-forward disallowed interest against future operating profits. Features an interactive real-time EBITDA sensitivity scrubber, screens statutory exclusions for banking and insurance institutions under Section 94B(3), and automatically compiles official Tax Audit Report Form 3CD Clause 30B schedules (sub-clauses 30b_a to 30b_f) and BEPS Action 4 Legal Defense Memorandums with 1-click clipboard copy and RFC-4180 CSV exports.
-  - **Section 194J vs Section 194C Technical & Professional Quant Services TDS Arbitrage Sieve with Form 26Q Reconciliation**: Comprehensive statutory classification and rate arbitrage auditor under Section 194J(1)(b) (2.0% TDS on Fees for Technical Services - FTS amended by Finance Act 2020), Section 194J(1)(a) (10.0% TDS on Professional Services), and Section 194C (1.0%/2.0% on Works/Contractor agreements) of the Income-tax Act, 1961. Audits software engineering sprints, colocation rack infrastructure maintenance, market data connectivity, cloud GPU architecture, and specialized quantitative modeling. Computes potential short-deduction exposures (8.0% rate differential) under Section 201(1) and Section 201(1A) penal interest (1.0% per month) if revenue authorities seek to recharacterize 2% FTS payments into 10% professional fees. Implements the landmark judicial safe harbor established by the Calcutta High Court in *CIT v. S.K. Tekriwal [361 ITR 432 (Cal HC)]*, authoritatively precluding Assessing Officers from invoking Section 40(a)(ia) 30% PGBP expenditure disallowances in cases of alleged short-deduction (as opposed to non-deduction). Leverages Supreme Court doctrines in *CIT v. Kotak Securities Ltd. [383 ITR 1 (SC)]* (human touch and intellect prerequisite for FTS vs standard facility automation under 194C) and *Hindustan Coca-Cola Beverages [293 ITR 226 (SC)]* (bar against double taxation when payee declares receipt in ITR). Generates official Form 26Q quarterly schedules across Q1–Q4 with BSR challan reconciliation, drafts CA-certified Classification Legal Defense Memorandums with 1-click clipboard copy, and provides RFC-4180 CSV exports.
-  - **Section 194-O E-Commerce Marketplace TDS & Equalisation Levy 2.0 Sieve with Form 26Q & Equalisation Statement Form 1 Reconciliation**: Automated statutory compliance and digital taxation interplay framework under Section 194-O (0.1% / 1.0% TDS on e-commerce operators) of the Income-tax Act, 1961, and Equalisation Levy 2.0 (Chapter VIII of Finance Act, 2016 as amended by Finance Act, 2020). Audits domestic algorithmic marketplace subscriptions, quant bot sales, strategy code distributions, and digital advertisement spends across resident creators and overseas digital platforms (TradingView, AlphaForge, Meta Ireland). Enforces Section 194-O's statutory ₹5,00,000 de minimis threshold for resident individual/HUF creators with PAN, tracks the Finance Act 2024 rate cut from 1.0% to 0.1% effective October 1, 2024, and applies the Section 194-O(3) express non-obstante exclusivity bar prohibiting parallel withholding demands under Section 194C (Works) or Section 194J (Technical Services). Reconciles the landmark legislative repeal and sunset of Equalisation Levy 2.0 (2% on non-resident e-commerce supply) effective August 1, 2024 pursuant to Finance Act, 2024, establishing non-taxable Business Profits treatment under DTAA Article 7 for post-sunset cross-border cloud platform services in the absence of an Indian Permanent Establishment. Verifies complete Section 10(50) income tax exemptions for pre-sunset Equalisation Levy payments, compiles official Form 26Q Schedule 94O quarterly returns, generates Annual Statements of Equalisation Levy (Form No. 1) under Rule 5 of Equalisation Levy Rules, 2016, and drafts CA-certified E-Commerce Legal Defense Memorandums with 1-click clipboard copy and RFC-4180 CSV exports.
   - **Tactical Factor Tilt & Smart Beta Attribution Radar**: Multi-factor institutional decomposition across Quality, Value, Momentum, Low Volatility, and Growth dimensions with radar visualization, factor tilts vs Nifty 50 benchmark, and smart beta re-tilting recommendations.
   - **Crisis Stress Simulator & Downside VaR Model**: Historical Indian crisis backtesting engine (Covid-19 2020, Global Financial Crisis 2008, General Election Volatility 2024, Inflation & Rate Hike Cycle 2022, China Currency Devaluation 2015) computing Value-at-Risk (VaR 95%), Expected Shortfall (CVaR), and actionable downside hedging blueprints (Nifty Put / Sovereign Gold).
   - **Institutional Derivatives Analytics & Portfolio Beta Hedging**: Real-time Nifty/BankNifty/FinNifty Put-Call Ratio (PCR), Max Pain strike calculation, F&O Open Interest Buildup matrix, and an automated portfolio beta hedging wizard calculating delta-neutral hedge instruments.
@@ -115,8 +100,9 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
     - **Monte Carlo Bootstrap Resampling (1,000 Iterations)**: Resamples trade execution sequences 1,000 times to uncover tail drawdowns, median vs 95% confidence max DD, and horizon risk-of-loss distributions across 1M, 3M, 6M, and 1Y horizons.
     - **Walk-Forward Analysis (70% In-Sample / 30% Out-of-Sample Partition)**: Calculates Walk-Forward Efficiency (WFE ratio) and automatically classifies strategies into `ROBUST`, `MODERATE`, or `OVERFIT_RISK` to prevent curve-fitting before deploying family wealth.
     - **Multi-Strategy Comparative Leaderboard & Universe Pattern Mining Engine**: Benchmarks 16 institutional models (SMA Crossover, EMA Momentum, RSI Mean Reversion, MACD Trend, Bollinger Bands, Supertrend, Donchian Turtle Breakouts, Dual Momentum, Larry Connors RSI-2 Mean Reversion, John Carter TTM Squeeze / Keltner Breakout, Stan Weinstein Stage 2 Markup Trend, Nicolas Darvas High-Volume Box Breakout, Chuck LeBeau Chandelier Volatility Trend, SDA2 Channel Trend, Double Momentum Breakout, and Kaufman Adaptive MA KAMA Trend) side-by-side on any ticker or runs asynchronous background universe sweeps across Indian equity archetypes to mine cross-asset consensus champions, regime divergence edges, and asset sweet spots with an interactive performance matrix heatmap.
-    - **Institutional Quantitative KPIs & Offline HTML Tearsheet Export**: Computes Adjusted Sortino, Gain-to-Pain Ratio, Information Ratio, Risk of Ruin %, Win/Loss Streaks, Calmar Ratio (`CAGR / MaxDD`), Sharpe Ratio, Sortino Ratio, Value-at-Risk (VaR 95%), Conditional VaR (CVaR), Kelly Criterion optimal capital sizing %, plain-language quantitative verdict, and 1-click self-contained `Tearsheet .HTML` export.
-    - **6-Test Institutional Robustness Battery (`/lab/backtest/robustness`)**: Audits curve-fitting risk across Monte Carlo 1,000 permutations, 20-path $\pm 0.15\%$ OHLC noise jitter stress, neighbor parameter stability, 0..+2 bar execution delay matrix, NIFTY cross-symbol peer generalization, and rolling multi-period windows.
+    - **Institutional Quantitative KPIs, QuantStats Tearsheet & Excel Tax Workbook**: Computes Adjusted Sortino, Gain-to-Pain Ratio, Information Ratio, Risk of Ruin %, Win/Loss Streaks, Calmar Ratio (`CAGR / MaxDD`), Sharpe Ratio, Sortino Ratio, Value-at-Risk (VaR 95%), Conditional VaR (CVaR), Kelly Criterion optimal capital sizing %, plain-language quantitative verdict, 1-click self-contained QuantStats `Tearsheet .HTML` export, and formula-live 4-sheet `.xlsx` tax workbook export (`GET /api/reports/tax/unified-pack/export-xlsx`).
+    - **8-Test Institutional Robustness Battery & Purged-CV Triple-Barrier Meta-Labeling (`/lab/backtest/robustness`)**: Audits curve-fitting & lookahead risk across Monte Carlo 1,000 permutations, 20-path $\pm 0.15\%$ OHLC noise jitter stress, neighbor parameter stability, 0..+2 bar execution delay matrix, NIFTY cross-symbol peer generalization, rolling multi-period windows, Combinatorial Purged Cross-Validation ($\binom{6}{3}=20$ CPCV / PBO %), Romano-Wolf stepdown multiple-testing p-values + Rulelint prefix-truncation causal audit (`/api/backtest/audit`), and Triple-Barrier logistic meta-labeling (`/api/backtest/meta-label`).
+    - **Awesome-Quant Derivatives, Portfolio Optimization, Econometric Pairs & Microstructure Stack**: Uses live `XBOM` exchange calendar trading-session fractions (`exchange-calendars`), `ta`/`talipp` streaming indicators, Black-76 forward pricing with exact `vollib` IV inversion, Hagan 2002 SABR (`pysabr`) + Gatheral SVI volatility smile calibration (`OptionsMatrix`), 2nd-order Greeks (`vanna`, `volga`, `charm`) + Taylor P&L attribution + bid/ask fill realism (`DerivativesStrategyBuilder`), Ledoit-Wolf shrinkage HRP/NCO/Min-CVaR optimizer (`/api/wealth/hrp-optimize`, `/api/algos/hrp-allocation`, `FamilyRebalancingSection`, `AlgoMarketplace`), `GJR-GARCH(1,1,1)-t` volatility targeting (`arch`), state-space Kalman dynamic hedge ratios + 3-leg Johansen Trace sector baskets (`AlphaScreeners`), `AlgoScheduler` `quant_gate`, `polars` PIT split/bonus cliff audit, and L2 microstructure VPIN / Kyle's $\lambda$ / CVD toxicity detection (`MarketDepthMatrix`).
   - **7-Agent Quantitative Consensus Desk, 5-Desk Liquidity Scanner & `Spotter → Closer` Pipeline (`/lab/signals`)**: Evaluates symbols across 7 specialized roles (`Scout`, `Technical Analyst` with DMI `+DI/-DI`/`ADX`/`ROC 12-20`/`HV 20`, live `L2 Orderflow` OFI agent, `Risk Manager`, `Execution Officer` weighing 2026 STT+fees vs 20D expectancy, `Journaler` empirical prior & RSS news catalysts with auto-archiving to Second Brain, and `Portfolio Manager` Half-Kelly vote + 1-click `Stage Ticket`), plus a concurrent 5-Desk NSE sector & rupee turnover scanner (`POST /api/ai/scan-desks`).
   - **Global Timezone Lead-Lag Scanner (`/lab/timezone`)**: Tracks live US (`^GSPC`, `^IXIC`), European (`^GDAXI`, `^FTSE`), Asian (`^N225`, `^HSI`), and Macro (`USD/INR`, Crude Oil, Gold) closes with rolling lag-1 correlations against `NIFTY 50` and `NIFTY IT` open direction.
   - **Strategy Second Brain, Closed-Loop Tuning & Sandbox-to-Live Promotion Gate (`/lab/brain`, `/lab/algos`)**: Audits executed trades after statutory fees & infra costs, classifies failure modes (early stop whipsaw, fee-drag churn, MFE giveback, outlier drawdown), links 1-click `Tune in Backtester` parameter fixes & matching `Linked Second Brain Notes` inside `Backtest`, enforces a Sandbox Paper-to-Live Promotion Gate (`>=3` profitable closed trades), and preserves 12-Algo Paper Blotter history across disarms/re-arms.
@@ -148,12 +134,12 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **Market Mood & Sector Scope (R-Factor)**: 0-100 composite risk radar, Advance/Decline ratio, India VIX intraday trajectory, sectoral relative strength ranking via R-Factor alpha formula, and NSE cash delivery volume accumulation radar (`/`).
   - **FII / DII Institutional Flow & Multi-Timeframe RSI Radar**: Foreign & domestic institutional net cash tracking, index futures long/short hedge ratios, and 4-timeframe (5m, 15m, 1h, Daily) RSI confluence matrix.
   - **1-Click Interactive SMC Chart Overlay**: Instantaneous toggle in TradingView chart toolbar rendering dynamic demand/supply order block price lines and FVG boundaries.
-- **5 Canonical Workstation Hubs & Streamlined Information Architecture**:
-  - **1. Cockpit (`/`)**: Executive capital overview, multi-vault net family trajectory, portfolio risk index, and real-time market pulse.
-  - **2. Portfolio & Wealth Engine (`/portfolio`)**: Consolidated equity holdings (`/portfolio/holdings`), Mutual Funds folio ledger (`/mf/schemes`), dedicated Scheme Holdings & Profiles factsheet analyzer (`/mf/profiles`), SIP/Sweep/SWP engines (`/mf/sips`, `/mf/sweep`, `/mf/swp`), Fund X-Ray (`/mf/overlap`, `/mf/stocks`, `/mf/allocation`, `/mf/mcap`, `/mf/factors`, `/mf/stress`, `/mf/observations`), target drift rebalancing (`/portfolio/rebalance`), terminal-grade reporting cockpits with multi-field search, sortable headers, density toggles, RFC-4180 CSV export, and pagination across Realized P&L, Tradebook History, Double-Entry Account Ledger, Today's Order Fills, Dividend Cashflow Studio, and FY25/26 Tax-Loss Harvesting Studio (`/vaults/accounting/*`), compounding calculator (`/portfolio/analyzer/*`), and exchange auction yield scanner (`/portfolio/auctions`).
-  - **3. Execution Terminal (`/trading`)**: Sub-second order dispatch, pro-rata multi-account split, trailing GTT stop-loss engine, live market depth, and 4-blotter order ledger.
-  - **4. Quant Lab & Strategy Studio (`/lab`)**: Multi-agent quantitative signals (`?tab=signals`), Mindfluential 12 Index Option algos (`?tab=algos`), and 13-model institutional backtesting engine with Monte Carlo resampling (`?tab=backtest`).
-  - **5. Vaults & Governance (`/vaults`)**: Zero-trust broker credential vaults (`?tab=vaults`), execution guardrails & circuit breakers (`?tab=guardrails`), and Institutional Risk & Derivatives Hedging suite (`?tab=risk`).
+- **5 Primary Workstation Hubs (`104` Frontend Routes · `90` Domain Guides)**:
+  - **1. Home (`/`)**: Executive net family capital overview, 12-card live customizable widget deck (Daily Gain & Loss, Vault Margin Matrix, 12 Algos Engine, Markov Regime & Risk, Yield/SIP/Tax Hub), and quick actions.
+  - **2. Trade (`/trading/*`)**: Customizable Kite-style workspace, Hamilton largest-remainder pro-rata order router, TradingView charts, L2 market depth (`VPIN` / Kyle's $\lambda$ / `CVD` toxic-flow guard), and GTT / trailing stop-loss rules.
+  - **3. Portfolio (`/portfolio/*`, `/mf/*`)**: Consolidated equity holdings (`/portfolio/holdings`), open positions (`/portfolio/positions`), Mutual Funds ledger & Scheme Profiles (`/mf/schemes`, `/mf/profiles`, `/mf/sips`, `/mf/sweep`, `/mf/swp`), 7-tab Fund X-Ray (`/mf/overlap`..`/mf/observations`), **Quantitative HRP/NCO/Min-CVaR Rebalancer (`/portfolio/rebalance`)**, 6-tab Wealth Projection (`/portfolio/analyzer/*`), and T-Bills/Bonds Auctions (`/portfolio/auctions`).
+  - **4. Research (`/lab/*`)**: Market Intelligence (`7-Agent Consensus`, `5-Desk Scanner`, `Market Mood`, `Sector Rotation RRG`, `Global Timezones`, `Strategy Second Brain`), Alpha Screeners (`Multibagger 80pt`, `VCP`, `Stockbee`, `Kalman & 3-Leg Johansen Pairs`, `Exhaustion`), Options & Hedging (`Strategy Builder` with 2nd-order Vanna/Volga/Charm + Fill Realism, `Options Chain` with Black-76 SABR/SVI Smile & GEX, `SMC Order Blocks & Sweeps`, `Beta Hedge`, `Arbitrage`), `12 Algos Portfolio` (`Ledoit-Wolf HRP`, `GJR-GARCH Kelly`, `Paper Blotter`, `quant_gate`), **27-Model Strategy Backtester (`Market-Lab` 515 NSE 5Y bars, 8-Test Battery including CPCV/PBO & Romano-Wolf, Triple-Barrier Meta-Labeling, Rulelint Causal Audit, Replay Studio)**, Brokerage Calculator, and Dual Cockpit.
+  - **5. Accounts & Tax (`/vaults/*`)**: Fernet AES + RFC-6238 TOTP broker vaults (`/vaults/vaults`), **8-Factor `/vaults/risk` Institutional Attribution Matrix** & crisis stress tests (`/vaults/sectors`, `/vaults/stress`), **36 Statutory Tax Modules across 5 Pillars** (`/vaults/accounting/*` including Schedule 112A, ITR-2/3 JSON E-Filer, AIS/26AS Invariants, 4-Sheet Formula `.xlsx` Workbook), Trading Limits, App Settings & Diagnostics (`/vaults/guardrails`, `/vaults/system`, `/vaults/diagnostics`).
 - **Upstox SEBI Static IP Compliance & Egress Gateway**:
   - **SEBI Static IP Workaround**: Dedicated forward proxy routing (`proxy_url`) allowing traders on dynamic home broadband / 5G to route API calls through a fixed static IP (e.g. AWS Mumbai `ap-south-1` or Oracle Free Tier).
   - **1-Click IP Registration**: Integrated `PUT /v2/user/ip` dispatch directly from the account configuration modal.
@@ -173,35 +159,34 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
 ## System Architecture
 
 ```text
-                                 ┌──────────────────────────────────────────────┐
-                                 │      MultiTrader React UI (Port 5173)        │
-                                 └──────────────────────┬───────────────────────┘
-                                                        │
-                                          REST APIs & WebSocket Stream
-                                                        │
-                                                        ▼
-                                 ┌──────────────────────────────────────────────┐
-                                 │        FastAPI Core Server (Port 8000)       │
-                                 └──────────────────────┬───────────────────────┘
-                                                        │
-         ┌──────────────────────────────────────────────┼──────────────────────────────────────────────┐
-         ▼                                              ▼                                              ▼
-┌──────────────────┐                           ┌──────────────────┐                           ┌──────────────────┐
-│ Token Vault &    │                           │ Multi-Broker     │                           │ Market Data &    │
-│ 2FA TOTP Engine  │                           │ Orchestrator     │                           │ WebSocket Proxy  │
-└────────┬─────────┘                           └────────┬─────────┘                           └────────┬─────────┘
-         │                                              │                                              │
-         ├──────────────────────────────────────────────┼──────────────────────────────────────────────┤
-         ▼                                              ▼                                              ▼
-┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                       Family Broker Accounts Layer                                     │
-├──────────────────────────────────────────────┬─────────────────────────────────────────────────────────┤
-│ Zerodha Accounts (4 Accounts)                │ Upstox Accounts (1 Account)                             │
-│ - Father (AB1234) — Weight 35%               │ - Brother (UP9988) — Weight 10%                         │
-│ - Mother (CD5678) — Weight 25%               │                                                         │
-│ - Son (EF9012) — Weight 20%                  │                                                         │
-│ - Daughter (GH3456) — Weight 10%             │                                                         │
-└──────────────────────────────────────────────┴─────────────────────────────────────────────────────────┘
+                                 ┌────────────────────────────────────────────────────────┐
+                                 │  Vaultra React UI (:5174) & Capacitor Mobile Apps      │
+                                 │  5 Hubs · 104 Routes · 90 Interactive Guides           │
+                                 └───────────────────────────┬────────────────────────────┘
+                                                             │
+                                               REST APIs & WebSocket Stream (/ws)
+                                                             │
+                                                             ▼
+                                 ┌────────────────────────────────────────────────────────┐
+                                 │  FastAPI Core Server (127.0.0.1:8001)                  │
+                                 │  19 API Routers · 490+ Endpoints · Python 3.14 ASGI    │
+                                 └───────────────────────────┬────────────────────────────┘
+                                                             │
+         ┌───────────────────────────────────────────────────┼───────────────────────────────────────────────────┐
+         ▼                                                   ▼                                                   ▼
+┌──────────────────────┐                            ┌─────────────────────────┐                         ┌─────────────────────────┐
+│ Fernet Vault &       │                            │ 74 Orchestrator Engines │                         │ Market Data & Local DB  │
+│ RFC-6238 TOTP        │                            │ SOR · HRP/GARCH · 36 Tax│                         │ XBOM · talipp · 515 5Y  │
+│ ~/.omnitrader_key    │                            │ CPCV/PBO · Meta-Label   │                         │ SQLite vaultra_state.db │
+└────────┬─────────────┘                            └────────┬────────────────┘                         └────────┬────────────────┘
+         │                                                   │                                                   │
+         ├───────────────────────────────────────────────────┼───────────────────────────────────────────────────┤
+         ▼                                                   ▼                                                   ▼
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                      Live Broker Gateways & Public Institutional Feeds                                 │
+├────────────────────────────────────────────────────────┬───────────────────────────────────────────────────────────────┤
+│ Zerodha Kite Connect v3 / Headless TOTP Enctoken       │ Upstox Developer API v2/v3 + SEBI Static IP Recovery · NSE/YF │
+└────────────────────────────────────────────────────────┴───────────────────────────────────────────────────────────────┘
 ```
 
 ### Compiled Archify Interactive Diagrams & Architecture Specs
@@ -212,9 +197,9 @@ MultiTrader architecture, workflows, execution sequences, and lifecycles are for
 - **Basket Trade Workflow**: [Interactive HTML View](./docs/diagrams/workflow.html) | [Spec](./docs/diagrams/workflow.json)
 - **Execution Sequence**: [Interactive HTML View](./docs/diagrams/sequence.html) | [Spec](./docs/diagrams/sequence.json)
 - **Market Data Flow**: [Interactive HTML View](./docs/diagrams/dataflow.html) | [Spec](./docs/diagrams/dataflow.json)
-- ️ **Workstation Lifecycle**: [Interactive HTML View](./docs/diagrams/lifecycle.html) | [Spec](./docs/diagrams/lifecycle.json)
+- **Workstation Lifecycle**: [Interactive HTML View](./docs/diagrams/lifecycle.html) | [Spec](./docs/diagrams/lifecycle.json)
 
-See [**`PROJECT_CONTEXT.md`**](./PROJECT_CONTEXT.md) for full architectural blueprints, sequence traces, and state machines.
+See [**`PROJECT_CONTEXT.md`**](./PROJECT_CONTEXT.md) and [**`wiki/Architecture-and-System-Design.md`**](./wiki/Architecture-and-System-Design.md) for architectural blueprints, sequence traces, and state machines.
 
 ---
 
@@ -223,68 +208,50 @@ See [**`PROJECT_CONTEXT.md`**](./PROJECT_CONTEXT.md) for full architectural blue
 ```text
 MultiTrader/
 ├── backend/
-│   ├── main.py                      # FastAPI application entrypoint & lifespan
-│   ├── config.py                    # Environment configuration & default accounts fallback
-│   ├── requirements.txt             # Python dependencies
-│   ├── brokers/
-│   │   ├── base.py                  # Abstract BrokerClient & normalized dataclasses
-│   │   ├── zerodha.py               # Free Zerodha web client (enctoken)
-│   │   └── upstox.py                # Official free Upstox SDK client
-│   ├── auth/
-│   │   ├── credential_vault.py      # Fernet symmetric encryption at rest
-│   │   ├── token_manager.py         # Multi-account token cache & connections
-│   │   └── totp_generator.py        # RFC 6238 TOTP generator
-│   ├── orchestrator/
-│   │   ├── multi_broker.py          # Concurrent proportional order dispatcher
-│   │   ├── portfolio_manager.py     # Multi-account holdings & positions aggregator
-│   │   ├── risk_manager.py          # Trailing stop-loss & risk checks
-│   │   └── smc_engine.py            # Vectorized Smart Money Concepts & Order Block engine
-│   ├── market_data/
-│   │   ├── websocket_proxy.py       # Unified market data streamer
-│   │   ├── historical.py            # Free NSE historical data (jugaad-data)
-│   │   └── feature_engine.py        # pandas-ta indicator computation
-│   └── api/                         # REST & WebSocket API endpoints
-│       ├── accounts.py
-│       ├── orders.py
-│       ├── portfolio.py
-│       ├── market.py                # Market mood, sector scope, delivery radar, FII/DII flow
-│       ├── ai_signals.py
-│       ├── smc.py                   # SMC Order Block scanner & zone coordinates
-│       ├── derivatives.py           # Institutional Option Clock, Apex & carry screener
-│       ├── gtt.py                   # Dynamic trailing GTT & multi-vault replicator
-│       ├── mf.py                    # Mutual Fund Smart SIP dip engine & scheme consolidation
-│       ├── reports.py               # FY25/26 Tax-Loss harvesting engine & P&L statements
-│       └── websocket.py
+│   ├── main.py                      # FastAPI application entrypoint, lifespan & LAN CORS (:8001)
+│   ├── config.py                    # Encrypted account loader (~/.omnitrader_accounts.json / .env)
+│   ├── state_db.py                  # Persistent SQLite store (vaultra_state.db)
+│   ├── requirements.txt             # Python 3.14 & Awesome-Quant dependencies
+│   ├── brokers/                     # base.py, zerodha.py (enctoken + TOTP), upstox.py (API v2/v3)
+│   ├── auth/                        # credential_vault.py (~/.omnitrader_key), token_manager.py, totp_generator.py
+│   ├── orchestrator/                # 74 engines: SOR, Hamilton, quant_analytics, market_lab_bridge/strategies,
+│   │                                # meta_labeling, backtest_robustness, markov_regime, pair_trading,
+│   │                                # macro_timezone, trap_shield, strategy_brain & 36 statutory tax modules
+│   ├── market_data/                 # 7 modules: websocket_proxy, market_hours (XBOM), feature_engine (ta/talipp),
+│   │                                # historical, nse_client, amfi_mf_client, symbols (instruments.db)
+│   ├── api/                         # 19 REST & WebSocket routers (accounts, ai_signals, algo_portfolio, backtest,
+│   │                                # derivatives, gtt, market, market_intel, mf, news, orders, portfolio,
+│   │                                # preferences, profile, reports, smc, watchlists, wealth, websocket)
+│   └── tests/                       # 26 backend pytest verification suites + run_all.py
 │
 ├── frontend/
 │   ├── index.html
-│   ├── package.json
-│   ├── vite.config.ts
-│   ├── capacitor.config.ts          # Capacitor native mobile bridge config
+│   ├── package.json                 # React 18.2, TS 5.2, Vite 5.4, D3 7.9, Lightweight Charts 5.2, GSAP
+│   ├── vite.config.ts               # Default dev server :5174 -> proxy /api & /ws to :8001
+│   ├── capacitor.config.ts          # Capacitor 8.5 native mobile bridge
 │   ├── ios/                         # Native Xcode iOS project workspace
 │   ├── android/                     # Native Android Studio / Gradle project
 │   └── src/
-│       ├── index.css                # Premium dark glassmorphism design system
-│       ├── tokens.css               # Hallmark Dusk design tokens & mobile safe areas
-│       ├── App.tsx                  # React Router setup with 5 Core Hubs & backward redirects
-│       ├── components/              # UI components (OrderForm, AccountCard, MFOverlapAnalyzer, SectionHelpModal, etc.)
-│       ├── content/                 # Domain guide manuals (90 routes/sections with diagrams, math & examples)
-│       ├── context/                 # App, QuickTrade, and route-synced GuideContext providers
-│       ├── pages/                   # 5 Core Hubs (Cockpit, Portfolio, Trading, QuantLab, VaultsManagement)
+│       ├── index.css                # Base glassmorphism layout & responsive primitives
+│       ├── tokens.css               # Hallmark Dusk, Daylight & Swiss semantic tokens + safe areas
+│       ├── App.tsx                  # React Router setup (104 routes across 5 Primary Hubs)
+│       ├── navigation/navRoutes.ts  # 4-level collapsible navigation tree & Cmd+K registry
+│       ├── components/              # Trading, Research, Portfolio & 38 Tax UI components
+│       ├── content/guides/          # 90 structured domain guides with SVG diagrams & formulas
+│       ├── context/                 # App, QuickTrade, and GuideContext providers
+│       ├── pages/                   # Page shells (Dashboard, Trading, Portfolio, AICommand, Backtest, RiskCenter, Reports, Settings, Accounts)
 │       ├── hooks/                   # Custom WebSocket & API hooks
 │       ├── types/                   # TypeScript interfaces
-│       └── utils/                   # Currency formatters, native API & WS routers
+│       └── utils/                   # INR formatters & typed API wrappers
 │
-├── tests/                           # Consolidated Playwright UI, mobile-first & visual verification suites
-│   ├── test_01_workstation_guides.py
-│   ├── test_02_sidebar_fold_collapse.py
-│   ├── test_03_mobile_first_audit.py
-│   ├── test_04_visual_playwright_verification.py
-│   ├── test_05_daily_pnl_summary.py
-│   └── README.md                    # Test coverage map & screenshot gallery paths
-│
-├── .env.example                     # Environment template for 5 family accounts
-├── start.sh                         # One-command launch script
+├── dist/mobile/                     # Built Capacitor mobile artifacts (Android APK & iOS Simulator ZIP)
+├── docs/                            # Capability Manual (.md/.docx), Archify diagrams & screenshots
+├── wiki/                            # Native Mermaid GitHub Wiki pages (0 external HTML/JSON links)
+├── scripts/                         # Manual generators, screenshot capture & graphify/build helpers
+├── tests/                           # Consolidated Playwright UI, mobile-first & visual suites (test_01..05)
+├── pipeline.sh                      # Self-healing pipeline (test, visual, package, mobile, doc, ship)
+├── .env.example                     # Environment credentials template
+├── start.sh                         # One-command workstation launcher (:8001 backend, :5174 frontend)
 └── README.md
 ```
 
@@ -294,7 +261,7 @@ MultiTrader/
 
 ### Prerequisites
 
-- Python 3.11+
+- Python 3.14+ (`.venv` or `backend/venv`)
 - Node.js 18+ and npm
 
 ### 1. Easy One-Command Launch
@@ -305,39 +272,37 @@ MultiTrader/
 
 This script automatically:
 
-1. Creates virtual environment `backend/venv` and installs Python dependencies.
-2. Installs frontend npm packages under `frontend/node_modules`.
-3. Launches the FastAPI backend on `http://localhost:8000`.
-4. Launches the React Vite frontend on `http://localhost:5173`.
+1. Activates or creates Python venv and installs `backend/requirements.txt`.
+2. Installs frontend packages under `frontend/node_modules`.
+3. Launches the FastAPI backend on `http://localhost:8001`.
+4. Launches the React Vite frontend on `http://localhost:5174`.
 
 ### 2. Access the Application
 
-- **Frontend Workstation**: [http://localhost:5173](http://localhost:5173)
-- **Backend API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Frontend Workstation**: [http://localhost:5174](http://localhost:5174)
+- **Backend API Docs**: [http://localhost:8001/docs](http://localhost:8001/docs)
 
-### 3. Native iOS & Android Mobile Apps
+### 3. Native iOS & Android Mobile Apps & Packaging
 
-Run the apps natively on simulators, emulators, or connected devices:
+Build, test, and package synchronized web + mobile artifacts cleanly:
 
 ```bash
-# Build and sync the latest web assets to native containers
+# Consolidated build & Capacitor sync (dist/, Android APK & iOS Simulator ZIP)
+./pipeline.sh package
+
+# Manual Capacitor build & APK commands
 cd frontend
-npm run cap:build
-
-# Build the standalone Android APK directly
-npm run cap:apk
-
-# Open iOS project in Xcode (macOS)
-npm run cap:open:ios
-
-# Open Android project in Android Studio
-npm run cap:open:android
+npm run cap:build          # Builds TypeScript/Vite & syncs Capacitor iOS/Android
+npm run cap:apk            # Compiles debug Android APK
+npm run cap:open:ios       # Opens Xcode workspace (macOS)
+npm run cap:open:android   # Opens Android Studio workspace
 ```
 
-- **Compiled Android APK**: [`releases/MultiTrader-debug.apk`](./releases/MultiTrader-debug.apk) (or `frontend/android/app/build/outputs/apk/debug/app-debug.apk`)
-- **iOS Project**: [`frontend/ios/App/App.xcodeproj`](./frontend/ios/App/App.xcodeproj)
+- **Packaged Android APK**: [`dist/mobile/multitrader-android-debug.apk`](./dist/mobile/multitrader-android-debug.apk)
+- **Packaged iOS Simulator Bundle**: [`dist/mobile/multitrader-ios-simulator.zip`](./dist/mobile/multitrader-ios-simulator.zip)
+- **iOS Workspace**: [`frontend/ios/App/App.xcodeproj`](./frontend/ios/App/App.xcodeproj)
 - **Android Project**: [`frontend/android/`](./frontend/android/)
-- **Remote / Wi-Fi Device Access**: Open MultiTrader Settings on your mobile device to configure a custom backend URL (e.g. `http://192.168.1.15:8001`) to stream trades live over your local network.
+- **Remote / Wi-Fi Device Access**: Open Header **QR Connect** or mobile Settings to target your workstation host URL (e.g. `http://192.168.1.15:8001`).
 
 ---
 

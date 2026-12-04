@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Holding, Position, Account } from '../../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../../utils/formatters';
 import {
-  ChevronDown, ChevronRight, Search, Info, RefreshCw, Sparkles,
+  ChevronDown, ChevronRight, Search, Info, RefreshCw, Cpu,
   TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList,
   GanttChart, Users, Tag, ChevronsDownUp, ChevronsUpDown, X, ArrowUpDown
 } from 'lucide-react';
@@ -156,7 +156,7 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={13} color="var(--accent-cyan)" />
+              <Cpu size={13} color="var(--accent-cyan)" />
               <span style={{ fontWeight: 700, fontSize: '12px', color: 'var(--text-primary)' }}>
                 AI Analysis · {symbol}
               </span>
@@ -842,7 +842,7 @@ export function PortfolioTable({
                   style={{ minWidth: '115px' }}
                 >
                   <div className="th-content">
-                    <Sparkles size={11} color="var(--accent-cyan)" />
+                    <Cpu size={11} color="var(--accent-cyan)" />
                     <span>AI Conviction</span>
                     {sortCol === 'conviction' && <ArrowUpDown size={11} className="sort-icon-active" />}
                   </div>

@@ -627,7 +627,7 @@ export function VaultsTouchDrawer({
                 ) : (
                   <div className="vaults-panic-confirm-box">
                     <div className="panic-warning-text">
-                      ⚠️ Are you sure? This will liquidate open derivative positions and lock F&amp;O trading segments.
+                      <AlertTriangle size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} aria-hidden="true" />Are you sure? This will liquidate open derivative positions and lock F&amp;O trading segments.
                     </div>
                     <div className="panic-confirm-actions">
                       <button

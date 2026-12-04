@@ -242,8 +242,7 @@
   padding: 6px 9px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--w-accent) 7%, var(--bg-surface));
-  border: 1px solid color-mix(in srgb, var(--w-accent) 20%, var(--border-subtle));
-  border-left: 3px solid color-mix(in srgb, var(--w-accent) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--w-accent) 26%, var(--border-subtle));
   min-width: 0;
 }
 

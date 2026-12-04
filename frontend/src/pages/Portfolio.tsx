@@ -40,7 +40,7 @@ import {
   Layers, Activity, PieChart, BarChart3, Plus,
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown,
-  Wallet, Percent, ArrowDown, Sparkles, UploadCloud,
+  Wallet, Percent, ArrowDown, Cpu, Repeat, Zap, UploadCloud,
   TrendingUp, TrendingDown, Minus, AlertTriangle
 } from 'lucide-react';
 import './Portfolio.css';
@@ -154,7 +154,7 @@ function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; f
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={13} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
+              <Cpu size={13} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
               <span style={{ fontWeight: 700, fontSize: '11.5px', color: 'var(--text-primary)', lineHeight: 1.3 }}>
                 MF AI Analysis · {fundName}
               </span>
@@ -1803,7 +1803,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                       onClick={() => setIsSwitchModalOpen(true)}
                       title="1-Click Regular-to-Direct Switch Engine (Tax & Exit Load Optimized)"
                     >
-                      <Sparkles size={13} color="var(--accent-amber)" /> Switch to Direct
+                      <Repeat size={13} color="var(--accent-amber)" /> Switch to Direct
                     </button>
 
                     {/* Density Toggle */}
@@ -1898,7 +1898,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                         </th>
                         <th onClick={() => handleMfSort('conviction')} className="sortable right-align">
                           <div className="th-content right-align">
-                            <Sparkles size={11} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
+                            <Cpu size={11} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
                             <span>AI Conviction</span>
                             {mfSortCol === 'conviction' && <ArrowUpDown size={11} className="sort-icon-active" />}
                           </div>
@@ -2443,7 +2443,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                     onClick={() => handleOpenSweepModal()}
                     title="Smart SIP Sweep: Pause high-cost active funds and reallocate into low-expense index ETFs"
                   >
-                    <Sparkles size={13} color="var(--accent-amber)" /> Smart SIP Sweep
+                    <Zap size={13} color="var(--accent-amber)" /> Smart SIP Sweep
                   </button>
                   <button
                     className="btn-primary"
@@ -2669,7 +2669,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                                         title="Smart SIP Sweep: Pause this active SIP and redirect outflow into a low-expense Index ETF"
                                         onClick={() => handleOpenSweepModal(sip)}
                                       >
-                                        <Sparkles size={11} color="var(--accent-amber)" />
+                                        <Zap size={11} color="var(--accent-amber)" />
                                         <span style={{ marginLeft: '4px' }}>Sweep</span>
                                       </button>
                                       <button

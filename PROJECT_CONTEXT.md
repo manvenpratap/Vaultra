@@ -1,7 +1,7 @@
-# MultiTrader — Project Context & System Architecture
+# Vaultra (MultiTrader) — Project Context & System Architecture
 
-> **Zero-Cost Multi-Broker Family Trading Workstation**  
-> Unified multi-broker algorithmic execution console managing 4 Zerodha + 1 Upstox family account simultaneously with zero recurring API or platform fees.
+> **Local-First Multi-Broker Family Trading Workstation, Awesome-Quant Research Lab & 36-Module Statutory Tax Suite (`v3.0`)**  
+> Unified algorithmic execution and wealth console across connected **Zerodha Kite / TOTP** and **Upstox v2/v3** family accounts (plus 5-broker tax statement normalization) with zero cloud credential leakage.
 
 ---
 
@@ -12,48 +12,49 @@ Specification: [`docs/diagrams/architecture.json`](./docs/diagrams/architecture.
 
 ```mermaid
 flowchart TD
-    User["👤 Trader Console\n(React Vite SPA)"]
+    User["👤 Client HUD & Mobile Apps\nReact 18 + Vite (:5174) · Android APK · iOS Simulator"]
     
-    subgraph Workstation["💻 Local MultiTrader Workstation (Zero Cloud Subscription)"]
-        API["⚡ FastAPI Gateway\n(Python ASGI :8000)"]
-        Auth["🔑 TOTP Auth Engine\n(Auto-Session Refresh)"]
+    subgraph Workstation["💻 Local Vaultra Workstation (Python 3.14 · Zero Cloud Vault)"]
+        API["⚡ FastAPI ASGI Gateway (:8001)\n19 Routers · GZip · /ws Stream"]
+        Auth["🔐 Fernet Vault & TOTP Engine\n~/.omnitrader_key · pyotp · UDAPI1221 Auto-IP"]
         
-        subgraph ExecutionEngine["🛡️ Risk & Execution Engine"]
-            Risk["🛡️ Risk Sentinel\n(Margin & Max Loss Guard)"]
-            Router["⚡ Broker Router\n(Concurrent Dispatcher)"]
+        subgraph ExecutionEngine["🧠 74 Quantitative & Tax Orchestrators"]
+            Risk["🛡️ Risk, SOR & Hamilton Allocator\nVPIN · Kyle λ · Drawdown FSM"]
+            Quant["🧪 Awesome-Quant & Market-Lab 515\nSABR/SVI · HRP/NCO · GJR-GARCH · 8-Test"]
+            Tax["🧾 36 Statutory Tax Modules (5 Pillars)\nSchedule 112A · ITR JSON · Formula .xlsx"]
         end
         
-        Ledger[("💾 Local SQLite DB\n(Orders & P&L Ledger)")]
+        Ledger[("💾 Local SQLite & Stores\nvaultra_state.db · instruments.db · 5Y Bars")]
     end
 
-    subgraph Brokers["🌐 External Broker APIs"]
-        Zerodha["📈 Zerodha Kite Connect\n(4 Family Accounts)"]
-        Upstox["📊 Upstox API v2\n(1 Family Account)"]
+    subgraph Brokers["🌐 Broker Gateways & Market Feeds"]
+        Zerodha["📈 Zerodha Kite / Enctoken\nEquities · F&O · L2 Depth · MF"]
+        Upstox["📊 Upstox Developer API v2/v3\nOAuth2 · Option Chains · Proxy IP"]
+        Public["📡 NSE · AMFI · YF Macro"]
     end
 
-    User -->|"REST / WS"| API
+    User <-->|"REST / WS"| API
     Auth -->|"sessions"| API
-    API -->|"basket orders"| Risk
-    Risk -->|"approved"| Router
-    Risk -->|"audit trail"| Ledger
-    Router -->|"async orders"| Zerodha
-    Router -->|"async orders"| Upstox
+    API --> Risk & Quant & Tax
+    Risk & Quant & Tax <--> Ledger
+    Risk <-->|"asyncio.gather"| Zerodha & Upstox
+    Quant <--> Public
 ```
 
 ---
 
-## 🔄 Basket Trade Execution Workflow
+## 🔄 Intraday Trading & Research Workflow
 
 Interactive Archify HTML: [`docs/diagrams/workflow.html`](./docs/diagrams/workflow.html)  
 Specification: [`docs/diagrams/workflow.json`](./docs/diagrams/workflow.json)
 
 ```mermaid
 flowchart LR
-    A["1. Basket Order\n(Symbol, qty, ratio)"] --> B["2. Session Check\n(Verify TOTP tokens)"]
-    B --> C["3. Margin Sentinel\n(Verify buying power)"]
-    C --> D["4. Account Splitter\n(Split across 5 accounts)"]
-    D --> E["5. Parallel API Post\n(Zerodha + Upstox)"]
-    E --> F["6. Commit Fills\n(SQLite ledger + live P&L)"]
+    A["1. 08:30 IST Boot\nXBOM Calendar · TOTP Auth\nUpstox IP Check"] --> B["2. Market Scan\nMarket-Lab 515 · 7-Agent\nSABR/SVI & SMC"]
+    B --> C["3. Quant & Risk Gate\n09:20 Entry · Drawdown FSM\nVPIN Toxic Check"]
+    C --> D["4. Hamilton Split\nZero Lost Shares\nPro-Rata Apportionment"]
+    D --> E["5. Parallel Dispatch\nZerodha + Upstox\nTrailing GTT · 15:15 Exit"]
+    E --> F["6. EOD Audit & Tax\nSecond Brain Note\n36 Tax Sieves · .xlsx"]
 ```
 
 ---
@@ -66,33 +67,31 @@ Specification: [`docs/diagrams/sequence.json`](./docs/diagrams/sequence.json)
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Trader as Trader UI
-    participant API as FastAPI Core
-    participant Risk as Risk Sentinel
-    participant Router as Order Router
-    participant Z as Zerodha API
-    participant U as Upstox API
-    participant DB as SQLite DB
+    actor Trader as Trader UI / Algo Scheduler
+    participant API as FastAPI Gateway (:8001)
+    participant Guard as Spot Guard & Quant Gate
+    participant Router as Hamilton + VPIN SOR
+    participant Z as Zerodha Vaults
+    participant U as Upstox Vault
+    participant DB as SQLite & /ws
 
-    Trader->>API: POST /api/orders/basket
-    API->>Risk: Validate Margins & Limits
-    activate Risk
-    Risk-->>Router: Risk Approved
-    deactivate Risk
-    par Concurrent Broker Execution
-        Router->>Z: POST /orders (4 Accts)
-        Router->>U: POST /order (1 Acct)
+    Trader->>API: POST /api/orders/place
+    API->>Guard: Verify Not Spot Index + Drawdown SAFE + Algo quant_gate
+    Guard-->>Router: Approved (Save Draft if Blocked)
+    Router->>Router: Compute Hamilton Split & VPIN/Kyle λ Microstructure
+    par Concurrent Broker Execution (asyncio.gather)
+        Router->>Z: POST /orders (Auto-Reauth TOTP on 403)
+        Router->>U: POST /order (Bearer + SEBI Static IP)
         Z-->>Router: Zerodha Fills
         U-->>Router: Upstox Fills
     end
-    Router->>DB: Record Executed Legs
-    DB-->>API: Commit Confirmed
-    API-->>Trader: Broadcast Live P&L (WebSocket)
+    Router->>DB: Persist Contract Note & Trailing Stop
+    DB-->>Trader: Broadcast Live MTM & Execution Receipt (/ws)
 ```
 
 ---
 
-## 🌊 Market Data & Order Flow Pipeline
+## 🌊 Market Data & Awesome-Quant Pipeline
 
 Interactive Archify HTML: [`docs/diagrams/dataflow.html`](./docs/diagrams/dataflow.html)  
 Specification: [`docs/diagrams/dataflow.json`](./docs/diagrams/dataflow.json)
@@ -100,27 +99,20 @@ Specification: [`docs/diagrams/dataflow.json`](./docs/diagrams/dataflow.json)
 ```mermaid
 flowchart LR
     subgraph S1["1. Feeds"]
-        Ticks["📡 Broker Tickers\n(Kite & Upstox WS)"]
+        Ticks["📡 Kite/Upstox L2 + WS\nMarket-Lab 515 (5Y)"]
     end
-    subgraph S2["2. Core"]
-        FastAPI["⚡ Trading Core\n(FastAPI ASGI)"]
+    subgraph S2["2. Feature & Pricing"]
+        Feat["📐 ta · talipp O(1)\nXBOM Clock · Black-76 SABR/SVI\nVPIN · Kyle λ · CVD"]
     end
-    subgraph S3["3. Guard"]
-        Risk["🛡️ Risk Guard\n(Drawdown check)"]
+    subgraph S3["3. Risk & Portfolio"]
+        Opt["⚖️ Ledoit-Wolf HRP/NCO/CVaR\nGJR-GARCH Kelly · 8-Test CPCV/RW"]
     end
-    subgraph S4["4. Execution"]
-        Brokers["🏦 5 Family Accounts\n(Zerodha & Upstox)"]
-    end
-    subgraph S5["5. Telemetry"]
-        DB[("💾 SQLite Ledger")]
-        UI["📊 Trader Console"]
+    subgraph S4["4. Telemetry"]
+        DB[("💾 vaultra_state.db")]
+        UI["📊 5-Hub HUD · Mobile"]
     end
 
-    Ticks -->|"live ticks"| FastAPI
-    FastAPI -->|"intent"| Risk
-    Risk -->|"orders"| Brokers
-    Brokers -->|"fills"| DB
-    DB -->|"P&L telemetry"| UI
+    Ticks --> Feat --> Opt --> DB --> UI
 ```
 
 ---
@@ -132,15 +124,16 @@ Specification: [`docs/diagrams/lifecycle.json`](./docs/diagrams/lifecycle.json)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Workstation_Boot: Run start.sh
-    Workstation_Boot --> TOTP_Login: Initialize Uvicorn & Vite
-    TOTP_Login --> Pre_Market_Ready: Tokens Validated
-    Pre_Market_Ready --> Market_Live: Market Opens (09:15)
-    Market_Live --> Kill_Switch: Drawdown > 2% Breached
-    Kill_Switch --> Market_Closed: Emergency Position Flatten
-    Market_Live --> Market_Closed: Market Closes (15:30)
-    Market_Closed --> Workstation_Stop: EOD Ledger Saved & Quit
-    Workstation_Stop --> [*]
+    [*] --> Workstation_Boot: Start start.sh (:8001 / :5174)
+    Workstation_Boot --> TOTP_Login: Decrypt ~/.omnitrader_key
+    TOTP_Login --> AUTO_Streaming: XBOM Pre-Open (09:00 IST)
+    AUTO_Streaming --> Force_Or_Pause: FORCE_ON / PAUSED Toggle
+    Force_Or_Pause --> AUTO_Streaming: Restore AUTO Schedule
+    AUTO_Streaming --> Auto_Reauth: 403 TokenException
+    Auto_Reauth --> AUTO_Streaming: Asyncio Lock TOTP Replay
+    AUTO_Streaming --> Kill_Switch: Daily Drawdown Breached
+    Kill_Switch --> AUTO_Streaming: Manual Risk Center Reset
+    AUTO_Streaming --> Market_Closed: 15:15 Square-Off & EOD Save
 ```
 
 ---
@@ -183,3 +176,6 @@ stateDiagram-v2
 - **Sidebar Reordering & Systemic Zen Nested Input Box Elimination (`Sidebar.tsx`, `Sidebar.css`, `PortfolioScopeBar.css`, `tokens.css`, `2026-12-03`)**: Moved `<nav className="sidebar-nav">` directly below the brand header above `.sidebar-scope-wrap` (Vault Selector) and `.sidebar-quick-action-wrap` (`AI Wealth Command · CMD+K`), switched `.account-dropdown-menu` & `.collapsed-flyout` to open upward (`bottom: calc(100% + 6px)`) above the docked footer utility area, lowered global `[data-theme="zen"]` input/select/textarea specificity in `tokens.css` from `(0, 4, 1)`/`(0, 5, 1)` to `(0, 1, 0)` using `:where(...)`, and migrated wrapper-input focus highlights onto `:focus-within` / `outline: none` across Watchlist, Command Palette, Order Book, Order Form stepper, Chart symbol search, Settings stepper, Strategy Second Brain, Alpha Screeners, Derivatives Hedging, Smart SIP Sweep, and Tax Sieve views.
 - **Market-Lab 515-Stock Backfill & 4-Pillar Integration (`market_lab_bridge.py`, `market_lab_strategies.py`, `historical.py`, `smc_engine.py`, `sector_rotation.py`, `news_aggregator.py`, `Backtest.tsx`, `SMCScanner.tsx`, `InstrumentDetailsModal.tsx`, `SectorRotationRRG.tsx`, `MarketNewsFeed.tsx`, `2026-12-04`)**: Installed and backfilled `heysanjeevv/market-lab` (`515` daily NSE stocks & indices across 5Y history, `622,167` simulated swing trades in `swing_summary.json`, `501` Nifty-500 NSE classifications); added `NSE Dossier & SWOT` tab & `/api/market-intel/research-dossier/{symbol}` (8Q NSE integrated filings, D/E, Delivery %, PE vs Sector PE, 11-driver macro score, SWOT, Wikipedia extract); added dynamic Nifty-500 `get_sector()`, 20 NSE Thematic Baskets & 5-minute intraday sector replay (`/api/market-intel/sector-rotation/replay`), and `RESULTS` / `POLICY` / `NEWS` event tagging across RSS & Google News India; added 11 zero-lookahead vectorized Market-Lab strategies (`pocket_pivot`, `vcp_break`, `rs_leader`, `pullback_20ema`, `rsi2_dip`, `three_down_uptrend`, `nr7_break`, `inside_day_break`, `orb15`, `cpr_break`, `vwap_reclaim`), all 7 selectable Market-Lab Exit Rules (`trail3`, `ema20`, `rr2_20`, `rr3_40`, `time5`, `time10`, `mr5`), `HistoricalDataService` 5Y `.pkl` fallback for resilient backtesting, live VCP Swing Radar, pre-session ER10/VIX Regime, and Monthly Adaptive Walk-Forward Rotation (`/api/backtest/market-lab-swing`, `/api/backtest/adaptive-rotation`); and upgraded `SMCEngine` & `SMCScanner` with FVG `lifecycle` (`UNTOUCHED`/`TOUCHED`/`FILLED`), IST `PDH/PDL/ORH/ORL` Liquidity Sweeps (`setup_type="SWEEP"`), intraday VWAP, and `last_structure_event`.
 - **Capacitor Android & iOS Mobile Apps Synced & Mobile-First Audit Hardening (`Backtest.css`, `Backtest.tsx`, `InstrumentDetailsModal.tsx`, `InstrumentDetailsModal.css`, `SmartSIPSweepModal.tsx`, `api.ts`, `test_03_mobile_first_audit.py`, `dist/mobile/`, `2026-12-04`)**: Fixed mobile touch-target heights (`>=36px` for `.bt-ticker-pill`, `.bt-inline-noise-pill`, `.bt-adv-toggle`) and WCAG contrast on `.bt-period-btn.active` (`#041019` on `--accent-cyan`, `#ffffff` on Light) across `Backtest.css`; upgraded `InstrumentDetailsModal` SWOT grid (`auto-fit, minmax(220px, 1fr)`) and mobile 2-column `.im-tabs-bar` wrapping (`flex-shrink: 0`) so all 6 tabs including `NSE Dossier & SWOT` render cleanly on `390×844` screens; fixed unhandled `TimeoutError: signal timed out` rejections via `AbortController` + combined signals & `.catch()` handlers in `SmartSIPSweepModal.tsx`, `api.ts` (`fetchSipSweepAdvisor`), and `Backtest.tsx` (`compareDirections`), plus deterministic `<Suspense>` chunk settling before offline simulation in `tests/test_03_mobile_first_audit.py`; passed all 83 routes across mobile/responsive/offline tests (`tests.test_03_mobile_first_audit`); and ran `./pipeline.sh package` + `npx cap sync` producing updated `dist/mobile/multitrader-android-debug.apk` (`6,090,253` bytes) and `dist/mobile/multitrader-ios-simulator.zip` (`3,201,529` bytes).
+- **Awesome-Quant Institutional Stack, Quant Engine & Risk Attribution UI Hardening (`2026-12-04`)**: Replaced `pandas-ta` with Python 3.14-compatible institutional quant stack (`scipy`, `statsmodels`, `arch`, `scikit-learn`, `PyPortfolioOpt`, `py_vollib`, `pysabr`, `quantstats`, `exchange-calendars`, `bizdays`, `ta`, `talipp`, `polars`, `openpyxl`, `xlsxwriter`); upgraded `market_hours.py` (`XBOM` exchange calendar session fractions & T+1 settlement) and `feature_engine.py` (`ta` + $O(1)$ incremental `talipp`); upgraded `quant_analytics.py` & `derivatives.py` with Black-76 forward pricing, `vollib` exact market IV inversion (zero `15.0%` fallback), 2nd-order Greeks (`vanna`, `volga`, `charm`) + Taylor P&L attribution, Hagan 2002 SABR + Gatheral SVI volatility smile fitting (`OptionsMatrix.tsx`), and bid/ask spread EV + `DalalStreetChargesEngine` statutory drag (`DerivativesStrategyBuilder.tsx`); added Ledoit-Wolf shrinkage + López de Prado HRP/NCO/Min-CVaR optimizer (`POST /api/wealth/hrp-optimize`, `GET /api/algos/hrp-allocation`, `FamilyRebalancingSection.tsx`, `AlgoMarketplace.tsx`), `arch` `GJR-GARCH(1,1,1)-t` volatility targeting (`markov_regime.py`), `statsmodels` AIC ADF + state-space Kalman dynamic $\beta_t$ + 3-leg Johansen Trace baskets (`pair_trading.py`, `AlphaScreeners.tsx`), Purged-CV Triple-Barrier Meta-Labeler (`meta_labeling.py`, `POST /api/backtest/meta-label`), CPCV $\binom{6}{3}=20$/PBO %, Romano-Wolf stepdown p-values, Rulelint prefix-truncation & ledger causality audit (`backtest_robustness.py`, `POST /api/backtest/audit`, 8-Test Battery in `Backtest.tsx`), `AlgoScheduler` `quant_gate`, microstructure VPIN / Kyle's $\lambda$ / CVD / `is_toxic_flow` (`MarketDepthMatrix.tsx`, `smart_order_router.py`), `polars` PIT split/bonus cliff audit (`market_lab_bridge.py`), formula-live 4-sheet `.xlsx` Unified Tax Workbook (`schedule_112a_tax_exporter.py`, `GET /api/reports/tax/unified-pack/export-xlsx`, `Schedule112ATaxExporterView.tsx`), and resolved all `/vaults/risk` Attribution Matrix UI/UX irregularities (`RiskCenter.tsx`/`.css`: live multi-horizon/overlap/beta/alert telemetry, non-colliding SVG axes, uniform card heights, single-line model caption, calm submetric tiles, and responsive Daylight/Dusk tokens).
+- **Documentation, Capability Manual v3.0, Archify Blueprints & GitHub Wiki Sync (`2026-12-04`)**: Upgraded all 5 core Archify blueprints (`docs/diagrams/*.json`, `*.html`) & live screenshot/diagram PNGs (`scripts/recapture_clean_screenshots.py`), updated domain guide manuals (`frontend/src/content/guides/*.ts` — 90 guide keys across 104 routes), rebuilt the v3.0.0 Capability Manual (`scripts/write_expanded_manual_md.py`, `scripts/build_full_manual.py` -> `docs/vaultra_product_capability_manual.md` & `.docx` fixing exact Part screenshot prefix matching), synchronized native-Mermaid Wiki pages (`wiki/Home.md`, `Architecture-and-System-Design.md`, `Quant-Lab-and-Awesome-Quant-Engines.md`, `Tax-and-Compliance-Suite.md`, `Execution-Portfolio-and-Mobile.md`, `Product-Capability-Manual.md`), updated `README.md`, `PRODUCT.md`, `DESIGN.md`, `tests/README.md`, `PROJECT_CONTEXT.md`, and rebuilt `dist/` + Capacitor mobile artifacts.
+- **Suite Hardening, Mobile Blotter Fix & Anti-AI-Slop Completion (`2026-12-04`)**: Resolved mobile (`/lab/blotter`) scheduler banner overflow (`AlgoMarketplace.css`/`.tsx`), fixed uninitialized `price_improvement_per_unit` in `SmartOrderRouter.analyze_routing()`, normalized AMFI/Groww MF sector aliases (`mf_overlap_engine.py`) and factsheet relevance filtering (`amfi_mf_client.py`), synced 2026 NSE holidays (`event_calendar.py`) and `TMPV.NS` ticker mapping, and isolated SQLite/broker mocks so all 26 suites pass via `backend/tests/run_all.py`; purged remaining `<Sparkles>`, UI emojis, infinite card/header shimmer repaints, and leftover card blur (`ANTI_AI_SLOP_PLAN.md`), deduplicated `README.md` lines, and aligned `wiki/Architecture-and-System-Design.md` Mermaid topologies with Archify JSONs.

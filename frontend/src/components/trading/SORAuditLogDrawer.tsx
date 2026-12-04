@@ -133,7 +133,7 @@ export function SORAuditLogDrawer({ isOpen, onClose, onSelectSymbol }: SORAuditL
                 {formatCurrency(summary.total_realized_advantage_rupees || 0)}
               </div>
               <div className="sor-metric-sub">
-                ⚡ Avg Latency: -{summary.avg_latency_advantage_ms || 0}ms faster
+                <Zap size={11} style={{ display: 'inline', verticalAlign: '-1px', marginRight: 4 }} />Avg Latency: -{summary.avg_latency_advantage_ms || 0}ms faster
               </div>
             </div>
           </div>
@@ -273,7 +273,7 @@ export function SORAuditLogDrawer({ isOpen, onClose, onSelectSymbol }: SORAuditL
 
                       <td className="sor-td-rationale">
                         <div className="sor-lat-pill mono">
-                          ⚡ {log.latency_advantage_ms ? `${log.latency_advantage_ms}ms faster` : 'Optimal ping'}
+                          <Zap size={11} style={{ display: 'inline', verticalAlign: '-1px', marginRight: 3 }} />{log.latency_advantage_ms ? `${log.latency_advantage_ms}ms faster` : 'Optimal ping'}
                         </div>
                         <div className="sor-rationale-text" title={log.rationale}>
                           {log.rationale || 'Optimal best-execution venue matching liquidity and margin capacity.'}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles, RotateCcw, Check, ArrowRight, FlaskConical } from 'lucide-react';
+import { Cpu, Zap, RotateCcw, Check, ArrowRight, FlaskConical } from 'lucide-react';
 import { draftAlgoFromPrompt } from '../../utils/api';
 
 interface RiskGuardsConfig {
@@ -109,7 +109,7 @@ export function AlgoAiDraftStrip({
     <div className="algo-ai-draft-card">
       <div className="algo-ai-draft-top">
         <div className="algo-ai-draft-title">
-          <Sparkles size={15} color="#fbbf24" />
+          <Cpu size={15} color="#fbbf24" />
           <span>AI Strategy Draft Assistant</span>
           <span className="algo-ai-pill mono">PROMPT → GUARDRAILS &amp; ALLOCATION</span>
         </div>
@@ -144,7 +144,7 @@ export function AlgoAiDraftStrip({
           disabled={loading || !prompt.trim()}
           onClick={() => handleGenerate()}
         >
-          <Sparkles size={13} />
+          <Zap size={13} />
           <span>{loading ? 'Parsing...' : 'Draft Config'}</span>
         </button>
       </div>

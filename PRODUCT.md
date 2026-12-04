@@ -1,13 +1,11 @@
 # Product Specification: Vaultra (MultiTrader)
 
 ## Core Value Proposition
-Vaultra is an institutional-grade, multi-broker algorithmic trading platform and AI signal engine. It aggregates live positions, orders, holdings, margins, and GTTs across Zerodha Kite, Upstox, and Angel One into a unified, high-performance dark cockpit.
+Vaultra is an institutional-grade, local-first multi-broker algorithmic trading workstation, **Awesome-Quant** research lab, and **36-module** Indian statutory tax suite. It aggregates live positions, orders, holdings, margins, and GTTs across connected **Zerodha Kite** and **Upstox** family accounts (and imports tax statements across Zerodha, Upstox, Groww, Angel One, and ICICI Direct) into a unified dark/daylight HUD and Capacitor 8.5 mobile workspace.
 
 ## Key Surfaces & Workflows
-1. **Unified Dashboard**: Live aggregate P&L ticker, consolidated margins, broker allocation, and quick asset breakdown.
-2. **AI Signal Engine & Diagnostic Command**: Full market scanning across 110+ liquid NSE shares, portfolio rebalancing, and options/derivatives hedging signals with multi-dimensional filtering.
-3. **Accounts & Margin Manager**: Multi-account authentication, allocation weights, and collateral tracking.
-4. **Trading & GTT Order Cockpit**: Direct order execution, pre-trade margin calculator, and Good Till Triggered (GTT) order management.
-5. **Portfolio & Mutual Fund Hub**: Live equity holdings, intraday position conversion (MIS ➔ CNC), mutual fund folio tracking, lumpsum buy/redeem, and automated SIP management.
-6. **Risk Center & Trajectory Engine**: 8-point portfolio risk scoring gauge, sector concentration treemap, historical growth CAGR vs. 12-month forward SIP projections.
-7. **Reports, Tax & Ledger**: Realized P&L report (with 0-quantity open positions filtered), tradebook history with live order execution fills, fund balances, and tax accounting.
+1. **Home Cockpit (`/`)**: Live aggregate P&L ticker, daily gain/loss attribution, consolidated margins, broker allocation, and 12 live modular dashboard cards.
+2. **Trade Terminal (`/trading/*`)**: Customizable Kite-style workspace, Hamilton largest-remainder pro-rata order router, TradingView charts, L2 market depth with `VPIN` / Kyle's $\lambda$ / `CVD` toxic-flow guard, and GTT OCO + trailing stop-loss triggers.
+3. **Portfolio & Mutual Fund Hub (`/portfolio/*`, `/mf/*`)**: Live equity & F&O holdings, T-Bills/G-Secs auctions, Mutual Fund schemes/profiles/SIP sweep/SWP, 7-tab Fund X-Ray (`MFOverlapAnalyzer`), Quantitative Equity Rebalance Optimizer (`HRP` / `NCO` / `Min-CVaR`), and 6-tab Wealth Projection.
+4. **Research & Awesome-Quant Lab (`/lab/*`)**: 7-Agent Quantitative Consensus Desk & 5-Desk NSE scanner, Global Timezone lead-lag, Strategy Second Brain, Alpha Screeners (80-pt Multibagger, VCP, Stockbee, Kalman & 3-leg Johansen Pairs, Exhaustion), Options SABR/SVI Vol Smile & 2nd-order Greeks Strategy Builder, SMC Order Blocks & Sweeps, 12 Algos Portfolio (`Ledoit-Wolf HRP` + `GJR-GARCH Kelly` + `quant_gate`), 27-Model Strategy Backtester (`Market-Lab` 515 NSE 5Y bars, 8-Test Robustness Battery including CPCV/PBO & Romano-Wolf, Meta-Labeling, Causal Audit), and Dual Cockpit.
+5. **Accounts, Risk & Statutory Tax Hub (`/vaults/*`)**: Fernet AES + RFC-6238 TOTP broker vaults, Upstox SEBI static IP diagnostics, 8-Factor `/vaults/risk` Institutional Attribution Matrix & Drawdown Circuit Breaker, and **36 Statutory Tax Modules across 5 Pillars** with Official ITR-2/3 JSON E-Filer, AIS/26AS Invariants, and Formula-Live 4-Sheet `.xlsx` Workbook export.

@@ -6,7 +6,6 @@ import {
   BookOpen,
   Cpu,
   ShieldCheck,
-  Sparkles,
   CheckCircle2,
   GitBranch,
   Calculator,
@@ -228,7 +227,7 @@ export function SectionHelpModal({ isOpen, onClose, content }: SectionHelpModalP
           {content.features && content.features.length > 0 && (
             <div className="section-help-section">
               <h3 className="section-help-subtitle">
-                <Sparkles size={14} className="help-icon-cyan" /> Feature Capabilities
+                <Cpu size={14} className="help-icon-cyan" /> Feature Capabilities
               </h3>
               <ul className="section-help-feature-list">
                 {content.features.map((feat, idx) => (

@@ -1245,7 +1245,7 @@
 .mf-stylebox-selected-card {
   --sb-accent: #8b5cf6;
   --sb-ink: color-mix(in srgb, var(--sb-accent) 68%, #ffffff);
-  border-left: 3px solid var(--sb-accent);
+  border: 1px solid color-mix(in srgb, var(--sb-accent) 42%, var(--border-color));
   background: color-mix(in srgb, var(--sb-accent) 6%, var(--bg-surface));
 }
 

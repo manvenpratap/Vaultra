@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import * as d3 from 'd3';
 import {
   X,
-  Sparkles,
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
@@ -685,7 +684,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
               </span>
             </div>
             <h3 className="switch-title">
-              <Sparkles size={20} color="var(--accent-amber)" />
+              <Repeat size={20} color="var(--accent-amber)" />
               1-Click Regular-to-Direct Switch Engine
             </h3>
             <p className="switch-subtitle">

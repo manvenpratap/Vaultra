@@ -19,7 +19,7 @@ import {
 import { Account } from '../../types';
 import { BrokerLogo } from '../accounts/BrokerLogo';
 import { formatCurrency } from '../../utils/formatters';
-import { generateRebalancePlan } from '../../utils/api';
+import { generateRebalancePlan, fetchPortfolioOptimization } from '../../utils/api';
 import { RebalanceExecutionModal } from './RebalanceExecutionModal';
 import { MultiVaultOrbit } from '../common/MultiVaultOrbit';
 import { SectionHelpButton } from '../common/SectionHelpModal';
@@ -93,6 +93,23 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
   const [rebalancePlan, setRebalancePlan] = useState<any | null>(null);
   const [isRebalanceModalOpen, setIsRebalanceModalOpen] = useState(false);
+  const [quantOptMethod, setQuantOptMethod] = useState<'hrp' | 'nco' | 'cvar'>('hrp');
+  const [quantOptData, setQuantOptData] = useState<any | null>(null);
+  const [quantOptLoading, setQuantOptLoading] = useState(false);
+
+  const handleRunQuantOptimize = async (methodOverride?: 'hrp' | 'nco' | 'cvar') => {
+    const m = methodOverride || quantOptMethod;
+    setQuantOptMethod(m);
+    setQuantOptLoading(true);
+    try {
+      const res = await fetchPortfolioOptimization(m, 'ALL');
+      setQuantOptData(res);
+    } catch (e) {
+      console.error('HRP optimize failed:', e);
+    } finally {
+      setQuantOptLoading(false);
+    }
+  };
   const d3ChartWrapRef = useRef<HTMLDivElement | null>(null);
   const [d3Tooltip, setD3Tooltip] = useState<{
     accountId: string;
@@ -1376,6 +1393,77 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
             </button>
           </div>
         </div>
+      </div>
+
+      {/* ── Ledoit-Wolf HRP / NCO / Min-CVaR Holding Weight Optimizer ── */}
+      <div className="rebalance-spectra-card" style={{ marginTop: '14px' }}>
+        <div className="spectra-card-top">
+          <div className="spectra-title-wrap">
+            <span className="spectra-card-title">
+              <Orbit size={15} color="var(--accent-cyan)" /> Quantitative Equity Weight Optimizer (Ledoit-Wolf Shrinkage)
+            </span>
+            <span className="spectra-badge-subtitle">
+              1Y Live Equity Covariance · López de Prado HRP · Nested Clustered NCO · Rockafellar-Uryasev Min-CVaR
+            </span>
+          </div>
+          <div className="spectra-header-controls">
+            <div className="spectra-view-switcher" role="group" aria-label="Optimization Method">
+              {(['hrp', 'nco', 'cvar'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`spectra-view-btn ${quantOptMethod === m ? 'active' : ''}`}
+                  onClick={() => handleRunQuantOptimize(m)}
+                  disabled={quantOptLoading}
+                >
+                  {m === 'hrp' ? 'HRP' : m === 'nco' ? 'NCO' : 'Min-CVaR'}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="rebalance-btn rebalance-btn-primary"
+              onClick={() => handleRunQuantOptimize(quantOptMethod)}
+              disabled={quantOptLoading}
+            >
+              {quantOptLoading ? <Loader2 size={13} className="spinning" /> : <Scale size={13} />}
+              <span>{quantOptLoading ? 'Optimizing...' : 'Optimize Weights'}</span>
+            </button>
+          </div>
+        </div>
+
+        {quantOptData?.comparison?.length > 0 ? (
+          <div style={{ marginTop: '10px', overflowX: 'auto' }}>
+            <table className="rebalance-table">
+              <thead>
+                <tr>
+                  <th>SYMBOL</th>
+                  <th>CURRENT WEIGHT</th>
+                  <th>OPTIMAL ({quantOptData.method?.toUpperCase() || quantOptMethod.toUpperCase()})</th>
+                  <th>DELTA</th>
+                  <th>RISK CONTRIB.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {quantOptData.comparison.map((c: any) => (
+                  <tr key={c.symbol}>
+                    <td className="mono font-bold">{c.symbol}</td>
+                    <td className="mono">{c.current_weight_pct}%</td>
+                    <td className="mono text-cyan">{c.optimal_weight_pct}%</td>
+                    <td className={`mono ${c.delta_pct > 0 ? 'profit' : c.delta_pct < 0 ? 'loss' : ''}`}>
+                      {c.delta_pct > 0 ? `+${c.delta_pct}%` : `${c.delta_pct}%`}
+                    </td>
+                    <td className="mono">{c.risk_contribution_pct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : quantOptData?.message ? (
+          <div style={{ padding: '12px 4px', fontSize: '12px', color: 'var(--text-muted)' }}>
+            {quantOptData.message}
+          </div>
+        ) : null}
       </div>
 
       {/* ── Rebalance Execution Modal ── */}

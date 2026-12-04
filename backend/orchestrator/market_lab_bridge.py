@@ -779,3 +779,54 @@ def get_pre_session_market_regime() -> Dict[str, Any]:
         "posture": posture,
         "guidance": note,
     }
+
+
+def check_pit_corporate_action_integrity(
+    symbol: Any,
+    drop_threshold_pct: float = -35.0,
+) -> Dict[str, Any]:
+    """
+    Point-in-Time (`pit-adjuster`) corporate-action sanity scanner powered by `polars`:
+    Detects unadjusted split/bonus overnight cliffs in backfilled or provided daily series.
+    """
+    if isinstance(symbol, pd.DataFrame):
+        df = symbol
+        sym_label = "FRAME"
+    else:
+        sym_label = str(symbol)
+        df = load_market_lab_bars(sym_label)
+    if df is None or df.empty or len(df) < 2:
+        return {"symbol": sym_label, "status": "no_local_bars", "is_pit_clean": True, "anomalies": []}
+    close_col = "Close" if "Close" in df.columns else ("CLOSE" if "CLOSE" in df.columns else None)
+    if not close_col:
+        return {"symbol": sym_label, "status": "missing_close_col", "is_pit_clean": True, "anomalies": []}
+    try:
+        import polars as pl
+        pdf = df.reset_index().rename(columns={"index": "date"})
+        date_col = "DATE" if "DATE" in pdf.columns else ("Date" if "Date" in pdf.columns else pdf.columns[0])
+        pl_df = pl.from_pandas(pdf[[date_col, close_col]].dropna()).with_columns([
+            (pl.col(close_col).cast(pl.Float64).pct_change() * 100.0).alias("ret_pct")
+        ])
+        cliffs = pl_df.filter(pl.col("ret_pct") <= drop_threshold_pct)
+        anomalies = [
+            {"date": str(r[date_col])[:10], "overnight_drop_pct": round(float(r["ret_pct"]), 2)}
+            for r in cliffs.iter_rows(named=True)
+        ]
+        return {
+            "symbol": sym_label,
+            "status": "checked",
+            "bars_scanned": int(pl_df.height),
+            "is_pit_clean": len(anomalies) == 0,
+            "anomalies": anomalies[:5],
+        }
+    except Exception:
+        closes = df[close_col].astype(float)
+        rets = (closes.pct_change() * 100.0).dropna()
+        cliffs = rets[rets <= drop_threshold_pct]
+        return {
+            "symbol": sym_label,
+            "status": "checked",
+            "bars_scanned": int(len(df)),
+            "is_pit_clean": len(cliffs) == 0,
+            "anomalies": [{"date": str(idx)[:10], "overnight_drop_pct": round(float(v), 2)} for idx, v in list(cliffs.items())[:5]],
+        }

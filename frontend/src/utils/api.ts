@@ -441,6 +441,10 @@ export interface MarketDepthData {
   micro_price: number;
   ofi_top5?: number;
   ofi_bias?: string;
+  vpin?: number;
+  kyle_lambda_bps?: number;
+  cvd?: number;
+  is_toxic_flow?: boolean;
   imbalance_pct: number;
   imbalance_side: 'BUYERS_DOMINANT' | 'SELLERS_DOMINANT' | 'BALANCED';
   large_blocks_count: number;
@@ -1661,7 +1665,8 @@ export interface SmartSIPMarketCondition {
   nifty_change_pct: number;
   rsi_14: number;
   india_vix: number;
-  dip_level: 'NORMAL' | 'MILD' | 'MODERATE' | 'SEVERE';
+  dip_level: 'NORMAL' | 'MILD_DIP' | 'MODERATE_DIP' | 'SEVERE_DIP' | 'STRETCHED' | 'OVERBOUGHT' | 'EUPHORIA';
+  direction?: 'BOOST' | 'THROTTLE' | 'NEUTRAL';
   active_multiplier: number;
   boost_pct: number;
   urgency: 'LOW' | 'MODERATE' | 'ELEVATED' | 'HIGH';
@@ -1959,6 +1964,7 @@ export const analyzeStrategyPayoff = (payload: {
   target_dte_days?: number;
   iv_shift_pct?: number;
   target_spot?: number;
+  fill_mode?: 'cross_spread' | 'patient_limit' | 'mid';
   legs: any[];
 }) =>
   apiFetch<any>('/derivatives/strategy-analyze', {
@@ -3196,6 +3202,10 @@ export const getSchedule111ACsvUrl = (fy: string = '2024-25', accountId: string 
 
 export const getUnifiedTaxPackZipUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
   return `/api/reports/tax/unified-pack/export-zip?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+};
+
+export const getTaxUnifiedPackXlsxUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
+  return `${getApiBase()}/reports/tax/unified-pack/export-xlsx?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
 };
 
 export const getAdvanceTaxCsvUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
@@ -7989,6 +7999,9 @@ export interface PairAnalysisDetail {
   price_a: number;
   price_b: number;
   hedge_ratio_beta: number;
+  kalman_beta?: number;
+  kalman_zscore?: number;
+  beta_drift_pct?: number;
   correlation_pct: number;
   is_cointegrated: boolean;
   eg_pvalue: number;
@@ -8011,6 +8024,16 @@ export interface PairTradingReport {
   cointegrated_pairs_count: number;
   active_signals_count: number;
   pairs: PairAnalysisDetail[];
+  johansen_baskets?: Array<{
+    symbols: string[];
+    trace_stat: number;
+    critical_value_5pct: number;
+    is_cointegrated: boolean;
+    eigenvector_weights: Record<string, number>;
+    half_life_days: number;
+    current_zscore: number;
+    signal: string;
+  }>;
 }
 
 export const fetchPairTradingSignals = (forceRefresh = false) =>
@@ -8670,3 +8693,15 @@ export const fetchMarketLabSwingRadar = () =>
 
 export const fetchAdaptiveRotationReport = () =>
   apiFetch<any>('/backtest/adaptive-rotation');
+
+export const fetchPortfolioOptimization = (method: 'hrp' | 'nco' | 'cvar' = 'hrp', accountId: string = 'ALL') =>
+  apiFetch<any>(`/wealth/hrp-optimize?method=${method}&account_id=${encodeURIComponent(accountId)}`, { method: 'POST' }, null, 0);
+
+export const fetchAlgoHrpAllocation = (capital: number = 500000, slippage: string = '0%', kellyFraction: number = 0.5) =>
+  apiFetch<any>(`/algos/hrp-allocation?capital=${capital}&slippage=${encodeURIComponent(slippage)}&kelly_fraction=${kellyFraction}`, {}, null);
+
+export const runMetaLabeling = (payload: any) =>
+  apiFetch<any>('/backtest/meta-label', { method: 'POST', body: JSON.stringify(payload) }, null, 0);
+
+export const runCausalAudit = (payload: any) =>
+  apiFetch<any>('/backtest/audit', { method: 'POST', body: JSON.stringify(payload) }, null, 0);

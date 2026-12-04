@@ -3,8 +3,9 @@ import * as d3 from 'd3';
 import anime from 'animejs';
 import { useNavigate } from 'react-router-dom';
 import { 
-  TrendingUp, Zap, Target, RefreshCw, Filter, 
-  ArrowUpRight, CheckCircle2, AlertTriangle, Scale, Briefcase, Search
+  TrendingUp, TrendingDown, Zap, Target, RefreshCw, Filter, 
+  ArrowUpRight, CheckCircle2, AlertTriangle, Scale, Briefcase, Search,
+  Clock, Shield
 } from 'lucide-react';
 import { 
   fetchVCPScreener, fetchStockbeeScreener, fetchPairTradingSignals, fetchExhaustionReversals,
@@ -354,6 +355,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
   const [vcpCandidates, setVcpCandidates] = useState<VCPCandidate[]>([]);
   const [stockbeeCandidates, setStockbeeCandidates] = useState<StockbeeCandidate[]>([]);
   const [pairs, setPairs] = useState<PairAnalysisDetail[]>([]);
+  const [johansenBaskets, setJohansenBaskets] = useState<any[]>([]);
   const [exhaustionCandidates, setExhaustionCandidates] = useState<ExhaustionSetup[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -427,7 +429,10 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
       ]);
       if (vcpRes.status === 'fulfilled') setVcpCandidates(vcpRes.value?.candidates || []);
       if (sbRes.status === 'fulfilled') setStockbeeCandidates(sbRes.value?.candidates || []);
-      if (pairsRes.status === 'fulfilled') setPairs(pairsRes.value?.pairs || []);
+      if (pairsRes.status === 'fulfilled') {
+        setPairs(pairsRes.value?.pairs || []);
+        setJohansenBaskets(pairsRes.value?.johansen_baskets || []);
+      }
       if (exhRes.status === 'fulfilled') setExhaustionCandidates(exhRes.value?.candidates || []);
     } catch (err) {
       console.error('Failed to load alpha screeners:', err);
@@ -983,7 +988,9 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                 {/* State Tag */}
                 <div className="alpha-tag-row">
                   <span className={`alpha-state-pill ${c.setup_type === 'EPISODIC_PIVOT' ? 'state-breaking_out' : 'state-pre_breakout'}`}>
-                    {c.setup_type === 'EPISODIC_PIVOT' ? '⚡ EPISODIC PIVOT' : '🚀 4% MOMENTUM BURST'}
+                    {c.setup_type === 'EPISODIC_PIVOT'
+                      ? <><Zap size={11} style={{ marginRight: 4 }} />EPISODIC PIVOT</>
+                      : <><TrendingUp size={11} style={{ marginRight: 4 }} />4% MOMENTUM BURST</>}
                   </span>
                   <span className="alpha-subtag-pill text-cyan">
                     {c.volume_surge_ratio}x Vol Surge
@@ -1052,7 +1059,33 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             <p>No pairs currently match the filter criteria. Try viewing all pairs or rescanning.</p>
           </div>
         ) : (
-          <div className="alpha-cards-grid" ref={gridRef}>
+          <>
+            {johansenBaskets.length > 0 && (
+              <div className="alpha-johansen-strip">
+                <div className="alpha-johansen-head">
+                  <span>JOHANSEN 3-LEG COINTEGRATION BASKETS</span>
+                  <span className="font-mono text-cyan">{johansenBaskets.filter((b) => b.is_cointegrated).length} Cointegrated</span>
+                </div>
+                <div className="alpha-johansen-grid">
+                  {johansenBaskets.map((jb: any, idx: number) => (
+                    <div key={idx} className="alpha-johansen-card font-mono">
+                      <div className="alpha-johansen-top">
+                        <span>{Array.isArray(jb.symbols) ? jb.symbols.map((s: string) => s.replace('.NS', '')).join(' · ') : 'Basket'}</span>
+                        <span className={jb.is_cointegrated ? 'text-emerald' : 'text-muted'}>
+                          Trace {jb.trace_stat} / {jb.critical_value_5pct}
+                        </span>
+                      </div>
+                      <div className="alpha-johansen-sub">
+                        <span>Z: <strong className={Math.abs(jb.current_zscore) >= 2 ? 'text-emerald' : 'text-cyan'}>{jb.current_zscore >= 0 ? `+${jb.current_zscore}` : jb.current_zscore}σ</strong></span>
+                        <span>τ: {jb.half_life_days}d</span>
+                        <span>{jb.signal}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="alpha-cards-grid" ref={gridRef}>
             {filteredPairs.map((p) => (
               <div key={p.pair_id} className="alpha-candidate-card">
                 <div className="alpha-card-header">
@@ -1087,11 +1120,11 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                 {/* Status & Signal Tag */}
                 <div className="alpha-tag-row">
                   <span className={`alpha-signal-pill signal-${p.signal.toLowerCase()}`}>
-                    {p.signal === 'LONG_SPREAD' && '🚀 LONG SPREAD'}
-                    {p.signal === 'SHORT_SPREAD' && '⚡ SHORT SPREAD'}
-                    {p.signal === 'EXIT_REVERSION' && '🎯 TAKE PROFIT'}
-                    {p.signal === 'STOP_LOSS' && '⚠️ STOP LOSS EXCEEDED'}
-                    {p.signal === 'NEUTRAL' && '⏳ NEUTRAL'}
+                    {p.signal === 'LONG_SPREAD' && <><TrendingUp size={11} style={{ marginRight: 4 }} />LONG SPREAD</>}
+                    {p.signal === 'SHORT_SPREAD' && <><Zap size={11} style={{ marginRight: 4 }} />SHORT SPREAD</>}
+                    {p.signal === 'EXIT_REVERSION' && <><Target size={11} style={{ marginRight: 4 }} />TAKE PROFIT</>}
+                    {p.signal === 'STOP_LOSS' && <><AlertTriangle size={11} style={{ marginRight: 4 }} />STOP LOSS EXCEEDED</>}
+                    {p.signal === 'NEUTRAL' && <><Clock size={11} style={{ marginRight: 4 }} />NEUTRAL</>}
                   </span>
                   <span className={`alpha-subtag-pill ${p.is_cointegrated ? 'text-emerald' : 'text-muted'}`}>
                     {p.is_cointegrated ? `✓ Cointegrated (p=${p.eg_pvalue.toFixed(3)})` : `ADF p=${p.eg_pvalue.toFixed(3)}`}
@@ -1101,12 +1134,19 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                 {/* Key Stat-Arb Parameters Grid */}
                 <div className="alpha-levels-grid font-mono">
                   <div className="alpha-level-cell">
-                    <span className="alpha-lvl-label">Hedge Ratio (β)</span>
-                    <span className="alpha-lvl-val text-cyan">{p.hedge_ratio_beta.toFixed(3)}</span>
+                    <span className="alpha-lvl-label">Kalman β (OLS {p.hedge_ratio_beta.toFixed(2)})</span>
+                    <span className="alpha-lvl-val text-cyan">
+                      {(p.kalman_beta ?? p.hedge_ratio_beta).toFixed(3)}
+                      {p.beta_drift_pct !== undefined && (
+                        <small style={{ marginLeft: '4px', opacity: 0.8 }}>({p.beta_drift_pct > 0 ? '+' : ''}{p.beta_drift_pct.toFixed(1)}%)</small>
+                      )}
+                    </span>
                   </div>
                   <div className="alpha-level-cell">
-                    <span className="alpha-lvl-label">R² Correlation</span>
-                    <span className="alpha-lvl-val text-emerald">{p.correlation_pct.toFixed(0)}%</span>
+                    <span className="alpha-lvl-label">Kalman Z / R²</span>
+                    <span className="alpha-lvl-val text-emerald">
+                      {p.kalman_zscore !== undefined ? `${p.kalman_zscore >= 0 ? '+' : ''}${p.kalman_zscore.toFixed(2)}σ · ` : ''}{p.correlation_pct.toFixed(0)}%
+                    </span>
                   </div>
                   <div className="alpha-level-cell">
                     <span className="alpha-lvl-label">Half-Life (τ)</span>
@@ -1158,6 +1198,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
               </div>
             ))}
           </div>
+          </>
         )
       ) : (
         /* ── activeTab === 'exhaustion' ────────────────────────── */
@@ -1212,9 +1253,9 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                         : { background: 'rgba(16, 185, 129, 0.15)', borderColor: 'rgba(16, 185, 129, 0.4)', color: '#10b981' }
                     }
                   >
-                    {c.pattern_type === 'CLIMAX_TOP' && '⚡ PARABOLIC CLIMAX TOP'}
-                    {c.pattern_type === 'WASHOUT_BOTTOM' && '🛡️ WASHOUT CAPITULATION BOTTOM'}
-                    {c.pattern_type === 'EARNINGS_REACTION_FAILURE' && '📉 NEWS REACTION FAILURE'}
+                    {c.pattern_type === 'CLIMAX_TOP' && <><Zap size={11} style={{ marginRight: 4 }} />PARABOLIC CLIMAX TOP</>}
+                    {c.pattern_type === 'WASHOUT_BOTTOM' && <><Shield size={11} style={{ marginRight: 4 }} />WASHOUT CAPITULATION BOTTOM</>}
+                    {c.pattern_type === 'EARNINGS_REACTION_FAILURE' && <><TrendingDown size={11} style={{ marginRight: 4 }} />NEWS REACTION FAILURE</>}
                   </span>
                   <span className="alpha-subtag-pill text-cyan">
                     {c.volume_surge_multiple}x Vol

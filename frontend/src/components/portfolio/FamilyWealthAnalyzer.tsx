@@ -10,7 +10,6 @@ import {
   Activity, 
   AlertTriangle, 
   ArrowRight,
-  Sparkles,
   CircleDot,
   Grid,
   Wallet,
@@ -928,7 +927,7 @@ export function FamilyWealthAnalyzer({
                     onClick={() => onSwitchToRebalance('ALL')}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', padding: '7px 12px' }}
                   >
-                    <Sparkles size={12} /> AI Rebalance
+                    <SlidersHorizontal size={12} /> AI Rebalance
                   </button>
                 )}
                 {onSwitchToAllocationEditor && (

@@ -20,8 +20,21 @@ Playwright and regression suites stay consolidated in clean numbered modules (`<
 - `tests/screenshots/visual_audit/interactive/index.html` — Interactive tab, filter pill, modal, QuickTrade drawer, Command Palette & bottom sheet captures
 - `tests/screenshots/mobile_audit/mobile_first_all_83_routes_report.json` — Detailed mobile audit JSON report
 
+## Backend Quantitative, Execution & Statutory Compliance Tests (`backend/tests/`)
+
+Organized across **26 targeted pytest modules** runnable via `.venv/bin/pytest` or consolidated runner [backend/tests/run_all.py](../backend/tests/run_all.py), including:
+- `test_awesome_quant_upgrades.py`: Verifies `XBOM` exchange session clocks, `ta`/`talipp` features, Black-76 `vollib` IV inversion, SABR & SVI smile fits, 2nd-order Greeks & spread EV, Ledoit-Wolf HRP/NCO/Min-CVaR, `GJR-GARCH(1,1,1)-t`, Kalman + 3-leg Johansen cointegration, Purged-CV Meta-Labeling, CPCV/PBO + Romano-Wolf + Rulelint Causal Audit, `AlgoScheduler` `quant_gate`, microstructure `VPIN`/`Kyle λ`/`CVD`, Polars PIT corporate-action checks, and 4-sheet formula `.xlsx` Tax Workbook generation.
+- Core regression coverage: `test_quant_analytics.py`, `test_options_suite.py`, `test_algo_guardrails.py`, `test_algo_scheduler.py`, `test_markov_regime.py`, `test_quant_features_and_brain.py`, `test_market_lab_integration.py`, `test_backtest_institutional_engine.py`, `test_order_split_hamilton.py`, `test_risk_sentinel.py`, `test_holdings_allocation_rebalance.py`, and statutory tax sieves.
+
 ## Running
 
 ```bash
+# Compact pipeline summary test run
+./pipeline.sh test --summary
+
+# Frontend Playwright suite (tests 01..05)
 .venv/bin/python -m unittest tests/test_01_workstation_guides.py tests/test_02_sidebar_fold_collapse.py tests/test_03_mobile_first_audit.py tests/test_04_visual_playwright_verification.py tests/test_05_daily_pnl_summary.py -v
+
+# Backend Awesome-Quant & core quant pytest suite
+.venv/bin/pytest backend/tests/test_awesome_quant_upgrades.py backend/tests/test_quant_analytics.py backend/tests/test_options_suite.py backend/tests/test_algo_guardrails.py backend/tests/test_algo_scheduler.py backend/tests/test_markov_regime.py backend/tests/test_quant_features_and_brain.py -q
 ```

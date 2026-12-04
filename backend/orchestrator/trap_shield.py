@@ -123,6 +123,39 @@ async def evaluate_equity_safety(symbol: str, data_service: Optional[HistoricalD
                 trap_risk += 12
                 flags.append({"severity": "MEDIUM", "code": "ELEVATED_VOLATILITY", "detail": f"Annualized HV(20) at {hv_20:.1f}% (>55%)"})
 
+        # 2b. Microstructure Bar-Level Flow Toxicity (Kyle's Lambda & VPIN daily proxy)
+        try:
+            from orchestrator.quant_analytics import compute_orderflow_imbalance
+            recent_bars = [
+                {"volume": float(vol.iloc[k]), "price_change": float(close.iloc[k] - open_p.iloc[k])}
+                for k in range(max(0, len(close) - 20), len(close))
+            ]
+            last_px = float(close.iloc[-1])
+            micro = compute_orderflow_imbalance(
+                bids=[{"price": last_px * 0.999, "qty": int(max(1, vol.iloc[-1] * 0.01))}],
+                asks=[{"price": last_px * 1.001, "qty": int(max(1, vol.iloc[-1] * 0.01))}],
+                recent_trades=recent_bars,
+            )
+            metrics["vpin_20d"] = micro["vpin"]
+            metrics["kyle_lambda_bps"] = micro["kyle_lambda_bps"]
+            if micro["is_toxic_flow"]:
+                trap_risk += 10
+                flags.append({"severity": "LOW", "code": "ORDERFLOW_TOXICITY", "detail": f"Informed flow imbalance VPIN {micro['vpin']:.2f} / λ {micro['kyle_lambda_bps']:.1f} bps"})
+        except Exception:
+            pass
+
+        # 2c. Point-in-Time Corporate Action Split/Bonus Cliff Check
+        try:
+            from orchestrator.market_lab_bridge import check_pit_corporate_action_integrity
+            pit = check_pit_corporate_action_integrity(sym)
+            metrics["pit_clean"] = pit.get("is_pit_clean", True)
+            if not pit.get("is_pit_clean", True):
+                anoms = pit.get("anomalies") or []
+                metrics["pit_anomalies"] = anoms
+                flags.append({"severity": "LOW", "code": "SPLIT_BONUS_CLIFF", "detail": f"Unadjusted split/bonus gap detected on {anoms[0].get('date', '')}" if anoms else "Historical adjustment anomaly"})
+        except Exception:
+            pass
+
     # 3. Ownership & Governance Signals
     prom_raw = _clean_float(info.get("heldPercentInsiders"))
     inst_raw = _clean_float(info.get("heldPercentInstitutions"))

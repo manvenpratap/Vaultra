@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Plus, Trash2, TrendingUp, TrendingDown, Search, X, Info,
-  Sparkles, RefreshCw, ShieldCheck, BarChart3, Flame, Cpu,
+  RefreshCw, ShieldCheck, BarChart3, Flame, Cpu,
   Landmark, Bookmark, ArrowUpRight, ArrowDownRight, Pin, PinOff,
   Copy, Edit2, Download, UploadCloud, Layers, BarChart2
 } from 'lucide-react';
@@ -688,7 +688,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
       {isCreatingNew && (
         <form onSubmit={handleCreateWatchlist} className="wl-create-panel">
           <div className="wl-create-input-wrapper">
-            <Sparkles size={14} color="var(--accent-amber)" />
+            <Bookmark size={14} color="var(--accent-amber)" />
             <input
               type="text"
               placeholder="Watchlist Name (e.g. Momentum Breakouts)"

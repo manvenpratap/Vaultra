@@ -24,6 +24,28 @@ _GROWW_DETAIL_URL = "https://groww.in/v1/api/data/mf/web/v4/scheme/search/{slug}
 _HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
 
 
+_GENERIC_MF_TOKENS = frozenset({
+    "fund", "funds", "direct", "regular", "plan", "growth", "idcw", "dividend",
+    "payout", "reinvestment", "option", "scheme", "mutual", "cap", "equity",
+    "debt", "hybrid", "india", "large", "mid", "small", "flexi", "multi",
+    "index", "etf", "fof", "the", "of", "and", "for", "in", "by",
+})
+
+
+def _scheme_matches_query(fund_name: str, candidate_text: str) -> bool:
+    """Verify a search hit shares distinctive brand/scheme tokens with fund_name."""
+    import re
+    q_tokens = [t for t in re.findall(r"[a-z0-9]+", (fund_name or "").lower()) if len(t) >= 2]
+    if not q_tokens:
+        return False
+    c_tokens = set(re.findall(r"[a-z0-9]+", (candidate_text or "").lower()))
+    distinctive = [t for t in q_tokens if t not in _GENERIC_MF_TOKENS]
+    if not distinctive:
+        distinctive = q_tokens
+    hits = sum(1 for t in distinctive if t in c_tokens)
+    return hits >= max(1, (len(distinctive) * 3 + 4) // 5)
+
+
 class AMFIMutualFundClient:
     """Thread-safe, TTL-cached client for AMFI NAVAll.txt and scheme factsheets."""
 
@@ -189,7 +211,13 @@ class AMFIMutualFundClient:
         now = time.time()
         cached = self._kuvera_cache.get(cache_key)
         if cached and (now - cached[0]) < 86400.0:
-            return cached[1]
+            cached_val = cached[1]
+            if (
+                cached_val is None
+                or (isin and str(cached_val.get("isin") or "").upper() == isin.upper())
+                or _scheme_matches_query(fund_name, str(cached_val.get("scheme_name") or ""))
+            ):
+                return cached_val
 
         try:
             search_q = (fund_name or isin or "").replace(" - Direct Plan", "").replace(" - Regular Plan", "").strip()
@@ -214,19 +242,28 @@ class AMFIMutualFundClient:
                 self._kuvera_cache[cache_key] = (now, None)
                 return None
 
-            # Prefer exact ISIN match or Direct/Regular plan match
+            # Prefer exact ISIN match; otherwise require distinctive scheme-name token match
             is_reg = "REGULAR" in (fund_name or "").upper()
             chosen = None
             if isin:
                 chosen = next((h for h in hits if str(h.get("isin") or "").upper() == isin.upper()), None)
+            if not chosen and fund_name:
+                relevant = [
+                    h for h in hits
+                    if _scheme_matches_query(
+                        fund_name,
+                        f"{h.get('title', '')} {h.get('scheme_name', '')} {h.get('search_id', '')} {h.get('id', '')}",
+                    )
+                ]
+                if relevant:
+                    chosen = next(
+                        (h for h in relevant if ("regular" in str(h.get("id") or "").lower()) == is_reg),
+                        relevant[0],
+                    )
             if not chosen:
-                chosen = next(
-                    (
-                        h for h in hits
-                        if ("regular" in str(h.get("id") or "").lower()) == is_reg
-                    ),
-                    hits[0],
-                )
+                self._kuvera_cache[cache_key] = (now, None)
+                self._persist_factsheets()
+                return None
             slug = chosen.get("search_id") or chosen.get("id")
             if not slug:
                 return None

@@ -8,7 +8,6 @@ import {
   Scale, 
   Layers, 
   ShieldCheck, 
-  Sparkles, 
   Loader2, 
   Check,
   ChevronDown,
@@ -175,7 +174,7 @@ export const RebalanceExecutionModal: React.FC<RebalanceExecutionModalProps> = (
           <div className="rebal-header-title-stack">
             <div className="rebal-badge-row">
               <span className="rebal-pill-badge cyan">
-                <Sparkles size={11} /> 1-CLICK MULTI-VAULT REBALANCE
+                <Scale size={11} /> 1-CLICK MULTI-VAULT REBALANCE
               </span>
               <span className="rebal-pill-badge purple">
                 <ShieldCheck size={11} /> HAMILTON APPORTIONMENT
@@ -525,7 +524,7 @@ export const RebalanceExecutionModal: React.FC<RebalanceExecutionModalProps> = (
                     </>
                   ) : (
                     <>
-                      <Sparkles size={14} />
+                      <CheckCircle2 size={14} />
                       <span>Confirm &amp; Dispatch ({selectedActions.length})</span>
                     </>
                   )}

@@ -15,6 +15,7 @@ import datetime
 from enum import Enum
 import json
 import logging
+import os
 import time
 from typing import Dict, Any, List, Optional
 import urllib.request
@@ -1042,6 +1043,47 @@ class AlgoScheduler:
             else:
                 checks.append({"key": "margins", "label": "Vault Margin Adequacy", "ok": True, "detail": ", ".join(margin_ok_details) or "Margins verified"})
 
+        # 5. Quantitative Overfit Gate (PSR / Expectation check across active strategy codes)
+        try:
+            import json as _json
+            from orchestrator.quant_analytics import compute_sharpe_diagnostics
+            ds_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "algo_portfolio_dataset.json")
+            if os.path.exists(ds_path):
+                with open(ds_path, "r", encoding="utf-8") as _f:
+                    ds_cards = {str(c.get("code")): c for c in (_json.load(_f).get("strategyCards") or []) if c.get("code")}
+                flagged_overfit: List[str] = []
+                verified_codes = 0
+                for s in strategy_allocations:
+                    code = str(s.get("code") or "")
+                    card = ds_cards.get(code)
+                    if not card:
+                        continue
+                    s_stat = ((card.get("slip") or {}).get("1%") or (card.get("slip") or {}).get("0%") or {})
+                    wr = float(s_stat.get("winRate") or 0.0) / 100.0
+                    aw = float(s_stat.get("avgWin") or 0.0)
+                    al = abs(float(s_stat.get("avgLoss") or 0.0))
+                    rec_c = max(float(card.get("recCapitalPerLot") or 100000.0), 1.0)
+                    exp_val = float(s_stat.get("expectancy") or 0.0)
+                    n_tr = max(int(card.get("trades") or 10), 6)
+                    # Build exact binomial payoff distribution series preserving documented win rate & magnitudes
+                    n_win = max(1, int(round(n_tr * wr)))
+                    n_los = max(1, n_tr - n_win)
+                    tr_rets = [aw / rec_c] * n_win + [-(al / rec_c)] * n_los
+                    diag = compute_sharpe_diagnostics(tr_rets, n_trials=len(ds_cards) or 12)
+                    if exp_val < 0 or float(diag.get("psr_pct", 0.0)) < 75.0:
+                        flagged_overfit.append(f"{code} (PSR={diag.get('psr_pct')}%, Exp={exp_val:.2f})")
+                    else:
+                        verified_codes += 1
+                if flagged_overfit:
+                    msg = f"Quant Overfit Gate flagged: {', '.join(flagged_overfit[:3])}"
+                    blockers.append(msg)
+                    checks.append({"key": "quant_gate", "label": "Quant PSR / Expectancy Gate", "ok": False, "detail": msg})
+                elif verified_codes > 0:
+                    checks.append({"key": "quant_gate", "label": "Quant PSR / Expectancy Gate", "ok": True, "detail": f"{verified_codes} algo strategies verified PSR >= 75% net of 1% slippage"})
+        except Exception as exc:
+            logger.warning("Quant gate check error: %s", exc)
+            checks.append({"key": "quant_gate", "label": "Quant PSR / Expectancy Gate", "ok": False, "detail": f"Quant check error: {exc}"})
+
         ready = len(blockers) == 0
         if raise_on_block and not ready:
             self._log_event(
@@ -1254,7 +1296,7 @@ class AlgoScheduler:
         for pos in self.live_positions:
             if pos.get("status") == "OPEN":
                 pos["status"] = "CLOSED"
-                pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
+                pos["exit_time"] = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
                 pos["exit_reason"] = exit_reason
         self._persist_state()
         return {"closed_positions": closed_positions, "cancelled_orders": cancelled_orders, "errors": errors}
@@ -1585,7 +1627,7 @@ class AlgoScheduler:
                                     "sl_trigger": sl_trigger,
                                     "sl_limit": sl_limit,
                                     "status": "OPEN",
-                                    "entry_time": now_ist.strftime("%H:%M:%S IST"),
+                                    "entry_time": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
                                     "exit_time": None,
                                     "exit_reason": None,
                                 })
@@ -1679,7 +1721,7 @@ class AlgoScheduler:
                             "pnl": 0.0,
                             "pnl_pct": 0.0,
                             "status": "OPEN",
-                            "entry_time": now_ist.strftime("%H:%M:%S IST"),
+                            "entry_time": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
                             "exit_time": None,
                         })
 
@@ -1759,6 +1801,16 @@ class AlgoScheduler:
         closed_cnt = 0
 
         for pos in self.paper_positions:
+            # Backfill YYYY-MM-DD date prefix onto legacy HH:MM:SS IST timestamps from position_id date suffix
+            pos_id_str = str(pos.get("position_id") or "")
+            date_suffix = pos_id_str[-10:] if len(pos_id_str) >= 10 and pos_id_str[-10:][:2] == "20" and pos_id_str[-10:][4] == "-" and pos_id_str[-10:][7] == "-" else ""
+            if date_suffix:
+                et = str(pos.get("entry_time") or "")
+                if et and not et[:4].isdigit():
+                    pos["entry_time"] = f"{date_suffix} {et}"
+                xt = str(pos.get("exit_time") or "")
+                if xt and not xt[:4].isdigit():
+                    pos["exit_time"] = f"{date_suffix} {xt}"
             pos_cost = pos["entry_price"] * pos["qty"]
             total_invested += pos_cost
 
@@ -1839,7 +1891,7 @@ class AlgoScheduler:
             if pos.get("status") == "OPEN":
                 final_pnl = round(float(pos.get("pnl", 0.0)), 2)
                 pos["status"] = "CLOSED"
-                pos["exit_time"] = now_ist.strftime("%H:%M:%S IST")
+                pos["exit_time"] = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
                 pos["exit_price"] = pos.get("current_price", pos.get("entry_price"))
                 pos["exit_reason"] = exit_reason
                 pos["realized_pnl"] = final_pnl

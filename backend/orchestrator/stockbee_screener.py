@@ -211,7 +211,7 @@ class StockbeeIndianScreener:
 
                 base_score = 52.0 if is_ep else 48.0
                 decay = offset * 2.5
-                score = min(100.0, max(50.0, base_score + (min(volume_surge, 5.0) * 5.0) + (min(change_pct, 10.0) * 1.5) - decay))
+                score = min(100.0, max(50.0, base_score + (min(volume_surge, 5.0) * 5.0) + (min(change_pct, 10.0) * 1.5) + (close_pos_pct * 0.08) - decay))
 
                 status_label = "Fresh T-0 Breakout" if offset == 0 else f"T-{offset} Consolidation Flag"
                 notes = [

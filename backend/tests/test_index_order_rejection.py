@@ -31,65 +31,71 @@ def test_is_spot_index_detection():
     assert is_spot_index("BANKNIFTY26NOVFUT") is False
     assert is_spot_index("NIFTY26N0323050CE") is False
 
-async def test_orders_api_rejects_spot_indices():
-    mock_request = MagicMock()
-    mock_orchestrator = MagicMock()
-    mock_request.app.state.orchestrator = mock_orchestrator
+def test_orders_api_rejects_spot_indices():
+    async def _run():
+        mock_request = MagicMock()
+        mock_orchestrator = MagicMock()
+        mock_request.app.state.orchestrator = mock_orchestrator
 
-    # Attempting to buy NIFTY 50
-    order = OrderRequest(
-        symbol="NIFTY 50",
-        quantity=50,
-        transaction_type="BUY",
-        order_type="MARKET",
-        product="CNC"
-    )
-    threw = False
-    try:
-        await place_order(order, mock_request)
-    except HTTPException as e:
-        threw = True
-        assert e.status_code == 400
-        assert "non-tradable cash spot index" in e.detail
-        assert "NIFTY26NOVFUT" in e.detail
-    assert threw is True
-    assert mock_orchestrator.execute_order_basket.called is False
-
-    # Attempting to buy BANKNIFTY
-    order_bn = OrderRequest(
-        symbol="BANKNIFTY",
-        quantity=30,
-        transaction_type="BUY",
-        order_type="MARKET",
-        product="CNC"
-    )
-    threw_bn = False
-    try:
-        await place_order(order_bn, mock_request)
-    except HTTPException as e:
-        threw_bn = True
-        assert e.status_code == 400
-        assert "non-tradable cash spot index" in e.detail
-    assert threw_bn is True
-
-async def test_orchestrator_rejects_spot_indices():
-    mock_tm = MagicMock()
-    mock_tm.get_all_clients.return_value = []
-    orch = MultiBrokerOrchestrator(mock_tm)
-
-    threw = False
-    try:
-        await orch.execute_order_basket(
-            symbol="NIFTY50",
-            total_qty=50,
-            tx_type="BUY"
+        # Attempting to buy NIFTY 50
+        order = OrderRequest(
+            symbol="NIFTY 50",
+            quantity=50,
+            transaction_type="BUY",
+            order_type="MARKET",
+            product="CNC"
         )
-    except ValueError as ve:
-        threw = True
-        assert "non-tradable cash spot index" in str(ve)
-    assert threw is True
+        threw = False
+        try:
+            await place_order(order, mock_request)
+        except HTTPException as e:
+            threw = True
+            assert e.status_code == 400
+            assert "non-tradable cash spot index" in e.detail
+            assert "NIFTY26NOVFUT" in e.detail
+        assert threw is True
+        assert mock_orchestrator.execute_order_basket.called is False
 
-async def main():
+        # Attempting to buy BANKNIFTY
+        order_bn = OrderRequest(
+            symbol="BANKNIFTY",
+            quantity=30,
+            transaction_type="BUY",
+            order_type="MARKET",
+            product="CNC"
+        )
+        threw_bn = False
+        try:
+            await place_order(order_bn, mock_request)
+        except HTTPException as e:
+            threw_bn = True
+            assert e.status_code == 400
+            assert "non-tradable cash spot index" in e.detail
+        assert threw_bn is True
+
+    asyncio.run(_run())
+
+def test_orchestrator_rejects_spot_indices():
+    async def _run():
+        mock_tm = MagicMock()
+        mock_tm.get_all_clients.return_value = []
+        orch = MultiBrokerOrchestrator(mock_tm)
+
+        threw = False
+        try:
+            await orch.execute_order_basket(
+                symbol="NIFTY50",
+                total_qty=50,
+                tx_type="BUY"
+            )
+        except ValueError as ve:
+            threw = True
+            assert "non-tradable cash spot index" in str(ve)
+        assert threw is True
+
+    asyncio.run(_run())
+
+def main():
     with tempfile.TemporaryDirectory() as tmpdir:
         orig_db = state_db.STATE_DB_PATH
         orig_init = state_db._INITIALIZED
@@ -97,12 +103,12 @@ async def main():
         state_db._INITIALIZED = False
         try:
             test_is_spot_index_detection()
-            await test_orders_api_rejects_spot_indices()
-            await test_orchestrator_rejects_spot_indices()
+            test_orders_api_rejects_spot_indices()
+            test_orchestrator_rejects_spot_indices()
             print("✓ All spot index rejection tests passed cleanly!")
         finally:
             state_db.STATE_DB_PATH = orig_db
             state_db._INITIALIZED = orig_init
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

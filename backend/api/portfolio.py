@@ -36,9 +36,13 @@ class KellySizeRequest(BaseModel):
     avg_loss: float
     capital: float = 100000.0
     fraction: float = 0.5
+    target_annual_vol_pct: Optional[float] = 15.0
+    forecast_annual_vol_pct: Optional[float] = None
+    use_garch_vol: bool = True
 
 class HrpWeightsRequest(BaseModel):
     returns_by_asset: Dict[str, List[float]]
+    method: str = "hrp"
 
 class MarkovTrajectoryRequest(BaseModel):
     account_id: Optional[str] = None
@@ -703,14 +707,38 @@ async def execute_de_leverage(request: Request, payload: DeLeverageRequest) -> D
 @router.post("/risk/kelly-size")
 async def get_kelly_position_size(req: KellySizeRequest):
     from orchestrator.quant_analytics import compute_kelly_sizing
-    return compute_kelly_sizing(req.win_rate_pct, req.avg_win, req.avg_loss, req.capital, req.fraction)
+    forecast_vol = req.forecast_annual_vol_pct
+    garch_meta = None
+    if forecast_vol is None and req.use_garch_vol:
+        try:
+            from orchestrator.markov_regime import get_markov_regime_engine
+            reg = await get_markov_regime_engine().get_regime_analysis(lookback_years=5)
+            gv = reg.get("garch_volatility") or {}
+            if gv.get("next_day_annual_vol_pct"):
+                forecast_vol = float(gv["next_day_annual_vol_pct"])
+                garch_meta = gv
+        except Exception:
+            pass
+    out = compute_kelly_sizing(
+        req.win_rate_pct,
+        req.avg_win,
+        req.avg_loss,
+        req.capital,
+        req.fraction,
+        target_annual_vol_pct=req.target_annual_vol_pct,
+        forecast_annual_vol_pct=forecast_vol,
+    )
+    if garch_meta:
+        out["garch_volatility"] = garch_meta
+    return out
 
 @router.post("/risk/hrp-weights")
 async def get_hrp_portfolio_weights(req: HrpWeightsRequest):
     from typing import Sequence
-    from orchestrator.quant_analytics import compute_hrp_weights
+    from orchestrator.quant_analytics import compute_portfolio_optimization
     rets: Dict[str, Sequence[float]] = {k: v for k, v in req.returns_by_asset.items()}
-    return {"status": "success", "weights": compute_hrp_weights(rets)}
+    res = compute_portfolio_optimization(rets, method=req.method)
+    return {"status": "success", **res}
 
 @router.get("/dividends")
 async def get_portfolio_dividends(request: Request, account_id: Optional[str] = None):

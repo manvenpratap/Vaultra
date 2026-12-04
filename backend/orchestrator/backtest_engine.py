@@ -897,11 +897,11 @@ class BacktestEngine:
 
     def _compute_benchmark_curve(
         self,
-        bm_df: pd.DataFrame,
+        bm_df: Optional[pd.DataFrame],
         df: pd.DataFrame,
         initial_capital: float
     ) -> List[Dict[str, Any]]:
-        if bm_df.empty:
+        if bm_df is None or bm_df.empty:
             start_price = df["CLOSE"].iloc[0]
             qty = initial_capital / start_price if start_price > 0 else 1.0
             return [
@@ -1458,7 +1458,10 @@ class BacktestEngine:
             "pocket_pivot", "vcp_break", "rs_leader", "pullback_20ema"
         ]
 
+        from orchestrator.backtest_robustness import compute_romano_wolf_stepdown
+
         leaderboard = []
+        strat_returns_map: Dict[str, List[float]] = {}
         for st in strategies_to_test:
             try:
                 res = await self.run_backtest(
@@ -1473,6 +1476,9 @@ class BacktestEngine:
                 )
                 if res.get("status") == "success":
                     m = res.get("metrics", {})
+                    eq_c = res.get("equity_curve") or []
+                    if len(eq_c) >= 10:
+                        strat_returns_map[st] = pd.Series([float(pt.get("portfolio_value", initial_capital)) for pt in eq_c], dtype=float).pct_change().dropna().tolist()
                     leaderboard.append({
                         "strategy_id": st,
                         "strategy_name": st.upper().replace("_", " "),
@@ -1491,6 +1497,10 @@ class BacktestEngine:
             except Exception as e:
                 logger.warning(f"Error evaluating strategy {st} in compare: {e}")
 
+        rw = compute_romano_wolf_stepdown(strat_returns_map, n_boot=200) if len(strat_returns_map) >= 2 else {"pvalues": {}}
+        for row in leaderboard:
+            row["rw_pvalue"] = rw.get("pvalues", {}).get(row["strategy_id"], 1.0)
+
         # Sort leaderboard by Calmar Ratio / Sharpe Ratio descending
         leaderboard.sort(key=lambda x: (x["calmar_ratio"], x["cagr"]), reverse=True)
 
@@ -1498,6 +1508,7 @@ class BacktestEngine:
             "status": "success",
             "symbol": symbol,
             "initial_capital": initial_capital,
+            "romano_wolf_best_pvalue": rw.get("best_rw_pvalue"),
             "leaderboard": leaderboard
         })
 

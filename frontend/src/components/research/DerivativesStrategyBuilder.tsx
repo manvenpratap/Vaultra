@@ -100,6 +100,7 @@ export function DerivativesStrategyBuilder() {
   const [spotRangeZoom, setSpotRangeZoom] = useState<'full' | '5pct' | '3pct'>('full');
   const [showPopBell, setShowPopBell] = useState<boolean>(false);
   const [greeksHoverIdx, setGreeksHoverIdx] = useState<number | null>(null);
+  const [fillMode, setFillMode] = useState<'cross_spread' | 'patient_limit' | 'mid'>('cross_spread');
   const [oiHoverStrike, setOiHoverStrike] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const expiryPathRef = useRef<SVGPathElement | null>(null);
@@ -191,12 +192,13 @@ export function DerivativesStrategyBuilder() {
         target_dte_days: targetDte,
         iv_shift_pct: ivShift,
         target_spot: targetSpot || spotPrice,
+        fill_mode: fillMode,
         legs,
       });
       setAnalysis(res);
     }, 90);
     return () => clearTimeout(timer);
-  }, [legs, spotPrice, lotSize, dteDays, targetDte, ivShift, targetSpot, underlying]);
+  }, [legs, spotPrice, lotSize, dteDays, targetDte, ivShift, targetSpot, fillMode, underlying]);
 
   // Recompute Basket Margin on leg changes
   useEffect(() => {
@@ -1071,6 +1073,11 @@ export function DerivativesStrategyBuilder() {
               <span className={`dsb-metric-value mono ${(analysis?.target_summary?.target_pnl || 0) >= 0 ? 'profit' : 'loss'}`}>
                 {analysis?.target_summary ? formatCurrency(analysis.target_summary.target_pnl) : '—'}
               </span>
+              {summary?.statutory_fees !== undefined && (
+                <span className="dsb-metric-sub mono">
+                  Fees: {formatCurrency(summary.statutory_fees)} &middot; Fwd: {summary?.forward_price ? formatNumber(summary.forward_price) : '—'}
+                </span>
+              )}
             </div>
           </div>
 
@@ -1096,18 +1103,31 @@ export function DerivativesStrategyBuilder() {
               ))}
             </div>
             {analyticsTab === 'payoff' && (
-              <button
-                type="button"
-                className="dsb-pill-btn"
-                onClick={() => {
-                  setTargetSpot(spotPrice);
-                  setTargetDte(dteDays);
-                  setIvShift(0);
-                }}
-              >
-                <RotateCcw size={12} />
-                <span>Reset Sliders</span>
-              </button>
+              <div className="dsb-controls-cluster">
+                <select
+                  aria-label="Fill Realism Mode"
+                  className="dsb-mini-select"
+                  value={fillMode}
+                  onChange={(e) => setFillMode(e.target.value as 'cross_spread' | 'patient_limit' | 'mid')}
+                  title="Order book fill assumption for spread EV & statutory charge estimate"
+                >
+                  <option value="cross_spread">Fill: Cross Bid/Ask</option>
+                  <option value="patient_limit">Fill: Patient Limit</option>
+                  <option value="mid">Fill: Theoretical Mid</option>
+                </select>
+                <button
+                  type="button"
+                  className="dsb-pill-btn"
+                  onClick={() => {
+                    setTargetSpot(spotPrice);
+                    setTargetDte(dteDays);
+                    setIvShift(0);
+                  }}
+                >
+                  <RotateCcw size={12} />
+                  <span>Reset Sliders</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -1502,6 +1522,38 @@ export function DerivativesStrategyBuilder() {
                   <span className="dsb-metric-value mono">{greeks ? formatCurrency(greeks.vega) : '—'}</span>
                 </div>
               </div>
+
+              <div className="dsb-greeks-row" style={{ marginTop: '8px' }}>
+                <div className="dsb-metric-box">
+                  <span className="dsb-metric-label">Vanna (Δ / 1% IV)</span>
+                  <span className="dsb-metric-value mono">{greeks?.vanna ?? '—'}</span>
+                </div>
+                <div className="dsb-metric-box">
+                  <span className="dsb-metric-label">Volga (Vomma)</span>
+                  <span className="dsb-metric-value mono">{greeks?.volga ?? '—'}</span>
+                </div>
+                <div className="dsb-metric-box">
+                  <span className="dsb-metric-label">Charm (Δ Decay / d)</span>
+                  <span className="dsb-metric-value mono">{greeks?.charm ?? '—'}</span>
+                </div>
+                <div className="dsb-metric-box">
+                  <span className="dsb-metric-label">Taylor Attrib. @ Tgt</span>
+                  <span className={`dsb-metric-value mono ${(analysis?.greeks_attribution?.total_attributed_pnl || 0) >= 0 ? 'profit' : 'loss'}`}>
+                    {analysis?.greeks_attribution ? formatCurrency(analysis.greeks_attribution.total_attributed_pnl) : '—'}
+                  </span>
+                </div>
+              </div>
+
+              {analysis?.greeks_attribution && (
+                <div className="dsb-attr-strip">
+                  <span>Δ P&amp;L: <strong className="mono">{formatCurrency(analysis.greeks_attribution.delta_pnl)}</strong></span>
+                  <span>Γ P&amp;L: <strong className="mono">{formatCurrency(analysis.greeks_attribution.gamma_pnl)}</strong></span>
+                  <span>Θ P&amp;L: <strong className="mono">{formatCurrency(analysis.greeks_attribution.theta_pnl)}</strong></span>
+                  <span>ν P&amp;L: <strong className="mono">{formatCurrency(analysis.greeks_attribution.vega_pnl)}</strong></span>
+                  <span>Vanna: <strong className="mono">{formatCurrency(analysis.greeks_attribution.vanna_pnl)}</strong></span>
+                  <span>Volga: <strong className="mono">{formatCurrency(analysis.greeks_attribution.volga_pnl)}</strong></span>
+                </div>
+              )}
 
               <div className="dsb-chart-wrap" style={{ marginTop: '10px' }}>
                 {greeksGeom ? (() => {

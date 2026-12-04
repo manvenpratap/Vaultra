@@ -9,7 +9,6 @@ import {
   Check, 
   Layers, 
   Receipt,
-  Sparkles,
   Percent
 } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
@@ -474,7 +473,7 @@ export const DirectConflictResolverModal: React.FC<DirectConflictResolverModalPr
                           {taxSim?.pairing_suggestion?.has_pairing && (
                             <div className="gain-neutralizer-banner">
                               <div className="neutralizer-left">
-                                <Sparkles size={16} className="text-amber flex-shrink-0" />
+                                <Scale size={16} className="text-amber flex-shrink-0" />
                                 <div className="neutralizer-copy">
                                   <strong className="neutralizer-title">Gain Neutralizer Pairing Available</strong>
                                   <p className="neutralizer-desc">{taxSim.pairing_suggestion.headline}</p>

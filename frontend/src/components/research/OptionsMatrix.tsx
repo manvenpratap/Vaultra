@@ -275,6 +275,60 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
     };
   }, [chainData, chainWalls]);
 
+  // Calibrated Hagan 2002 SABR & Gatheral SVI Volatility Smile curve (zero synthetic fallback)
+  const volSmileCurve = useMemo(() => {
+    const pts: any[] = chainData?.vol_smile?.points || [];
+    if (pts.length < 4) return null;
+
+    const width = 760;
+    const height = 210;
+    const margin = { top: 18, right: 20, bottom: 30, left: 48 };
+    const strikes = pts.map((p) => Number(p.strike));
+    const ivs = pts.flatMap((p) => [p.market_iv, p.sabr_iv, p.svi_iv].filter((v) => typeof v === 'number' && v > 0));
+    if (!ivs.length) return null;
+
+    const minX = Math.min(...strikes);
+    const maxX = Math.max(...strikes);
+    const minY = Math.max(2, Math.min(...ivs) - 1.5);
+    const maxY = Math.max(minY + 4, Math.max(...ivs) + 1.5);
+
+    const xScale = d3.scaleLinear().domain([minX, maxX]).range([margin.left, width - margin.right]);
+    const yScale = d3.scaleLinear().domain([minY, maxY]).range([height - margin.bottom, margin.top]);
+
+    const sabrPts = pts.filter((p) => typeof p.sabr_iv === 'number' && p.sabr_iv > 0);
+    const sviPts = pts.filter((p) => typeof p.svi_iv === 'number' && p.svi_iv > 0);
+    const mkLine = (key: 'sabr_iv' | 'svi_iv') =>
+      d3.line<any>()
+        .x((d) => xScale(Number(d.strike)))
+        .y((d) => yScale(Number(d[key])))
+        .curve(d3.curveMonotoneX);
+
+    const fwd = Number(chainData?.vol_smile?.forward || chainData?.forward_price || chainData?.spot_price || 0);
+    const edgeRich = pts.filter((p) => p.signal === 'OVERPRICED_WING_SELL');
+    const edgeCheap = pts.filter((p) => p.signal === 'UNDERPRICED_TAIL_BUY');
+
+    return {
+      width,
+      height,
+      margin,
+      points: pts.map((p) => ({
+        ...p,
+        x: xScale(Number(p.strike)),
+        y: yScale(Number(p.market_iv)),
+      })),
+      sabrPath: sabrPts.length >= 2 ? (mkLine('sabr_iv')(sabrPts) || '') : '',
+      sviPath: sviPts.length >= 2 ? (mkLine('svi_iv')(sviPts) || '') : '',
+      xTicks: xScale.ticks(Math.min(8, pts.length)).map((t) => ({ value: t, x: xScale(t) })),
+      yTicks: yScale.ticks(4).map((t) => ({ value: t, y: yScale(t) })),
+      forwardX: fwd >= minX && fwd <= maxX ? xScale(fwd) : null,
+      fwd,
+      sabrParams: chainData?.vol_smile?.sabr_params,
+      sviParams: chainData?.vol_smile?.svi_params,
+      edgeRichCount: edgeRich.length,
+      edgeCheapCount: edgeCheap.length,
+    };
+  }, [chainData]);
+
   // #25: Diverging D3 color scale for Multi-Timeframe RSI Heatmap
   const rsiColorScale = useMemo(
     () => d3.scaleDiverging<string>(d3.interpolateRdYlGn).domain([20, 50, 80]).clamp(true),
@@ -1017,16 +1071,108 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
             </div>
             {chainData.gex && (
               <div className="om-wall-item">
-                <span className="om-wall-label">DEALER GEX / FLIP</span>
+                <span className="om-wall-label">DEALER GEX / VANNA</span>
                 <span className={`om-wall-val font-mono ${chainData.gex.net_gex_cr >= 0 ? 'text-emerald' : 'text-rose'}`}>
                   {chainData.gex.net_gex_cr >= 0 ? '+' : ''}{chainData.gex.net_gex_cr} Cr
                 </span>
                 <span className="om-wall-sub">
-                  Flip: {chainData.gex.gamma_flip ?? '-'} &middot; {chainData.gex.regime === 'POSITIVE_GAMMA_PIN' ? 'Pinning' : 'Volatile'}
+                  Flip: {chainData.gex.gamma_flip ?? '-'} &middot; Vanna: {chainData.gex.net_vanna_cr ?? 0} Cr
+                  {chainData.gex.expected_move_pts ? ` · ±${chainData.gex.expected_move_pts}pt` : ''}
                 </span>
               </div>
             )}
           </div>
+
+          {volSmileCurve && (
+            <div className="om-d3-card">
+              <div className="om-d3-card-header">
+                <div>
+                  <span className="om-badge">SABR / SVI VOLATILITY SMILE</span>
+                  <h4 className="om-d3-card-title">Hagan 2002 SABR &amp; Gatheral SVI Fit vs Live Market IV</h4>
+                </div>
+                <div className="om-d3-legend">
+                  <span className="om-d3-legend-item">
+                    <span className="om-d3-dot" style={{ background: 'var(--accent-cyan, #06b6d4)' }} />
+                    Market IV
+                  </span>
+                  {volSmileCurve.sabrPath && (
+                    <span className="om-d3-legend-item">
+                      <span className="om-d3-dot" style={{ background: 'var(--accent-amber, #f59e0b)' }} />
+                      SABR (ρ={volSmileCurve.sabrParams?.rho ?? '—'})
+                    </span>
+                  )}
+                  {volSmileCurve.sviPath && (
+                    <span className="om-d3-legend-item">
+                      <span className="om-d3-dot" style={{ background: 'var(--profit-green, #10b981)' }} />
+                      SVI Fit
+                    </span>
+                  )}
+                  <span className="om-smile-pill">
+                    Rich Wings: {volSmileCurve.edgeRichCount} &middot; Cheap Tails: {volSmileCurve.edgeCheapCount}
+                  </span>
+                </div>
+              </div>
+              <div className="om-d3-svg-wrap">
+                <svg viewBox={`0 0 ${volSmileCurve.width} ${volSmileCurve.height}`} className="om-d3-svg" role="img" aria-label="SABR and SVI Implied Volatility Smile Chart">
+                  {volSmileCurve.yTicks.map((t) => (
+                    <g key={t.value}>
+                      <line
+                        x1={volSmileCurve.margin.left}
+                        y1={t.y}
+                        x2={volSmileCurve.width - volSmileCurve.margin.right}
+                        y2={t.y}
+                        stroke="var(--border-subtle)"
+                        strokeDasharray="2 3"
+                        strokeWidth="0.9"
+                      />
+                      <text x={volSmileCurve.margin.left - 8} y={t.y + 3} textAnchor="end" fill="var(--text-muted)" fontSize="10" className="font-mono">
+                        {t.value.toFixed(1)}%
+                      </text>
+                    </g>
+                  ))}
+                  {volSmileCurve.forwardX !== null && (
+                    <line
+                      x1={volSmileCurve.forwardX}
+                      y1={volSmileCurve.margin.top}
+                      x2={volSmileCurve.forwardX}
+                      y2={volSmileCurve.height - volSmileCurve.margin.bottom}
+                      stroke="var(--text-muted)"
+                      strokeDasharray="4 4"
+                      strokeWidth="1"
+                    />
+                  )}
+                  {volSmileCurve.sviPath && (
+                    <path d={volSmileCurve.sviPath} fill="none" stroke="var(--profit-green, #10b981)" strokeWidth="1.6" strokeDasharray="4 3" />
+                  )}
+                  {volSmileCurve.sabrPath && (
+                    <path d={volSmileCurve.sabrPath} fill="none" stroke="var(--accent-amber, #f59e0b)" strokeWidth="2.1" />
+                  )}
+                  {volSmileCurve.points.map((pt: any) => (
+                    <circle
+                      key={pt.strike}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={pt.signal === 'FAIR' ? 3.2 : 4.5}
+                      fill={
+                        pt.signal === 'OVERPRICED_WING_SELL'
+                          ? 'var(--accent-rose, #f43f5e)'
+                          : pt.signal === 'UNDERPRICED_TAIL_BUY'
+                            ? 'var(--profit-green, #10b981)'
+                            : 'var(--accent-cyan, #06b6d4)'
+                      }
+                    >
+                      <title>{`Strike ${pt.strike}: Mkt IV ${pt.market_iv}% | SABR ${pt.sabr_iv ?? '—'}% | Edge ${pt.edge_vol_pct > 0 ? '+' : ''}${pt.edge_vol_pct}% (${pt.signal})`}</title>
+                    </circle>
+                  ))}
+                  {volSmileCurve.xTicks.map((t) => (
+                    <text key={t.value} x={t.x} y={volSmileCurve.height - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="10" className="font-mono">
+                      {formatNumber(t.value)}
+                    </text>
+                  ))}
+                </svg>
+              </div>
+            </div>
+          )}
 
           {/* #24: Max Pain & Strike Gravity Curve (D3 line + area) */}
           {maxPainCurve && (
@@ -1817,7 +1963,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
         <div className="om-view-content" style={{ padding: '0 4px' }}>
           <VolatilitySurface3D 
             underlying={underlying} 
-            spotPrice={underlying === 'BANKNIFTY' ? 51400 : (underlying === 'FINNIFTY' ? 23800 : 24180)} 
+            spotPrice={Number(chainData?.spot_price || chainData?.gex?.spot_price || 0)} 
             chainData={chainData} 
           />
         </div>

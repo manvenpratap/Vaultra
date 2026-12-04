@@ -6,7 +6,6 @@ import {
   Sun, 
   Layers, 
   ArrowUpRight, 
-  Sparkles, 
   Activity, 
   Apple
 } from 'lucide-react';
@@ -76,7 +75,7 @@ export function ThemeSwitcher() {
 
         <div className="theme-nav-pill-right">
           <div className="theme-engine-chip">
-            <Sparkles size={13} strokeWidth={1.75} />
+            <Palette size={13} strokeWidth={1.75} />
             <span>3 Design Systems</span>
           </div>
           <div className="theme-telemetry-chip">

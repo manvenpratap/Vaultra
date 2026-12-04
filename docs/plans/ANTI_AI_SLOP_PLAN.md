@@ -103,10 +103,10 @@ However, the UI layer still carries 10 active AI-slop patterns (including unexec
   - **Fix:** Replace thick left borders with `border: 1px solid var(--border-color)` + subtle background tint or status badge, matching `DESIGN.md` Section 4.
   - **Verification:** Inspect cards in Dark and Light themes.
 
-- [ ] **Task 4.2: Reserve `backdrop-filter: blur(...)` for modal/drawer overlays**
+- [x] **Task 4.2: Reserve `backdrop-filter: blur(...)` for modal/drawer overlays**
   - **Pattern:** #20 (Unnecessary liquid glass)
-  - **Location:** `frontend/src/index.css:583-614, 2051-2052, 2497`
-  - **Fix:** Use crisp opaque/high-opacity `var(--bg-card)` surfaces for standard cards and panels; keep blur on modals/drawers.
+  - **Location:** `frontend/src/index.css` (`.glass-card`, `.filter-bar`, `[data-theme="zen"] [class*="-btn-hero-secondary"]`)
+  - **Fix:** Use crisp opaque/high-opacity `var(--bg-card)` surfaces for standard cards and panels; keep blur on sticky bars and modals/drawers.
   - **Verification:** Verify text legibility and scroll performance.
 
 ### Batch 5: Complete 10 Vital States Coverage (Priority 2)
@@ -120,9 +120,9 @@ However, the UI layer still carries 10 active AI-slop patterns (including unexec
 
 ## 3. Verification & Acceptance Criteria
 
-- [ ] **0 Operational `<Sparkles>` or Emojis (`⚡`, `🎯`, `🔥`)** in trading, tax, or portfolio tools.
-- [ ] **0 Floating Ambient Orbs & 0 Infinite Shimmer/Border Beams** idle GPU repaints.
-- [ ] **0 `border-left: 3px/4px solid` Card Stripes** (aligned with `DESIGN.md`).
-- [ ] **Institutional Cyan Restored** (`--accent-cyan` distinct from `--accent-violet`).
-- [ ] **10 Vital States Consistent** via `StateView.tsx` across Suspense and tax/quant views.
-- [ ] **Build & Typecheck Clean:** `cd frontend && npx tsc --noEmit && npm run build` exits `0`.
+- [x] **0 Operational `<Sparkles>` or Emojis (`⚡`, `🎯`, `🔥`)** in trading, tax, or portfolio tools.
+- [x] **0 Floating Ambient Orbs & 0 Infinite Shimmer/Border Beams** idle GPU repaints.
+- [x] **0 `border-left: 3px/4px solid` Card Stripes** (aligned with `DESIGN.md`).
+- [x] **Institutional Cyan Restored** (`--accent-cyan` distinct from `--accent-violet`).
+- [x] **10 Vital States Consistent** via `StateView.tsx` across Suspense and tax/quant views.
+- [x] **Build & Typecheck Clean:** `cd frontend && npx tsc --noEmit && npm run build` exits `0`.

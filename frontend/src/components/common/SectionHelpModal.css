@@ -338,7 +338,7 @@
   padding: 8px 10px;
   border-radius: 7px;
   background: color-mix(in srgb, var(--profit-green, #10b981) 8%, transparent);
-  border-left: 3px solid var(--profit-green, #10b981);
+  border: 1px solid color-mix(in srgb, var(--profit-green, #10b981) 30%, transparent);
   display: flex;
   flex-direction: column;
   gap: 3px;

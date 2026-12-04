@@ -1258,14 +1258,14 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               <g className="quadrant-badge bottom-right" pointerEvents="none">
                 <rect x="650" y="440" width="230" height="22" rx="5" fill="rgba(16, 185, 129, 0.12)" stroke="rgba(16, 185, 129, 0.3)" />
                 <text x="765" y="454.5" textAnchor="middle" fill="var(--profit-green)" fontSize="9" fontWeight="700" letterSpacing="0.04em">
-                  ⚡ DEMAND SWEEP · Discount Pullback
+                  DEMAND SWEEP · Discount Pullback
                 </text>
               </g>
 
               <g className="quadrant-badge top-left" pointerEvents="none">
                 <rect x="78" y="52" width="224" height="22" rx="5" fill="rgba(244, 63, 94, 0.12)" stroke="rgba(244, 63, 94, 0.3)" />
                 <text x="190" y="66.5" textAnchor="middle" fill="var(--loss-red)" fontSize="9" fontWeight="700" letterSpacing="0.04em">
-                  ⚡ SUPPLY SWEEP · Overhead Retest
+                  SUPPLY SWEEP · Overhead Retest
                 </text>
               </g>
 

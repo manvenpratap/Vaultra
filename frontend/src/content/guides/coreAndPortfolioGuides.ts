@@ -191,25 +191,25 @@ export const CORE_AND_PORTFOLIO_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   rebalance: {
-    title: 'Multi-Vault Family Rebalancer',
-    badge: 'PORTFOLIO // TARGET WEIGHTS',
+    title: 'Multi-Vault Rebalancer & Ledoit-Wolf HRP / NCO / Min-CVaR Optimizer',
+    badge: 'PORTFOLIO // WEIGHTS & QUANT OPTIMIZER',
     summary:
-      'Detects capital weight imbalances across connected family broker vaults and uses Hamilton Pro-Rata Allocation + Tax-Tranche checks to generate exact buy/sell rebalance tickets.',
+      'Detects capital weight imbalances across connected family vaults and runs institutional Ledoit-Wolf Shrinkage Covariance optimization (López de Prado HRP, Nested Clustered NCO, or Rockafellar-Uryasev Min-CVaR) on live 1Y equity returns to inspect optimal holding weights and risk contributions.',
     diagram: {
-      title: 'Target Weight Drift & Order Generation Flow',
+      title: 'Target Drift & Quantitative Weight Optimization Flow',
       flow: [
-        { title: 'Current Vault Values', sub: 'Sum holdings per account', tone: 'indigo' },
-        { title: 'Compute Target % Drift', sub: 'Actual % - Target % (Sum=100%)', tone: 'cyan' },
-        { title: 'Rupee Delta Calculation', sub: '(Target% - Actual%) × FamilyNAV', tone: 'amber' },
-        { title: 'Share Integer Rounding', sub: 'floor(Delta / LTP) per order', tone: 'emerald' },
+        { title: 'Current Vault & Equity Weights', sub: 'Sum holdings + 1Y return series', tone: 'indigo' },
+        { title: 'Ledoit-Wolf Shrinkage', sub: 'Condition-number stabilized Σ', tone: 'cyan' },
+        { title: 'HRP / NCO / Min-CVaR Solve', sub: 'Optimal % + Risk Contrib %', tone: 'amber' },
+        { title: 'Tax-Aware Share Rebalance', sub: 'Hamilton split + integer lots', tone: 'emerald' },
       ],
     },
     calculations: [
       {
-        name: 'Vault Capital Drift & Adjustment Order',
-        formula: 'Target_Rupees = Total_Family_Holdings * (Target_Pct / 100)\nDrift_Rupees = Target_Rupees - Current_Holdings\nTarget_Units = round(Drift_Rupees / Stock_LTP)',
+        name: 'Vault Capital Drift & HRP Recursive Risk Allocation',
+        formula: 'Target_Rupees = Total_Family_Holdings * (Target_Pct / 100)\nw_L / w_R inversely proportional to cluster variance in Ward dendrogram',
         example:
-          'Family equity pool ₹50,00,000. Manv Target 40% = ₹20,00,000; Current = ₹18,50,000. Drift = +₹1,50,000 BUY allocation (~108 RELIANCE @ ₹1,385).',
+          'Family equity pool ₹50,00,000. Run HRP Optimizer across live equity holdings -> trims high-beta single-stock risk contributions cleanly into defensive low-correlation leaders.',
       },
     ],
     examples: [

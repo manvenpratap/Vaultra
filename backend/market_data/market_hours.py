@@ -1,9 +1,116 @@
-"""Market Hours Utility Engine with Master Manual Override Mode & FSM State Machine."""
+"""Market Hours, Indian Exchange Calendar (XBOM/XNSE) & T+1 Settlement Utility Engine."""
 from __future__ import annotations
-import datetime
+
 import asyncio
+import datetime
+import functools
 from enum import Enum
+from typing import Optional
 from zoneinfo import ZoneInfo
+
+IST = ZoneInfo("Asia/Kolkata")
+TRADING_DAYS_PER_YEAR = 252.0
+NSE_SESSION_MINUTES = 375.0  # 09:15 to 15:30 IST
+
+
+@functools.lru_cache(maxsize=1)
+def get_indian_exchange_calendar():
+    """Cached exchange_calendars instance for Indian equities/derivatives (XBOM)."""
+    try:
+        import exchange_calendars as xcals
+        return xcals.get_calendar("XBOM")
+    except Exception:
+        return None
+
+
+def is_trading_session(date_val: datetime.date | str) -> bool:
+    """Return True if given date is a valid Indian exchange session (offline calendar + weekday)."""
+    d = datetime.date.fromisoformat(date_val) if isinstance(date_val, str) else date_val
+    cal = get_indian_exchange_calendar()
+    if cal is not None:
+        try:
+            return bool(cal.is_session(d.isoformat()))
+        except Exception:
+            pass
+    return d.weekday() < 5
+
+
+def count_trading_sessions(start_date: datetime.date | str, end_date: datetime.date | str) -> int:
+    """Count exact Indian exchange trading sessions in [start_date, end_date] inclusive."""
+    d0 = datetime.date.fromisoformat(start_date) if isinstance(start_date, str) else start_date
+    d1 = datetime.date.fromisoformat(end_date) if isinstance(end_date, str) else end_date
+    if d1 < d0:
+        return 0
+    cal = get_indian_exchange_calendar()
+    if cal is not None:
+        try:
+            return int(len(cal.sessions_in_range(d0.isoformat(), d1.isoformat())))
+        except Exception:
+            pass
+    cur, cnt = d0, 0
+    while cur <= d1:
+        if cur.weekday() < 5:
+            cnt += 1
+        cur += datetime.timedelta(days=1)
+    return cnt
+
+
+def trading_years_to_expiry(
+    expiry_date: datetime.date | str,
+    now_dt: Optional[datetime.datetime | datetime.date] = None,
+) -> float:
+    """
+    Compute exact NSE trading-session fraction of a 252-day year remaining until 15:30 IST expiry.
+    Prevents weekend/holiday theta distortion from calendar day / 365 formulas.
+    """
+    exp_dt = datetime.date.fromisoformat(expiry_date) if isinstance(expiry_date, str) else expiry_date
+    if now_dt is None:
+        now_ist = datetime.datetime.now(IST)
+    elif isinstance(now_dt, datetime.datetime):
+        now_ist = now_dt.astimezone(IST) if now_dt.tzinfo else now_dt.replace(tzinfo=IST)
+    else:
+        now_ist = datetime.datetime.combine(now_dt, datetime.time(9, 15), tzinfo=IST)
+    today = now_ist.date()
+    if exp_dt < today:
+        return 1e-6
+
+    future_sessions = count_trading_sessions(today + datetime.timedelta(days=1), exp_dt)
+    today_mins_left = 0.0
+    if is_trading_session(today):
+        close_dt = now_ist.replace(hour=15, minute=30, second=0, microsecond=0)
+        open_dt = now_ist.replace(hour=9, minute=15, second=0, microsecond=0)
+        if now_ist <= open_dt:
+            today_mins_left = NSE_SESSION_MINUTES
+        elif now_ist < close_dt:
+            today_mins_left = (close_dt - now_ist).total_seconds() / 60.0
+
+    # Include expiry-day close if expiry == today and already past close
+    if exp_dt == today and today_mins_left <= 0.0:
+        return 1e-6
+
+    eff_sessions = float(future_sessions) + (today_mins_left / NSE_SESSION_MINUTES)
+    return max(1e-6, eff_sessions / TRADING_DAYS_PER_YEAR)
+
+
+def next_settlement_date(trade_date: datetime.date | str, t_plus: int = 1) -> datetime.date:
+    """Compute exact NSE/BSE T+1 (or T+N) equity settlement date skipping exchange holidays."""
+    d = datetime.date.fromisoformat(trade_date) if isinstance(trade_date, str) else trade_date
+    cal = get_indian_exchange_calendar()
+    remaining = max(0, int(t_plus))
+    cur = d
+    while remaining > 0:
+        cur += datetime.timedelta(days=1)
+        if cal is not None:
+            try:
+                if cal.is_session(cur.isoformat()):
+                    remaining -= 1
+                continue
+            except Exception:
+                pass
+        if cur.weekday() < 5:
+            remaining -= 1
+    return cur
+
 
 class PollingModeState(str, Enum):
     AUTO = "AUTO"
@@ -42,10 +149,10 @@ def is_market_open() -> bool:
     if MASTER_POLLING_MODE == PollingModeState.PAUSED:
         return False
 
-    now_ist = datetime.datetime.now(ZoneInfo("Asia/Kolkata"))
+    now_ist = datetime.datetime.now(IST)
 
-    # Check Weekend (5 = Saturday, 6 = Sunday) or NSE statutory holiday
-    if now_ist.weekday() in (5, 6):
+    # Check Weekend / Exchange Calendar offline first, then live NSE holiday feed
+    if now_ist.weekday() in (5, 6) or not is_trading_session(now_ist.date()):
         return False
     try:
         from market_data.nse_client import get_nse_client

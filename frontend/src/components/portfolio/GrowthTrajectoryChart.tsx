@@ -2,7 +2,6 @@ import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import * as d3 from 'd3';
 import {
   TrendingUp,
-  Sparkles,
   Layers,
   Zap,
   Activity,
@@ -913,7 +912,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
               onClick={() => setViewMode('cone')}
               title="Probabilistic uncertainty wealth cone"
             >
-              <Sparkles size={12} /> Wealth Cone
+              <Activity size={12} /> Wealth Cone
             </button>
           </div>
 

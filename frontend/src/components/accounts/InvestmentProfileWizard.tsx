@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
-  Sparkles,
   Rocket,
   Palmtree,
   GraduationCap,
@@ -223,7 +222,7 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
         {/* Header */}
         <div style={{ padding: '28px 32px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sparkles size={18} color="var(--accent-cyan)" />
+            <Target size={18} color="var(--accent-cyan)" />
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-cyan)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
               {accountLabel ? `${accountLabel} · Strategy Setup` : (isEditMode ? 'Edit Investment Profile' : 'Investment Profile Setup')}
             </span>

@@ -20,7 +20,6 @@ import {
   Copy,
   Check,
   Target,
-  Sparkles,
   Key,
   KeyRound,
   ShieldAlert,
@@ -465,7 +464,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
             <div className="settings-persona-archetype-banner">
               <div className="settings-persona-archetype-header">
                 <div className="settings-persona-archetype-name">
-                  <Sparkles size={14} style={{ color: 'var(--color-accent)' }} />
+                  <User size={14} style={{ color: 'var(--color-accent)' }} />
                   <span>{personaArchetype.name}</span>
                 </div>
                 <span className="settings-persona-subtag mono">v{profile?.version || 1}.0</span>

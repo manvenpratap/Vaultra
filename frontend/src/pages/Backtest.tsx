@@ -8,6 +8,8 @@ import {
   compareDirections,
   inferStrategy,
   runBacktestRobustness,
+  runMetaLabeling,
+  runCausalAudit,
   generateBacktestTearsheetHtml,
   fetchStrategyBrainNotes,
   BacktestRunRequest,
@@ -24,7 +26,7 @@ import {
   UniverseStatusResponse
 } from '../utils/api';
 import {
-  Play, Sparkles, ArrowRight,
+  Play, ArrowRight,
   Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical,
   TrendingUp, ShieldCheck, Cpu, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search,
   ChevronDown, ChevronUp, ArrowUpDown, Download, Upload, FileSpreadsheet, Send
@@ -153,9 +155,12 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [optimizingLoading, setOptimizingLoading] = useState(false);
   const [heatmapMetric, setHeatmapMetric] = useState<'sharpe_ratio' | 'total_return_pct'>('sharpe_ratio');
 
-  // 6-Test Institutional Robustness & Offline Tearsheet State
+  // 8-Test Institutional Robustness, Meta-Labeling & Offline Tearsheet State
   const [robustnessData, setRobustnessData] = useState<any>(null);
   const [robustnessLoading, setRobustnessLoading] = useState(false);
+  const [metaLabelData, setMetaLabelData] = useState<any>(null);
+  const [causalAuditData, setCausalAuditData] = useState<any>(null);
+  const [metaAuditLoading, setMetaAuditLoading] = useState(false);
   const [tearsheetLoading, setTearsheetLoading] = useState(false);
   const [swingRadarData, setSwingRadarData] = useState<any>(null);
   const [adaptiveRotData, setAdaptiveRotData] = useState<any>(null);
@@ -656,6 +661,23 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
       console.error("Robustness battery failed:", err);
     } finally {
       setRobustnessLoading(false);
+    }
+  };
+
+  const handleRunMetaAndAudit = async () => {
+    setMetaAuditLoading(true);
+    try {
+      const req = buildCurrentRequest();
+      const [metaRes, auditRes] = await Promise.allSettled([
+        runMetaLabeling(req),
+        runCausalAudit(req),
+      ]);
+      if (metaRes.status === 'fulfilled' && metaRes.value) setMetaLabelData(metaRes.value);
+      if (auditRes.status === 'fulfilled' && auditRes.value) setCausalAuditData(auditRes.value);
+    } catch (err) {
+      console.error("Meta-label & causal audit failed:", err);
+    } finally {
+      setMetaAuditLoading(false);
     }
   };
 
@@ -1237,7 +1259,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
               title="Auto-infer the most suitable strategy by removing noise and ensuring best profitability"
               style={{ fontSize: '12px', padding: '6px 12px' }}
             >
-              <Sparkles size={14} color="#f59e0b" className={inferring ? "spin" : ""} />
+              {inferring ? <RefreshCw size={14} color="#f59e0b" className="spin" /> : <Cpu size={14} color="#f59e0b" />}
               <span>{inferring ? 'Inferring...' : 'Auto-Infer Strategy'}</span>
             </button>
             <button
@@ -1581,7 +1603,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                 disabled={inferring}
                 title="Auto-infer optimal strategy with Walk-Forward & noise sieve"
               >
-                <Sparkles size={14} className={inferring ? 'spin' : ''} />
+                {inferring ? <RefreshCw size={14} className="spin" /> : <Cpu size={14} />}
                 <span>{inferring ? 'Inferring...' : 'Auto-Infer'}</span>
               </button>
 
@@ -2048,7 +2070,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
               <div className="inferred-header">
                 <div className="inferred-header-left">
                   <span className="inferred-badge">
-                    <Sparkles size={12} color="#fbbf24" /> AUTOMATED STRATEGY INFERENCE &amp; NOISE SIEVE
+                    <Cpu size={12} color="#fbbf24" /> AUTOMATED STRATEGY INFERENCE &amp; NOISE SIEVE
                   </span>
                   <div className="inferred-champion-title">
                     <h3>{inferredData.champion.strategy_name}</h3>
@@ -4116,6 +4138,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                                   <th style={{ padding: '12px 14px', textAlign: 'right' }}>Sharpe</th>
                                   <th style={{ padding: '12px 14px', textAlign: 'right' }}>Max DD</th>
                                   <th style={{ padding: '12px 14px', textAlign: 'right' }}>Win Rate</th>
+                                  <th style={{ padding: '12px 14px', textAlign: 'right' }} title="Romano-Wolf Multiple-Testing Stepdown p-value">RW p-val</th>
                                   <th style={{ padding: '12px 14px', textAlign: 'center' }}>Robustness</th>
                                   <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
                                 </tr>
@@ -4145,6 +4168,9 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                                     </td>
                                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
                                       {row.win_rate}%
+                                    </td>
+                                    <td style={{ padding: '12px 14px', textAlign: 'right' }} className={`mono ${(row.romano_wolf_pvalue ?? 1) < 0.1 ? 'text-success' : ''}`}>
+                                      {row.romano_wolf_pvalue !== undefined ? Number(row.romano_wolf_pvalue).toFixed(3) : '—'}
                                     </td>
                                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                                       <span className={`badge ${row.robustness === 'ROBUST' ? 'badge-success' : row.robustness === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '10px' }}>
@@ -4196,6 +4222,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                                   <span>CAGR: <strong className="mono">{row.cagr}%</strong></span>
                                   <span>Calmar: <strong className="mono" style={{ color: 'var(--profit-green)' }}>{row.calmar_ratio}</strong></span>
                                   <span>MaxDD: <strong className="mono text-danger">-{row.max_drawdown_pct}%</strong></span>
+                                  <span>RW p: <strong className="mono">{row.romano_wolf_pvalue !== undefined ? Number(row.romano_wolf_pvalue).toFixed(2) : '—'}</strong></span>
                                   <button
                                     type="button"
                                     className="btn-secondary"
@@ -4549,17 +4576,17 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     <div>
                       <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <ShieldCheck size={18} color="var(--profit-green)" />
-                        6-Test Institutional Robustness Battery
+                        8-Test Institutional Robustness Battery
                       </h3>
                       <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        Audits curve-fitting risk across Monte Carlo permutations, ±0.15% OHLC noise, neighbor parameters, +1 bar delay, peer symbols, and rolling market windows
+                        Audits curve-fitting &amp; lookahead risk across Monte Carlo, OHLC noise, neighbor params, +1 bar delay, peer symbols, rolling windows, CPCV/PBO &amp; Romano-Wolf causality
                       </span>
                     </div>
 
                     <div className="bt-robustness-actions">
                       {robustnessData?.scorecard && (
                         <span
-                          className={`badge ${robustnessData.scorecard.passed_count >= 5 ? 'badge-success' : robustnessData.scorecard.passed_count >= 3 ? 'badge-warning' : 'badge-danger'} mono`}
+                          className={`badge ${robustnessData.scorecard.passed_count >= 6 ? 'badge-success' : robustnessData.scorecard.passed_count >= 4 ? 'badge-warning' : 'badge-danger'} mono`}
                           style={{ fontSize: '12px', padding: '6px 12px' }}
                         >
                           {robustnessData.scorecard.passed_count}/{robustnessData.scorecard.total_tests} Passed · {robustnessData.scorecard.verdict}
@@ -4568,18 +4595,67 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                       <button
                         type="button"
                         className="btn-secondary utility-pill-btn"
+                        onClick={handleRunMetaAndAudit}
+                        disabled={metaAuditLoading}
+                        title="Run Purged-CV Triple-Barrier Meta-Labeler (P(Hit 2R)) and Prefix-Truncation Zero-Lookahead Audit"
+                      >
+                        <Cpu size={12} className={metaAuditLoading ? 'spin' : ''} />
+                        {metaAuditLoading ? 'Auditing...' : 'Meta-Label & Causal Audit'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary utility-pill-btn"
                         onClick={handleRunRobustness}
                         disabled={robustnessLoading}
                       >
                         <RefreshCw size={12} className={robustnessLoading ? 'spin' : ''} />
-                        {robustnessLoading ? 'Running 6 Stress Tests...' : 'Run Robustness Battery'}
+                        {robustnessLoading ? 'Running 8 Stress Tests...' : 'Run Robustness Battery'}
                       </button>
                     </div>
                   </div>
 
+                  {(metaLabelData || causalAuditData) && (
+                    <div className="bt-meta-audit-strip">
+                      {metaLabelData && (
+                        <div className="bt-rob-detail-box" style={{ flex: 1 }}>
+                          <h5>Triple-Barrier Meta-Labeling (Purged CV)</h5>
+                          <div className="bt-rob-mini-list">
+                            <div className="bt-rob-mini-row">
+                              <span>P(Hit 2R before 1R SL)</span>
+                              <strong className={metaLabelData.meta_win_prob >= 0.55 ? 'pos' : ''}>
+                                {((metaLabelData.meta_win_prob ?? 0.5) * 100).toFixed(1)}% (Kelly ×{metaLabelData.recommended_kelly_mult})
+                              </strong>
+                            </div>
+                            <div className="bt-rob-mini-row">
+                              <span>OOS Precision / Samples</span>
+                              <strong>{metaLabelData.oos_precision_pct ?? '—'}% ({metaLabelData.labeled_samples} trades)</strong>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {causalAuditData && (
+                        <div className="bt-rob-detail-box" style={{ flex: 1 }}>
+                          <h5>Rulelint Prefix-Truncation &amp; Ledger Audit</h5>
+                          <div className="bt-rob-mini-list">
+                            <div className="bt-rob-mini-row">
+                              <span>Causality Status</span>
+                              <strong className={causalAuditData.passed ? 'pos' : 'neg'}>
+                                {causalAuditData.passed ? 'CAUSAL CLEAN' : 'LEAKAGE DETECTED'} ({causalAuditData.lookahead_mismatches} mismatches)
+                              </strong>
+                            </div>
+                            <div className="bt-rob-mini-row">
+                              <span>Prefix Checkpoints / End Eq</span>
+                              <strong>{causalAuditData.checkpoints_tested} checks · ₹{Number(causalAuditData.end_equity || 0).toLocaleString('en-IN')}</strong>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {robustnessLoading ? (
                     <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                      Evaluating 20 jittered bar paths, neighbor parameter grid, execution lag matrix, and cross-symbol NSE peers...
+                      Evaluating 20 jittered bar paths, neighbor grid, lag matrix, peer NSE symbols, CPCV/PBO combos, and Romano-Wolf causal audit...
                     </div>
                   ) : robustnessData?.tests ? (
                     <>
@@ -4649,7 +4725,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     </>
                   ) : (
                     <div style={{ padding: '28px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                      Click &ldquo;Run Robustness Battery&rdquo; to evaluate curve-fitting resilience across all 6 stress tests.
+                      Click &ldquo;Run Robustness Battery&rdquo; to evaluate curve-fitting &amp; lookahead resilience across all 8 tests.
                     </div>
                   )}
                 </div>
@@ -4661,7 +4737,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
           {!result && !loading && (
             <div style={{ marginTop: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Sparkles size={18} color="var(--accent-cyan)" />
+                <Layers size={18} color="var(--accent-cyan)" />
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Curated Quantitative Strategy Presets
                 </h3>

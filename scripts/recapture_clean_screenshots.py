@@ -6,74 +6,102 @@ ensuring all data tables, SVG charts, and modules are 100% loaded with ZERO load
 """
 import os
 import re
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ASSETS_DIR = os.path.join(BASE_DIR, 'docs', 'assets')
+DIAGRAMS_DIR = os.path.join(BASE_DIR, 'docs', 'diagrams')
 os.makedirs(ASSETS_DIR, exist_ok=True)
+BASE_URL = os.environ.get("MULTITRADER_URL", "http://localhost:5173")
 
 targets = [
     {
         "name": "Dashboard",
-        "url": "http://localhost:5174/",
+        "url": f"{BASE_URL}/",
         "path": os.path.join(ASSETS_DIR, "screenshot_dashboard.png"),
-        "wait_sel": ".dashboard-hero-section",
+        "wait_sel": ".dash-widget-card, .dashboard-hero-section",
         "action": None
     },
     {
         "name": "QuantLab Cockpit",
-        "url": "http://localhost:5174/lab?mode=cockpit",
+        "url": f"{BASE_URL}/lab/cockpit",
         "path": os.path.join(ASSETS_DIR, "screenshot_quantlab_cockpit.png"),
         "wait_sel": ".cockpit-pane-left",
         "action": None
     },
     {
         "name": "SMC Scatter Map",
-        "url": "http://localhost:5174/lab?tab=smc",
+        "url": f"{BASE_URL}/lab/smc",
         "path": os.path.join(ASSETS_DIR, "screenshot_smc_scatter.png"),
         "wait_sel": ".smc-controls-bar, .smc-view-toggle",
-        "action": lambda p: p.query_selector('button[title="Cartesian Dispersion Map"]') and p.query_selector('button[title="Cartesian Dispersion Map"]').click()
+        "action": lambda p: p.query_selector('button[title*="Dispersion"], button:has-text("Dispersion")') and p.query_selector('button[title*="Dispersion"], button:has-text("Dispersion")').click()
     },
     {
         "name": "Algo Marketplace",
-        "url": "http://localhost:5174/lab?tab=algos",
+        "url": f"{BASE_URL}/lab/algos/allocation",
         "path": os.path.join(ASSETS_DIR, "screenshot_algo_marketplace.png"),
-        "wait_sel": ".algo-marketplace-container, .algo-strategy-card",
-        "action": None
+        "wait_sel": ".algo-bento-card",
+        "action": lambda p: p.evaluate("() => document.querySelector('.algo-hrp-grid')?.scrollIntoView({ behavior: 'instant', block: 'center' })")
     },
     {
         "name": "Trading Terminal",
-        "url": "http://localhost:5174/trading",
+        "url": f"{BASE_URL}/trading/terminal",
         "path": os.path.join(ASSETS_DIR, "screenshot_trading.png"),
-        "wait_sel": ".terminal-container",
+        "wait_sel": ".terminal-container, .depth-card",
         "action": None
     },
     {
         "name": "Risk Center",
-        "url": "http://localhost:5174/vaults?tab=risk",
+        "url": f"{BASE_URL}/vaults/risk",
         "path": os.path.join(ASSETS_DIR, "screenshot_risk_center.png"),
-        "wait_sel": ".risk-hero-section",
-        "action": None
+        "wait_sel": ".risk-bento-section",
+        "action": lambda p: p.evaluate("() => Array.from(document.querySelectorAll('h1, h2, h3')).find(el => (el.textContent || '').includes('Institutional Attribution Matrix'))?.scrollIntoView({ behavior: 'instant', block: 'start' })")
     },
     {
         "name": "Portfolio",
-        "url": "http://localhost:5174/portfolio?tab=holdings",
+        "url": f"{BASE_URL}/portfolio/rebalance",
         "path": os.path.join(ASSETS_DIR, "screenshot_portfolio.png"),
-        "wait_sel": ".portfolio-hero-section",
+        "wait_sel": ".rebalance-spectra-card",
         "action": None
     },
     {
         "name": "Accounts",
-        "url": "http://localhost:5174/vaults?tab=vaults",
+        "url": f"{BASE_URL}/vaults/vaults",
         "path": os.path.join(ASSETS_DIR, "screenshot_accounts.png"),
-        "wait_sel": ".accounts-hero-section",
+        "wait_sel": ".accounts-page-shell, .accounts-hero-section",
         "action": None
     },
     {
         "name": "Reports & Tax Studio",
-        "url": "http://localhost:5174/portfolio?tab=tax&subtab=harvesting",
+        "url": f"{BASE_URL}/vaults/accounting/schedule112a",
         "path": os.path.join(ASSETS_DIR, "screenshot_reports.png"),
-        "wait_sel": ".harvest-view-selector, .reports-page-shell",
+        "wait_sel": "a[href*='export-xlsx'], .itr-controls-right",
+        "action": lambda p: p.evaluate("() => document.querySelector('a[href*=\"export-xlsx\"]')?.scrollIntoView({ behavior: 'instant', block: 'center' })")
+    },
+    {
+        "name": "Backtest 8-Test Robustness & Meta-Labeling",
+        "url": f"{BASE_URL}/lab/backtest/robustness",
+        "path": os.path.join(ASSETS_DIR, "screenshot_backtest_robustness.png"),
+        "wait_sel": ".bt-robustness-head",
+        "action": lambda p: p.locator("button:has-text('Meta-Label & Causal Audit')").first.click()
+    },
+    {
+        "name": "Options SABR/SVI Smile Matrix",
+        "url": f"{BASE_URL}/lab/options",
+        "path": os.path.join(ASSETS_DIR, "screenshot_options_smile.png"),
+        "wait_sel": "button:has-text('Live Option Chain')",
+        "action": lambda p: (
+            p.locator("button:has-text('Live Option Chain')").first.click(),
+            p.wait_for_selector(".om-walls-banner", timeout=12000),
+            p.evaluate("() => document.querySelector('.om-walls-banner')?.scrollIntoView({ behavior: 'instant', block: 'start' })"),
+        )
+    },
+    {
+        "name": "Pairs & Johansen Baskets",
+        "url": f"{BASE_URL}/lab/pairs",
+        "path": os.path.join(ASSETS_DIR, "screenshot_pairs_johansen.png"),
+        "wait_sel": ".alpha-johansen-strip, .alpha-cards-grid, .alpha-empty-state",
         "action": None
     },
 ]
@@ -117,16 +145,26 @@ def main():
 
         # Capture Mobile QR Modal
         print("Loading Mobile QR Modal...")
-        page.goto("http://localhost:5174/", wait_until="domcontentloaded")
-        page.wait_for_timeout(2000)
-        qr_btn = page.query_selector('.header-mobile-qr-btn, button[title*="Safari"], button:has-text("Mobile")')
+        page.goto(f"{BASE_URL}/", wait_until="domcontentloaded")
+        page.wait_for_timeout(1500)
+        qr_btn = page.query_selector('button[aria-label="Connect Mobile Safari"], .header-mobile-qr-btn, button[title*="Mobile"]')
         if qr_btn:
             qr_btn.click()
             page.wait_for_selector(".mobile-qr-container", state="visible", timeout=6000)
-            page.wait_for_timeout(1500)
+            page.wait_for_timeout(1200)
             qr_path = os.path.join(ASSETS_DIR, "screenshot_mobile_qr_modal.png")
             page.screenshot(path=qr_path)
             print(f"  ✓ Mobile QR Modal saved -> {qr_path}")
+
+        # Capture updated Archify diagram PNGs
+        for dtype in ("architecture", "workflow", "sequence", "dataflow", "lifecycle"):
+            html_file = Path(DIAGRAMS_DIR) / f"{dtype}.html"
+            if html_file.exists():
+                page.goto(html_file.as_uri(), wait_until="domcontentloaded")
+                page.wait_for_timeout(900)
+                out_png = os.path.join(ASSETS_DIR, f"archify_{dtype}.png")
+                page.screenshot(path=out_png)
+                print(f"  ✓ Archify {dtype} PNG saved -> {out_png}")
 
         browser.close()
 

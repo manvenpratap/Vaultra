@@ -6,10 +6,10 @@ import {
   Clock,
   GitBranch,
   Info,
+  Play,
   RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
-  Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import {
@@ -868,7 +868,7 @@ export const MarkovRegimePanel: React.FC<MarkovRegimePanelProps> = ({
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="submit" className="markov-btn markov-btn-primary" disabled={resimulating}>
-              <Sparkles size={13} />
+              <Play size={13} />
               Run Simulation
             </button>
             {usingCustomParams && (

@@ -1,8 +1,8 @@
-# MultiTrader (Vaultra) — Architecture & System Design
+# Vaultra (MultiTrader) — Architecture & System Design
 
-> **Executive Overview**: High-throughput multi-broker algorithmic trading workstation and unified family portfolio execution engine. Operates locally on Python FastAPI ASGI and React Vite, orchestrating real-time basket orders across multiple Zerodha Kite Connect and Upstox API v2 accounts simultaneously with automated TOTP session refresh, risk guard rails, and zero third-party subscription costs.
+> **Executive Overview**: Local-first institutional multi-broker algorithmic trading and consolidated family wealth workstation. Powered by **Python 3.14 / FastAPI 0.115 (`:8001`)**, **74 Quantitative & Tax Orchestrators**, **React 18.2 + Vite 5.4 (`:5174`)**, **D3.js + TradingView Lightweight Charts**, and **Capacitor 8.5 Native Mobile Containers**.
 
-All system architectures, execution workflows, broker sequences, market data pipelines, and trading lifecycles are embedded below as native Mermaid diagrams with full architectural explanations.
+All five core engineering blueprints are embedded below as native GitHub Mermaid diagrams aligned with the repository Archify v3.0 models.
 
 ---
 
@@ -10,151 +10,155 @@ All system architectures, execution workflows, broker sequences, market data pip
 
 ```mermaid
 flowchart TD
-    User["👤 Trader Console\n(React Vite SPA)"]
-    
-    subgraph Workstation["💻 Local MultiTrader Workstation (Zero Cloud Subscription)"]
-        API["⚡ FastAPI Gateway\n(Python ASGI :8000)"]
-        Auth["🔑 TOTP Auth Engine\n(Auto-Session Refresh)"]
-        
-        subgraph ExecutionEngine["🛡️ Risk & Execution Engine"]
-            Risk["🛡️ Risk Sentinel\n(Margin & Max Loss Guard)"]
-            Router["⚡ Broker Router\n(Concurrent Dispatcher)"]
+    User["👤 Multi-Platform Clients\nReact Vite (:5174) · Android APK · iOS Simulator"]
+
+    subgraph Workstation["💻 Local Vaultra Workstation (Zero Cloud Vault)"]
+        API["⚡ FastAPI ASGI Gateway (:8001)\n19 Routers · 490+ Endpoints · /ws Broadcaster"]
+        Vault["🔐 Fernet Vault & TOTP Engine\n~/.omnitrader_key · pyotp · UDAPI1221 Auto-IP"]
+
+        subgraph Engines["🧠 74 Quantitative & Tax Orchestrators"]
+            Quant["🧪 Awesome-Quant & Market-Lab\nSABR/SVI · HRP/NCO · GJR-GARCH · CPCV · 515 Stocks"]
+            RiskGate["🛡️ Risk & Quant Gate\nVPIN · PSR >= 75% · Margin"]
+            Exec["⚡ Hamilton & SOR Router\n5-Vault Pro-Rata · Kyle λ"]
+            Tax["🧾 36 ITR & Tax Sieves\n8-Factor Risk · ITR-2/3 JSON · .xlsx"]
         end
-        
-        Ledger[("💾 Local SQLite DB\n(Orders & P&L Ledger)")]
+
+        DB[("💾 Local State & 5Y Store\nvaultra_state.db · Market-Lab 515")]
     end
 
-    subgraph Brokers["🌐 External Broker APIs"]
-        Zerodha["📈 Zerodha Kite Connect\n(4 Family Accounts)"]
-        Upstox["📊 Upstox API v2\n(1 Family Account)"]
+    subgraph External["🌐 Live Feeds & Broker Gateways"]
+        Zerodha["📈 Zerodha Kite (4)\nEnctoken · F&O · Depth · MF"]
+        Upstox["📊 Upstox API v2/v3 (1)\nOAuth2 · SEBI Static IP Proxy"]
+        Feeds["📡 Public Institutional Feeds\nNSE · AMFI NAVs · Yahoo Macro · RSS"]
     end
 
-    User -->|"REST / WS"| API
-    Auth -->|"sessions"| API
-    API -->|"basket orders"| Risk
-    Risk -->|"approved"| Router
-    Risk -->|"audit trail"| Ledger
-    Router -->|"async orders"| Zerodha
-    Router -->|"async orders"| Upstox
+    User -->|"REST / WebSocket"| API
+    Vault -->|"Decrypted Session Tokens"| API
+    API -->|"analytics"| Quant
+    API -->|"order intents"| RiskGate
+    RiskGate -->|"approved"| Exec
+    Exec --> DB
+    Quant --> DB
+    DB -->|"trades & fills"| Tax
+    Exec -->|"asyncio.gather"| Zerodha
+    Exec -->|"asyncio.gather"| Upstox
+    Quant --> Feeds
 ```
 
-### Architectural Breakdown & Component Responsibilities
-* **Local MultiTrader Workstation**: Self-contained local server architecture running on the trader's hardware. Eliminates expensive monthly SaaS fees charged by commercial copy-trading platforms while safeguarding proprietary trading logic, API keys, and secret credentials locally.
-* **Trader Console (React 19 / Vite SPA)**: Real-time trading dashboard providing one-click basket execution, live aggregate P&L ticker, margin utilization meters across all accounts, and position square-off controls.
-* **FastAPI Gateway (:8000)**: Asynchronous Python REST and WebSocket backend handling incoming trade intents, routing live market ticks, and streaming position deltas to the frontend.
-* **Automated TOTP Auth Engine**: Employs Python `pyotp` algorithms to automatically generate time-based one-time passwords and execute automated daily pre-market logins against Zerodha and Upstox OAuth endpoints, maintaining valid session tokens without manual intervention.
-* **Risk Sentinel**: Hard-coded safety boundary enforcing pre-trade margin checks, per-trade loss caps, aggregate daily drawdown limits (e.g. max 2% portfolio loss), and symbol trade limits before any order is dispatched.
-* **Concurrent Broker Router**: Asynchronous order dispatcher utilizing `asyncio.gather()` to broadcast multi-leg order baskets across all configured broker accounts concurrently, achieving sub-20ms multi-account execution.
-* **Local SQLite DB Ledger**: ACID relational audit trail recording every order ID, broker timestamp, fill price, slippage, and execution fee.
+### Component Breakdown
+* **API Gateway (`backend/api/`)**: 19 modular FastAPI routers on `127.0.0.1:8001` with GZip compression, LAN CORS support (`192.168.x.x` / `10.x.x.x` for iPhone/Android), and `/ws` multiplexed tick broadcasting.
+* **Local Vault & TOTP (`backend/auth/`)**: Fernet AES encryption key (`~/.omnitrader_key`, POSIX `0600`) + encrypted family account store (`~/.omnitrader_accounts.json`) + `pyotp` headless 2FA login + Upstox SEBI static-IP mismatch auto-detector.
+* **74 Orchestrator Modules (`backend/orchestrator/`)**: Decoupled engines for multi-broker routing, Hamilton largest-remainder apportionment, Awesome-Quant institutional pricing/risk/backtesting, `market-lab` 5Y signal generation, and 36 Indian statutory tax sieves.
 
 ---
 
-## 🔄 2. Basket Trade Execution Workflow
+## 🔄 2. Intraday Operational Workflow
 
 ```mermaid
 flowchart LR
-    A["1. Basket Order\n(Symbol, qty, ratio)"] --> B["2. Session Check\n(Verify TOTP tokens)"]
-    B --> C["3. Margin Sentinel\n(Verify buying power)"]
-    C --> D["4. Account Splitter\n(Split across 5 accounts)"]
-    D --> E["5. Parallel API Post\n(Zerodha + Upstox)"]
-    E --> F["6. Commit Fills\n(SQLite ledger + live P&L)"]
+    A["08:30 IST Boot\nXBOM Calendar · Fernet TOTP\n5 Family Vaults"] --> B["09:00 IST Research & Sizing\n8-Test CPCV + Kelly\nMarket-Lab 515 Scan"]
+    B --> C["09:20 IST Quant Gate\nPSR >= 75% · XBOM Live\nHRP / GJR-GARCH Weights"]
+    C --> D["Margin & VPIN Guard\nSEBI Cap · Toxicity Check\nSpot-Index Guard"]
+    D --> E["Hamilton & SOR Dispatch\nPro-Rata + MPP Limit\nZerodha (4) + Upstox (1)"]
+    E --> F["15:15–15:30 IST Close & Tax\nShort-First Flatten\nSQLite + 112A Tax (.xlsx)"]
 ```
-
-### Operational Workflow Stages
-1. **Basket Order Intent**: Trader specifies target instrument (e.g. NIFTY Options, equities), order type (MARKET/LIMIT), and account allocation ratios.
-2. **Session Verification**: Verifies that active broker access tokens are fresh and not expired. If an expired token is detected, it triggers the headless TOTP re-auth flow.
-3. **Margin Sentinel Verification**: Queries real-time cash balances across all accounts. If any single account fails minimum margin requirements, the transaction halts to prevent margin penalties.
-4. **Account Proportional Splitting**: Slices master quantity into per-account child order chunks according to predetermined capital weighting.
-5. **Parallel Asynchronous Dispatch**: Fires child orders concurrently over HTTPS Keep-Alive connections to Zerodha Kite and Upstox API endpoints.
-6. **Fill Reconciliation**: Receives execution receipts, computes average fill price and slippage, writes records to the SQLite ledger, and pushes real-time WebSocket updates to the UI.
 
 ---
 
-## ⚡ 3. Basket Order Execution Sequence
+## ⚡ 3. Multi-Broker Basket Order Sequence
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Trader as Trader UI
-    participant API as FastAPI Core
-    participant Risk as Risk Sentinel
-    participant Router as Order Router
-    participant Z as Zerodha API
-    participant U as Upstox API
-    participant DB as SQLite DB
+    actor UI as Trade HUD / Algo Scheduler
+    participant API as FastAPI Core :8001
+    participant Guard as Risk Gate (VPIN · PSR · Margin)
+    participant SOR as Hamilton & SOR
+    participant Z as Zerodha (4 Vaults)
+    participant U as Upstox (1 Static-IP Vault)
+    participant DB as SQLite & 36 Tax Sieves
 
-    Trader->>API: POST /api/orders/basket
-    API->>Risk: Validate Margins & Limits
-    activate Risk
-    Risk-->>Router: Risk Approved
-    deactivate Risk
-    par Concurrent Broker Execution
-        Router->>Z: POST /orders (4 Accts)
-        Router->>U: POST /order (1 Acct)
-        Z-->>Router: Zerodha Fills
-        U-->>Router: Upstox Fills
+    UI->>API: POST /api/orders/basket or /algos/deploy
+    API->>Guard: Check Margins, VPIN Toxicity & PSR >= 75%
+    Guard-->>SOR: Approved -> Hamilton Apportionment
+    par Concurrent Broker Fanout (asyncio.gather)
+        SOR->>Z: Async Dispatch + Auto SL (4 Accts, TOTP Reauth)
+        SOR->>U: Async Dispatch via Proxy (1 Acct, UDAPI1221 Check)
+        Z-->>SOR: Kite Fill Confirmations
+        U-->>SOR: Upstox Fill Confirmation
     end
-    Router->>DB: Record Executed Legs
-    DB-->>API: Commit Confirmed
-    API-->>Trader: Broadcast Live P&L (WebSocket)
+    SOR->>DB: Persist Fills & Realized P&L
+    DB-->>API: Update Tax Ledger & 112A State
+    API-->>UI: Stream Live MTM via WebSocket (/ws)
 ```
 
 ---
 
-## 🌊 4. Market Data & Order Flow Pipeline
+## 🌊 4. Real-Time Market Data & Quant Pipeline
 
 ```mermaid
 flowchart LR
-    subgraph S1["1. Feeds"]
-        Ticks["📡 Broker Tickers\n(Kite & Upstox WS)"]
+    subgraph Sources["1. Upstream Data"]
+        WS["📡 Broker WS & Depth\nKite / Upstox L2"]
+        Hist["📚 Local Backfill & Feeds\nMarket-Lab 515 (5Y) · NSE · AMFI"]
     end
-    subgraph S2["2. Core"]
-        FastAPI["⚡ Trading Core\n(FastAPI ASGI)"]
+    subgraph Features["2. Feature & Pricing Engine"]
+        Tech["📐 O(1) Indicators\nta · talipp · XBOM Clock"]
+        Micro["🔬 L2 Microstructure\nVPIN · Kyle λ · CVD"]
+        Vol["📈 Derivatives Surface\nBlack-76 Vollib · SABR · SVI"]
     end
-    subgraph S3["3. Guard"]
-        Risk["🛡️ Risk Guard\n(Drawdown check)"]
+    subgraph Portfolio["3. Optimization & Validation"]
+        Alloc["⚖️ Ledoit-Wolf Covariance\nHRP · NCO · Min-CVaR · GJR-GARCH"]
+        Robust["✅ 8-Test & Meta-Label\nCPCV/PBO · Romano-Wolf · Causal"]
     end
-    subgraph S4["4. Execution"]
-        Brokers["🏦 5 Family Accounts\n(Zerodha & Upstox)"]
-    end
-    subgraph S5["5. Telemetry"]
-        DB[("💾 SQLite Ledger")]
-        UI["📊 Trader Console"]
+    subgraph Delivery["4. Live Telemetry"]
+        Stream["🔌 /ws Broadcast & REST\nReact HUD · Android · iOS"]
     end
 
-    Ticks -->|"live ticks"| FastAPI
-    FastAPI -->|"intent"| Risk
-    Risk -->|"orders"| Brokers
-    Brokers -->|"fills"| DB
-    DB -->|"P&L telemetry"| UI
+    WS --> Tech
+    WS --> Micro
+    WS --> Vol
+    Hist --> Alloc
+    Hist --> Robust
+    Micro --> Stream
+    Vol --> Stream
+    Alloc --> Stream
+    Robust --> Stream
 ```
 
 ---
 
-## ⏱️ 5. Workstation Session Lifecycle
+## ⏱️ 5. Session Auth, Polling & Risk Circuit Lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Workstation_Boot: Run start.sh
-    Workstation_Boot --> TOTP_Login: Initialize Uvicorn & Vite
-    TOTP_Login --> Pre_Market_Ready: Tokens Validated
-    Pre_Market_Ready --> Market_Live: Market Opens (09:15)
-    Market_Live --> Kill_Switch: Drawdown > 2% Breached
-    Kill_Switch --> Market_Closed: Emergency Position Flatten
-    Market_Live --> Market_Closed: Market Closes (15:30)
-    Market_Closed --> Workstation_Stop: EOD Ledger Saved & Quit
-    Workstation_Stop --> [*]
+    [*] --> Vault_Unlock: Start FastAPI (:8001)
+    Vault_Unlock --> TOTP_Handshake: Decrypt ~/.omnitrader_key
+    TOTP_Handshake --> Active_Streaming: AUTO Mode (09:00-15:30 IST, XBOM open)
+    Active_Streaming --> Standby_Throttle: 15:30 IST Close (30s Standby)
+    Standby_Throttle --> Active_Streaming: 09:00 IST Pre-Open / FORCE_ON
+    Active_Streaming --> Token_Reauth: 403 TokenException
+    Token_Reauth --> Active_Streaming: asyncio auth_lock TOTP Replay
+    Active_Streaming --> IP_SelfHeal: Upstox UDAPI1221 Detected
+    IP_SelfHeal --> Active_Streaming: IPv4 Registered on Console
+    Active_Streaming --> Drawdown_Warning: Daily Loss >= 75% Limit
+    Drawdown_Warning --> Breaker_Tripped: Kill Switch Tripped (Cap Breached)
+    Breaker_Tripped --> Emergency_Flatten: Short-First Flatten & EOD Lock
+    Emergency_Flatten --> Active_Streaming: Manual Risk Center Reset
 ```
 
 ---
 
-## 🧭 6. Consolidated 5-Hub Workstation Navigation
+## 🧭 6. Consolidated 5-Hub Navigation Architecture (104 Routes · 90 Guides)
 
-MultiTrader is organized into 5 cohesive institutional workstation hubs:
+Vaultra mirrors an institutional multi-asset desk across **5 Primary Hubs**:
 
-1. **Cockpit (`/`)**: Executive multi-account overview, consolidated net worth, real-time WebSocket telemetry, and active alerts.
-2. **Portfolio & Wealth (`/portfolio`)**: Multi-broker equity holdings, mutual fund folios, active SIPs, asset allocation breakdown, 20-year multi-horizon compounding projections, institutional risk matrix, and family rebalancing.
-3. **Execution Terminal (`/trading`)**: Multi-chart grid, L2 market depth, Hamilton proportional order routing, trailing stop ratchets, active positions, and F&O portfolio beta hedging wizard.
-4. **Quant Lab (`/lab`)**: Institutional Smart Money Concepts (SMC) & Order Block scanner, 16-strategy Backtester with OpenStatz metrics, Offline HTML Tearsheets & 6-Test Robustness Battery (`/lab/backtest/robustness`), Monte Carlo bootstrap, 6-Agent Consensus Desk (`/lab/signals`), Global Timezone Lead-Lag Scanner (`/lab/timezone`), Strategy Second Brain & Post-Mortem Edge Audit (`/lab/brain`), and 12 Index Option Algos with Survival Guard.
-5. **Vaults & Governance (`/vaults`)**: Connected broker vault credentials, automated TOTP session refresh, intraday circuit breakers, and tax-loss harvesting ledger.
-
+1. **Home (`/`)**: Executive net worth, live MTM banner, cash liquidity, and quick launch cards.
+2. **Trade (`/trading/*`)**: Customizable Kite-style Terminal, Multi-Broker Order Form, Live Charts, Order History, L2 Market Depth (`VPIN`/Kyle $\lambda$/CVD), and Automated GTT / Trailing Stop-Loss.
+3. **Portfolio (`/portfolio/*`, `/mf/*`)**: Equity Holdings, Open Positions, Mutual Funds (`My Funds`, `Scheme Profiles`, `My SIPs`, `SIP Sweep`, `Withdrawals SWP`), **7-Tab Fund X-Ray**, **HRP/NCO/Min-CVaR Rebalance Optimizer**, **6-Tab Wealth Projection**, and Bonds & T-Bills.
+4. **Research (`/lab/*`)**:
+   * **Market Intelligence**: 7-Agent AI Signals, Market Mood, RRG Sector Rotation, Global Timezones, News, Events, Strategy Second Brain.
+   * **Alpha Screeners**: 80-pt Multibagger, VCP Breakouts, Stockbee Momentum, State-Space Kalman & 3-Leg Johansen Pairs, Exhaustion Reversals.
+   * **Options & Hedging**: Strategy Builder (Fill Realism + Vanna/Volga/Charm), SABR/SVI Vol Smile Chain, Smart Money Zones (SMC), Beta Hedging, Price Arbitrage.
+   * **12 Algos Portfolio & 27-Model Backtest Lab**: Ledoit-Wolf HRP Allocation, GJR-GARCH Kelly, Paper Blotter, Replay Studio, 1,000-run Monte Carlo, 70/30 Walk-Forward, **8-Test Robustness Battery**, IS/OOS 2D Optimizer, Romano-Wolf Compare Leaderboard, Brokerage Calculator, Dual Cockpit.
+5. **Accounts & Tax (`/vaults/*`)**: Broker Accounts, Risk & Stress Test (8-Factor Institutional Attribution Matrix, Sector Limits, Crisis Stress), **36-Module Statutory Tax & Reports Hub** (Tax-Loss Harvesting, Schedule 112A + `.xlsx` Workbook, AIS & 26AS Invariants, Realized P&L, Tradebook, Ledger, Today's Trades, Fund & Margin Balance, Dividends), Trading Limits, App Settings & System Diagnostics.

@@ -895,6 +895,97 @@ async def draft_strategy_from_prompt(req: PromptDraftRequest):
     }
 
 
+@router.get("/hrp-allocation")
+async def get_algo_hrp_allocation(
+    capital: int = Query(500000, ge=50000),
+    slippage: str = Query("0%"),
+    kelly_fraction: float = Query(0.5, ge=0.1, le=1.0),
+):
+    """
+    Compute Ledoit-Wolf / López de Prado HRP weights & GARCH-adjusted Fractional Kelly sizing
+    across IA-1..IA-12 using empirical pairwise correlations and slippage-tier performance.
+    """
+    import numpy as np
+    from orchestrator.markov_regime import get_markov_regime_engine
+    from orchestrator.quant_analytics import compute_hrp_from_corr_vols, compute_kelly_sizing
+
+    data = load_data()
+    cards = data.get("strategyCards") or []
+    corr_meta = data.get("correlation") or {}
+    if not cards:
+        raise HTTPException(status_code=503, detail="Algo portfolio catalog unavailable")
+
+    codes = [str(c.get("code")) for c in cards if c.get("code")]
+    n = len(codes)
+    idx_of = {code: i for i, code in enumerate(codes)}
+    corr_mat = np.eye(n, dtype=float)
+    for grp in corr_meta.get("groups") or []:
+        for pair in grp.get("pairs") or []:
+            ia = idx_of.get(str(pair.get("a")))
+            ib = idx_of.get(str(pair.get("b")))
+            if ia is not None and ib is not None:
+                r = float(pair.get("r") or 0.0)
+                corr_mat[ia, ib] = r
+                corr_mat[ib, ia] = r
+
+    slip_key = "1%" if "1" in str(slippage) else "0%"
+    vols: List[float] = []
+    kelly_rows: List[Dict[str, Any]] = []
+
+    forecast_vol = None
+    garch_info: Dict[str, Any] = {}
+    try:
+        reg = await get_markov_regime_engine().get_regime_analysis(lookback_years=5)
+        garch_info = reg.get("garch_volatility") or {}
+        if garch_info.get("next_day_annual_vol_pct"):
+            forecast_vol = float(garch_info["next_day_annual_vol_pct"])
+    except Exception:
+        pass
+
+    for c in cards:
+        code = str(c.get("code"))
+        s_stats = ((c.get("slip") or {}).get(slip_key) or (c.get("slip") or {}).get("0%") or {})
+        rec_cap = float(c.get("recCapitalPerLot") or 100000.0)
+        dd_abs = abs(float(s_stats.get("maxDDat1Lot") or 3000.0))
+        dd_vol = max(0.005, dd_abs / max(rec_cap, 1.0))
+        vols.append(dd_vol)
+
+        kelly = compute_kelly_sizing(
+            win_rate_pct=float(s_stats.get("winRate") or 50.0),
+            avg_win=float(s_stats.get("avgWin") or 1000.0),
+            avg_loss=abs(float(s_stats.get("avgLoss") or 1000.0)),
+            capital=float(capital),
+            fraction=kelly_fraction,
+            max_cap_pct=20.0,
+            target_annual_vol_pct=15.0,
+            forecast_annual_vol_pct=forecast_vol,
+        )
+        kelly_rows.append({
+            "code": code,
+            "name": c.get("name"),
+            "index": c.get("index"),
+            "win_rate_pct": float(s_stats.get("winRate") or 0.0),
+            "expectancy": float(s_stats.get("expectancy") or 0.0),
+            **kelly,
+        })
+
+    hrp_res = compute_hrp_from_corr_vols(codes, corr_mat, vols)
+    for row in kelly_rows:
+        w = float(hrp_res["weights"].get(row["code"], 0.0))
+        row["hrp_weight_pct"] = round(w * 100.0, 2)
+        row["hrp_capital_inr"] = round(float(capital) * w, 2)
+
+    return {
+        "status": "success",
+        "capital": capital,
+        "slippage": slip_key,
+        "garch_volatility": garch_info,
+        **hrp_res,
+        "strategies": kelly_rows,
+    }
+
+
+
 
 
 

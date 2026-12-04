@@ -144,29 +144,29 @@ export const TRADING_AND_VAULT_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   tradingMarketDepth: {
-    title: 'L2 Market Depth & Order Flow Imbalance (OFI)',
-    badge: 'EXECUTION // L2 ORDERBOOK',
+    title: 'L2 Market Depth, OFI, VPIN & Kyle’s λ Microstructure',
+    badge: 'EXECUTION // L2 MICROSTRUCTURE',
     summary:
-      'Displays live best-5 Bid and Ask price/quantity levels, computes Top-5 Order Flow Imbalance (OFI) buying/selling pressure %, and identifies concentrated resting liquidity walls.',
+      'Displays live best-5/10/20 Bid and Ask depth levels, computes Top-5 Order Flow Imbalance (OFI), Volume-Synchronized Probability of Informed Trading (VPIN), Kyle’s Lambda (bps price impact), Cumulative Volume Delta (CVD), and Toxic Flow alerts.',
     diagram: {
-      title: 'Top-5 Orderbook OFI Calculation Flow',
+      title: 'L2 Depth, VPIN Toxicity & Smart Order Routing Flow',
       flow: [
-        { title: 'Best 5 Bids + Best 5 Asks', sub: 'Sum BidQty(1..5) & AskQty(1..5)', tone: 'indigo' },
-        { title: 'Compute Net OFI %', sub: '(BidQty - AskQty) / (BidQty + AskQty)', tone: 'cyan' },
-        { title: 'Identify Liquidity Walls', sub: 'Max size level > 3x median', tone: 'amber' },
-        { title: '1-Click Price -> Order Form', sub: 'Avoid crossing wide spreads', tone: 'emerald' },
+        { title: 'Best 5/10/20 Bids & Asks', sub: 'Sum resting liquidity & spread bps', tone: 'indigo' },
+        { title: 'Compute OFI, VPIN & Kyle λ', sub: 'Quantify order-flow toxicity & impact', tone: 'cyan' },
+        { title: 'Flag Toxic Flow Warning', sub: 'Warn MARKET orders when VPIN spikes', tone: 'amber' },
+        { title: '1-Click Limit @ Mid/Best', sub: 'Populate Order Form inside spread', tone: 'emerald' },
       ],
     },
     calculations: [
       {
-        name: 'Top-5 Level Order Flow Imbalance (OFI)',
-        formula: 'OFI_Top5 = ((Sum_Bid_Qty_5 - Sum_Ask_Qty_5) / (Sum_Bid_Qty_5 + Sum_Ask_Qty_5)) * 100',
+        name: 'Top-5 OFI & VPIN / Kyle’s λ Price Impact',
+        formula: 'OFI_Top5 = (BidQty_5 - AskQty_5) / (BidQty_5 + AskQty_5)\nVPIN = |BuyVol - SellVol| / TotalVol (Toxic >= 0.70)\nKyle_Lambda_bps = (Spread_bps / Depth_Notional_Cr)',
         example:
-          'Top-5 Bids sum = 42,000 shares, Top-5 Asks = 18,000 shares -> OFI = (42,000 - 18,000) / 60,000 = +40.0% Bullish Bid Absorption.',
+          'Bids 9,000 vs Asks 1,000 -> VPIN = 0.80 (>0.70 TOXIC FLOW). Smart Order Router warns against crossing with blind MARKET orders.',
       },
     ],
-    features: ['Click any bid/ask ladder row to populate the Order Router limit price immediately.'],
-    tips: ['Note fake "spoofing" walls in small-caps—check executed volume cadence alongside resting depth before chasing breakouts.'],
+    features: ['VPIN toxicity indicator, Kyle’s λ slippage sensitivity in bps, CVD readout, and 1-click bid/ask ladder pricing.'],
+    tips: ['When VPIN flashes TOXIC, stage Limit orders near Mid/Microprice instead of firing blind Market sweeps.'],
   },
 
   tradingAuditLog: {
@@ -383,7 +383,7 @@ export const TRADING_AND_VAULT_GUIDES: Record<string, SectionHelpContent> = {
     diagram: {
       title: 'Zero-Cloud Local LAN Mobile Sync',
       flow: [
-        { title: 'Workstation Backend (:8000)', sub: 'Local Mac Wi-Fi LAN IP', tone: 'indigo' },
+        { title: 'Workstation Backend (:8001)', sub: 'Local Mac Wi-Fi LAN IP', tone: 'indigo' },
         { title: 'Encrypted Local Pref Sync', sub: 'Theme · Targets · Watchlists', tone: 'cyan' },
         { title: 'iOS & Android Capacitor App', sub: 'Sub-second local telemetry', tone: 'emerald' },
       ],
@@ -465,7 +465,7 @@ export const TRADING_AND_VAULT_GUIDES: Record<string, SectionHelpContent> = {
     title: 'Schedule 112A & Jan 31, 2018 Grandfathering Exporter',
     badge: 'TAX // ITR-2 / ITR-3 SCHEDULE 112A',
     summary:
-      'Generates exact scrip-wise Schedule 112A long-term capital gains statements complete with ISIN, sale consideration, actual cost, and statutory January 31, 2018 Fair Market Value (FMV) grandfathering.',
+      'Generates exact scrip-wise Schedule 112A LTCG & Schedule 111A STCG statements with January 31, 2018 FMV grandfathering, Section 234C installments, 1-click CA Audit ZIP packs, and a formula-live 4-sheet Excel (.xlsx) Tax Workbook across 35 statutory compliance sieves.',
     diagram: {
       title: 'Section 112A Grandfathered Cost Formula',
       flow: [
@@ -483,7 +483,7 @@ export const TRADING_AND_VAULT_GUIDES: Record<string, SectionHelpContent> = {
           'Bought TCS in 2015 @ ₹1,200, Jan 31, 2018 FMV = ₹1,550, Sold today @ ₹4,100 -> min(1550, 4100)=1550 -> max(1200, 1550) = ₹1,550 step-up cost basis (saves tax on ₹350/share)! If sold @ ₹1,400: min(1550, 1400)=1400 -> ₹0 artificial loss allowed above cost.',
       },
     ],
-    features: ['ISIN-level JSON/CSV export structured identically to Income Tax Portal Schedule 112A columns.'],
+    features: ['ISIN-level JSON/CSV export, formula-live 4-sheet .xlsx workbook (Executive Summary + 112A + 111A + 234C), and 35 Indian ITR compliance sieves.'],
     tips: ['Verify corporate splits/bonuses between 2018 and sale date are normalized to split-adjusted quantities before filing ITR.'],
   },
 

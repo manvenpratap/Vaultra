@@ -2232,9 +2232,7 @@ button.btn-secondary {
    ========================================================================== */
 
 .glass-card {
-  background: var(--bg-card);
-  backdrop-filter: blur(var(--glass-blur, 20px)) saturate(var(--glass-saturate, 1.4));
-  -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(var(--glass-saturate, 1.4));
+  background: var(--glass-opaque, var(--bg-card));
   border: 1px solid var(--glass-border);
   border-radius: var(--card-radius);
   padding: var(--space-card-pad, 24px);
@@ -2246,7 +2244,7 @@ button.btn-secondary {
   will-change: transform, box-shadow;
 }
 
-/* Top shimmer accent line */
+/* Top hairline accent */
 .glass-card::before {
   content: '';
   position: absolute;
@@ -2260,19 +2258,8 @@ button.btn-secondary {
       var(--accent-cyan) 50%,
       var(--glass-border-bright) 70%,
       transparent 100%);
-  background-size: 200% 100%;
-  animation: shimmer-line 6s linear infinite;
-  opacity: 0.6;
-}
-
-@keyframes shimmer-line {
-  0% {
-    background-position: -200% 0;
-  }
-
-  100% {
-    background-position: 200% 0;
-  }
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 [data-theme="bloomberg"] .glass-card::before {
@@ -2716,10 +2703,9 @@ textarea:focus-visible {
   gap: 12px;
   flex-wrap: wrap;
   padding: 16px 20px;
-  background: var(--bg-card);
+  background: var(--glass-opaque, var(--bg-card));
   border: 1px solid var(--border-color);
   border-radius: var(--card-radius);
-  backdrop-filter: blur(var(--glass-blur, 12px));
 }
 
 .filter-bar input,
@@ -3605,9 +3591,7 @@ table[data-density="comfortable"] td {
 
 [data-theme="zen"] [class*="-btn-hero-secondary"] {
   border-radius: 980px;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: #ffffff;
   transition: transform 0.12s cubic-bezier(0.25, 1, 0.5, 1), background 0.2s ease;
@@ -4139,9 +4123,14 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
   width: 50%;
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  animation: spell-laser-sweep 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transform: translateX(-120%) skewX(-20deg);
+  opacity: 0;
   pointer-events: none;
   z-index: 2;
+}
+
+.spell-shimmer-btn:hover::before {
+  animation: spell-laser-sweep 1.1s cubic-bezier(0.4, 0, 0.2, 1) 1;
 }
 
 /* Spell 2: Breathing Aurora Telemetry Pulse */

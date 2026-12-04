@@ -1,20 +1,24 @@
 """
 backend/orchestrator/backtest_robustness.py
 
-Institutional 6-Test Robustness Battery & Offline Interactive Tearsheet Builder
-derived from `vectorbt-expert` & `backtesting-frameworks` quantitative standards:
+Institutional 8-Test Robustness Battery & Offline Interactive Tearsheet Builder
+derived from institutional backtesting & awesome-quant standards:
   1. Monte Carlo Bootstrap Confidence (5th percentile return > 0)
   2. OHLC Noise Perturbation Test (stochastic bar jitter preserving H >= C >= L)
   3. Parameter Neighbor Sensitivity (neighborhood plateau stability)
   4. Entry/Exit Execution Delay Matrix (0..2 bar fill lag resilience)
   5. Cross-Symbol Peer Generalization (same logic across liquid NIFTY peers)
   6. Rolling Period Stability (overlapping multi-year historical sub-windows)
+  7. Combinatorially Purged Cross-Validation (CPCV 20 folds & PBO %)
+  8. Romano-Wolf Stepdown Multiple-Testing p-values & Rulelint Causal Audit
 """
 from __future__ import annotations
 
 import asyncio
 import datetime
 import html as html_lib
+import itertools
+import math
 import os
 import tempfile
 from typing import Any, Dict, List, Optional, Tuple
@@ -117,6 +121,199 @@ def _neighbor_param_sets(strategy_type: str, params: Dict[str, Any]) -> Tuple[st
         p_copy[key] = val
         variants.append(p_copy)
     return key, variants
+
+
+def compute_cpcv_and_pbo(
+    engine: Any,
+    df: pd.DataFrame,
+    bm_df: Optional[pd.DataFrame],
+    strategy_type: str,
+    variants: List[Dict[str, Any]],
+    initial_capital: float,
+    position_size_pct: float,
+    stop_loss_pct: Optional[float],
+    target_pct: Optional[float],
+    trailing_stop_pct: Optional[float],
+    slippage_pct: float,
+    brokerage_per_trade: float,
+    noise_filter: bool,
+    product: str,
+    lot_size: int,
+    direction: str,
+    n_groups: int = 6,
+    embargo_bars: int = 5,
+) -> Dict[str, Any]:
+    """
+    Combinatorial Purged Cross-Validation (CPCV) & Probability of Backtest Overfitting (PBO):
+    Splits `df` into S=6 contiguous time groups with embargo_bars purge, evaluates all C(6,3)=20
+    combinatorial train/OOS splits across candidate variants, and computes Bailey-López de Prado PBO%.
+    """
+    n_bars = len(df)
+    if n_bars < 90 or len(variants) < 2:
+        return {"status": "insufficient_data", "pbo_pct": 0.0, "cpcv_combinations": 0, "median_oos_sharpe": 0.0, "mean_oos_return_pct": 0.0}
+
+    groups = np.array_split(np.arange(n_bars), n_groups)
+    # Precompute daily-style block metrics once per (variant, group) to keep CPCV C(6,3)=20 sub-second
+    n_vars = len(variants)
+    block_rets = np.zeros((n_vars, n_groups), dtype=float)
+    block_sharpes = np.zeros((n_vars, n_groups), dtype=float)
+
+    for g_idx, g_rows in enumerate(groups):
+        if len(g_rows) < 15:
+            continue
+        start_i = int(g_rows[0])
+        end_i = int(g_rows[-1]) - embargo_bars if g_idx < n_groups - 1 else int(g_rows[-1])
+        if end_i - start_i < 12:
+            end_i = int(g_rows[-1])
+        sub_df = df.iloc[start_i:end_i + 1].copy()
+        for v_idx, v_params in enumerate(variants):
+            ev = _evaluate_slice(
+                engine, sub_df, bm_df, strategy_type, v_params, initial_capital,
+                position_size_pct, stop_loss_pct, target_pct, trailing_stop_pct,
+                slippage_pct, brokerage_per_trade, noise_filter, product, lot_size, direction,
+            )
+            block_rets[v_idx, g_idx] = float(ev["total_return_pct"])
+            block_sharpes[v_idx, g_idx] = float(ev["sharpe_ratio"])
+
+    half = n_groups // 2
+    logits: List[float] = []
+    oos_sharpes: List[float] = []
+    oos_returns: List[float] = []
+
+    for is_groups in itertools.combinations(range(n_groups), half):
+        oos_groups = [g for g in range(n_groups) if g not in is_groups]
+        is_score = np.mean(block_sharpes[:, list(is_groups)], axis=1)
+        oos_score = np.mean(block_sharpes[:, oos_groups], axis=1)
+        oos_ret = np.mean(block_rets[:, oos_groups], axis=1)
+
+        best_is_idx = int(np.argmax(is_score))
+        oos_sharpes.append(float(oos_score[best_is_idx]))
+        oos_returns.append(float(oos_ret[best_is_idx]))
+
+        # Relative rank of IS winner inside OOS performance distribution
+        rank = float(np.sum(oos_score <= oos_score[best_is_idx])) / float(n_vars)
+        omega = min(max(rank, 1e-4), 1.0 - 1e-4)
+        logits.append(math.log(omega / (1.0 - omega)))
+
+    pbo_pct = round(sum(1 for l_val in logits if l_val <= 0.0) / max(1, len(logits)) * 100.0, 1)
+    return {
+        "status": "success",
+        "cpcv_combinations": len(logits),
+        "pbo_pct": pbo_pct,
+        "median_oos_sharpe": round(float(np.median(oos_sharpes)) if oos_sharpes else 0.0, 2),
+        "mean_oos_return_pct": round(float(np.mean(oos_returns)) if oos_returns else 0.0, 2),
+        "passed": bool(pbo_pct < 50.0 and float(np.median(oos_sharpes or [0.0])) > 0.0),
+    }
+
+
+def compute_romano_wolf_stepdown(
+    returns_by_candidate: Dict[str, Sequence[float]],
+    n_boot: int = 250,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """
+    Romano-Wolf (2005) stepdown multiple-hypothesis bootstrap test guarding against data-snooping
+    when selecting strategies/parameters across M tested candidates.
+    """
+    names = [k for k, v in returns_by_candidate.items() if len(v) >= 15]
+    if not names:
+        return {"status": "insufficient_data", "best_candidate": None, "best_rw_pvalue": 1.0, "pvalues": {}}
+
+    min_len = min(len(returns_by_candidate[k]) for k in names)
+    mat = np.column_stack([np.asarray(returns_by_candidate[k][-min_len:], dtype=float) for k in names])
+    mat = np.nan_to_num(mat, nan=0.0)
+    t_obs, m = mat.shape
+
+    means = np.mean(mat, axis=0)
+    stds = np.maximum(np.std(mat, axis=0, ddof=1), 1e-9)
+    t_stats = (means * math.sqrt(t_obs)) / stds
+
+    rng = np.random.default_rng(seed)
+    centered = mat - means
+    boot_t = np.zeros((n_boot, m), dtype=float)
+    for b in range(n_boot):
+        idx = rng.integers(0, t_obs, size=t_obs)
+        sample = centered[idx, :]
+        b_std = np.maximum(np.std(sample, axis=0, ddof=1), 1e-9)
+        boot_t[b, :] = (np.mean(sample, axis=0) * math.sqrt(t_obs)) / b_std
+
+    # Stepdown loop in descending order of observed t-statistics enforcing monotonicity
+    order = np.argsort(-t_stats)
+    pvals = np.ones(m, dtype=float)
+    active_mask = np.ones(m, dtype=bool)
+    prev_p = 0.0
+
+    for j in order:
+        max_null = np.max(boot_t[:, active_mask], axis=1)
+        raw_p = float(np.sum(max_null >= t_stats[j]) + 1) / float(n_boot + 1)
+        adj_p = max(prev_p, min(1.0, raw_p))
+        pvals[j] = round(adj_p, 4)
+        prev_p = adj_p
+        active_mask[j] = False
+
+    best_idx = int(order[0])
+    return {
+        "status": "success",
+        "n_hypotheses": m,
+        "best_candidate": names[best_idx],
+        "best_t_stat": round(float(t_stats[best_idx]), 2),
+        "best_rw_pvalue": pvals[best_idx],
+        "pvalues": {names[i]: pvals[i] for i in range(m)},
+    }
+
+
+def audit_backtest_causality_and_ledger(
+    engine: Any,
+    df: pd.DataFrame,
+    bm_df: Optional[pd.DataFrame],
+    strategy_type: str,
+    params: Optional[Dict[str, Any]] = None,
+    initial_capital: float = 100000.0,
+) -> Dict[str, Any]:
+    """
+    Rulelint / Backtest-Audit-Kit causal integrity check:
+    1) Prefix-truncation invariance: verifies signal at bar t on df[:t+1] matches df[:T] (zero lookahead).
+    2) Ledger conservation check: verifies equity continuity & positive cash invariants.
+    """
+    p = dict(params or {})
+    if df.empty or len(df) < 60:
+        return {"passed": False, "reason": "Insufficient bars for causal audit"}
+
+    full_sig = engine._generate_signals(df, strategy_type, p, bm_df=bm_df)["signal"].to_numpy(dtype=np.int8)
+    checkpoints = [int(len(df) * frac) for frac in (0.6, 0.75, 0.9)]
+    mismatches = 0
+    for cp in checkpoints:
+        if cp < 40 or cp >= len(df):
+            continue
+        pref_df = df.iloc[:cp + 1].copy()
+        pref_bm = bm_df[bm_df["DATE"] <= pref_df["DATE"].iloc[-1]].copy() if (bm_df is not None and not bm_df.empty and "DATE" in bm_df.columns and "DATE" in pref_df.columns) else bm_df
+        pref_sig = engine._generate_signals(pref_df, strategy_type, p, bm_df=pref_bm)["signal"].to_numpy(dtype=np.int8)
+        if int(pref_sig[-1]) != int(full_sig[cp]):
+            mismatches += 1
+
+    sig_df = engine._generate_signals(df, strategy_type, p, bm_df=bm_df)
+    trades, eq = engine._simulate_trading(
+        df=sig_df,
+        initial_capital=initial_capital,
+        position_size_pct=100.0,
+        stop_loss_pct=None,
+        target_pct=None,
+        slippage_pct=0.05,
+        brokerage_per_trade=20.0,
+    )
+    min_eq = min((float(pt["portfolio_value"]) for pt in eq), default=initial_capital)
+    end_eq = float(eq[-1]["portfolio_value"]) if eq else initial_capital
+    # Open positions mark-to-market is part of end_eq; verify no NaN/negative insolvency unless ruined
+    finite_ok = all(math.isfinite(float(pt["portfolio_value"])) for pt in eq) and min_eq > 0.0
+
+    return {
+        "passed": mismatches == 0 and finite_ok,
+        "lookahead_mismatches": mismatches,
+        "checkpoints_tested": len(checkpoints),
+        "ledger_finite_positive": finite_ok,
+        "end_equity": round(end_eq, 2),
+        "trades_audited": len(trades),
+    }
 
 
 async def run_robustness_battery(
@@ -270,6 +467,41 @@ async def run_robustness_battery(
     period_prof_pct = round(sum(1 for r in period_rows if r["total_return_pct"] > 0) / len(period_rows) * 100.0, 1) if period_rows else 0.0
     period_passed = bool(period_rows and period_prof_pct >= 70.0)
 
+    # Test 7: Combinatorial Purged Cross-Validation (CPCV) & Probability of Backtest Overfitting (PBO)
+    cpcv_res = compute_cpcv_and_pbo(
+        engine=engine,
+        df=df,
+        bm_df=bm_df,
+        strategy_type=strategy_type,
+        variants=variants,
+        initial_capital=initial_capital,
+        position_size_pct=position_size_pct,
+        stop_loss_pct=stop_loss_pct,
+        target_pct=target_pct,
+        trailing_stop_pct=trailing_stop_pct,
+        slippage_pct=slippage_pct,
+        brokerage_per_trade=brokerage_per_trade,
+        noise_filter=noise_filter,
+        product=product,
+        lot_size=lot_size,
+        direction=direction,
+    )
+
+    # Test 8: Romano-Wolf Stepdown Multiple-Testing Alpha + Causal Zero-Lookahead Audit
+    cand_returns: Dict[str, Sequence[float]] = {}
+    for p_idx, p_var in enumerate(variants):
+        sub_sig = engine._generate_signals(df, strategy_type, p_var, bm_df=bm_df, noise_filter=noise_filter, direction=direction)
+        _, sub_eq = engine._simulate_trading(
+            df=sub_sig, initial_capital=initial_capital, position_size_pct=position_size_pct,
+            stop_loss_pct=stop_loss_pct, target_pct=target_pct, trailing_stop_pct=trailing_stop_pct,
+            slippage_pct=slippage_pct, brokerage_per_trade=brokerage_per_trade, product=product, lot_size=lot_size, direction=direction,
+        )
+        cand_returns[f"{param_key}={p_var.get(param_key, p_idx)}"] = pd.Series([pt["portfolio_value"] for pt in sub_eq], dtype=float).pct_change().dropna().tolist()
+    rw_res = compute_romano_wolf_stepdown(cand_returns, n_boot=200)
+    rw_p = float(rw_res.get("best_rw_pvalue", 1.0))
+    rw_passed = bool(rw_p <= 0.15 and base_ret > 0.0)
+    causal_audit = audit_backtest_causality_and_ledger(engine, df, bm_df, strategy_type, params, initial_capital)
+
     tests = [
         {
             "id": "monte_carlo",
@@ -319,11 +551,27 @@ async def run_robustness_battery(
             "passed": period_passed,
             "summary": f"{sum(1 for r in period_rows if r['total_return_pct'] > 0)}/{len(period_rows)} rolling market windows profitable.",
         },
+        {
+            "id": "cpcv_pbo",
+            "label": "CPCV & Overfitting Prob (PBO)",
+            "threshold": "PBO < 50% & OOS Sharpe > 0",
+            "measured": f"PBO {cpcv_res.get('pbo_pct', 0.0):.1f}%",
+            "passed": bool(cpcv_res.get("passed", False)),
+            "summary": f"{cpcv_res.get('cpcv_combinations', 0)} combinatorial purged folds yield PBO={cpcv_res.get('pbo_pct', 0.0):.1f}% and median OOS Sharpe {cpcv_res.get('median_oos_sharpe', 0.0):+.2f}.",
+        },
+        {
+            "id": "romano_wolf_causal",
+            "label": "Romano-Wolf & Causal Audit",
+            "threshold": "RW p <= 0.15 & Zero Lookahead",
+            "measured": f"p={rw_p:.3f} ({'CAUSAL' if causal_audit['passed'] else 'LEAK'})",
+            "passed": bool(rw_passed and causal_audit["passed"]),
+            "summary": f"Romano-Wolf multi-test adjusted p={rw_p:.4f} (t={rw_res.get('best_t_stat', 0.0):.2f}); {causal_audit['checkpoints_tested']} causal prefix checks passed with {causal_audit['lookahead_mismatches']} lookahead errors.",
+        },
     ]
 
     passed_count = sum(1 for t in tests if t["passed"])
     score_pct = round(passed_count / len(tests) * 100.0, 1)
-    verdict = "ROBUST" if passed_count >= 5 else ("MODERATE" if passed_count >= 3 else "FRAGILE_DO_NOT_TRADE_LIVE")
+    verdict = "ROBUST" if passed_count >= 6 else ("MODERATE" if passed_count >= 4 else "FRAGILE_DO_NOT_TRADE_LIVE")
 
     return {
         "status": "success",
@@ -345,6 +593,9 @@ async def run_robustness_battery(
             "delay_matrix": delay_matrix,
             "cross_symbol_results": cross_rows,
             "period_stability_results": period_rows,
+            "cpcv_pbo": cpcv_res,
+            "romano_wolf": rw_res,
+            "causal_audit": causal_audit,
         },
     }
 
@@ -363,9 +614,9 @@ def build_tearsheet_html(backtest_result: Dict[str, Any]) -> str:
     trades = backtest_result.get("trade_log") or []
 
     try:
-        import openstatz as ostz  # type: ignore
+        import quantstats as qs
 
-        if len(eq) >= 10:
+        if len(eq) >= 20:
             eq_s = pd.Series(
                 [float(p["portfolio_value"]) for p in eq],
                 index=pd.to_datetime([p["date"] for p in eq]),
@@ -373,7 +624,7 @@ def build_tearsheet_html(backtest_result: Dict[str, Any]) -> str:
             rets = eq_s.pct_change().dropna()
             rets.name = f"{strategy} - {symbol}"
             bm_arg = None
-            if len(bm) >= 10:
+            if len(bm) >= 20:
                 bm_s = pd.Series(
                     [float(p["benchmark_value"]) for p in bm],
                     index=pd.to_datetime([p["date"] for p in bm]),
@@ -384,12 +635,11 @@ def build_tearsheet_html(backtest_result: Dict[str, Any]) -> str:
             with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as tf:
                 tmp_path = tf.name
             try:
-                ostz.dashboard(
+                qs.reports.html(
                     rets,
                     benchmark=bm_arg,
                     output=tmp_path,
-                    title=f"{strategy} ({symbol}) Tearsheet",
-                    open_browser=False,
+                    title=f"{strategy} ({symbol}) Institutional Tearsheet",
                 )
                 with open(tmp_path, "r", encoding="utf-8") as rf:
                     content = rf.read()

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Sparkles, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { RefreshCw, FileText, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { analyzeSymbolAI, fetchEquitySafetyCheck } from '../../utils/api';
 
 interface TerminalAiBriefPanelProps {
@@ -51,7 +51,7 @@ export function TerminalAiBriefPanel({ symbol, currentPrice, onQuickTrade }: Ter
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px', height: '100%', overflowY: 'auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Sparkles size={14} color="var(--color-accent)" />
+          <FileText size={14} color="var(--color-accent)" />
           <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>Executive Research Brief · {sym}</strong>
         </div>
         <button

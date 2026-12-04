@@ -1791,6 +1791,9 @@
   border: 1px solid rgba(14, 165, 233, 0.35);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   margin-bottom: 24px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .algo-scheduler-banner.live-mode {
@@ -1803,6 +1806,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .scheduler-status-group {
@@ -1810,6 +1815,9 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 320px;
 }
 
 .radar-pulse-dot {
@@ -1845,7 +1853,10 @@
 .scheduler-headline {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 220px;
 }
 
 .scheduler-title {
@@ -1854,14 +1865,20 @@
   font-weight: 800;
   color: var(--text-primary);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
+  max-width: 100%;
+  line-height: 1.35;
 }
 
 .scheduler-desc {
   font-size: 11px;
   color: var(--text-muted);
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 
 .scheduler-badge-cluster {
@@ -1880,6 +1897,9 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .scheduler-mode-badge.paper {
@@ -1899,6 +1919,8 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .scheduler-btn-trigger {
@@ -2561,7 +2583,7 @@
 }
 
 .paper-positions-table[data-density="comfortable"] tbody tr.paper-data-row td:first-child {
-  border-left: 3px solid color-mix(in srgb, var(--accent-cyan) 45%, var(--border-subtle));
+  border-left: 1px solid color-mix(in srgb, var(--accent-cyan) 45%, var(--border-subtle));
   border-radius: 8px 0 0 8px;
 }
 
@@ -3970,6 +3992,50 @@
 
 [data-theme="light"] .modal-action-btn.secondary:hover {
   background: #f1f5f9;
+}
+
+.algo-hrp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.algo-hrp-tile {
+  padding: 10px 12px;
+  background: var(--bg-section);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+}
+
+.algo-hrp-top,
+.algo-hrp-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.algo-hrp-name {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.algo-hrp-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.algo-hrp-sub span {
+  white-space: nowrap;
 }
 
 

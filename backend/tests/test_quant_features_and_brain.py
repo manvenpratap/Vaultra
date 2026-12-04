@@ -103,7 +103,7 @@ class TestQuantEnhancementsAndBrain(unittest.TestCase):
                     params={"fast_period": 20, "slow_period": 7},
                 )
                 self.assertEqual(rob["status"], "success")
-                self.assertEqual(rob["scorecard"]["total_tests"], 6)
+                self.assertEqual(rob["scorecard"]["total_tests"], 8)
                 test_ids = [t["id"] for t in rob["tests"]]
                 self.assertEqual(
                     test_ids,
@@ -114,6 +114,8 @@ class TestQuantEnhancementsAndBrain(unittest.TestCase):
                         "execution_delay",
                         "cross_symbol",
                         "period_stability",
+                        "cpcv_pbo",
+                        "romano_wolf_causal",
                     ],
                 )
                 self.assertIn("neighbor_results", rob["details"])

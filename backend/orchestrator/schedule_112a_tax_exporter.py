@@ -819,3 +819,158 @@ class Schedule112ATaxExporter:
             zf.writestr("README_CA_FILING_INSTRUCTIONS.txt", ca_readme)
 
         return zip_buffer.getvalue()
+
+    def generate_unified_tax_pack_xlsx(
+        self,
+        schedules: Dict[str, Any],
+        ais_reconciliation: Optional[Dict[str, Any]] = None,
+    ) -> bytes:
+        """
+        Build a multi-sheet, formula-live Excel (.xlsx) Tax & Audit Workbook via `openpyxl`
+        covering Executive Summary, Schedule 112A (LTCG), Schedule 111A (STCG), and Sec 234C.
+        """
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Font, PatternFill
+        from openpyxl.utils import get_column_letter
+
+        wb = Workbook()
+        fy = str(schedules.get("financial_year", "2024-25"))
+        summary = schedules.get("summary") or {}
+        inr_fmt = '₹#,##0.00'
+        hdr_fill = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")
+        hdr_font = Font(bold=True, color="38BDF8")
+        bold_font = Font(bold=True)
+
+        def _style_header(ws, n_cols: int):
+            for col in range(1, n_cols + 1):
+                c = ws.cell(row=1, column=col)
+                c.fill = hdr_fill
+                c.font = hdr_font
+                c.alignment = Alignment(horizontal="center", vertical="center")
+
+        def _autosize(ws):
+            for col_cells in ws.columns:
+                max_len = max((len(str(cell.value or "")) for cell in col_cells), default=10)
+                col_letter = get_column_letter(col_cells[0].column)
+                ws.column_dimensions[col_letter].width = min(42, max(12, max_len + 3))
+
+        # Sheet 1: Executive Summary (formula-linked to Schedules)
+        ws_sum = wb.active
+        ws_sum.title = "Executive Summary"
+        ws_sum.append(["MultiTrader Institutional Tax & ITR Audit Workbook", f"FY {fy}", f"AY {schedules.get('assessment_year', '2025-26')}"])
+        ws_sum["A1"].font = Font(bold=True, size=13)
+        ws_sum.append(["Metric", "Amount / Value", "Statutory Notes"])
+        for col in range(1, 4):
+            ws_sum.cell(row=2, column=col).fill = hdr_fill
+            ws_sum.cell(row=2, column=col).font = hdr_font
+
+        rows_112 = schedules.get("schedule_112a") or []
+        rows_111 = schedules.get("schedule_111a") or []
+        end_112 = max(2, len(rows_112) + 1)
+        end_111 = max(2, len(rows_111) + 1)
+
+        summary_rows = [
+            ("Gross LTCG (Sec 112A)", f"=SUM('Schedule 112A'!K2:K{end_112})" if rows_112 else 0.0, "12.5% above Rs 1,25,000 exemption"),
+            ("Sec 112A Exemption Utilized", float(summary.get("total_exemption_utilized_across_family", 0.0)), "Up to Rs 1,25,000 per taxpayer"),
+            ("Taxable LTCG (Sec 112A)", "=MAX(0, B3-B4)", "Live formula: Gross LTCG - Exemption"),
+            ("Estimated LTCG Tax (12.5%)", "=ROUND(B5*0.125, 2)", "Sec 112A slab rate"),
+            ("Gross STCG (Sec 111A)", f"=SUM('Schedule 111A'!J2:J{end_111})" if rows_111 else 0.0, "20.0% Budget 2024 STCG rate"),
+            ("Estimated STCG Tax (20.0%)", "=ROUND(MAX(0, B7)*0.20, 2)", "Sec 111A slab rate"),
+            ("Total Capital Gains Tax Liability", "=B6+B8", "Total estimated ITR liability"),
+        ]
+        for label, val, note in summary_rows:
+            ws_sum.append([label, val, note])
+            cell = ws_sum.cell(row=ws_sum.max_row, column=2)
+            cell.number_format = inr_fmt
+            if "Total" in label:
+                cell.font = bold_font
+                ws_sum.cell(row=ws_sum.max_row, column=1).font = bold_font
+
+        if ais_reconciliation:
+            ws_sum.append(["AIS Reconciliation Score (%)", float((ais_reconciliation.get("audit_readiness") or {}).get("score_pct", 0.0)), "26AS / SFT cross-verification"])
+        _autosize(ws_sum)
+
+        # Sheet 2: Schedule 112A (LTCG) with formula columns for Balance & Capital Gain
+        ws_112 = wb.create_sheet("Schedule 112A")
+        headers_112 = ["ISIN", "Security", "Qty", "Sale Price", "Consideration", "Transfer Exp", "Balance", "Orig Cost", "FMV 31Jan18", "Sec 55(2)(ac) Cost", "LTCG 112A", "Buy Date", "Sell Date", "PAN"]
+        ws_112.append(headers_112)
+        _style_header(ws_112, len(headers_112))
+        for idx, r in enumerate(rows_112, start=2):
+            ws_112.append([
+                r.get("isin", ""),
+                r.get("share_unit_name", ""),
+                int(r.get("num_shares_units", 0)),
+                float(r.get("sale_price_per_unit", 0.0)),
+                f"=C{idx}*D{idx}",
+                float(r.get("deductions_transfer_expenses", 0.0)),
+                f"=E{idx}-F{idx}",
+                float(r.get("cost_of_acquisition_original", 0.0)),
+                float(r.get("total_fair_market_value", 0.0)),
+                float(r.get("cost_of_acquisition_grandfathered", 0.0)),
+                f"=G{idx}-J{idx}",
+                r.get("buy_date", ""),
+                r.get("sell_date", ""),
+                r.get("pan", ""),
+            ])
+            for c_idx in (4, 5, 6, 7, 8, 9, 10, 11):
+                ws_112.cell(row=idx, column=c_idx).number_format = inr_fmt
+        if rows_112:
+            tot_r = len(rows_112) + 2
+            ws_112.append(["TOTAL", "", f"=SUM(C2:C{tot_r-1})", "", f"=SUM(E2:E{tot_r-1})", f"=SUM(F2:F{tot_r-1})", f"=SUM(G2:G{tot_r-1})", "", "", f"=SUM(J2:J{tot_r-1})", f"=SUM(K2:K{tot_r-1})", "", "", ""])
+            for c_idx in range(1, 15):
+                ws_112.cell(row=tot_r, column=c_idx).font = bold_font
+                if c_idx in (5, 6, 7, 10, 11):
+                    ws_112.cell(row=tot_r, column=c_idx).number_format = inr_fmt
+        _autosize(ws_112)
+
+        # Sheet 3: Schedule 111A (STCG)
+        ws_111 = wb.create_sheet("Schedule 111A")
+        headers_111 = ["ISIN", "Security", "Qty", "Buy Date", "Sell Date", "Days", "Sale Value", "Transfer Exp", "Cost Value", "STCG 111A", "Est Tax (20%)", "PAN"]
+        ws_111.append(headers_111)
+        _style_header(ws_111, len(headers_111))
+        for idx, r in enumerate(rows_111, start=2):
+            ws_111.append([
+                r.get("isin", ""),
+                r.get("share_unit_name", ""),
+                int(r.get("num_shares_units", 0)),
+                r.get("buy_date", ""),
+                r.get("sell_date", ""),
+                int(r.get("holding_days", 0)),
+                float(r.get("sale_value", 0.0)),
+                float(r.get("transfer_expenses", 0.0)),
+                float(r.get("cost_value", 0.0)),
+                f"=G{idx}-H{idx}-I{idx}",
+                f"=ROUND(MAX(0, J{idx})*0.20, 2)",
+                r.get("pan", ""),
+            ])
+            for c_idx in (7, 8, 9, 10, 11):
+                ws_111.cell(row=idx, column=c_idx).number_format = inr_fmt
+        if rows_111:
+            tot_r = len(rows_111) + 2
+            ws_111.append(["TOTAL", "", f"=SUM(C2:C{tot_r-1})", "", "", "", f"=SUM(G2:G{tot_r-1})", f"=SUM(H2:H{tot_r-1})", f"=SUM(I2:I{tot_r-1})", f"=SUM(J2:J{tot_r-1})", f"=SUM(K2:K{tot_r-1})", ""])
+            for c_idx in range(1, 13):
+                ws_111.cell(row=tot_r, column=c_idx).font = bold_font
+                if c_idx in (7, 8, 9, 10, 11):
+                    ws_111.cell(row=tot_r, column=c_idx).number_format = inr_fmt
+        _autosize(ws_111)
+
+        # Sheet 4: Section 234C Advance Tax
+        ws_234 = wb.create_sheet("Advance Tax 234C")
+        headers_234 = ["Quarter", "Due Date", "Statutory %", "Period LTCG", "Period STCG", "Tax Liability", "Cumulative Tax"]
+        ws_234.append(headers_234)
+        _style_header(ws_234, len(headers_234))
+        for q_row in schedules.get("advance_tax_schedule") or []:
+            ws_234.append([
+                q_row.get("quarter", ""),
+                q_row.get("due_date", ""),
+                float(q_row.get("target_cumulative_pct", 0.0)),
+                float(q_row.get("period_ltcg", 0.0)),
+                float(q_row.get("period_stcg", 0.0)),
+                float(q_row.get("tax_liability", 0.0)),
+                float(q_row.get("cumulative_tax_liability", 0.0)),
+            ])
+        _autosize(ws_234)
+
+        out_buf = io.BytesIO()
+        wb.save(out_buf)
+        return out_buf.getvalue()

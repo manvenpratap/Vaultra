@@ -308,6 +308,56 @@ DEFAULT_SYMBOL_SECTOR_MAP: Dict[str, str] = {
     "PNCINFRA": "Infrastructure"
 }
 
+_CANONICAL_SECTOR_ALIASES: Dict[str, str] = {
+    "financial": "Financials",
+    "financials": "Financials",
+    "financial services": "Financials",
+    "banking": "Financials",
+    "banking & financials": "Financials",
+    "it": "Technology",
+    "it / tech": "Technology",
+    "information technology": "Technology",
+    "technology": "Technology",
+    "energy & utilities": "Energy",
+    "energy": "Energy",
+    "oil & gas": "Energy",
+    "consumer staples": "FMCG",
+    "fmcg": "FMCG",
+    "healthcare": "Healthcare",
+    "pharma": "Healthcare",
+    "automobile": "Automobile",
+    "automobile & auto components": "Automobile",
+    "auto": "Automobile",
+    "industrials": "Industrials",
+    "capital goods": "Industrials",
+    "metals & mining": "Metals & Mining",
+    "metals": "Metals & Mining",
+    "materials": "Metals & Mining",
+    "communication": "Telecom",
+    "telecom": "Telecom",
+    "utilities": "Utilities",
+    "power": "Utilities",
+    "real estate": "Real Estate",
+    "realty": "Real Estate",
+    "chemicals": "Chemicals",
+    "infrastructure": "Infrastructure",
+    "consumer discretionary": "Consumer Discretionary",
+    "consumer services": "Consumer Discretionary",
+}
+
+
+def _normalize_sector(raw_sector: Optional[str], sym: str = "") -> str:
+    """Normalize Groww/NSE/broker sector labels into canonical DEFAULT_BENCHMARK_SECTORS keys."""
+    sym_u = (sym or "").upper().strip()
+    if sym_u in DEFAULT_SYMBOL_SECTOR_MAP:
+        return DEFAULT_SYMBOL_SECTOR_MAP[sym_u]
+    sec_s = (raw_sector or "").strip()
+    if not sec_s:
+        return "Other / Diversified"
+    mapped = _CANONICAL_SECTOR_ALIASES.get(sec_s.lower())
+    return mapped or sec_s
+
+
 # ─── SEBI Market-Cap Classification Knowledge Base ───────────────────────────
 # Large Cap: NIFTY 100 / Top 100 Indian Companies
 # Mid Cap: NIFTY Midcap 150 (Rank 101 - 250)
@@ -747,7 +797,7 @@ class MFOverlapEngine:
             for h in f["holdings"]:
                 sym = h["symbol"]
                 all_unique_symbols.add(sym)
-                sec = h["sector"]
+                sec = _normalize_sector(h.get("sector"), sym)
                 w_in_fund = h["weight"] / 100.0
                 stock_rupee_val = f_val * w_in_fund
 
@@ -809,7 +859,7 @@ class MFOverlapEngine:
                     if price > 0:
                         direct_price_map[sym] = float(price)
 
-                    sec = s.get("sector") or DEFAULT_SYMBOL_SECTOR_MAP.get(sym) or "Other / Diversified"
+                    sec = _normalize_sector(s.get("sector"), sym)
                     direct_sector_aggregate[sec] = direct_sector_aggregate.get(sec, 0.0) + val
                     if sec not in direct_sector_stocks:
                         direct_sector_stocks[sec] = []

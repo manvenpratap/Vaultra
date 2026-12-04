@@ -6,7 +6,7 @@ import {
   AlertTriangle,
   TrendingUp,
   Briefcase,
-  Sparkles,
+  Layers,
   RefreshCw,
   ShieldAlert,
   CheckCircle2,
@@ -437,7 +437,7 @@ export function MultibaggerResearchView() {
               className={`mb-mode-pill ${mode === 'themes' ? 'active' : ''}`}
               onClick={() => setMode('themes')}
             >
-              <Sparkles size={14} /> India Themes
+              <Layers size={14} /> India Themes
             </button>
             <SectionHelpButton guideKey="labMultibagger" title="Multibagger 8-Dimension Guide" />
           </div>
@@ -512,7 +512,7 @@ export function MultibaggerResearchView() {
                       <div className="mb-theme-tags">
                         {analysis.themes.map((t) => (
                           <span key={t.id} className="mb-theme-tag">
-                            <Sparkles size={11} /> {t.name} ({t.cycle_stage})
+                            <Layers size={11} /> {t.name} ({t.cycle_stage})
                           </span>
                         ))}
                       </div>
@@ -706,7 +706,7 @@ export function MultibaggerResearchView() {
       {/* ── MODE 3: INDIA THEMES SCREENER ── */}
       {mode === 'themes' && (
         <div className="glass-card mb-panel">
-          <h4 className="mb-panel-title"><Sparkles size={15} /> India Structural Themes</h4>
+          <h4 className="mb-panel-title"><Layers size={15} /> India Structural Themes</h4>
           <div className="mb-theme-selector">
             {themes.map((t) => (
               <button

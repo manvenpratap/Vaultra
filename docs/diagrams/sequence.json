@@ -2,45 +2,45 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "MultiTrader - Basket Order Execution Sequence",
+    "title": "Vaultra - Multi-Broker Pro-Rata & Algo Order Execution Sequence",
     "output": "sequence.html",
     "column_fit": "spread",
     "animation": "trace",
     "quality_profile": "showcase"
   },
   "participants": [
-    { "id": "ui", "type": "frontend", "label": "Trader UI", "sublabel": "React Vite" },
-    { "id": "api", "type": "backend", "label": "FastAPI Core", "sublabel": "Order Handler" },
-    { "id": "risk", "type": "security", "label": "Risk Sentinel", "sublabel": "Margin Validator" },
-    { "id": "router", "type": "backend", "label": "Order Router", "sublabel": "Async Dispatcher" },
-    { "id": "zerodha", "type": "external", "label": "Zerodha API", "sublabel": "Kite Connect" },
-    { "id": "upstox", "type": "external", "label": "Upstox API", "sublabel": "Upstox V2" },
-    { "id": "db", "type": "database", "label": "SQLite DB", "sublabel": "Fills & P&L" }
+    { "id": "ui", "type": "frontend", "label": "Web / Mobile", "sublabel": "React + Capacitor" },
+    { "id": "api", "type": "backend", "label": "FastAPI Core", "sublabel": "Order & Algo API" },
+    { "id": "risk", "type": "security", "label": "Risk Gate", "sublabel": "VPIN · PSR · Margin" },
+    { "id": "router", "type": "backend", "label": "Hamilton & SOR", "sublabel": "Spread + Pro-Rata" },
+    { "id": "zerodha", "type": "external", "label": "Zerodha API", "sublabel": "4 Family Vaults" },
+    { "id": "upstox", "type": "external", "label": "Upstox API", "sublabel": "1 Vault (Static IP)" },
+    { "id": "db", "type": "database", "label": "SQLite & Tax", "sublabel": "Fills + 35 Sieves" }
   ],
   "segments": [
-    { "from": 150, "to": 260, "label": "Order Initiation" },
-    { "from": 270, "to": 390, "label": "Broker Fanout" },
-    { "from": 400, "to": 510, "label": "Fills & Telemetry" }
+    { "from": 150, "to": 265, "label": "Pre-Flight & Toxicity Check" },
+    { "from": 275, "to": 395, "label": "Concurrent Broker Fanout" },
+    { "from": 405, "to": 520, "label": "Fill Capture, Tax & MTM" }
   ],
   "messages": [
-    { "id": "m1", "from": "ui", "to": "api", "y": 160, "label": "POST /api/orders/basket", "variant": "emphasis" },
-    { "id": "m2", "from": "api", "to": "risk", "y": 190, "label": "Validate Margins & Limits", "variant": "security" },
-    { "id": "m3", "from": "risk", "to": "router", "y": 230, "label": "Risk Approved", "variant": "emphasis" },
-    { "id": "m4", "from": "router", "to": "zerodha", "y": 280, "label": "POST /orders (4 Accts)", "variant": "emphasis" },
-    { "id": "m5", "from": "router", "to": "upstox", "y": 310, "label": "POST /order (1 Acct)", "variant": "emphasis" },
-    { "id": "m6", "from": "zerodha", "to": "router", "y": 340, "label": "Zerodha Fills", "variant": "return" },
-    { "id": "m7", "from": "upstox", "to": "router", "y": 375, "label": "Upstox Fills", "variant": "return" },
-    { "id": "m8", "from": "router", "to": "db", "y": 415, "label": "Record Executed Legs", "variant": "emphasis" },
-    { "id": "m9", "from": "db", "to": "api", "y": 450, "label": "Commit Confirmed", "variant": "return" },
-    { "id": "m10", "from": "api", "to": "ui", "y": 485, "label": "Broadcast Live P&L", "variant": "return" }
+    { "id": "m1", "from": "ui", "to": "api", "y": 160, "label": "POST /api/orders/basket or /algos/deploy", "variant": "emphasis" },
+    { "id": "m2", "from": "api", "to": "risk", "y": 195, "label": "Check Margins, VPIN Toxicity & PSR >= 75%", "variant": "security" },
+    { "id": "m3", "from": "risk", "to": "router", "y": 235, "label": "Approved -> Hamilton Apportionment", "variant": "emphasis" },
+    { "id": "m4", "from": "router", "to": "zerodha", "y": 285, "label": "Async Dispatch + Auto SL (4 Accts)", "variant": "emphasis" },
+    { "id": "m5", "from": "router", "to": "upstox", "y": 318, "label": "Async Dispatch via Proxy (1 Acct)", "variant": "emphasis" },
+    { "id": "m6", "from": "zerodha", "to": "router", "y": 350, "label": "Kite Fill Confirmations", "variant": "return" },
+    { "id": "m7", "from": "upstox", "to": "router", "y": 385, "label": "Upstox Fill Confirmation", "variant": "return" },
+    { "id": "m8", "from": "router", "to": "db", "y": 425, "label": "Persist Fills & Realized P&L", "variant": "emphasis" },
+    { "id": "m9", "from": "db", "to": "api", "y": 460, "label": "Update Tax Ledger & 112A State", "variant": "return" },
+    { "id": "m10", "from": "api", "to": "ui", "y": 495, "label": "Stream Live MTM via WebSocket", "variant": "return" }
   ],
   "activations": [
-    { "participant": "api", "from": 160, "to": 490, "type": "backend" },
-    { "participant": "risk", "from": 190, "to": 235, "type": "security" },
-    { "participant": "router", "from": 230, "to": 425, "type": "backend" },
-    { "participant": "db", "from": 420, "to": 455, "type": "database" }
+    { "participant": "api", "from": 160, "to": 500, "type": "backend" },
+    { "participant": "risk", "from": 195, "to": 240, "type": "security" },
+    { "participant": "router", "from": 235, "to": 430, "type": "backend" },
+    { "participant": "db", "from": 425, "to": 465, "type": "database" }
   ],
   "cards": [
-    { "dot": "emerald", "title": "Zero API Fee Concurrent Routing", "items": ["All 5 family accounts triggered simultaneously via async IO", "Single failure triggers automated alert without stalling other accounts"] }
+    { "dot": "emerald", "title": "Hamilton Apportionment & Hedge-First Execution", "items": ["Zero lost fractional lots across 5 family vaults with round-robin / staggered turn rotation", "Spreads buy hedge wing first, protect entries with MPP limit collars, and attach 30% SL"] }
   ]
 }

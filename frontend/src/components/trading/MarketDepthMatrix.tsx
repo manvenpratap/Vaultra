@@ -375,10 +375,34 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
           </span>
         </div>
 
+        <div
+          className="depth-kpi-item"
+          data-tooltip="VPIN (Volume-Synchronized Probability of Informed Trading), Kyle's Lambda price impact (bps), and Cumulative Volume Delta"
+        >
+          <span className="depth-kpi-label">VPIN / KYLE λ</span>
+          <span
+            className="depth-kpi-val mono"
+            style={{
+              color: depthData?.is_toxic_flow
+                ? 'var(--loss-red)'
+                : (depthData?.vpin ?? 0) > 0.35
+                ? 'var(--accent-amber)'
+                : 'var(--profit-green)',
+            }}
+          >
+            {((depthData?.vpin ?? 0) * 100).toFixed(1)}% &middot; {(depthData?.kyle_lambda_bps ?? 0).toFixed(2)} bps
+            {depthData?.is_toxic_flow && (
+              <small style={{ color: 'var(--loss-red)', fontWeight: 700, marginLeft: '5px' }}>
+                TOXIC
+              </small>
+            )}
+          </span>
+        </div>
+
         <div className="depth-kpi-item">
-          <span className="depth-kpi-label">TOTAL BOOK VALUE</span>
+          <span className="depth-kpi-label">BOOK VALUE / CVD</span>
           <span className="depth-kpi-val mono">
-            ₹{((depthData?.total_bid_val || 0) / 1e7).toFixed(2)}Cr / ₹{((depthData?.total_ask_val || 0) / 1e7).toFixed(2)}Cr
+            ₹{((depthData?.total_bid_val || 0) / 1e7).toFixed(2)}Cr / {depthData?.cvd != null ? `${depthData.cvd >= 0 ? '+' : ''}${depthData.cvd}` : '0'}
           </span>
         </div>
 

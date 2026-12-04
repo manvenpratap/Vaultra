@@ -5,14 +5,14 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
     title: 'Research & Algos Hub Overview',
     badge: 'QUANT LAB // HUB INDEX',
     summary:
-      'Institutional quantitative research workstation covering Market Intelligence (7-Agent AI Consensus, Mood, RRG, Macro Timezones, Second Brain), Alpha Screeners (Multibagger, VCP, Stockbee, Pairs, Exhaustion), Options & SMC, 12 Index Algos, and the 13-Model Backtest Engine.',
+      'Institutional quantitative research workstation covering Market Intelligence (7-Agent AI Consensus, Mood, RRG, Macro Timezones, Second Brain), Alpha Screeners (Multibagger, VCP, Stockbee, Kalman & 3-Leg Johansen Pairs, Exhaustion), Options & SMC, 12 Index Algos, and the 27-Model Backtest Engine.',
     diagram: {
       title: 'Signal Discovery -> Validation -> Live Execution Loop',
       flow: [
-        { title: '1. Discover Setups', sub: 'Screeners + 7-Agent Signals + SMC', tone: 'indigo' },
-        { title: '2. Backtest & 6-Test Stress', sub: 'Zero Look-Ahead + MC + WFE', tone: 'cyan' },
+        { title: '1. Discover Setups', sub: 'Screeners · 7-Agent · Market-Lab 5Y', tone: 'indigo' },
+        { title: '2. Backtest & 8-Test Stress', sub: 'CPCV/PBO + Romano-Wolf + Meta-Label', tone: 'cyan' },
         { title: '3. Paper Sandbox / Second Brain', sub: 'Forward Paper Blotter + Survival', tone: 'amber' },
-        { title: '4. Live OMS / 12 Algos', sub: 'Risk Guards + Half-Kelly Sizing', tone: 'emerald' },
+        { title: '4. Live OMS / 12 Algos', sub: 'GJR-GARCH Kelly + HRP + Quant Gate', tone: 'emerald' },
       ],
     },
     features: ['Direct entry cards into all 20+ specialized research, scanner, derivatives, algo, and backtest modules.'],
@@ -27,8 +27,8 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
       title: 'Quant Studio Modules',
       flow: [
         { title: 'Market Intel', sub: '7-Agent AI · Mood · RRG', tone: 'indigo' },
-        { title: 'Screeners & Options', sub: 'VCP · Pairs · Strategy Builder', tone: 'cyan' },
-        { title: 'Algos & Backtest', sub: '12 Algos · 13 Models + 6 Tests', tone: 'emerald' },
+        { title: 'Screeners & Options', sub: 'VCP · Kalman/Johansen · SABR', tone: 'cyan' },
+        { title: 'Algos & Backtest', sub: '12 Algos · 24+ Models + 8 Tests', tone: 'emerald' },
       ],
     },
     features: ['Zero look-ahead backtests, empirical statutory fee deductions, and closed-loop post-mortem learning.'],
@@ -270,29 +270,29 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   labPairs: {
-    title: 'Statistical Arbitrage — Cointegrated Pairs',
-    badge: 'ALPHA SCREENERS // PAIRS MEAN REVERSION',
+    title: 'Statistical Arbitrage — Kalman Pairs & Johansen Baskets',
+    badge: 'ALPHA SCREENERS // KALMAN + JOHANSEN',
     summary:
-      'Scans sector peer pairs (e.g., HDFCBANK/ICICIBANK, TCS/INFY, COALINDIA/NTPC) using Engle-Granger / OLS hedge ratios and rolling Z-scores to trade market-neutral spread divergences.',
+      'Scans sector peer pairs (HDFCBANK/ICICIBANK, TCS/INFY, etc.) using statsmodels AIC ADF cointegration, state-space Kalman Filter dynamic hedge ratio β_t, and 3-leg Johansen Trace Test sector baskets.',
     diagram: {
-      title: 'Market-Neutral Z-Score Entry & Convergence',
+      title: 'Dynamic Kalman β_t & Johansen Basket Pipeline',
       flow: [
-        { title: 'Fit Hedge Ratio β', sub: 'ln(P_A) = α + β·ln(P_B) + ε', tone: 'indigo' },
-        { title: 'Compute Spread Z-Score', sub: 'Z = (ε_t - μ_60) / σ_60', tone: 'cyan' },
+        { title: 'Fit OLS + Kalman Filter β_t', sub: 'Adapts hedge ratio in real time', tone: 'indigo' },
+        { title: 'AIC ADF & Johansen Trace', sub: 'Verify stationarity + 3-leg coint.', tone: 'cyan' },
         { title: 'Enter on |Z| >= 2.0', sub: 'Short expensive leg + Long cheap leg', tone: 'amber' },
         { title: 'Close on Mean Reversion |Z| <= 0.3', sub: 'Beta-neutral alpha harvested', tone: 'emerald' },
       ],
     },
     calculations: [
       {
-        name: 'Pairs Log-Spread & Standard Score (Z)',
-        formula: 'Spread_t = ln(Price_A) - β * ln(Price_B)\nZ_t = (Spread_t - Rolling_Mean(Spread, 60)) / Rolling_Std(Spread, 60)',
+        name: 'Pairs Log-Spread, Kalman Drift & Standard Score (Z)',
+        formula: 'Spread_t = ln(Price_A) - β_t * ln(Price_B)\nZ_t = (Spread_t - Rolling_Mean(Spread, 60)) / Rolling_Std(Spread, 60)',
         example:
-          'HDFC/ICICI hedge β = 1.05. Rolling spread σ = 0.018. Today spread drops -0.041 below mean -> Z = -0.041 / 0.018 = -2.28σ -> Buy HDFC + Short 1.05× ICICI notional targeting convergence back to 0σ!',
+          'HDFC/ICICI OLS β = 1.05 vs Kalman β_t = 1.09 (+3.8% drift). Rolling spread drops -2.28σ below mean -> Execute β-weighted Pair Basket targeting 0σ reversion.',
       },
     ],
-    features: ['Correlation, half-life reversion days, p-value cointegration status, and live Z-score signals.'],
-    tips: ['Always size both legs strictly equal by β-adjusted rupee value (NOT equal share counts!) to stay market-neutral.'],
+    features: ['Kalman β_t & beta drift %, statsmodels AIC ADF p-value, half-life τ, and 3-leg Johansen sector basket cards.'],
+    tips: ['Check Johansen Trace > Critical 5% and watch Kalman β drift before sizing when sector leaders decouple structurally.'],
   },
 
   labExhaustion: {
@@ -320,54 +320,54 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   labStrategyBuilder: {
-    title: 'Derivatives Strategy Builder & Black-Scholes Payoff',
-    badge: 'OPTIONS // MULTI-LEG STRATEGY',
+    title: 'Derivatives Strategy Builder — Black-76, 2nd-Order Greeks & Fill Realism',
+    badge: 'OPTIONS // BLACK-76 & TAYLOR ATTRIBUTION',
     summary:
-      'Construct multi-leg Nifty/BankNifty/Sensex option & futures structures across 16 outlook templates, inspect live option chain strikes, Black-Scholes Greeks, T+0 vs Expiry SVG payoff curves, Probability of Profit (POP), and 1SD/2SD bands.',
+      'Construct multi-leg Nifty/BankNifty/Sensex option & futures structures across 16 templates using Black-76 forward pricing, XBOM 252-day trading-session fractions, exact vollib IV inversion, 1st + 2nd-order Greeks (Delta..Vanna/Volga/Charm), Taylor P&L attribution, and bid/ask fill realism + Dalal Street statutory fees.',
     diagram: {
-      title: 'Multi-Leg Option Pricing & Risk Envelope Pipeline',
+      title: 'Black-76 Forward Pricing, 2nd-Order Greeks & Execution Pipeline',
       flow: [
-        { title: 'Select Underlying & Expiry', sub: 'Spot Price + Live IV Chain', tone: 'indigo' },
-        { title: 'Assemble Strategy Legs', sub: 'Bull Call Spread · Iron Condor · Ratio', tone: 'cyan' },
-        { title: 'Black-Scholes Valuation Engine', sub: 'Leg Δ, Γ, Θ, ν + Margin Est', tone: 'amber' },
-        { title: 'T+N Payoff Curve + Execute Basket', sub: 'Max Profit/Loss, Breakevens & POP%', tone: 'emerald' },
+        { title: 'Infer Forward F + XBOM T', sub: 'Live Fut / PCP F · Session Calendar', tone: 'indigo' },
+        { title: 'Invert True Market IV', sub: 'vollib Black-76 (Zero 15% fallback)', tone: 'cyan' },
+        { title: '1st/2nd Order Greeks + Fill Mode', sub: 'Δ,Γ,Θ,ν + Vanna/Volga/Charm + Bid/Ask', tone: 'amber' },
+        { title: 'Taylor P&L Attr + NRML Basket', sub: 'Exact statutory fee & POP envelope', tone: 'emerald' },
       ],
     },
     calculations: [
       {
-        name: 'Iron Condor Margin Risk vs Probability of Profit',
-        formula: 'Max_Profit = Net_Credit_Per_Share * Lot_Size\nMax_Loss = (Wing_Width - Net_Credit) * Lot_Size\nExpected_Move_1SD = Spot * IV * sqrt(DTE / 365)',
+        name: '2nd-Order Taylor P&L Attribution & Bid/Ask Fill Drag',
+        formula: 'dPnL ≈ Δ·dS + ½Γ·dS² + Θ·dDays + ν·dVol + Vanna·dS·dVol + ½Volga·dVol² - Fees',
         example:
-          'NIFTY @ 24,500, IV 13.5%, DTE = 7 -> 1SD Move = 24,500 × 0.135 × sqrt(7/365) = ±458 pts (Range 24,042–24,958). Sell 24,050PE/24,950CE + Buy 23,850PE/25,150CE (200pt wing) for ₹52 credit: Max Profit ₹3,900/lot, Max Loss (200-52)×75 = ₹11,100, POP ≈ 68%!',
+          'Select Fill: Cross Bid/Ask vs Patient Limit vs Theoretical Mid to inspect true execution slippage & STT/stamp/exchange statutory drag on spread expected value.',
       },
     ],
-    features: ['16 prebuilt directional/volatility/income templates, T+0 decay slider, P&L shock matrix, and multi-leg NRML order routing.'],
-    tips: ['Always define wing stops on non-directional credit strategies so sudden black-swan gaps carry capped maximum risk!'],
+    features: ['16 prebuilt strategy templates, Fill Mode selector (Cross Bid/Ask, Limit, Mid), Vanna/Volga/Charm & Taylor P&L decomposition.'],
+    tips: ['Inspect Vanna & Volga on short straddles/condors before RBI/Fed events—spot crashes spike IV simultaneously via negative Vanna!'],
   },
 
   labOptions: {
-    title: 'Radial Option Clock & Open Interest Matrix',
-    badge: 'OPTIONS // OI VELOCITY & MAX PAIN',
+    title: 'Option Clock, GEX/Vanna Walls & SABR/SVI Vol Smile',
+    badge: 'OPTIONS // SABR SMILE & GEX PROFILE',
     summary:
-      'Time-segmented intraday Option Clock tracking delta Call/Put OI additions alongside full strike-level OI buildup, Put-Call Ratio (PCR), Implied Volatility Skew, and D3 Option-Writer Max Pain payout curve.',
+      'Time-segmented intraday Option Clock, live strike OI buildup, Put-Call Ratio, Dealer GEX + Net Vanna exposure, ±1σ Expected Move bands, and Hagan 2002 SABR + Gatheral SVI volatility smile calibration flagging overpriced wings vs cheap tails.',
     diagram: {
-      title: 'Max Pain & Intraday OI Velocity Flow',
+      title: 'SABR/SVI Smile Calibration & Dealer Gamma/Vanna Flow',
       flow: [
-        { title: 'Live NSE Option Chain', sub: 'Call & Put OI + IV per Strike', tone: 'indigo' },
-        { title: 'Segment Intraday Time Slots', sub: 'Option Clock 15m/30m momentum', tone: 'cyan' },
-        { title: 'Compute PCR + Max Pain Strike', sub: 'Strike minimizing total buyer payout', tone: 'amber' },
+        { title: 'Live NSE OC + Forward F', sub: 'Exact vollib market IV per strike', tone: 'indigo' },
+        { title: 'Fit SABR (Hagan) + SVI', sub: 'Identify rich wings vs cheap tails', tone: 'cyan' },
+        { title: 'Compute GEX, Flip & Vanna', sub: 'Pinning vs volatile dealer flow', tone: 'amber' },
       ],
     },
     calculations: [
       {
-        name: 'Put-Call Ratio (PCR) & Max Pain Strike Formulation',
-        formula: 'PCR = Total_Put_OI / Total_Call_OI\nWriter_Loss(K) = Σ_{i} [Put_OI_i * max(0, K_i - K) + Call_OI_i * max(0, K - K_i)] * LotSize\nMax_Pain = argmin_K Writer_Loss(K)',
+        name: 'Dealer GEX, Net Vanna & Wing Mispricing Edge',
+        formula: 'Edge_Vol(K) = Market_IV(K) - SABR_Model_IV(K)\nOverpriced_Wing if Edge >= +1.0 vol pt | Cheap_Tail if Edge <= -1.0 pt',
         example:
-          'Total Put OI 4.8 Cr / Call OI 3.2 Cr -> PCR = 1.50 (Strong Put writing support; caution above 1.75 overbought). Max Pain curve trough @ 24,400 acts as expiry pinning magnet.',
+          '25,800 CE trades at 14.1% Market IV while SABR fit suggests 12.7% (+1.4 pt rich wing) -> Sell overpriced wing, hedge or buy underpriced OTM Put tail!',
       },
     ],
-    features: ['Interactive SVG Radial Option Clock rings, Apex strike buildup breakdown, and D3 Max Pain curve.'],
-    tips: ['High PCR (>1.35) rising alongside Call Short-Covering signals strong institutional support below current spot.'],
+    features: ['SVG SABR vs SVI Volatility Smile Overlay, Net Vanna Cr & Gamma Flip telemetry, Radial Option Clock, and D3 Max Pain curve.'],
+    tips: ['Positive Dealer GEX pins intraday range around Max Pain; negative GEX + negative Net Vanna amplifies trending breakouts.'],
   },
 
   labSmc: {
@@ -500,27 +500,27 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   labAlgosAllocation: {
-    title: '12-Algo Daily Margin Recycling & Monthly Heatmap',
-    badge: '12 ALGOS // CAPITAL ALLOCATION',
+    title: '12-Algo Margin Recycling, Ledoit-Wolf HRP & GARCH Kelly',
+    badge: '12 ALGOS // HRP & CAPITAL ALLOCATION',
     summary:
-      'Visualizes how staggering non-overlapping Nifty/Sensex expiry windows recycles ₹3,25,000 base margin across ₹10,85,000 worth of standalone intraday strategy deployments (3.34x efficiency), alongside monthly P&L heatmaps.',
+      'Visualizes how staggering non-overlapping Nifty/Sensex expiry windows recycles ₹3,25,000 base margin across ₹10,85,000 standalone margin (3.34x efficiency), paired with Ledoit-Wolf Hierarchical Risk Parity (HRP) clustering & GJR-GARCH(1,1,1)-t volatility-targeted Fractional Kelly capital allocation.',
     diagram: {
-      title: 'Staggered Capital Recycling Timeline',
+      title: 'HRP Clustering & GJR-GARCH Volatility Targeting',
       flow: [
-        { title: 'Daytime Basket Window 1', sub: 'Deploys ₹2.0L -> Closes 11:30', tone: 'indigo' },
-        { title: 'Margin Released 100%', sub: 'Same ₹2.0L recycled!', tone: 'cyan' },
-        { title: 'Afternoon Window 2 / Sensex Expiry', sub: 'Re-deploys into next setup', tone: 'emerald' },
+        { title: 'Daily Correlation & Drawdowns', sub: 'Ledoit-Wolf Shrinkage + Ward Linkage', tone: 'indigo' },
+        { title: 'GJR-GARCH(1,1,1)-t Vol Scalar', sub: 'target_vol / forecast_vol ∈ [0.25, 1.5]', tone: 'cyan' },
+        { title: 'Staggered Capital & 1/2-Kelly', sub: 'Div. Ratio + Risk Parity per Algo', tone: 'emerald' },
       ],
     },
     calculations: [
       {
-        name: 'Margin Efficiency Multiplier',
-        formula: 'Recycling_Multiplier = Sum(Standalone_Strategy_Margins) / Peak_Concurrent_Day_Capital',
-        example: '12 algos individually need ₹10.85L, yet never overlap peak concurrent margin beyond ₹3.25L -> ₹10.85L / ₹3.25L = 3.34x ROI boost on margin!',
+        name: 'GARCH-Targeted Kelly & Diversification Ratio',
+        formula: 'Div_Ratio = (w · σ) / sqrt(w^T Σ w)\nVol_Scalar = clamp(Target_Vol_15% / GARCH_Annual_Vol, 0.25, 1.50)',
+        example: 'GJR-GARCH forecasts 16.52% annualized vol -> Scalar = 15% / 16.52% = 0.908× Fractional Kelly size across HRP clustered weights.',
       },
     ],
-    features: ['Monthly return heatmap, peak margin utilization chart, and weekday allocation schedule.'],
-    tips: ['Never manually hold losing intraday option legs past 15:15—doing so breaks the nightly recycling budget for next-morning algos.'],
+    features: ['Monthly return heatmap, peak margin chart, live HRP weight grid, Diversification Ratio, and GJR-GARCH Kelly scaling.'],
+    tips: ['Never manually hold losing intraday option legs past 15:15 IST; auto square-off protects the next morning margin pool.'],
   },
 
   labAlgosStrategies: {
@@ -634,10 +634,10 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   backtestOverview: {
-    title: '13-Model Institutional Backtest Engine',
+    title: '27-Model Institutional Backtest Engine',
     badge: 'BACKTEST // ZERO LOOK-AHEAD ENGINE',
     summary:
-      'Point-in-time VectorBT/NumPy strategy simulator testing 16 models (SMA, EMA, RSI, MACD, BB, Supertrend, Donchian, Dual Momentum, Connors RSI(2), Keltner Squeeze, Weinstein, Darvas, Chandelier, SDA2, Double Momentum, KAMA) under zero look-ahead t+1 Open fills, trailing stops, break-even ratchets, 2026 Indian taxes, and plain-language health verdicts.',
+      'Point-in-time NumPy/SciPy strategy simulator testing 27 preset models (16 core quant models + 11 Market-Lab vectorized swing/intraday models across 515 NSE 5Y bars) under zero look-ahead t+1 Open fills, trailing stops, break-even ratchets, 2026 Indian taxes, and plain-language health verdicts.',
     diagram: {
       title: 'Zero Look-Ahead Simulation Loop (t -> t+1)',
       flow: [
@@ -730,26 +730,26 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   backtestRobustness: {
-    title: '6-Test Institutional Robustness Battery',
-    badge: 'BACKTEST // ADVERSARIAL STRESS',
+    title: '8-Test Institutional Robustness Battery & Meta-Labeling',
+    badge: 'BACKTEST // ADVERSARIAL & CAUSAL STRESS',
     summary:
-      'Subjects your strategy to 6 harsh real-world failure tests simultaneously: (1) Monte Carlo Trade Shuffling, (2) Synthetic OHLC Candle Noise Injection, (3) Parameter Neighborhood Plateaus (±20%), (4) +1-Bar Execution Delay, (5) Cross-Symbol Sector Peers, and (6) Rolling Sub-Period Stability.',
+      'Subjects your strategy to 8 institutional overfitting & causality tests simultaneously: (1) Monte Carlo Shuffling, (2) ±0.15% OHLC Noise Perturbation, (3) Parameter Plateau (±20%), (4) +1-Bar Execution Delay, (5) Cross-Symbol Sector Peers, (6) Rolling Sub-Period Stability, (7) Combinatorial Purged CV C(6,3)=20 & PBO%, and (8) Romano-Wolf Stepdown + Rulelint Zero-Lookahead Causal Audit, plus Purged-CV Triple-Barrier Meta-Labeling.',
     diagram: {
-      title: '6-Gate Institutional Stress Checklist',
+      title: '8-Gate Institutional Stress & Meta-Label Checklist',
       branches: [
-        { group: 'Execution & Data Noise', items: ['MC Sequence Resampling', '±ATR Random OHLC Wick Noise', '+1 Bar Execution Delay Penalty'], tone: 'rose' },
-        { group: 'Structure & Generalization', items: ['Parameter Plateau (±20% neighbors)', '4 Unseen Sector Peers', 'Rolling Yearly Regime Win Rate'], tone: 'emerald' },
+        { group: 'Noise, Lag & CPCV', items: ['MC Sequence Resampling', '±0.15% OHLC Wick Noise', 'CPCV C(6,3)=20 (Embargo=5) -> PBO%'], tone: 'rose' },
+        { group: 'Causality & Meta-Labeling', items: ['Rulelint Prefix-Truncation (0 leaks)', 'Romano-Wolf Stepdown p-value', 'Triple-Barrier P(Hit 2R before 1R)'], tone: 'emerald' },
       ],
     },
     calculations: [
       {
-        name: 'Parameter Plateau Stability Criterion',
-        formula: 'Neighbor_Pass_Rate = Count(Sharpe(p ± 20%) >= 0.70 * Sharpe(p*)) / Total_Neighbors',
-        example: 'EMA(9, 21) achieves Sharpe 1.80. If EMA(7, 17), EMA(8, 19), EMA(10, 23), EMA(11, 25) all score Sharpe 1.45–1.75 (broad mountain peak) -> PASSES plateau stability! Single lonely spike = Overfit!',
+        name: 'Bailey–López de Prado PBO & Triple-Barrier Kelly Multiplier',
+        formula: 'PBO = % of C(6,3)=20 IS Champions scoring below median OOS Sharpe\nMeta_Kelly_Mult ∈ [0.25x, 1.50x] from P(Hit +2R before -1R | Causal Bar-t Features)',
+        example: 'CPCV PBO = 15% (<50% target), Causal Audit = 0 mismatches, and Triple-Barrier Logistic Meta-Labeler predicts P(2R) = 60% -> Scale trade size ×0.96 Kelly.',
       },
     ],
-    features: ['Scorecard summarizing Pass/Fail across all 6 stress dimensions with 1-click live deployment safety rating.'],
-    tips: ['Only deploy capital live to strategies scoring >= 5/6 on the Institutional Robustness Battery!'],
+    features: ['8-Test Scorecard, CPCV/PBO, Meta-Label & Causal Audit strip, QuantStats HTML tearsheet, and Market-Lab 11 strategies + 7 exit rules.'],
+    tips: ['Require >= 6/8 Robustness passes, PBO < 50%, and 0 prefix-truncation lookahead errors before arming a strategy live!'],
   },
 
   backtestOptimize: {
@@ -778,10 +778,10 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   backtestCompare: {
-    title: 'Multi-Strategy Tearsheet Comparator',
+    title: 'Multi-Strategy Leaderboard & Romano-Wolf Multiple Testing',
     badge: 'BACKTEST // UNIVERSE COMPARISON',
     summary:
-      'Runs all quantitative strategy archetypes side-by-side on the identical symbol, timeframe, capital, and Indian tax assumptions—ranking them cleanly by Net Return %, Sharpe, Max Drawdown, Win Rate, and Profit Factor.',
+      'Runs all quantitative strategy archetypes side-by-side on the identical symbol, timeframe, capital, and Indian tax assumptions—ranking them cleanly with Romano-Wolf stepdown multiple-testing p-values (RW p-val) to separate genuine alpha from data-mining luck.',
     diagram: {
       title: 'Apple-to-Apple Strategy Tournament',
       flow: [

@@ -84,6 +84,45 @@ def test_exhaustion_reversal_detection():
     assert atr > 0.0
 
     import asyncio
+    import pandas as pd
+
+    # Deterministic climax-top & washout-bottom history checks (independent of live market day volatility)
+    dates = [f"2026-07-{i:02d}" for i in range(1, 61)]
+    base = np.full(60, 100.0)
+    climax_df = pd.DataFrame({
+        "DATE": dates,
+        "OPEN": base.copy(),
+        "HIGH": base + 0.5,
+        "LOW": base - 0.5,
+        "CLOSE": base.copy(),
+        "VOLUME": np.full(60, 10000.0),
+    })
+    climax_df.loc[59, ["OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]] = [108.0, 114.0, 106.0, 107.0, 35000.0]
+
+    washout_df = pd.DataFrame({
+        "DATE": dates,
+        "OPEN": base.copy(),
+        "HIGH": base + 0.5,
+        "LOW": base - 0.5,
+        "CLOSE": base.copy(),
+        "VOLUME": np.full(60, 10000.0),
+    })
+    washout_df.loc[59, ["OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]] = [96.0, 99.0, 88.0, 98.0, 30000.0]
+
+    class _MockHistService:
+        async def get_stock_history(self, ticker, start_date, end_date):
+            if ticker == "RELIANCE.NS":
+                return climax_df
+            if ticker == "TCS.NS":
+                return washout_df
+            return pd.DataFrame()
+
+    det_rep: ExhaustionScanReport = asyncio.run(ExhaustionReversalEngine(_MockHistService()).scan_exhaustion_reversals(force_refresh=True))
+    assert det_rep.climax_tops_count >= 1
+    assert det_rep.washout_bottoms_count >= 1
+    assert any(c.pattern_type == "CLIMAX_TOP" and c.symbol == "RELIANCE" for c in det_rep.candidates)
+    assert any(c.pattern_type == "WASHOUT_BOTTOM" and c.symbol == "TCS" for c in det_rep.candidates)
+
     rep: ExhaustionScanReport = asyncio.run(engine.scan_exhaustion_reversals())
     assert isinstance(rep.candidates, list)
     assert rep.climax_tops_count >= 0
@@ -99,11 +138,13 @@ def test_api_endpoints():
     assert "cointegrated_pairs_count" in pair_resp
     assert len(pair_resp["pairs"]) >= 2
 
-    # Test /api/market-intel/exhaustion-reversals
+    # Test /api/market-intel/exhaustion-reversals (live market may legitimately have 0 climax/washout days)
     exh_resp = asyncio.run(get_exhaustion_reversals(force_refresh=True))
     assert "candidates" in exh_resp
+    assert isinstance(exh_resp["candidates"], list)
     assert "climax_tops_count" in exh_resp
-    assert len(exh_resp["candidates"]) >= 2
+    assert "washout_bottoms_count" in exh_resp
+    assert exh_resp.get("total_scanned", 0) >= 20
 
     # Test /api/market-intel/pairs/execute
     from unittest.mock import MagicMock, AsyncMock

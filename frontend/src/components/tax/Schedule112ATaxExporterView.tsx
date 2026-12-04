@@ -44,6 +44,7 @@ import {
   getSchedule112ACsvUrl,
   getSchedule111ACsvUrl,
   getUnifiedTaxPackZipUrl,
+  getTaxUnifiedPackXlsxUrl,
   getTaxExecutiveSummaryHtmlUrl,
   Schedule112AResult
 } from '../../utils/api';
@@ -310,6 +311,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             title="Download complete CA Tax Audit Pack (ZIP) containing 112A, 111A, 234C, AIS matrix, Family JSON, and Executive HTML report"
           >
             <Archive size={14} /> CA Filing Pack (ZIP)
+          </a>
+
+          <a
+            href={getTaxUnifiedPackXlsxUrl(fy, accountId)}
+            download={`Unified_Tax_Pack_FY${fy}.xlsx`}
+            className="itr-btn itr-btn-secondary"
+            title="Download formula-live 4-sheet Excel Workbook (.xlsx) with Schedule 112A, 111A, 234C & Executive Summary"
+          >
+            <FileSpreadsheet size={13} /> Export Excel (.xlsx)
           </a>
 
           <a

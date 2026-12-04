@@ -453,3 +453,42 @@ async def get_market_lab_adaptive_rotation(
 ) -> Dict[str, Any]:
     """Run monthly rolling out-of-sample walk-forward strategy rotation across Market-Lab daily history."""
     return await asyncio.to_thread(get_adaptive_rotation_report, force_refresh)
+
+
+@router.post("/meta-label")
+async def evaluate_meta_labeling_endpoint(req: BacktestRunRequest) -> Dict[str, Any]:
+    """Run Purged-CV Triple-Barrier Meta-Labeling (P(Hit 2R before 1R SL) & Kelly multiplier)."""
+    import datetime as dt
+    from orchestrator.meta_labeling import evaluate_triple_barrier_meta_labeling
+
+    to_dt = dt.datetime.strptime(req.to_date, "%Y-%m-%d").date() if req.to_date else dt.date.today()
+    from_dt = dt.datetime.strptime(req.from_date, "%Y-%m-%d").date() if req.from_date else (to_dt - dt.timedelta(days=3 * 365))
+    df = await backtest_engine.data_service.get_stock_history(req.symbol, from_dt, to_dt)
+    if df.empty or len(df) < 50:
+        raise HTTPException(status_code=400, detail=f"Insufficient historical bars for {req.symbol}")
+    df = df.dropna(subset=["CLOSE"]).copy()
+    bm_df = await backtest_engine.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
+    sig_df = backtest_engine._generate_signals(
+        df, req.strategy_type, req.params, bm_df=bm_df, noise_filter=req.noise_filter, direction=req.direction
+    )
+    res = await asyncio.to_thread(evaluate_triple_barrier_meta_labeling, sig_df, sig_df.get("signal"))
+    return {"symbol": req.symbol, "strategy": req.strategy_type, **res}
+
+
+@router.post("/audit")
+async def audit_strategy_causality_endpoint(req: BacktestRunRequest) -> Dict[str, Any]:
+    """Run Rulelint prefix-truncation zero-lookahead and ledger conservation checks."""
+    import datetime as dt
+    from orchestrator.backtest_robustness import audit_backtest_causality_and_ledger
+
+    to_dt = dt.datetime.strptime(req.to_date, "%Y-%m-%d").date() if req.to_date else dt.date.today()
+    from_dt = dt.datetime.strptime(req.from_date, "%Y-%m-%d").date() if req.from_date else (to_dt - dt.timedelta(days=2 * 365))
+    df = await backtest_engine.data_service.get_stock_history(req.symbol, from_dt, to_dt)
+    if df.empty or len(df) < 60:
+        raise HTTPException(status_code=400, detail=f"Insufficient historical bars for {req.symbol}")
+    bm_df = await backtest_engine.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
+    res = await asyncio.to_thread(
+        audit_backtest_causality_and_ledger,
+        backtest_engine, df.dropna(subset=["CLOSE"]).copy(), bm_df, req.strategy_type, req.params, req.initial_capital
+    )
+    return {"symbol": req.symbol, "strategy": req.strategy_type, **res}

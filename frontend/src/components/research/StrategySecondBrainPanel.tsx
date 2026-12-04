@@ -7,7 +7,6 @@ import {
   FilePlus2,
   Search,
   ShieldAlert,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
@@ -331,7 +330,7 @@ export function StrategySecondBrainPanel() {
                     onClick={handleSavePostMortemInsight}
                     disabled={saving}
                   >
-                    <Sparkles size={13} aria-hidden="true" />
+                    <BookOpen size={13} aria-hidden="true" />
                     Archive Diagnosis to Brain
                   </button>
                 )}

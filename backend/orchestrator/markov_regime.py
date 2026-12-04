@@ -50,6 +50,67 @@ DEFAULT_LOOKBACK_YEARS = 10
 RISK_FREE_ANNUAL = 0.065  # Indian 91-day T-bill / sovereign yield proxy for CAPM beta adjustment
 
 
+def compute_garch_vol_forecast(
+    daily_returns: np.ndarray,
+    target_annual_vol_pct: float = 15.0,
+) -> Dict[str, Any]:
+    """
+    Fit asymmetric GJR-GARCH(1,1,1) with Student-t innovations via `arch` to forecast
+    next-day & 5-day conditional volatility and compute inverse-vol position scaling.
+    """
+    rets = np.asarray(daily_returns, dtype=float)
+    rets = rets[np.isfinite(rets)]
+    if len(rets) < 60:
+        return {"status": "insufficient_data", "next_day_annual_vol_pct": None, "vol_target_scalar": 1.0}
+
+    realized_20d = float(np.std(rets[-20:], ddof=1) * math.sqrt(252.0) * 100.0) if len(rets) >= 20 else 0.0
+    try:
+        from arch import arch_model
+
+        pct_rets = np.clip(rets * 100.0, -25.0, 25.0)
+        am = arch_model(pct_rets, vol="GARCH", p=1, o=1, q=1, dist="t", rescale=False)
+        res = am.fit(disp="off", show_warning=False)
+        fcast = res.forecast(horizon=5, reindex=False)
+        vars_pct2 = fcast.variance.iloc[-1].to_numpy(dtype=float)
+        next_1d_vol = math.sqrt(max(float(vars_pct2[0]), 1e-8) * 252.0)
+        next_5d_vol = math.sqrt(max(float(np.mean(vars_pct2)), 1e-8) * 252.0)
+        gamma_asym = float(res.params.get("gamma[1]", 0.0))
+        alpha_p = float(res.params.get("alpha[1]", 0.0))
+        beta_p = float(res.params.get("beta[1]", 0.0))
+        persistence = alpha_p + beta_p + 0.5 * gamma_asym
+        scalar = max(0.25, min(1.5, float(target_annual_vol_pct) / max(next_1d_vol, 1.0)))
+        vol_regime = (
+            "EXPANDING_STRESS" if next_1d_vol > max(22.0, realized_20d * 1.15)
+            else ("CONTRACTING_CALM" if next_1d_vol < 12.5 else "NORMAL")
+        )
+        return {
+            "status": "ok",
+            "model": "GJR-GARCH(1,1,1)-t",
+            "next_day_annual_vol_pct": round(next_1d_vol, 2),
+            "vol_5d_forecast_pct": round(next_5d_vol, 2),
+            "realized_20d_vol_pct": round(realized_20d, 2),
+            "asymmetry_gamma": round(gamma_asym, 4),
+            "persistence": round(persistence, 4),
+            "vol_target_scalar": round(scalar, 3),
+            "target_annual_vol_pct": target_annual_vol_pct,
+            "vol_regime": vol_regime,
+        }
+    except Exception:
+        scalar = max(0.25, min(1.5, float(target_annual_vol_pct) / max(realized_20d, 1.0)))
+        return {
+            "status": "realized_fallback",
+            "model": "EWMA_REALIZED",
+            "next_day_annual_vol_pct": round(realized_20d, 2),
+            "vol_5d_forecast_pct": round(realized_20d, 2),
+            "realized_20d_vol_pct": round(realized_20d, 2),
+            "asymmetry_gamma": 0.0,
+            "persistence": 0.0,
+            "vol_target_scalar": round(scalar, 3),
+            "target_annual_vol_pct": target_annual_vol_pct,
+            "vol_regime": "NORMAL",
+        }
+
+
 def _solve_stationary_distribution(P: np.ndarray) -> np.ndarray:
     """Solve pi @ P = pi subject to sum(pi) = 1, pi >= 0."""
     k = P.shape[0]
@@ -530,10 +591,12 @@ class MarkovRegimeEngine:
             for t in range(T - tail_n, T)
         ]
 
+        garch_vol = compute_garch_vol_forecast(rets_1d)
+
         return {
             "status": "ok",
             "available": True,
-            "model": "3-State Gaussian HMM (Baum-Welch EM) + Empirical Markov Chain",
+            "model": "3-State Gaussian HMM (Baum-Welch EM) + Empirical Markov Chain + GJR-GARCH(1,1,1)",
             "symbols": {"index": "^NSEI", "volatility": "^INDIAVIX"},
             "lookback_years": lookback_years,
             "sample_start": dates_str[0],
@@ -546,6 +609,7 @@ class MarkovRegimeEngine:
             "latest_nifty": round(float(closes[-1]), 2),
             "latest_vix": round(float(vixes[-1]), 2),
             "latest_daily_return_pct": round(float(rets_1d[-1]) * 100.0, 2),
+            "garch_volatility": garch_vol,
             "current_regime": REGIME_ORDER[current_state_idx],
             "current_probabilities": {
                 name: round(float(current_probs[i]), 6) for i, name in enumerate(REGIME_ORDER)

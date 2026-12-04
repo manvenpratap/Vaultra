@@ -7,7 +7,7 @@ import {
   X,
   ChevronDown,
   ChevronRight,
-  Sparkles,
+  Command,
 } from 'lucide-react';
 import { NAV_SECTIONS, SubNavItem, findNavMatch, hasDescendantPath } from '../../navigation/navRoutes';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
@@ -611,7 +611,7 @@ export function Sidebar() {
             aria-keyshortcuts="Control+K Meta+K"
           >
             <span className="sidebar-quick-content">
-              <Sparkles size={14} className="sidebar-quick-icon" />
+              <Command size={14} className="sidebar-quick-icon" />
               <span className="sidebar-quick-label">AI Wealth Command</span>
             </span>
             <span className="sidebar-quick-kbd">CMD+K</span>

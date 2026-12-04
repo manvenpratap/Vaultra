@@ -3643,6 +3643,38 @@ async def export_unified_tax_pack_zip(
     )
 
 
+@router.get("/tax/unified-pack/export-xlsx")
+async def export_unified_tax_pack_xlsx(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """Exports formula-live multi-sheet Excel (.xlsx) Tax & ITR Audit Workbook via openpyxl."""
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+    from orchestrator.ais_tax_reconciler import AisTaxReconciler
+
+    exporter = Schedule112ATaxExporter(trades)
+    sched_res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
+    ais_res = AisTaxReconciler(trades=trades).reconcile(financial_year=fy, account_id=account_id or "ALL")
+    xlsx_bytes = exporter.generate_unified_tax_pack_xlsx(sched_res, ais_res)
+
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="MultiTrader_Tax_Workbook_FY_{fy}.xlsx"'}
+    )
+
+
 # ── Tax Audit Vault & Historical Filing Archive ───────────────────────────────
 
 @router.get("/tax/vault")

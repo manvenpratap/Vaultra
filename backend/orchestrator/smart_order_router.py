@@ -383,6 +383,7 @@ class SmartOrderRouter:
             price_improvement_total = round(price_improvement_per_unit * quantity, 2)
         else:
             better_price_broker = "ZERODHA" if z_venue else "UPSTOX"
+            price_improvement_per_unit = 0.0
             price_improvement_total = 0.0
 
         # Statutory cost differential (only positive when both venues are active)
@@ -544,6 +545,17 @@ class SmartOrderRouter:
 
         reason_str = " ".join(rationale_reasons)
 
+        from orchestrator.quant_analytics import compute_orderflow_imbalance
+        active_venue = z_venue if (recommended_broker == "ZERODHA" and z_venue) else (u_venue or z_venue)
+        act_depth = (active_venue or {}).get("depth") or {}
+        micro = compute_orderflow_imbalance(act_depth.get("bids") or [], act_depth.get("asks") or [])
+        toxicity_warning = bool(ot_upper == "MARKET" and micro.get("is_toxic_flow"))
+        if toxicity_warning:
+            reason_str = (
+                f"{reason_str} [VPIN {micro['vpin']:.2f} / Kyle λ {micro['kyle_lambda_bps']:.1f} bps: "
+                f"elevated institutional toxicity — consider LIMIT near microprice ₹{micro['microprice']:.2f}]"
+            ).strip()
+
         return {
             "symbol": sym_clean,
             "quantity": quantity,
@@ -576,6 +588,8 @@ class SmartOrderRouter:
             "total_financial_advantage_rupees": total_advantage,
             "depth_comparison": depth_comparison,
             "depth_exhaustion_warning": depth_comparison.get("zerodha_exhausted", False) or depth_comparison.get("upstox_exhausted", False),
+            "microstructure": micro,
+            "toxicity_warning": toxicity_warning,
             "reasoning": reason_str
         }
 

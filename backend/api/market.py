@@ -648,6 +648,10 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
         "asks": asks,
         "ofi_top5": ofi_metrics["ofi"],
         "ofi_bias": ofi_metrics["bias"],
+        "vpin": ofi_metrics.get("vpin", 0.0),
+        "kyle_lambda_bps": ofi_metrics.get("kyle_lambda_bps", 0.0),
+        "cvd": ofi_metrics.get("cvd", 0),
+        "is_toxic_flow": ofi_metrics.get("is_toxic_flow", False),
         "total_bid_qty": total_bid_qty,
         "total_ask_qty": total_ask_qty,
         "total_bid_val": round(cum_b_val, 2),
@@ -2987,6 +2991,25 @@ async def _scan_cross_vault_arbitrage(
     }
 
 
+def _resolve_arbitrage_clients(orchestrator: Any, pm: Any) -> tuple[Any, Any]:
+    zerodha_client = None
+    upstox_client = None
+    clients = []
+    if orchestrator:
+        cls = getattr(orchestrator, "clients", [])
+        clients.extend(list(cls.values()) if isinstance(cls, dict) else list(cls))
+    if pm and hasattr(pm, "get_all_brokers"):
+        clients.extend(pm.get_all_brokers() or [])
+
+    for c in clients:
+        b_name = getattr(c, "broker_name", "")
+        if b_name == "zerodha" and not zerodha_client:
+            zerodha_client = c
+        elif b_name == "upstox" and not upstox_client:
+            upstox_client = c
+    return zerodha_client, upstox_client
+
+
 @router.get("/cross-vault-arbitrage")
 async def get_cross_vault_arbitrage(
     request: Request,
@@ -3015,21 +3038,7 @@ async def get_cross_vault_arbitrage(
             universe.append(sym)
 
     # Locate Zerodha and Upstox clients
-    zerodha_client = None
-    upstox_client = None
-    clients = []
-    if orchestrator:
-        cls = getattr(orchestrator, "clients", [])
-        clients.extend(list(cls.values()) if isinstance(cls, dict) else list(cls))
-    if pm and hasattr(pm, "get_all_brokers"):
-        clients.extend(pm.get_all_brokers() or [])
-
-    for c in clients:
-        b_name = getattr(c, "broker_name", "")
-        if b_name == "zerodha" and not zerodha_client:
-            zerodha_client = c
-        elif b_name == "upstox" and not upstox_client:
-            upstox_client = c
+    zerodha_client, upstox_client = _resolve_arbitrage_clients(orchestrator, pm)
 
     data = await _scan_cross_vault_arbitrage(
         symbols=universe,
@@ -3078,9 +3087,13 @@ async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExec
         except Exception:
             pass
 
+    zerodha_client, upstox_client = _resolve_arbitrage_clients(orchestrator, pm)
+
     scan_res = await _scan_cross_vault_arbitrage(
         symbols=[sym],
-        user_holdings=holdings
+        user_holdings=holdings,
+        zerodha_client=zerodha_client,
+        upstox_client=upstox_client,
     )
 
     opp = next((o for o in scan_res.get("opportunities", []) if o["symbol"] == sym), None)

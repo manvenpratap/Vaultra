@@ -80,18 +80,18 @@ class TestNSEEventCalendar(unittest.TestCase):
         self.assertFalse(self.calendar.is_trading_holiday(reg_day))
 
     def test_tuesday_expiry_holiday_shift(self):
-        # 2026-02-17 is Mahashivratri (Tuesday!)
-        # FinNifty weekly expiry normally falls on Tuesday, but must shift to Monday 2026-02-16
-        tue_holiday = date(2026, 2, 17)
+        # 2026-03-03 is Holi (Tuesday on official 2026 NSE calendar!)
+        # FinNifty weekly expiry normally falls on Tuesday, but must shift to Monday 2026-03-02
+        tue_holiday = date(2026, 3, 3)
         self.assertTrue(self.calendar.is_trading_holiday(tue_holiday))
 
-        # Anchor date: Sunday before Mahashivratri
-        anchor = date(2026, 2, 15)
+        # Anchor date: Sunday before Holi
+        anchor = date(2026, 3, 1)
         resolved = self.calendar.resolve_weekly_expiry(target_weekday=1, anchor_date=anchor)
-        self.assertEqual(resolved["nominal_date"], "2026-02-17")
+        self.assertEqual(resolved["nominal_date"], "2026-03-03")
         self.assertTrue(resolved["is_shifted"])
-        self.assertEqual(resolved["effective_date"], "2026-02-16")  # Shifted to Monday
-        self.assertIn("Mahashivratri", str(resolved["shift_reason"]))
+        self.assertEqual(resolved["effective_date"], "2026-03-02")  # Shifted to Monday
+        self.assertIn("Holi", str(resolved["shift_reason"]))
 
     def test_holding_collision_detector(self):
         # Holding across RBI MPC decision on 2026-02-06

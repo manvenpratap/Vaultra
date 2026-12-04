@@ -3155,3 +3155,16 @@
     margin-left: 0;
   }
 }
+
+.bt-meta-audit-strip {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0 16px;
+}
+
+@media (max-width: 768px) {
+  .bt-meta-audit-strip {
+    flex-direction: column;
+  }
+}

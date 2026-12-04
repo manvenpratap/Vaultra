@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { 
   Newspaper, 
   ExternalLink, 
-  Sparkles, 
+  Cpu, 
   TrendingUp, 
   TrendingDown, 
   Zap, 
@@ -258,7 +258,7 @@ export function MarketNewsFeed() {
         <div className="rebalance-signals-panel">
           <div className="rebalance-signals-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Sparkles size={18} color="var(--accent-amber)" />
+              <Cpu size={18} color="var(--accent-amber)" />
               <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--accent-amber)' }}>
                 AI News-Driven Portfolio Rebalancing Signals ({suggestions.length})
               </h3>
@@ -375,7 +375,7 @@ export function MarketNewsFeed() {
           role="tab"
           aria-selected={filterMode === 'suggestions_only'}
         >
-          <Sparkles size={13} className="news-tab-icon" color="var(--accent-amber)" />
+          <Cpu size={13} className="news-tab-icon" color="var(--accent-amber)" />
           <span>AI Rebalance Signals</span>
           <span className="news-tab-count mono">{suggestions.length}</span>
         </button>
@@ -542,7 +542,7 @@ export function MarketNewsFeed() {
             {selectedNews.ai_suggestion && (
               <div style={{ background: 'rgba(255, 171, 0, 0.1)', border: '1px solid var(--accent-amber)', padding: '14px', borderRadius: '8px', marginBottom: '20px' }}>
                 <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-amber)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Sparkles size={14} /> AI REBALANCING RECOMMENDATION
+                  <Cpu size={14} /> AI REBALANCING RECOMMENDATION
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--text-primary)', marginBottom: '8px' }}>
                   {selectedNews.ai_suggestion.reasoning}

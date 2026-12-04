@@ -10,9 +10,8 @@ import {
   scanFiveMarketDesks
 } from '../utils/api';
 import { 
-  Sparkles, 
   CheckCircle2, 
-  XCircle, 
+  XCircle,  
   Search, 
   RefreshCw, 
   ShieldAlert, 
@@ -214,11 +213,11 @@ export function AICommand() {
       case 'DERIVATIVES_HEDGE':
         return <span className="category-badge-hedge"><ShieldCheck size={10} style={{ display: 'inline', marginRight: 4 }} /> DERIVATIVES COVERAGE</span>;
       case 'LONG_TERM_OPPORTUNITY':
-        return <span className="category-badge-tech" style={{ borderColor: 'rgba(0, 245, 212, 0.3)', color: 'var(--accent-cyan)', background: 'rgba(0, 245, 212, 0.08)' }}><Sparkles size={10} style={{ display: 'inline', marginRight: 4 }} /> LONG-TERM OPPORTUNITY</span>;
+        return <span className="category-badge-tech" style={{ borderColor: 'rgba(0, 245, 212, 0.3)', color: 'var(--accent-cyan)', background: 'rgba(0, 245, 212, 0.08)' }}><TrendingUp size={10} style={{ display: 'inline', marginRight: 4 }} /> LONG-TERM OPPORTUNITY</span>;
       case 'RISK_ALERT':
         return <span className="category-badge-rebalance" style={{ borderColor: 'rgba(255, 23, 68, 0.3)', color: 'var(--loss-red)', background: 'rgba(255, 23, 68, 0.08)' }}><AlertTriangle size={10} style={{ display: 'inline', marginRight: 4 }} /> RISK ALERT</span>;
       default:
-        return <span className="category-badge-tech"><Sparkles size={10} style={{ display: 'inline', marginRight: 4 }} /> TECHNICAL TRADE</span>;
+        return <span className="category-badge-tech"><Activity size={10} style={{ display: 'inline', marginRight: 4 }} /> TECHNICAL TRADE</span>;
     }
   };
 
@@ -761,7 +760,7 @@ export function AICommand() {
               className={`ai-tab-btn ${filterTab === 'active' ? 'active' : ''}`}
               onClick={() => setFilterTab('active')}
             >
-              <Sparkles size={15} />
+              <Cpu size={15} />
               <span>Active AI Signals</span>
               <span className="ai-tab-badge">{activeSignals.length}</span>
             </button>
@@ -1103,7 +1102,7 @@ export function AICommand() {
                   primaryAction={{
                     label: "Scan Portfolio & Hedging",
                     onClick: handlePortfolioScan,
-                    icon: <Sparkles size={14} />
+                    icon: <Search size={14} />
                   }}
                   secondaryAction={{
                     label: "Scan Nifty 50 Universe",
@@ -1315,7 +1314,7 @@ export function AICommand() {
         alignItems: 'center', 
         gap: '8px'
       }}>
-        <Sparkles size={13} color="var(--color-accent)" />
+        <ShieldCheck size={13} color="var(--color-accent)" />
         <span>All AI suggestions are aligned to your personal investment profile and long-term horizon. Not financial advice.</span>
         {profile?.completed && <span style={{ color: 'var(--color-accent)', fontWeight: 600 }}>Profile: {profile.goal?.replace(/_/g, ' ')} · {profile.horizon}</span>}
       </div>

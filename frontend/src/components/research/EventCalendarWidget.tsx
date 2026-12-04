@@ -236,7 +236,7 @@ export function EventCalendarWidget() {
           </div>
           {report.active_expiry_shifts.map((shift, idx) => (
             <div key={idx} className="event-shifted-item">
-              ⚠️ <strong>{shift.affected_index}</strong> weekly expiry shifted from{' '}
+              <AlertTriangle size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} aria-hidden="true" /><strong>{shift.affected_index}</strong> weekly expiry shifted from{' '}
               <span className="font-mono text-amber">{shift.nominal_date}</span> to{' '}
               <span className="font-mono text-emerald" style={{ fontWeight: 700 }}>
                 {shift.shifted_to_date}

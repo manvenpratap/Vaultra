@@ -331,7 +331,7 @@ def render_cover_page(doc):
     p_desc = doc.add_paragraph()
     r_desc = p_desc.add_run(
         "Consolidated Multi-Broker Family Trading Workstation · Zero-Cloud Credential Vault · "
-        "Dual Workspace Cockpit · 12-Algo Portfolio & Intraday Scheduler · Cross-Platform Mobile Apps"
+        "Market-Lab 515-Stock Quant Engine · Awesome-Quant Institutional Analytics · 36 Statutory Tax Sieves · Cross-Platform Mobile Apps"
     )
     r_desc.font.name = 'Segoe UI'
     r_desc.font.size = Pt(10)
@@ -353,12 +353,12 @@ def render_cover_page(doc):
     set_table_borders(meta_table, color="CBD5E1", sz="4")
 
     rows_data = [
-        ("System Release", "Vaultra Institutional Workstation v2.5.0"),
+        ("System Release", "Vaultra Institutional Workstation v3.0.0"),
         ("Classification", "Technical Specification & Architecture Reference"),
         ("Security Standard", "Hardware-Bound AES-256-CBC (Fernet) Local Vault · Zero-Cloud Storage"),
         ("Supported Brokers", "Zerodha (Kite Connect v3 / TOTP) & Upstox (Developer API v2/v3)"),
-        ("Target Workflows", "Multi-Broker Order Routing, Dual Quant Cockpit, SMC Radar, 12-Algo Portfolios"),
-        ("Documentation Date", "November 2026 · Confidential & Proprietary"),
+        ("Target Workflows", "Multi-Broker SOR/VPIN, Dual Quant Cockpit, SABR/SVI Vol Smile, HRP/GJR-GARCH, 27 Backtest Models & 36 Tax Sieves"),
+        ("Documentation Date", "December 2026 · Confidential & Proprietary"),
     ]
 
     for i, (k, v) in enumerate(rows_data):
@@ -413,9 +413,12 @@ PART_ASSETS = {
     "Part 3": [
         ("assets/screenshot_quantlab_cockpit.png", "Dual Workspace Cockpit: SMC Scanner + Option Clock Matrix Side-by-Side"),
         ("assets/screenshot_smc_scatter.png", "Cartesian Dispersion Map: Momentum vs Zone Distance with Smart Focus-10 Labels"),
+        ("assets/screenshot_options_smile.png", "Black-76 Vollib IV Inversion, Hagan 2002 SABR / Gatheral SVI Volatility Smile & 2nd-Order Greeks"),
+        ("assets/screenshot_pairs_johansen.png", "State-Space Kalman Dynamic Hedge Beta & 3-Leg Johansen Trace Cointegration Baskets"),
     ],
     "Part 4": [
-        ("assets/screenshot_algo_marketplace.png", "12-Algo Quantitative Portfolio & Active Paper Trading Blotter"),
+        ("assets/screenshot_algo_marketplace.png", "12-Algo Quantitative Portfolio: Ledoit-Wolf HRP, GJR-GARCH Kelly & Paper Blotter"),
+        ("assets/screenshot_backtest_robustness.png", "Institutional 8-Test Robustness Battery: CPCV/PBO, Romano-Wolf & Rulelint Causal Audit"),
     ],
     "Part 5": [
         ("assets/screenshot_trading.png", "Trading Terminal: Charting, Level-2 Depth Matrix & Order Execution Router"),
@@ -444,6 +447,7 @@ PART_ASSETS = {
     ],
     "Part 11": [
         ("assets/screenshot_reports.png", "Reports & Tax P&L Ledger: Capital Gains STCG/LTCG & Dividend Yield"),
+        ("assets/screenshot_tax_harvesting_consolidated.png", "36-Module Statutory Tax Hub, Schedule 112A & Formula Excel Workbook"),
     ],
 }
 
@@ -618,7 +622,7 @@ def build_docx_from_md(md_file_path, output_docx_path):
 
             # Insert screenshots/diagrams mapped to this Part
             for part_key, assets in PART_ASSETS.items():
-                if part_key in h_text:
+                if h_text.startswith(f"{part_key}:"):
                     for img_file, caption in assets:
                         add_image_with_caption(doc, img_file, caption)
             continue

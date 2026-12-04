@@ -52,7 +52,8 @@ import {
   clearClosedPaperPositions,
   cancelAlgoStrategy,
   updateAlgoRiskGuards,
-  triggerKillSwitchFlatten
+  triggerKillSwitchFlatten,
+  fetchAlgoHrpAllocation
 } from '../../utils/api';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
@@ -1039,6 +1040,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
   const [showTelemetryDrawer, setShowTelemetryDrawer] = useState<boolean>(false);
   const [isTriggeringNow, setIsTriggeringNow] = useState<boolean>(false);
   const [triggerNotice, setTriggerNotice] = useState<string | null>(null);
+  const [hrpAlloc, setHrpAlloc] = useState<any>(null);
+
+  useEffect(() => {
+    if (activeSection !== 'allocation') return;
+    let active = true;
+    fetchAlgoHrpAllocation(selectedCapital, slippage, 0.5)
+      .then((res) => { if (active && res) setHrpAlloc(res); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [activeSection, selectedCapital, slippage]);
 
   // Deployment state
   const [deployStatus, setDeployStatus] = useState<'IDLE' | 'DEPLOYING' | 'DEPLOYED'>('IDLE');
@@ -1650,16 +1661,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                   {schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'Live Multi-Broker' : 'Paper Trading Engine'}
                 </span>
                 {schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? (
-                  <span className="scope-pill-tag individual" style={{ marginLeft: '6px' }}>
+                  <span className="scope-pill-tag individual">
                     Single Vault Target
                   </span>
                 ) : (
-                  <span className="scope-pill-tag consolidated" style={{ marginLeft: '6px' }}>
+                  <span className="scope-pill-tag consolidated">
                     Consolidated Family (4 Vaults)
                   </span>
                 )}
                 {schedulerStatus?.is_holiday && (
-                  <span className="scheduler-mode-badge" style={{ background: 'rgba(239, 68, 68, 0.2)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.4)', marginLeft: '6px' }}>
+                  <span className="scheduler-mode-badge" style={{ background: 'rgba(239, 68, 68, 0.2)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.4)' }}>
                     Holiday: {schedulerStatus.holiday}
                   </span>
                 )}
@@ -1668,7 +1679,6 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                     className="scheduler-mode-badge"
                     title={schedulerStatus.survival_guard.reason}
                     style={{
-                      marginLeft: '6px',
                       background: schedulerStatus.survival_guard.state === 'SURVIVAL_TRIGGERED'
                         ? 'var(--loss-red-soft)'
                         : schedulerStatus.survival_guard.state === 'HEALTHY_POSITIVE_EDGE'
@@ -1686,7 +1696,6 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                     className="scheduler-mode-badge"
                     title={schedulerStatus.promotion_readiness.note}
                     style={{
-                      marginLeft: '6px',
                       background: schedulerStatus.promotion_readiness.ready ? 'var(--profit-green-soft)' : 'var(--bg-section)',
                       color: 'var(--text-primary)',
                       border: '1px solid var(--border-color)',
@@ -1942,16 +1951,23 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     const getPnlTone = (val: number, pos = 'is-profit', neg = 'is-loss', flat = 'is-flat') =>
       val > 0 ? pos : val < 0 ? neg : flat;
 
-    const formatCompactTs = (raw?: string) => {
+    const formatCompactTs = (raw?: string, fallbackPos?: any) => {
       if (!raw) return '—';
       const cleaned = raw.replace(/\s*IST$/i, '').trim();
-      const m = cleaned.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const m = cleaned.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2}(?::\d{2})?)/);
       if (m) {
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const mon = months[Number(m[2]) - 1] || m[2];
-        return `${Number(m[3])} ${mon} ${m[4]}`;
+        return `${String(Number(m[3])).padStart(2, '0')} ${mon} · ${m[4]}`;
       }
-      return cleaned.slice(0, 14);
+      const posId = String(fallbackPos?.position_id || '');
+      const idDate = posId.match(/(\d{4})-(\d{2})-(\d{2})$/);
+      const timeOnly = cleaned.match(/^(\d{2}:\d{2}(?::\d{2})?)/);
+      if (idDate && timeOnly) {
+        const mon = months[Number(idDate[2]) - 1] || idDate[2];
+        return `${String(Number(idDate[3])).padStart(2, '0')} ${mon} · ${timeOnly[1]}`;
+      }
+      return cleaned.slice(0, 18);
     };
 
     const formatExitReason = (reason?: string) => {
@@ -1959,7 +1975,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
         case 'KILL_SWITCH':
           return 'Kill-Switch';
         case 'INTRADAY_SQUARE_OFF_1515':
-          return '15:15 Auto';
+          return 'Auto Square-Off';
         case 'MANUAL_SQUARE_OFF':
           return 'Squared Off';
         case 'DISARMED':
@@ -2380,7 +2396,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                                 <div className="cell-metric-pair">
                                   <span className="cell-primary">₹{Number(pos.entry_price || 0).toFixed(2)}</span>
                                   <span className="sub-metric" title={pos.entry_time || ''}>
-                                    {formatCompactTs(pos.entry_time || '09:20 IST')}
+                                    {formatCompactTs(pos.entry_time || '09:20 IST', pos)}
                                   </span>
                                 </div>
                               </td>
@@ -2393,8 +2409,8 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                                   >
                                     {isClosed
                                       ? (Math.abs(realizedVal) < 0.005 && Math.abs(effectivePx - Number(pos.entry_price || 0)) < 0.005
-                                          ? `No Exit Tick · ${formatExitReason(pos.exit_reason) || formatCompactTs(pos.exit_time || '15:15')}`
-                                          : `Exit ${formatCompactTs(pos.exit_time || '15:15')}`)
+                                          ? `No Exit Tick · ${formatExitReason(pos.exit_reason) || formatCompactTs(pos.exit_time || '15:15', pos)}`
+                                          : `Exit ${formatCompactTs(pos.exit_time || '15:15', pos)}`)
                                       : 'Live Tick'}
                                   </span>
                                 </div>
@@ -2432,8 +2448,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                                   <div className="paper-status-stack" title={pos.exit_time || ''}>
                                     <span className="paper-status-pill is-closed">CLOSED</span>
                                     <span className="paper-status-time sub-metric">
-                                      {formatCompactTs(pos.exit_time || '15:15 IST')}
-                                      {pos.exit_reason ? ` · ${formatExitReason(pos.exit_reason)}` : ''}
+                                      {formatExitReason(pos.exit_reason) || 'Settled'}
                                     </span>
                                   </div>
                                 ) : (
@@ -2568,7 +2583,8 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                               <div className="paper-mobile-detail-item">
                                 <span>Entry / Exit</span>
                                 <strong className="mono">
-                                  {pos.entry_time || '09:20'} {isClosed ? `→ ${pos.exit_time || '15:15'}` : '(Open)'}
+                                  {formatCompactTs(pos.entry_time || '09:20', pos)}{' '}
+                                  {isClosed ? `→ ${formatCompactTs(pos.exit_time || '15:15', pos)}` : '(Open)'}
                                 </strong>
                               </div>
                               <div className="paper-mobile-detail-item">
@@ -3350,6 +3366,38 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               )}
             </div>
           </div>
+
+          {hrpAlloc?.strategies?.length > 0 && (
+            <div className="algo-bento-card">
+              <div className="algo-card-header">
+                <div>
+                  <h3 className="algo-card-title">Ledoit-Wolf HRP &amp; GARCH-Targeted Fractional Kelly</h3>
+                  <p className="algo-card-desc">
+                    Hierarchical Risk Parity clustered weights across IA-1..IA-12 paired with GJR-GARCH(1,1,1)-t volatility scaling
+                    {hrpAlloc.garch_volatility?.next_day_annual_vol_pct ? ` (Forecast Vol: ${hrpAlloc.garch_volatility.next_day_annual_vol_pct}% · ${hrpAlloc.garch_volatility.regime || 'NORMAL'})` : ''}.
+                  </p>
+                </div>
+                <span className="algo-efficiency-badge mono">
+                  Div. Ratio {hrpAlloc.diversification_ratio ?? '—'}x
+                </span>
+              </div>
+              <div className="algo-hrp-grid">
+                {hrpAlloc.strategies.slice(0, 12).map((s: any) => (
+                  <div key={s.code} className="algo-hrp-tile font-mono">
+                    <div className="algo-hrp-top">
+                      <strong>{s.code}</strong>
+                      <span className="text-cyan">{s.hrp_weight_pct}%</span>
+                    </div>
+                    <div className="algo-hrp-name">{s.name}</div>
+                    <div className="algo-hrp-sub">
+                      <span>HRP: {formatFullInr(s.hrp_capital_inr)}</span>
+                      <span>½-Kelly: {s.recommended_pct ?? 0}% (×{s.vol_scalar ?? 1})</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

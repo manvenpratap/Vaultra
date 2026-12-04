@@ -202,6 +202,51 @@ DEFAULT_BETA = 1.0
 
 
 
+def _parse_expiry_trading_years(expiry_str: Optional[str]) -> tuple[int, float]:
+    """Resolve calendar DTE and exact XBOM trading-session T_years for an exchange expiry string."""
+    from market_data.market_hours import trading_years_to_expiry
+
+    dte_days = _calculate_days_to_expiry(datetime.date.today())
+    if expiry_str:
+        for fmt in ("%d-%b-%Y", "%Y-%m-%d"):
+            try:
+                exp_dt = datetime.datetime.strptime(expiry_str, fmt).date()
+                dte_days = max(1, (exp_dt - datetime.date.today()).days)
+                return dte_days, trading_years_to_expiry(exp_dt)
+            except ValueError:
+                continue
+    return dte_days, max(dte_days / 252.0, 1e-4)
+
+
+def _extract_option_bid_ask(leg: Dict[str, Any]) -> tuple[float, float, float]:
+    """Extract live LTP, Bid, and Ask from NSE option-chain leg dict."""
+    ltp = float(leg.get("lastPrice") or leg.get("ltp") or 0.0)
+    bid = float(leg.get("buyPrice1") or leg.get("bidprice") or leg.get("bid") or 0.0)
+    ask = float(leg.get("sellPrice1") or leg.get("askPrice") or leg.get("ask") or 0.0)
+    return round(ltp, 2), round(bid, 2), round(ask, 2)
+
+
+def _resolve_leg_iv(
+    leg: Dict[str, Any],
+    fwd_price: float,
+    strike: float,
+    t_years: float,
+    opt_type: str,
+) -> tuple[Optional[float], str]:
+    """Use exchange IV when valid; else invert live market IV via Vollib Black-76 (never fabricates 15%)."""
+    from orchestrator.quant_analytics import solve_implied_volatility
+
+    raw_iv = float(leg.get("impliedVolatility") or 0.0)
+    if 1.0 <= raw_iv <= 250.0:
+        return round(raw_iv, 2), "EXCHANGE"
+    ltp, bid, ask = _extract_option_bid_ask(leg)
+    ref_px = 0.5 * (bid + ask) if (bid > 0 and ask >= bid) else ltp
+    solved = solve_implied_volatility(ref_px, fwd_price, strike, t_years, opt_type, is_forward=True)
+    if solved is not None:
+        return solved, "VOLLIB_B76"
+    return None, "UNAVAILABLE"
+
+
 def _classify_buildup(price_change_pct: float, oi_change_pct: float) -> str:
     """Classify F&O buildup setup."""
     if price_change_pct >= 0 and oi_change_pct >= 0:
@@ -280,11 +325,18 @@ async def get_oi_analysis(
     else:
         window_rows = []
 
+    from orchestrator.quant_analytics import compute_gex_profile, fit_volatility_smile, infer_forward_price
+    from market_data.symbols import get_lot_size
+
+    dte_days, t_years = _parse_expiry_trading_years(target_expiry)
+    fwd_price = infer_forward_price(spot_price, window_rows, t_years=t_years)
+
     total_ce_oi = 0
     total_pe_oi = 0
     total_ce_vol = 0
     total_pe_vol = 0
     chain = []
+    gex_input = []
 
     for r in window_rows:
         strike = float(r["strikePrice"])
@@ -295,8 +347,10 @@ async def get_oi_analysis(
         pe_oi = int(pe.get("openInterest") or 0)
         ce_vol = int(ce.get("totalTradedVolume") or 0)
         pe_vol = int(pe.get("totalTradedVolume") or 0)
-        ce_price = round(float(ce.get("lastPrice") or 0.0), 2)
-        pe_price = round(float(pe.get("lastPrice") or 0.0), 2)
+        ce_price, ce_bid, ce_ask = _extract_option_bid_ask(ce)
+        pe_price, pe_bid, pe_ask = _extract_option_bid_ask(pe)
+        ce_iv, ce_iv_src = _resolve_leg_iv(ce, fwd_price, strike, t_years, "CE")
+        pe_iv, pe_iv_src = _resolve_leg_iv(pe, fwd_price, strike, t_years, "PE")
         ce_chg = round(float(ce.get("pChange") or 0.0), 2)
         pe_chg = round(float(pe.get("pChange") or 0.0), 2)
         ce_oi_chg_abs = float(ce.get("changeinOpenInterest") or 0.0)
@@ -319,20 +373,36 @@ async def get_oi_analysis(
             "is_atm": abs(strike - atm_strike) < (strike_step * 0.5),
             "ce": {
                 "ltp": ce_price,
+                "bid": ce_bid,
+                "ask": ce_ask,
                 "change_pct": ce_chg,
                 "oi": ce_oi,
                 "oi_change_pct": ce_oi_chg,
                 "buildup": ce_buildup,
-                "iv": round(float(ce.get("impliedVolatility") or 0.0), 2),
+                "iv": ce_iv if ce_iv is not None else 0.0,
+                "iv_source": ce_iv_src,
             },
             "pe": {
                 "ltp": pe_price,
+                "bid": pe_bid,
+                "ask": pe_ask,
                 "change_pct": pe_chg,
                 "oi": pe_oi,
                 "oi_change_pct": pe_oi_chg,
                 "buildup": pe_buildup,
-                "iv": round(float(pe.get("impliedVolatility") or 0.0), 2),
+                "iv": pe_iv if pe_iv is not None else 0.0,
+                "iv_source": pe_iv_src,
             },
+        })
+        gex_input.append({
+            "strike": strike,
+            "ce_oi": ce_oi,
+            "pe_oi": pe_oi,
+            "ce_iv": ce_iv,
+            "pe_iv": pe_iv,
+            "iv": ce_iv if strike >= fwd_price else pe_iv,
+            "ce_ltp": ce_price,
+            "pe_ltp": pe_price,
         })
 
     # Calculate Max Pain
@@ -357,24 +427,23 @@ async def get_oi_analysis(
     pcr = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi > 0 else 1.0
     sentiment = "BULLISH / OVERSOLD" if pcr > 1.25 else ("BEARISH / OVERBOUGHT" if pcr < 0.75 else "NEUTRAL")
 
-    from orchestrator.quant_analytics import compute_gex_profile
-    lot_size = 75 if "NIFTY" == sym else (30 if "BANKNIFTY" in sym else 20)
-    gex_input = [
-        {"strike": c["strike"], "ce_oi": c["ce"]["oi"], "pe_oi": c["pe"]["oi"]}
-        for c in chain
-        if isinstance(c, dict) and isinstance(c.get("ce"), dict) and isinstance(c.get("pe"), dict)
-    ]
-    gex_profile = compute_gex_profile(gex_input, spot_price, lot_size=lot_size)
+    lot_size = get_lot_size(sym)
+    gex_profile = compute_gex_profile(gex_input, spot_price, lot_size=lot_size, dte_days=float(dte_days), t_years=t_years, forward_price=fwd_price)
+    vol_smile = fit_volatility_smile(chain, spot_price, t_years, forward_price=fwd_price)
 
     return sanitize_json_values({
         "status": "success",
         "underlying": sym,
         "spot_price": spot_price,
+        "forward_price": fwd_price,
+        "dte_days": dte_days,
+        "t_years": round(t_years, 5),
         "atm_strike": atm_strike,
         "max_pain_strike": max_pain_strike,
         "pcr": pcr,
         "sentiment": sentiment,
         "gex": gex_profile,
+        "vol_smile": vol_smile,
         "summary": {
             "total_ce_oi": total_ce_oi,
             "total_pe_oi": total_pe_oi,
@@ -1543,16 +1612,20 @@ async def get_futures_carry_screener(request: Request) -> Dict[str, Any]:
 
 @router.post("/spread-ev")
 async def evaluate_spread_ev(payload: Dict[str, Any]):
-    """Evaluate Probability of Profit (PoP) and Expected Value (EV) for multi-leg option spreads."""
+    """Evaluate PoP, bid/ask fill realism & statutory-net Expected Value (EV) for multi-leg spreads."""
     from orchestrator.quant_analytics import evaluate_option_spread
-    return evaluate_option_spread(
+    raw_iv = payload.get("iv")
+    raw_brok = payload.get("brokerage_total")
+    return sanitize_json_values(evaluate_option_spread(
         legs=payload.get("legs") or [],
         spot_price=float(payload.get("spot_price") or 0.0),
-        iv=float(payload.get("iv") or 15.0),
+        iv=float(raw_iv) if raw_iv is not None and float(raw_iv) > 0 else None,
         dte_days=float(payload.get("dte_days") or 7.0),
         lot_size=int(payload.get("lot_size") or 75),
-        brokerage_total=float(payload.get("brokerage_total") or 45.0),
-    )
+        brokerage_total=float(raw_brok) if raw_brok is not None else None,
+        fill_mode=str(payload.get("fill_mode") or "cross_spread"),
+        forward_price=float(payload["forward_price"]) if payload.get("forward_price") else None,
+    ))
 
 
 @router.get("/strategy-chain")
@@ -1561,12 +1634,12 @@ async def get_strategy_builder_chain(
     expiry: Optional[str] = Query(None, max_length=20, pattern=r"^[0-9A-Za-z_-]+$"),
 ):
     """
-    Live Option Chain + Black-Scholes Greeks + Expiries + Lot Size for the Derivatives Strategy Builder.
+    Live Option Chain + Black-76 Forward Greeks (Delta..Vanna/Volga/Charm) + SABR/SVI Vol Smile.
     Originates strictly from live NSE option chain & spot feeds (returns unavailable when offline).
     """
     from market_data.nse_client import get_nse_client
     from market_data.symbols import get_lot_size
-    from orchestrator.quant_analytics import bs_option_metrics
+    from orchestrator.quant_analytics import bs_option_metrics, fit_volatility_smile, infer_forward_price
 
     sym = underlying.upper().strip().replace("NSE:", "").replace("NFO:", "")
     if sym in ("^NSEI", "NIFTY 50", "NIFTY50"):
@@ -1595,13 +1668,16 @@ async def get_strategy_builder_chain(
             "message": f"Live NSE option chain unavailable for {sym}.",
             "underlying": sym,
             "spot_price": spot_price,
+            "forward_price": 0.0,
             "lot_size": lot_size,
             "expiries": expiry_dates,
             "selected_expiry": target_expiry or "",
             "dte_days": 0,
+            "t_years": 0.0,
             "atm_strike": 0.0,
             "strike_step": 0.0,
             "atm_iv": 0.0,
+            "vol_smile": {"status": "unavailable", "points": []},
             "chain": [],
             "fno_universe": fno_universe,
         })
@@ -1609,17 +1685,7 @@ async def get_strategy_builder_chain(
     strike_step = max(1.0, _get_strike_step(sym, spot_price))
     atm_strike = round(spot_price / strike_step) * strike_step
 
-    dte_days = 7
-    if target_expiry:
-        for fmt in ("%d-%b-%Y", "%Y-%m-%d"):
-            try:
-                exp_dt = datetime.datetime.strptime(target_expiry, fmt).date()
-                dte_days = max(1, (exp_dt - datetime.date.today()).days)
-                break
-            except ValueError:
-                continue
-
-    t_years = dte_days / 365.0
+    dte_days, t_years = _parse_expiry_trading_years(target_expiry)
     filtered_rows = [
         r for r in raw_rows
         if (not target_expiry or r.get("expiryDate") == target_expiry)
@@ -1636,19 +1702,22 @@ async def get_strategy_builder_chain(
     else:
         window_rows = []
 
+    fwd_price = infer_forward_price(spot_price, window_rows, t_years=t_years)
     chain = []
     atm_ivs = []
     for r in window_rows:
         strike = float(r["strikePrice"])
         ce = r.get("CE") or {}
         pe = r.get("PE") or {}
-        ce_iv = round(float(ce.get("impliedVolatility") or 0.0), 2)
-        pe_iv = round(float(pe.get("impliedVolatility") or 0.0), 2)
+        ce_ltp, ce_bid, ce_ask = _extract_option_bid_ask(ce)
+        pe_ltp, pe_bid, pe_ask = _extract_option_bid_ask(pe)
+        ce_iv, ce_iv_src = _resolve_leg_iv(ce, fwd_price, strike, t_years, "CE")
+        pe_iv, pe_iv_src = _resolve_leg_iv(pe, fwd_price, strike, t_years, "PE")
         is_atm = abs(strike - atm_strike) < (strike_step * 0.5)
         if is_atm:
-            if ce_iv > 0:
+            if ce_iv and ce_iv > 0:
                 atm_ivs.append(ce_iv)
-            if pe_iv > 0:
+            if pe_iv and pe_iv > 0:
                 atm_ivs.append(pe_iv)
 
         ce_oi = int(ce.get("openInterest") or 0)
@@ -1658,49 +1727,66 @@ async def get_strategy_builder_chain(
         ce_oi_chg = round((ce_oi_chg_abs / max(1.0, ce_oi - ce_oi_chg_abs)) * 100.0, 1) if ce_oi > 0 else 0.0
         pe_oi_chg = round((pe_oi_chg_abs / max(1.0, pe_oi - pe_oi_chg_abs)) * 100.0, 1) if pe_oi > 0 else 0.0
 
-        ce_greeks = bs_option_metrics(spot_price, strike, t_years, ce_iv or 15.0, "CE")
-        pe_greeks = bs_option_metrics(spot_price, strike, t_years, pe_iv or 15.0, "PE")
+        ce_greeks = bs_option_metrics(spot_price, strike, t_years, ce_iv, "CE", forward_price=fwd_price)
+        pe_greeks = bs_option_metrics(spot_price, strike, t_years, pe_iv, "PE", forward_price=fwd_price)
 
         chain.append({
             "strike": strike,
             "is_atm": is_atm,
             "ce": {
-                "ltp": round(float(ce.get("lastPrice") or 0.0), 2),
+                "ltp": ce_ltp,
+                "bid": ce_bid,
+                "ask": ce_ask,
                 "change_pct": round(float(ce.get("pChange") or 0.0), 2),
                 "oi": ce_oi,
                 "oi_change_pct": ce_oi_chg,
-                "iv": ce_iv,
+                "iv": ce_iv if ce_iv is not None else 0.0,
+                "iv_source": ce_iv_src,
                 "delta": ce_greeks["delta"],
                 "gamma": ce_greeks["gamma"],
                 "theta": ce_greeks["theta"],
                 "vega": ce_greeks["vega"],
+                "vanna": ce_greeks["vanna"],
+                "volga": ce_greeks["volga"],
+                "charm": ce_greeks["charm"],
                 "symbol": str(ce.get("identifier") or f"{sym}{target_expiry or ''}{int(strike)}CE"),
             },
             "pe": {
-                "ltp": round(float(pe.get("lastPrice") or 0.0), 2),
+                "ltp": pe_ltp,
+                "bid": pe_bid,
+                "ask": pe_ask,
                 "change_pct": round(float(pe.get("pChange") or 0.0), 2),
                 "oi": pe_oi,
                 "oi_change_pct": pe_oi_chg,
-                "iv": pe_iv,
+                "iv": pe_iv if pe_iv is not None else 0.0,
+                "iv_source": pe_iv_src,
                 "delta": pe_greeks["delta"],
                 "gamma": pe_greeks["gamma"],
                 "theta": pe_greeks["theta"],
                 "vega": pe_greeks["vega"],
+                "vanna": pe_greeks["vanna"],
+                "volga": pe_greeks["volga"],
+                "charm": pe_greeks["charm"],
                 "symbol": str(pe.get("identifier") or f"{sym}{target_expiry or ''}{int(strike)}PE"),
             },
         })
+
+    vol_smile = fit_volatility_smile(chain, spot_price, t_years, forward_price=fwd_price)
 
     return sanitize_json_values({
         "status": "success",
         "underlying": sym,
         "spot_price": round(spot_price, 2),
+        "forward_price": fwd_price,
         "lot_size": lot_size,
         "expiries": expiry_dates,
         "selected_expiry": target_expiry or "",
         "dte_days": dte_days,
+        "t_years": round(t_years, 5),
         "atm_strike": atm_strike,
         "strike_step": strike_step,
         "atm_iv": round(sum(atm_ivs) / len(atm_ivs), 2) if atm_ivs else 0.0,
+        "vol_smile": vol_smile,
         "chain": chain,
         "fno_universe": fno_universe,
     })
@@ -1708,7 +1794,7 @@ async def get_strategy_builder_chain(
 
 @router.post("/strategy-analyze")
 async def analyze_strategy_endpoint(payload: Dict[str, Any]):
-    """Compute multi-leg derivatives payoff curve, breakevens, POP, 1SD/2SD bands, and net Greeks."""
+    """Compute multi-leg payoff curve, breakevens, POP, 1st/2nd-order Greeks & P&L attribution."""
     from orchestrator.quant_analytics import analyze_derivatives_strategy
     from market_data.symbols import get_lot_size
 
@@ -1723,6 +1809,7 @@ async def analyze_strategy_endpoint(payload: Dict[str, Any]):
             target_dte_days=payload.get("target_dte_days"),
             iv_shift_pct=float(payload.get("iv_shift_pct") or 0.0),
             target_spot=payload.get("target_spot"),
+            forward_price=float(payload["forward_price"]) if payload.get("forward_price") else None,
         )
     )
 

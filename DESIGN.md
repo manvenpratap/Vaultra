@@ -1,8 +1,9 @@
 # Design System Specification: Vaultra Impeccable System
 
 ## 1. Visual Identity & Aesthetic Principles
-- **Theme**: Institutional Dark Mode Cockpit (Glassmorphism & Neon Glow)
-- **Primary Background**: High-contrast deep slate `#0b0f19` / `#121827`
+- **Theme**: Hallmark Dusk (Default Dark Mode Cockpit), Daylight & Swiss Institutional Themes (`frontend/src/tokens.css`, WCAG AA `>= 4.5:1` verified)
+- **Primary Background**: Slate Paper (`oklch(17.5% 0.014 268)`) / Deep Slate (`#0b0f19` / `#121827`) in Dark Mode; Clean Editorial Light (`#f8fafc`) in Daylight
+- **Mobile & Touch Invariants**: `>= 44px` coarse-pointer touch targets on actionable interactive controls, `16px+` inputs on touch devices, notch/home-bar safe-area padding (`env(safe-area-inset-*)`), verified by `tests/test_03_mobile_first_audit.py`.
 - **Surface Cards**: Glassmorphism containers (`background: rgba(18, 24, 39, 0.7)`, `backdrop-filter: blur(12px)`, `border: 1px solid rgba(255, 255, 255, 0.08)`)
 - **Accent Colors**:
   - `Cyan Glow`: `#00f5d4` (Primary actions, AI Engine highlights, active tabs)

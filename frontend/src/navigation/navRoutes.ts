@@ -362,7 +362,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
               { id: 'bt_replay', tabKey: 'replay', path: '/lab/backtest/replay', label: 'Replay Studio', icon: History, badge: 'Replay', keywords: ['replay studio', 'playback', 'candles', 'csv'] },
               { id: 'bt_monte_carlo', tabKey: 'monte_carlo', path: '/lab/backtest/monte-carlo', label: 'Monte Carlo (1,000)', icon: Shuffle, keywords: ['monte carlo', 'bootstrap', 'drawdown'] },
               { id: 'bt_walk_forward', tabKey: 'walk_forward', path: '/lab/backtest/walk-forward', label: 'Walk-Forward (70/30)', icon: Activity, keywords: ['walk forward', 'wfa', 'oos'] },
-              { id: 'bt_robustness', tabKey: 'robustness', path: '/lab/backtest/robustness', label: 'Robustness (6/6)', icon: ShieldCheck, badge: '6-Test', keywords: ['robustness', 'stress', 'noise', 'delay', 'cross symbol'] },
+              { id: 'bt_robustness', tabKey: 'robustness', path: '/lab/backtest/robustness', label: 'Robustness (8/8)', icon: ShieldCheck, badge: '8-Test', keywords: ['robustness', 'stress', 'noise', 'delay', 'cross symbol'] },
               { id: 'bt_optimize', tabKey: 'optimize', path: '/lab/backtest/optimize', label: 'IS/OOS Optimizer', icon: Target, keywords: ['optimize', 'sharpe heatmap', '2d grid'] },
               { id: 'bt_compare', tabKey: 'compare', path: '/lab/backtest/compare', label: 'Compare Leaderboard', icon: GitCompareArrows, keywords: ['compare', 'leaderboard', 'strategies'] },
               { id: 'bt_trades', tabKey: 'trades', path: '/lab/backtest/trades', label: 'Executed Trades', icon: ClipboardList, keywords: ['trade log', 'fills', 'mae', 'mfe'] },
