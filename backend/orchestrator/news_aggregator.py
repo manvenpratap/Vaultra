@@ -270,9 +270,11 @@ class NewsAggregator:
         }
         rebalance_suggestions.append(suggestion)
 
+      _tag = item.get("event_tag") or classify_news_event_tag(item.get("title", ""))
       item_analysis = {
         **item,
-        "event_tag": item.get("event_tag") or classify_news_event_tag(item.get("title", "")),
+        "event_tag": _tag,
+        "tag": _tag,
         "sentiment": sentiment,
         "sentiment_score": sentiment_score,
         "impact_level": impact,

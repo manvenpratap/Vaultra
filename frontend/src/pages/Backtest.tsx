@@ -92,6 +92,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [targetPct, setTargetPct] = useState<number | "">(10);
   const [trailingStopPct, setTrailingStopPct] = useState<number | "">("");
   const [breakevenTriggerPct, setBreakevenTriggerPct] = useState<number | "">("");
+  const [exitRule, setExitRule] = useState<string>("native");
   const [fillModel, setFillModel] = useState<'conservative_stop_first' | 'optimistic_target_first'>('conservative_stop_first');
   const [isSplitPct, setIsSplitPct] = useState<number>(70);
   const [csvAnalyzerOpen, setCsvAnalyzerOpen] = useState(false);
@@ -621,7 +622,8 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
       volume_multiplier: 1.5,
       atr_multiplier: 3.0,
       ema_period: 21,
-      noise_filter: noiseFilterEnabled
+      noise_filter: noiseFilterEnabled,
+      exit_rule: exitRule !== 'native' ? exitRule : undefined
     }
   });
 
@@ -1979,6 +1981,24 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   >
                     <option value="conservative_stop_first">Conservative (Stop-First)</option>
                     <option value="optimistic_target_first">Optimistic (Target-First)</option>
+                  </select>
+                </div>
+
+                <div className="config-group">
+                  <label>Market-Lab Exit Rule</label>
+                  <select
+                    value={exitRule}
+                    onChange={(e) => setExitRule(e.target.value)}
+                    className="config-select"
+                  >
+                    <option value="native">Strategy Default / % Stops</option>
+                    <option value="trail3">trail3 · 3-ATR Trailing Stop</option>
+                    <option value="ema20">ema20 · Close Below EMA20</option>
+                    <option value="rr2_20">rr2_20 · 2R Target / 20 Bars</option>
+                    <option value="rr3_40">rr3_40 · 3R Target / 40 Bars</option>
+                    <option value="time5">time5 · 5-Bar Time Exit</option>
+                    <option value="time10">time10 · 10-Bar Time Exit</option>
+                    <option value="mr5">mr5 · Close &gt; SMA5 / 10 Bars</option>
                   </select>
                 </div>
 

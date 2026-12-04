@@ -60,10 +60,13 @@ class HistoricalDataService:
                     conn,
                     params=(sym, start_str, end_str),
                 )
-                if df.empty or len(df) < 20:
+                req_start = datetime.datetime.strptime(start_str, "%Y-%m-%d").date()
+                req_end = datetime.datetime.strptime(end_str, "%Y-%m-%d").date()
+                span_days = max(1, (req_end - req_start).days)
+                min_expected = 35 if span_days >= 90 else 20
+                if df.empty or len(df) < min_expected:
                     return pd.DataFrame()
                 last_cached = datetime.datetime.strptime(str(df["DATE"].iloc[-1]), "%Y-%m-%d").date()
-                req_end = datetime.datetime.strptime(end_str, "%Y-%m-%d").date()
                 if (req_end - last_cached).days > 4:
                     return pd.DataFrame()
                 return df
@@ -134,16 +137,44 @@ class HistoricalDataService:
             logger.debug(f"Upstox fallback in HistoricalDataService error: {e}")
             return pd.DataFrame()
 
+    def _fetch_from_market_lab_sync(self, sym: str, start_str: str, end_str: str) -> pd.DataFrame:
+        try:
+            from orchestrator.market_lab_bridge import load_market_lab_bars
+            raw = load_market_lab_bars(sym, "1d")
+            if raw is None or raw.empty:
+                return pd.DataFrame()
+            df = raw.copy()
+            idx_dt = pd.to_datetime(df.index, errors="coerce")
+            if getattr(idx_dt, "tz", None) is not None:
+                idx_dt = idx_dt.tz_convert("Asia/Kolkata").tz_localize(None)
+            df["DATE"] = idx_dt.strftime("%Y-%m-%d")
+            df = df[(df["DATE"] >= start_str) & (df["DATE"] <= end_str)].dropna(subset=["Close"])
+            if df.empty:
+                return pd.DataFrame()
+            return pd.DataFrame({
+                "DATE": df["DATE"].astype(str),
+                "OPEN": df["Open"].fillna(df["Close"]).astype(float),
+                "HIGH": df["High"].fillna(df["Close"]).astype(float),
+                "LOW": df["Low"].fillna(df["Close"]).astype(float),
+                "CLOSE": df["Close"].astype(float),
+                "VOLUME": df["Volume"].fillna(0.0).astype(float) if "Volume" in df.columns else 0.0,
+            }).reset_index(drop=True)
+        except Exception as exc:
+            logger.debug(f"Market-Lab 5Y pickle fallback error for {sym}: {exc}")
+            return pd.DataFrame()
+
     def _sync_fetch_history(self, yf_sym: str, start_str: str, end_str: str) -> pd.DataFrame:
         cached_df = self._read_warehouse(yf_sym, start_str, end_str)
         if not cached_df.empty:
             return cached_df
+        clean_name = yf_sym.replace(".NS", "").replace("^NSEI", "NIFTY").replace("^NSEBANK", "BANKNIFTY").replace("^", "")
         try:
             ticker = yf.Ticker(yf_sym)
             df = ticker.history(start=start_str, end=end_str)
             if df.empty:
-                clean_name = yf_sym.replace(".NS", "").replace("^", "")
                 up_df = self._fetch_from_upstox_sync(clean_name, start_str, end_str)
+                if up_df.empty:
+                    up_df = self._fetch_from_market_lab_sync(clean_name, start_str, end_str)
                 if not up_df.empty:
                     self._write_warehouse(yf_sym, up_df)
                 return up_df
@@ -164,12 +195,18 @@ class HistoricalDataService:
             df["VOLUME"] = df["VOLUME"].fillna(0)
             df["DATE"] = df["DATE"].dt.strftime("%Y-%m-%d")
             out_df = cast(pd.DataFrame, df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]].copy())
+            if len(out_df) < 35:
+                ml_df = self._fetch_from_market_lab_sync(clean_name, start_str, end_str)
+                if len(ml_df) > len(out_df):
+                    out_df = ml_df
             self._write_warehouse(yf_sym, out_df)
             return out_df
         except Exception as e:
-            logger.warning(f"Error in _sync_fetch_history for {yf_sym}: {e}, trying Upstox fallback")
-            clean_name = yf_sym.replace(".NS", "").replace("^", "")
-            return self._fetch_from_upstox_sync(clean_name, start_str, end_str)
+            logger.warning(f"Error in _sync_fetch_history for {yf_sym}: {e}, trying fallbacks")
+            up_df = self._fetch_from_upstox_sync(clean_name, start_str, end_str)
+            if not up_df.empty:
+                return up_df
+            return self._fetch_from_market_lab_sync(clean_name, start_str, end_str)
 
     async def get_stock_history(self, symbol: str, from_date: datetime.date, to_date: datetime.date) -> pd.DataFrame:
         yf_sym = clean_symbol(symbol)

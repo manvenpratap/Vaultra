@@ -26,7 +26,12 @@ from market_data.symbols import FNO_LOT_SIZES
 from orchestrator.quant_analytics import compute_sharpe_diagnostics, compute_kelly_sizing
 from .statutory_costs import calculate_indian_statutory_costs
 from .backtest_robustness import run_robustness_battery, build_tearsheet_html
-from .market_lab_strategies import MARKET_LAB_STRATEGY_IDS, compute_market_lab_signal
+from .market_lab_strategies import (
+    MARKET_LAB_EXIT_RULES,
+    MARKET_LAB_STRATEGY_IDS,
+    apply_market_lab_exit_rule,
+    compute_market_lab_signal,
+)
 
 SEGMENT_TO_PRODUCT: Dict[str, str] = {
     "delivery": "CNC",
@@ -584,6 +589,10 @@ class BacktestEngine:
         # Apply noise reduction filter if enabled
         if noise_filter:
             buy_cond, sell_cond = self._apply_noise_filter(df, buy_cond, sell_cond, strategy)
+
+        exit_rule = (params.get("exit_rule") or "").strip().lower()
+        if exit_rule in MARKET_LAB_EXIT_RULES:
+            buy_cond, sell_cond = apply_market_lab_exit_rule(df, buy_cond, sell_cond, exit_rule)
 
         # Clean signals via exrem state machine
         df["signal"] = self._exrem(buy_cond.fillna(False), sell_cond.fillna(False), direction=direction)

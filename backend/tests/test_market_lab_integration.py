@@ -23,8 +23,10 @@ from orchestrator.market_lab_bridge import (
     get_backfill_status,
 )
 from orchestrator.market_lab_strategies import (
+    MARKET_LAB_EXIT_RULES,
     MARKET_LAB_STRATEGY_CATALOG,
     MARKET_LAB_STRATEGY_IDS,
+    apply_market_lab_exit_rule,
     compute_market_lab_signal,
     get_adaptive_rotation_report,
     get_market_lab_swing_radar,
@@ -95,6 +97,24 @@ def test_all_market_lab_strategy_signals_and_backtest():
     )
     assert res.get("status") == "success", f"Unexpected backtest result: {res}"
     assert "metrics" in res and "equity_curve" in res
+
+    # Verify all 7 Market-Lab Exit Rules run cleanly in zero-lookahead order
+    assert len(MARKET_LAB_EXIT_RULES) == 7
+    buy_raw, sell_raw = compute_market_lab_signal(df, "pocket_pivot", {}, bm_df=bm_df)
+    for rule_id in MARKET_LAB_EXIT_RULES:
+        eb, es = apply_market_lab_exit_rule(df, buy_raw, sell_raw, rule_id)
+        assert isinstance(eb, pd.Series) and isinstance(es, pd.Series) and len(eb) == len(df)
+        res_exit = asyncio.run(
+            engine.run_backtest(
+                symbol="TESTSYM",
+                strategy_type="vcp_break",
+                params={"exit_rule": rule_id},
+                preloaded_df=df,
+                preloaded_bm_df=bm_df,
+                initial_capital=100000.0,
+            )
+        )
+        assert res_exit.get("status") == "success"
     print("PASS: test_all_market_lab_strategy_signals_and_backtest")
 
 

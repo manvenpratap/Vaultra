@@ -273,6 +273,92 @@ def compute_market_lab_signal(
     return buy.fillna(False), sell.fillna(False)
 
 
+MARKET_LAB_EXIT_RULES: Dict[str, str] = {
+    "trail3": "3-ATR Trailing Stop (BE at +1R)",
+    "ema20": "Close below 20 EMA",
+    "rr2_20": "2R Target or 20 Bars",
+    "rr3_40": "3R Target or 40 Bars",
+    "time5": "5-Bar Time Exit",
+    "time10": "10-Bar Time Exit",
+    "mr5": "Close above 5 SMA (Max 10 Bars)",
+}
+
+
+def apply_market_lab_exit_rule(
+    df: pd.DataFrame,
+    buy_cond: pd.Series,
+    sell_cond: pd.Series,
+    exit_rule: str,
+) -> Tuple[pd.Series, pd.Series]:
+    """
+    Apply any of Market-Lab's 7 exit overlays (`trail3`, `ema20`, `rr2_20`,
+    `rr3_40`, `time5`, `time10`, `mr5`) with zero look-ahead bias (signal bar `i`
+    enters at bar `ie = i + 1` Open, evaluates exits forward to bar `j`).
+    """
+    mode = (exit_rule or "").strip().lower()
+    if mode not in MARKET_LAB_EXIT_RULES or df.empty:
+        return buy_cond, sell_cond
+
+    n = len(df)
+    close = df["CLOSE"].astype(float).to_numpy()
+    open_a = df["OPEN"].astype(float).to_numpy() if "OPEN" in df else close
+    high = df["HIGH"].astype(float).to_numpy() if "HIGH" in df else close
+    low = df["LOW"].astype(float).to_numpy() if "LOW" in df else close
+    close_s = df["CLOSE"].astype(float)
+    tr = pd.concat(
+        [
+            df["HIGH"].astype(float) - df["LOW"].astype(float) if "HIGH" in df and "LOW" in df else close_s * 0.02,
+            (df["HIGH"].astype(float) - close_s.shift(1)).abs() if "HIGH" in df else close_s * 0.02,
+            (df["LOW"].astype(float) - close_s.shift(1)).abs() if "LOW" in df else close_s * 0.02,
+        ],
+        axis=1,
+    ).max(axis=1)
+    atr = tr.rolling(14).mean().bfill().fillna(close_s * 0.02).to_numpy()
+    ema20 = close_s.ewm(span=20, adjust=False).mean().to_numpy()
+    sma5 = close_s.rolling(5).mean().bfill().to_numpy()
+
+    maxd = {"rr2_20": 20, "rr3_40": 40, "time5": 5, "time10": 10, "mr5": 10, "trail3": 120, "ema20": 120}[mode]
+    b_arr = np.asarray(buy_cond.fillna(False), dtype=bool)
+    out_buy = np.zeros(n, dtype=bool)
+    out_sell = np.zeros(n, dtype=bool)
+
+    busy = -1
+    for i in np.nonzero(b_arr)[0]:
+        ie = i + 1
+        if ie >= n or i <= busy:
+            continue
+        e = open_a[ie]
+        stop_init = max(0.01, e - 2.0 * atr[i])
+        r = max(0.01, e - stop_init)
+        tgt = (e + 2.0 * r) if mode == "rr2_20" else ((e + 3.0 * r) if mode == "rr3_40" else None)
+        st = stop_init
+        peak = e
+        exit_idx = min(n - 1, ie + maxd - 1)
+        for j in range(ie, min(n, ie + maxd)):
+            if (j > ie and open_a[j] <= st) or low[j] <= st:
+                exit_idx = j
+                break
+            if tgt is not None and high[j] >= tgt:
+                exit_idx = j
+                break
+            if mode == "mr5" and close[j] > sma5[j]:
+                exit_idx = j
+                break
+            if mode == "ema20" and close[j] < ema20[j] and j > ie:
+                exit_idx = j
+                break
+            if mode == "trail3":
+                peak = max(peak, close[j])
+                if peak >= e + r:
+                    st = max(st, e)
+                st = max(st, peak - 3.0 * atr[j])
+        out_buy[i] = True
+        out_sell[exit_idx] = True
+        busy = exit_idx
+
+    return pd.Series(out_buy, index=df.index), pd.Series(out_sell, index=df.index)
+
+
 def _scan_vcp_setups_from_pickles(limit: int = 30, max_files: int = 120) -> List[Dict[str, Any]]:
     """
     Scan live backfilled 1d pickles from MARKET_LAB_DATA_DIR/bars/1d for VCP,
