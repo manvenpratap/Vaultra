@@ -221,7 +221,7 @@ class NSEMarketBreadthEngine:
             sample_tickers = [
                 "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "ICICIBANK.NS", "BHARTIARTL.NS",
                 "INFY.NS", "ITC.NS", "SBIN.NS", "LT.NS", "HINDUNILVR.NS",
-                "TATAMOTORS.NS", "BAJFINANCE.NS", "MARUTI.NS", "SUNPHARMA.NS", "KOTAKBANK.NS",
+                "TMPV.NS", "BAJFINANCE.NS", "MARUTI.NS", "SUNPHARMA.NS", "KOTAKBANK.NS",
                 "AXISBANK.NS", "NTPC.NS", "TITAN.NS", "ONGC.NS", "ADANIENT.NS",
                 "TATASTEEL.NS", "JSWSTEEL.NS", "POWERGRID.NS", "M&M.NS", "COALINDIA.NS"
             ]

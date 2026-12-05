@@ -477,7 +477,7 @@ class NSESectorRotationEngine:
 
         fno_syms = [
             "RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK",
-            "BHARTIARTL", "LT", "HAL", "BEL", "TATAMOTORS", "MARUTI", "M&M",
+            "BHARTIARTL", "LT", "HAL", "BEL", "TMPV", "MARUTI", "M&M",
             "BAJFINANCE", "SUNPHARMA", "TITAN", "TRENT", "ANGELONE", "CDSL",
         ]
         bench_map = {"^NSEI": "NIFTY 50", "^NSEBANK": "BANKNIFTY", "^BSESN": "SENSEX"}
