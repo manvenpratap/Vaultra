@@ -949,6 +949,41 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_09_tds_194j_194c_sieve_all_tabs_zero_crash(self) -> None:
+        """Open Section 194J vs 194C TDS Sieve, cycle its 4 tabs, and assert zero toLocaleString/NaN crashes."""
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            ctx = browser.new_context(viewport={"width": 1440, "height": 960})
+            page = ctx.new_page()
+            page._console_errors = []
+            page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
+
+            page.goto(f"{BASE_URL}/vaults/accounting", wait_until="networkidle", timeout=30000)
+            page.locator("button:has-text('Schedule 112A Tax Exporter')").first.click()
+            page.locator("input.itr-section-search-input").wait_for(state="visible", timeout=15000)
+            page.locator("input.itr-section-search-input").fill("194J")
+            page.locator("button.itr-tab-btn:has-text('194J vs 194C')").first.click()
+            page.locator(".tds-sieve-container").wait_for(state="visible", timeout=15000)
+            page.wait_for_timeout(400)
+
+            sieve_tabs = page.locator(".tds-sieve-container .tabs-nav .tab-btn")
+            count = sieve_tabs.count()
+            self.assertGreaterEqual(count, 4, f"Expected 4 TDS 194J/194C tabs, got {count}")
+            for i in range(count):
+                sieve_tabs.nth(i).click()
+                page.wait_for_timeout(350)
+                txt = page.locator(".tds-sieve-container").inner_text() or ""
+                self.assertNotIn("NaN", txt, f"Found NaN in TDS 194J/194C tab {i}")
+                self.assertNotIn("toLocaleString", txt)
+
+            assert_no_critical_errors(page)
+            ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5520,7 +5520,8 @@ async def update_tds_194j_194c_invoice(request: Request):
         invoice_id = body.get("invoice_id")
         if not invoice_id:
             raise HTTPException(status_code=400, detail="Missing invoice_id in update payload")
-        updated = tds_194j_194c_sieve.update_invoice(invoice_id, body)
+        updates = body.get("updates") if isinstance(body.get("updates"), dict) else body
+        updated = tds_194j_194c_sieve.update_invoice(invoice_id, updates)
         return {
             "status": "success",
             "message": f"Invoice {invoice_id} updated successfully",

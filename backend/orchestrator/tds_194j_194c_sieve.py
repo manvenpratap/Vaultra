@@ -287,6 +287,8 @@ class Tds194J194CSieve:
 
         schedules: List[Dict[str, Any]] = []
         total_tds = 0.0
+        total_gross_payment = 0.0
+        vendors_by_id = {v.get("vendor_id", ""): v for v in self._data.get("vendors", [])}
 
         for inv in invoices:
             q = inv.get("quarter", "Q1")
@@ -295,32 +297,53 @@ class Tds194J194CSieve:
             if inv.get("statutory_section") == "EXEMPT":
                 continue
 
-            tds = float(inv.get("tds_deducted_inr", 0.0))
+            gross_amt = float(inv.get("gross_amount_inr", 0.0) or 0.0)
+            tds = float(inv.get("tds_deducted_inr", 0.0) or 0.0)
+            total_gross_payment += gross_amt
             total_tds += tds
+            sec_code = inv.get("statutory_section")
+            vendor_pan = vendors_by_id.get(inv.get("vendor_id", ""), {}).get("pan", "")
+            deposit_dt = inv.get("challan_deposit_date") or inv.get("challan_date") or ""
             schedules.append({
+                "record_index": len(schedules) + 1,
                 "invoice_id": inv.get("invoice_id"),
                 "quarter": q,
-                "section": inv.get("statutory_section"),
+                "section": sec_code,
+                "section_code": sec_code,
+                "section_description": inv.get("classification_label", ""),
                 "vendor_name": inv.get("vendor_name"),
+                "deductee_name": inv.get("vendor_name"),
+                "deductee_pan": vendor_pan,
                 "vendor_id": inv.get("vendor_id"),
                 "payment_date": inv.get("payment_date"),
-                "gross_amount": inv.get("gross_amount_inr"),
-                "tds_rate_pct": inv.get("applied_rate_pct"),
+                "payment_credit_date": inv.get("payment_date"),
+                "gross_amount": gross_amt,
+                "amount_paid_credited_inr": gross_amt,
+                "tds_rate_pct": inv.get("applied_rate_pct", 0.0),
                 "tds_deducted_inr": tds,
-                "challan_bsr_code": inv.get("challan_bsr_code"),
-                "challan_serial_no": inv.get("challan_serial_no"),
-                "deposit_date": inv.get("challan_deposit_date"),
+                "date_of_deduction": inv.get("payment_date"),
+                "challan_bsr_code": inv.get("challan_bsr_code", ""),
+                "challan_serial_no": inv.get("challan_serial_no", ""),
+                "deposit_date": deposit_dt,
+                "challan_deposit_date": deposit_dt,
+                "reason_for_lower_or_zero_deduction": inv.get("audit_notes", ""),
                 "status": "DEPOSITED_MATCHED",
             })
 
         return {
-            "assessee_tan": profile.get("tan"),
-            "assessee_name": profile.get("assessee_name"),
-            "financial_year": profile.get("financial_year"),
+            "quarter": quarter or "ALL",
+            "quarter_name": f"{quarter} Schedule" if quarter and quarter != "ALL" else "All Quarters (Q1–Q4)",
+            "tan": profile.get("tan", ""),
+            "pan": profile.get("pan", ""),
+            "assessee_tan": profile.get("tan", ""),
+            "assessee_name": profile.get("assessee_name", ""),
+            "financial_year": profile.get("financial_year", ""),
             "quarter_filter": quarter or "ALL",
             "total_records": len(schedules),
+            "total_gross_payment_inr": round(total_gross_payment, 2),
             "total_tds_reported_inr": round(total_tds, 2),
             "schedules": schedules,
+            "records": schedules,
         }
 
     def generate_classification_defense_memo(self, invoice_id: str) -> Dict[str, Any]:
@@ -397,8 +420,12 @@ INVOICE DETAILS UNDER AUDIT:
         return {
             "invoice_id": invoice_id,
             "vendor_name": target.get("vendor_name"),
+            "gross_amount_inr": float(target.get("gross_amount_inr", 0.0) or 0.0),
+            "applied_section": target.get("statutory_section", ""),
+            "department_contended_section": target.get("department_contended_section", ""),
             "statutory_ground": f"Section {target.get('statutory_section')} supported by Finance Act 2020 & S.K. Tekriwal (Cal HC)",
             "potential_exposure_inr": target.get("potential_short_deduction_inr", 0.0),
+            "interest_201_1a_inr": target.get("section_201_1a_interest_inr", 0.0),
             "memorandum_text": memo_text.strip(),
         }
 

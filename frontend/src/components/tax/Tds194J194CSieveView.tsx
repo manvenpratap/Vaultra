@@ -28,7 +28,6 @@ import {
   ingestTds194J194CInvoice,
   deleteTds194J194CInvoice,
   getTds194J194CCsvUrl,
-  Tds194J194CAuditResponse,
   Tds194J194CSummary,
   Invoice194J194C,
   Vendor194J194C,
@@ -42,6 +41,51 @@ type ActiveTab =
   | 'FORM_26Q_SCHEDULES'
   | 'JUDICIAL_DEFENSE_REPOSITORY'
   | 'VENDOR_DIRECTORY';
+
+const toFinite = (v: unknown): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const fmtInr = (v: unknown, minFractionDigits = 0): string =>
+  toFinite(v).toLocaleString(
+    'en-IN',
+    minFractionDigits > 0 ? { minimumFractionDigits: minFractionDigits } : undefined,
+  );
+
+const fmtLakh = (v: unknown, decimals = 2): string => (toFinite(v) / 100000).toFixed(decimals);
+
+/** Normalize backend summary fields across legacy and canonical schemas. */
+const normalizeSummary = (raw: any): Tds194J194CSummary | null => {
+  if (!raw || typeof raw !== 'object') return null;
+  const profile = raw.assessee_profile ?? (raw.assessee_name || raw.assessee_pan || raw.assessee_tan
+    ? {
+        assessee_name: raw.assessee_name || 'Assessee',
+        pan: raw.assessee_pan || '',
+        tan: raw.assessee_tan || '',
+        financial_year: raw.financial_year || '',
+        assessment_year: raw.assessment_year || '',
+        filing_status_form_26q: raw.filing_status_form_26q || '',
+      }
+    : undefined);
+
+  return {
+    ...raw,
+    assessee_profile: profile,
+    total_invoices_audited: toFinite(raw.total_invoices_audited ?? raw.total_invoices_count),
+    total_gross_disbursed_inr: toFinite(raw.total_gross_disbursed_inr ?? raw.total_gross_invoiced_inr),
+    total_tds_deducted_inr: toFinite(raw.total_tds_deducted_inr),
+    total_194j_tech_fts_inr: toFinite(raw.total_194j_tech_fts_inr ?? raw.total_section_194j_fts_gross_inr),
+    total_194j_professional_inr: toFinite(raw.total_194j_professional_inr ?? raw.total_section_194j_prof_gross_inr),
+    total_194c_contractor_inr: toFinite(raw.total_194c_contractor_inr ?? raw.total_section_194c_gross_inr),
+    total_potential_short_deduction_inr: toFinite(
+      raw.total_potential_short_deduction_inr ?? raw.total_potential_short_deduction_exposure_inr,
+    ),
+    total_section_201_1a_interest_inr: toFinite(
+      raw.total_section_201_1a_interest_inr ?? raw.total_section_201_1a_interest_exposure_inr,
+    ),
+  };
+};
 
 export const Tds194J194CSieveView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('ARBITRAGE_LEDGER');
@@ -90,12 +134,29 @@ export const Tds194J194CSieveView: React.FC = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const res: Tds194J194CAuditResponse = await getTds194J194CList();
-      setSummary(res.summary);
-      setInvoices(res.invoices);
-      setVendors(res.vendors);
-      if (res.invoices.length > 0 && !selectedInvoiceId) {
-        setSelectedInvoiceId(res.invoices[0].invoice_id);
+      const res: any = await getTds194J194CList();
+      const rawInvoices = Array.isArray(res?.invoices) ? res.invoices : [];
+      const rawVendors = res?.vendors;
+      const vendorMap: Record<string, Vendor194J194C> = Array.isArray(rawVendors)
+        ? Object.fromEntries(
+            rawVendors.map((v: any) => [
+              v.vendor_id,
+              {
+                ...v,
+                vendor_name: v.vendor_name ?? v.legal_name ?? v.vendor_id,
+                primary_service_nature: v.primary_service_nature ?? v.service_nature ?? '',
+                default_tds_section: v.default_tds_section ?? v.statutory_classification ?? '',
+                default_rate_pct: toFinite(v.default_rate_pct ?? v.applied_tds_rate_pct),
+              },
+            ]),
+          )
+        : rawVendors || {};
+
+      setSummary(normalizeSummary(res?.summary));
+      setInvoices(rawInvoices);
+      setVendors(vendorMap);
+      if (rawInvoices.length > 0 && !selectedInvoiceId) {
+        setSelectedInvoiceId(rawInvoices[0].invoice_id);
       }
     } catch (err) {
       console.error('Failed to load TDS 194J/194C ledger data:', err);
@@ -107,8 +168,47 @@ export const Tds194J194CSieveView: React.FC = () => {
   const loadForm26Q = async (quarter: string) => {
     try {
       setLoading26Q(true);
-      const res = await getTds194J194CForm26Q(quarter);
-      setForm26QData(res);
+      const raw: any = await getTds194J194CForm26Q(quarter);
+      const payload = raw?.data ?? raw;
+      if (!payload || typeof payload !== 'object') {
+        setForm26QData(null);
+        return;
+      }
+      const rawRows = Array.isArray(payload.records)
+        ? payload.records
+        : Array.isArray(payload.schedules)
+          ? payload.schedules
+          : [];
+      const records = rawRows.map((rec: any, idx: number) => ({
+        ...rec,
+        record_index: rec.record_index ?? idx + 1,
+        deductee_name: rec.deductee_name ?? rec.vendor_name ?? '—',
+        deductee_pan: rec.deductee_pan ?? '',
+        section_code: rec.section_code ?? rec.section ?? '—',
+        section_description: rec.section_description ?? '',
+        payment_credit_date: rec.payment_credit_date ?? rec.payment_date ?? '—',
+        amount_paid_credited_inr: toFinite(rec.amount_paid_credited_inr ?? rec.gross_amount),
+        tds_rate_pct: toFinite(rec.tds_rate_pct),
+        tds_deducted_inr: toFinite(rec.tds_deducted_inr),
+        challan_bsr_code: rec.challan_bsr_code ?? '—',
+        challan_serial_no: rec.challan_serial_no ?? '—',
+        challan_deposit_date: rec.challan_deposit_date ?? rec.deposit_date ?? '—',
+      }));
+      const computedGross = records.reduce(
+        (acc: number, r: any) => acc + toFinite(r.amount_paid_credited_inr),
+        0,
+      );
+      setForm26QData({
+        ...payload,
+        quarter: payload.quarter ?? payload.quarter_filter ?? quarter,
+        quarter_name: payload.quarter_name ?? `${payload.quarter_filter || quarter} Schedule`,
+        tan: payload.tan ?? payload.assessee_tan ?? '',
+        pan: payload.pan ?? summary?.assessee_profile?.pan ?? '',
+        total_records: toFinite(payload.total_records ?? records.length),
+        total_gross_payment_inr: toFinite(payload.total_gross_payment_inr ?? computedGross),
+        total_tds_reported_inr: toFinite(payload.total_tds_reported_inr),
+        records,
+      });
     } catch (err) {
       console.error('Failed to load Form 26Q schedule:', err);
     } finally {
@@ -121,8 +221,18 @@ export const Tds194J194CSieveView: React.FC = () => {
       setSelectedInvoiceId(invId);
       setShowMemoModal(true);
       setLoadingMemo(true);
-      const res = await getTds194J194CDefenseMemo(invId);
-      setMemoData(res);
+      const raw: any = await getTds194J194CDefenseMemo(invId);
+      const payload = raw?.data ?? raw;
+      const matchedInv = invoices.find((i) => i.invoice_id === invId);
+      setMemoData(
+        payload
+          ? {
+              ...payload,
+              gross_amount_inr: toFinite(payload.gross_amount_inr ?? matchedInv?.gross_amount_inr),
+              applied_section: payload.applied_section ?? matchedInv?.statutory_section ?? '—',
+            }
+          : null,
+      );
     } catch (err) {
       console.error('Failed to load defense memo:', err);
     } finally {
@@ -332,7 +442,7 @@ export const Tds194J194CSieveView: React.FC = () => {
               <span className="metric-label">Total Disbursed Gross</span>
               <FileText className="card-icon blue" size={18} />
             </div>
-            <div className="metric-value">₹{(summary.total_gross_disbursed_inr / 100000).toFixed(2)} L</div>
+            <div className="metric-value">₹{fmtLakh(summary.total_gross_disbursed_inr)} L</div>
             <div className="metric-sub">{summary.total_invoices_audited} invoices across FY 2024-25</div>
           </div>
 
@@ -341,7 +451,7 @@ export const Tds194J194CSieveView: React.FC = () => {
               <span className="metric-label">TDS Deducted & Deposited</span>
               <CheckCircle2 className="card-icon emerald" size={18} />
             </div>
-            <div className="metric-value text-emerald">₹{(summary.total_tds_deducted_inr / 100000).toFixed(2)} L</div>
+            <div className="metric-value text-emerald">₹{fmtLakh(summary.total_tds_deducted_inr)} L</div>
             <div className="metric-sub">Form 26Q deposited via OLTAS BSR challans</div>
           </div>
 
@@ -350,7 +460,7 @@ export const Tds194J194CSieveView: React.FC = () => {
               <span className="metric-label">194J(1)(b) FTS @ 2.0%</span>
               <Percent className="card-icon purple" size={18} />
             </div>
-            <div className="metric-value">₹{(summary.total_194j_tech_fts_inr / 100000).toFixed(2)} L</div>
+            <div className="metric-value">₹{fmtLakh(summary.total_194j_tech_fts_inr)} L</div>
             <div className="metric-sub">Finance Act 2020 beneficial technical rate</div>
           </div>
 
@@ -359,7 +469,7 @@ export const Tds194J194CSieveView: React.FC = () => {
               <span className="metric-label">194C Contractor @ 2.0%</span>
               <Layers className="card-icon amber" size={18} />
             </div>
-            <div className="metric-value">₹{(summary.total_194c_contractor_inr / 100000).toFixed(2)} L</div>
+            <div className="metric-value">₹{fmtLakh(summary.total_194c_contractor_inr)} L</div>
             <div className="metric-sub">Infra & colocation hardware works</div>
           </div>
 
@@ -368,7 +478,7 @@ export const Tds194J194CSieveView: React.FC = () => {
               <span className="metric-label">Potential Short-Deduction</span>
               <AlertTriangle className="card-icon rose" size={18} />
             </div>
-            <div className="metric-value text-rose">₹{(summary.total_potential_short_deduction_inr / 100000).toFixed(2)} L</div>
+            <div className="metric-value text-rose">₹{fmtLakh(summary.total_potential_short_deduction_inr)} L</div>
             <div className="metric-sub">8% rate differential (if 10% recharacterized)</div>
           </div>
 
@@ -377,7 +487,7 @@ export const Tds194J194CSieveView: React.FC = () => {
               <span className="metric-label">Sec 201(1A) Penal Interest</span>
               <Percent className="card-icon amber" size={18} />
             </div>
-            <div className="metric-value text-amber">₹{summary.total_section_201_1a_interest_inr.toLocaleString('en-IN')}</div>
+            <div className="metric-value text-amber">₹{fmtInr(summary.total_section_201_1a_interest_inr)}</div>
             <div className="metric-sub">1.0% per month on disputed differential</div>
           </div>
         </div>
@@ -470,10 +580,10 @@ export const Tds194J194CSieveView: React.FC = () => {
                         </div>
                       </td>
                       <td className="font-mono text-right">
-                        ₹{inv.gross_amount_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        ₹{fmtInr(inv.gross_amount_inr, 2)}
                       </td>
                       <td className="font-mono text-right text-emerald">
-                        ₹{inv.tds_deducted_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        ₹{fmtInr(inv.tds_deducted_inr, 2)}
                       </td>
                       <td>
                         <div className="contention-cell">
@@ -488,15 +598,15 @@ export const Tds194J194CSieveView: React.FC = () => {
                         </div>
                       </td>
                       <td className="font-mono text-right text-rose">
-                        {inv.potential_short_deduction_inr > 0 ? (
-                          `₹${inv.potential_short_deduction_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+                        {toFinite(inv.potential_short_deduction_inr) > 0 ? (
+                          `₹${fmtInr(inv.potential_short_deduction_inr, 2)}`
                         ) : (
                           <span className="text-muted">₹0.00</span>
                         )}
                       </td>
                       <td className="font-mono text-right text-amber">
-                        {inv.section_201_1a_interest_inr > 0 ? (
-                          `₹${inv.section_201_1a_interest_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+                        {toFinite(inv.section_201_1a_interest_inr) > 0 ? (
+                          `₹${fmtInr(inv.section_201_1a_interest_inr, 2)}`
                         ) : (
                           <span className="text-muted">₹0.00</span>
                         )}
@@ -590,12 +700,12 @@ export const Tds194J194CSieveView: React.FC = () => {
                   </div>
                   <div className="stat-item">
                     <span className="stat-label">Gross Disbursed</span>
-                    <span className="stat-value">₹{form26QData.total_gross_payment_inr.toLocaleString('en-IN')}</span>
+                    <span className="stat-value">₹{fmtInr(form26QData.total_gross_payment_inr)}</span>
                   </div>
                   <div className="stat-item">
                     <span className="stat-label">TDS Deposited</span>
                     <span className="stat-value text-emerald">
-                      ₹{form26QData.total_tds_reported_inr.toLocaleString('en-IN')}
+                      ₹{fmtInr(form26QData.total_tds_reported_inr)}
                     </span>
                   </div>
                 </div>
@@ -633,11 +743,11 @@ export const Tds194J194CSieveView: React.FC = () => {
                         </td>
                         <td>{rec.payment_credit_date}</td>
                         <td className="font-mono text-right">
-                          ₹{rec.amount_paid_credited_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          ₹{fmtInr(rec.amount_paid_credited_inr, 2)}
                         </td>
                         <td className="font-mono text-center">{rec.tds_rate_pct}%</td>
                         <td className="font-mono text-right text-emerald">
-                          ₹{rec.tds_deducted_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          ₹{fmtInr(rec.tds_deducted_inr, 2)}
                         </td>
                         <td className="font-mono">{rec.challan_bsr_code}</td>
                         <td className="font-mono">{rec.challan_serial_no}</td>
@@ -740,7 +850,7 @@ export const Tds194J194CSieveView: React.FC = () => {
                 >
                   <span className="font-mono">{inv.invoice_id}</span>
                   <span className="chip-vendor">{inv.vendor_name}</span>
-                  <span className="chip-amount">₹{(inv.gross_amount_inr / 100000).toFixed(1)}L</span>
+                  <span className="chip-amount">₹{fmtLakh(inv.gross_amount_inr, 1)}L</span>
                 </button>
               ))}
             </div>
@@ -847,7 +957,7 @@ export const Tds194J194CSieveView: React.FC = () => {
                     <div className="memo-metadata">
                       <span><strong>Invoice:</strong> {memoData.invoice_id}</span>
                       <span><strong>Vendor:</strong> {memoData.vendor_name}</span>
-                      <span><strong>Gross:</strong> ₹{memoData.gross_amount_inr?.toLocaleString('en-IN')}</span>
+                      <span><strong>Gross:</strong> ₹{fmtInr(memoData.gross_amount_inr)}</span>
                       <span><strong>Applied:</strong> {memoData.applied_section}</span>
                     </div>
                     <button
