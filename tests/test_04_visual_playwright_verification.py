@@ -984,6 +984,70 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_10_perf_fonts_server_timing_streaming_and_slow_network(self) -> None:
+        """Verify self-hosted fonts, Server-Timing headers, SSE AI streaming, and slow-network mobile load."""
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+            page = ctx.new_page()
+            page._console_errors = []
+            page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
+
+            external_font_reqs: list[str] = []
+            local_font_statuses: list[int] = []
+            page.on("request", lambda req: external_font_reqs.append(req.url) if "fonts.google" in req.url or "fonts.gstatic" in req.url else None)
+            page.on("response", lambda resp: local_font_statuses.append(resp.status) if "/fonts/" in resp.url else None)
+
+            # 1. Cold boot with self-hosted fonts only (zero external Google Font requests)
+            page.goto(f"{BASE_URL}/", wait_until="networkidle", timeout=30000)
+            page.locator(".app-layout, .main-content").first.wait_for(state="visible", timeout=15000)
+
+            self.assertEqual(external_font_reqs, [], f"Expected zero external Google Font fetches, saw {external_font_reqs}")
+            self.assertTrue(any(st == 200 for st in local_font_statuses), f"Expected 200 for local /fonts/*.woff2, got {local_font_statuses}")
+            self.assertTrue(all(st == 200 for st in local_font_statuses), f"Expected 200 for local /fonts/*.woff2, got {local_font_statuses}")
+
+            # 2. Throttled slow mobile network navigation should remain responsive with zero crashes
+            cdp = ctx.new_cdp_session(page)
+            cdp.send("Network.enable")
+            cdp.send(
+                "Network.emulateNetworkConditions",
+                {
+                    "offline": False,
+                    "downloadThroughput": 750 * 1024 // 8,
+                    "uploadThroughput": 350 * 1024 // 8,
+                    "latency": 150,
+                },
+            )
+            page.goto(f"{BASE_URL}/portfolio/holdings", wait_until="domcontentloaded", timeout=30000)
+            page.locator(".app-layout, .main-content").first.wait_for(state="visible", timeout=20000)
+            cdp.send(
+                "Network.emulateNetworkConditions",
+                {"offline": False, "downloadThroughput": -1, "uploadThroughput": -1, "latency": 0},
+            )
+            page.wait_for_load_state("networkidle", timeout=20000)
+
+            # 2. Server-Timing & Process-Time middleware headers via Vite /api proxy
+            h_resp = page.request.get(f"{BASE_URL}/api/health", timeout=15000)
+            self.assertEqual(h_resp.status, 200)
+            self.assertIn("app;dur=", h_resp.headers.get("server-timing", ""))
+            self.assertTrue(h_resp.headers.get("x-process-time-ms"))
+
+            # 3. SSE token/event stream endpoint
+            s_resp = page.request.post(f"{BASE_URL}/api/ai/analyze/INFY/stream", timeout=25000)
+            self.assertEqual(s_resp.status, 200)
+            self.assertIn("text/event-stream", s_resp.headers.get("content-type", ""))
+            body = s_resp.text()
+            self.assertIn('"type": "stage"', body)
+            self.assertIn('"type": "done"', body)
+
+            assert_no_critical_errors(page)
+            ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

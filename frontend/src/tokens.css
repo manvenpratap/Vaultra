@@ -1,5 +1,36 @@
 /* Vaultra · Authoritative 5-Theme Design Token Contract */
-/* Note: Google Fonts moved to <link rel="preconnect"> in index.html to eliminate CRP CSSOM render-blocking waterfall */
+/* Self-hosted variable WOFF2 typography (~101 kB total, zero external font requests) */
+@font-face {
+  font-family: 'Wix Madefor Display';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('/fonts/wix-madefor-display.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Wix Madefor Text';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/wix-madefor-text.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('/fonts/outfit.woff2') format('woff2');
+}
 
 /* ── 1. LINEAR GEIST [data-theme="dusk"] (Canonical Default) ───────────────── */
 :root,

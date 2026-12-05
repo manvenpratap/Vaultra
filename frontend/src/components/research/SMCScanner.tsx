@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
 import * as d3 from 'd3';
 import {
   ShieldCheck, ArrowUpRight, ArrowDownRight, RefreshCw, Search,
@@ -109,12 +109,13 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
     return () => clearInterval(interval);
   }, [autoRefresh, loadData]);
 
-  // Filtered setups by search query
+  // Filtered setups by search query (deferred so typing stays 60fps)
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const filteredSetups = useMemo(() => {
-    if (!searchQuery.trim()) return setups;
-    const q = searchQuery.toUpperCase();
+    if (!deferredSearchQuery.trim()) return setups;
+    const q = deferredSearchQuery.toUpperCase();
     return setups.filter(s => s.symbol.toUpperCase().includes(q));
-  }, [setups, searchQuery]);
+  }, [setups, deferredSearchQuery]);
 
   // Telemetry stats
   const stats = useMemo(() => {

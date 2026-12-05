@@ -52,16 +52,25 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
 
   const handleTogglePolling = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    const prevMode = pollingMode;
+    const prevActive = isPollingActive;
     let nextMode: 'AUTO' | 'FORCE_ON' | 'PAUSED' = 'AUTO';
     if (pollingMode === 'AUTO') nextMode = 'FORCE_ON';
     else if (pollingMode === 'FORCE_ON') nextMode = 'PAUSED';
     else nextMode = 'AUTO';
+
+    // Optimistic state update for instant toggle feedback
+    setPollingMode(nextMode);
+    if (nextMode === 'PAUSED') setIsPollingActive(false);
+    else if (nextMode === 'FORCE_ON') setIsPollingActive(true);
 
     try {
       const res = await togglePolling(nextMode);
       setPollingMode(res.mode);
       setIsPollingActive(res.is_active);
     } catch (err) {
+      setPollingMode(prevMode);
+      setIsPollingActive(prevActive);
       console.warn('[SidebarTelemetry] Toggle polling notice:', err);
     }
   };

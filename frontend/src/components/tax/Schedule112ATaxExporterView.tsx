@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useDeferredValue, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   FileSpreadsheet,
@@ -185,6 +185,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
     return 'ALL';
   });
   const [sectionFilterQuery, setSectionFilterQuery] = useState<string>('');
+  const deferredSectionFilter = useDeferredValue(sectionFilterQuery);
 
   useEffect(() => {
     if (urlSection && (validSections as readonly string[]).includes(urlSection) && urlSection !== activeSection) {
@@ -197,7 +198,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   }, [urlSection]);
 
   const filteredSections = useMemo(() => {
-    const q = sectionFilterQuery.trim().toLowerCase();
+    const q = deferredSectionFilter.trim().toLowerCase();
     return TAX_SECTIONS_REGISTRY.filter(item => {
       const matchesCategory = activeCategory === 'ALL' || item.category === activeCategory;
       if (!q) return matchesCategory;
@@ -207,7 +208,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
         item.keywords.some(k => k.includes(q));
       return matchesText;
     });
-  }, [activeCategory, sectionFilterQuery]);
+  }, [activeCategory, deferredSectionFilter]);
 
   const handleSectionSelect = (section: TaxSectionType) => {
     setActiveSection(section);
@@ -223,6 +224,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [isVaultOpen, setIsVaultOpen] = useState<boolean>(false);
 
   const loadData = () => {
@@ -248,25 +250,25 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
     window.print();
   };
 
-  const filtered112ARows = (data?.schedule_112a || []).filter(r => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
+  const filtered112ARows = useMemo(() => (data?.schedule_112a || []).filter(r => {
+    if (!deferredSearchQuery) return true;
+    const q = deferredSearchQuery.toLowerCase();
     return (
       r.share_unit_name.toLowerCase().includes(q) ||
       r.isin.toLowerCase().includes(q) ||
       r.taxpayer_name.toLowerCase().includes(q)
     );
-  });
+  }), [data?.schedule_112a, deferredSearchQuery]);
 
-  const filtered111ARows = (data?.schedule_111a || []).filter(r => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
+  const filtered111ARows = useMemo(() => (data?.schedule_111a || []).filter(r => {
+    if (!deferredSearchQuery) return true;
+    const q = deferredSearchQuery.toLowerCase();
     return (
       r.share_unit_name.toLowerCase().includes(q) ||
       r.isin.toLowerCase().includes(q) ||
       r.taxpayer_name.toLowerCase().includes(q)
     );
-  });
+  }), [data?.schedule_111a, deferredSearchQuery]);
 
   return (
     <div className="itr-tax-exporter-container">

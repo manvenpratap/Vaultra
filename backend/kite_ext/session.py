@@ -234,8 +234,8 @@ class VaultraKiteSession:
         self.user_id = user_id
 
         # Step 1: username + password
-        self.reqsession.get(_KITE_BASE)
-        r1 = self.reqsession.post(_LOGIN_URL, data={"user_id": user_id, "password": password})
+        self.reqsession.get(_KITE_BASE, timeout=self.timeout)
+        r1 = self.reqsession.post(_LOGIN_URL, data={"user_id": user_id, "password": password}, timeout=self.timeout)
         j1 = r1.json()
         if j1.get("status") == "error":
             raise Exception(f"Kite login step 1 failed: {j1.get('message')}")
@@ -246,7 +246,7 @@ class VaultraKiteSession:
             "request_id": j1["data"]["request_id"],
             "twofa_value": totp_value,
             "twofa_type": "totp",
-        })
+        }, timeout=self.timeout)
         j2 = r2.json()
         if j2.get("status") == "error":
             raise Exception(f"Kite login step 2 (TOTP) failed: {j2.get('message')}")

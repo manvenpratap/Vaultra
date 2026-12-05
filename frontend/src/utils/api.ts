@@ -2485,6 +2485,47 @@ export const fetchBacktestPresets = () =>
 export const analyzeSymbolAI = (symbol: string) =>
   apiFetch<any>(`/ai/analyze/${symbol}`, { method: 'POST' }, null);
 
+/** Stream progressive SSE events from /ai/analyze/{symbol}/stream with JSON fallback. */
+export async function streamAnalyzeSymbolAI(
+  symbol: string,
+  onEvent: (ev: { type: string; step?: string; payload?: any; text?: string; agent?: any }) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const base = getApiBase();
+  const res = await fetch(`${base}/ai/analyze/${encodeURIComponent(symbol)}/stream`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined),
+  });
+  if (!res.ok || !res.body) {
+    const fallback = await analyzeSymbolAI(symbol);
+    if (fallback) {
+      onEvent({ type: 'meta', payload: fallback });
+      onEvent({ type: 'done' });
+    }
+    return;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const frames = buf.split('\n\n');
+    buf = frames.pop() || '';
+    for (const frame of frames) {
+      const dataLine = frame.split('\n').find(l => l.startsWith('data: '));
+      if (!dataLine) continue;
+      try {
+        onEvent(JSON.parse(dataLine.slice(6)));
+      } catch {
+        // Ignore partial SSE chunk
+      }
+    }
+  }
+}
+
 export const scanAIMarket = (universe: string = 'ALL') =>
   apiFetch<any>(`/ai/scan?universe=${universe}`, { method: 'POST' }, null);
 

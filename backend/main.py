@@ -1,10 +1,11 @@
 """Main application entry point."""
 from __future__ import annotations
 import asyncio
+from collections import deque
 import socket
 import time as _time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 import logging
@@ -68,6 +69,26 @@ async def lifespan(app: FastAPI):
     await bg_task
 
 app = FastAPI(title="Vaultra API", version="1.0.0", lifespan=lifespan)
+
+_RECENT_LATENCIES: deque[tuple[str, float]] = deque(maxlen=200)
+
+
+@app.middleware("http")
+async def add_server_timing_header(request: Request, call_next):
+    t0 = _time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((_time.perf_counter() - t0) * 1000.0, 2)
+    response.headers["Server-Timing"] = f"app;dur={elapsed_ms}"
+    response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
+    path = request.url.path
+    if path.startswith(("/assets/", "/fonts/")) and "Cache-Control" not in response.headers:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/api/") and request.method != "OPTIONS":
+        _RECENT_LATENCIES.append((path, elapsed_ms))
+        if elapsed_ms > 500.0 and not path.endswith("/stream"):
+            logger.warning(f"[SlowRoute] {request.method} {path} took {elapsed_ms}ms")
+    return response
+
 
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
@@ -190,6 +211,12 @@ async def get_system_diagnostics():
     ws_proxy = getattr(app.state, "ws_proxy", None)
     ws_clients = len(getattr(ws_proxy, "active_connections", getattr(ws_proxy, "clients", [])) or [])
     from market_data.market_hours import get_master_polling_mode, is_market_open
+    lat_samples = sorted(ms for _, ms in _RECENT_LATENCIES)
+    n_lat = len(lat_samples)
+    http_p50_ms = round(lat_samples[n_lat // 2], 1) if n_lat else 0.0
+    http_p95_ms = round(lat_samples[min(n_lat - 1, int(n_lat * 0.95))], 1) if n_lat else 0.0
+    slow_over_500ms = sum(1 for ms in lat_samples if ms > 500.0)
+
     process_info = {
         "pid": os.getpid(),
         "python_version": sys.version.split()[0],
@@ -210,6 +237,9 @@ async def get_system_diagnostics():
         "active_ws_clients": ws_clients,
         "polling_mode": get_master_polling_mode(),
         "market_open": is_market_open(),
+        "http_p50_ms": http_p50_ms,
+        "http_p95_ms": http_p95_ms,
+        "slow_requests_over_500ms": slow_over_500ms,
     }
 
     # 2. Managed Services, Daemons & Background Processes
@@ -219,7 +249,10 @@ async def get_system_diagnostics():
         "name": "FastAPI ASGI Gateway",
         "kind": "HTTP / ASGI Core",
         "status": "running",
-        "detail": f"Port 8001 • {routers_mounted} API routes • {'DEV' if DEV_MODE else 'PROD'}",
+        "detail": (
+            f"Port 8001 • {routers_mounted} API routes • {'DEV' if DEV_MODE else 'PROD'}"
+            f" • HTTP p50/p95 {http_p50_ms}/{http_p95_ms}ms ({slow_over_500ms} slow)"
+        ),
     })
 
     broadcaster = getattr(app.state, "market_broadcaster", None)

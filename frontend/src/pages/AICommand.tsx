@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { 
   fetchAISignals, 
-  analyzeSymbolAI, 
+  streamAnalyzeSymbolAI,
   scanAIMarket, 
   scanAIPortfolio,
   approveAISignal, 
@@ -50,6 +50,7 @@ export function AICommand() {
   const [searchSymbol, setSearchSymbol] = useState('');
   const [searchResult, setSearchResult] = useState<any>(null);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [streamStage, setStreamStage] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const [selectedUniverse, setSelectedUniverse] = useState('ALL');
@@ -126,18 +127,34 @@ export function AICommand() {
   };
 
   const handleAnalyzeSymbol = async () => {
-    if (!searchSymbol.trim()) return;
+    const sym = searchSymbol.trim();
+    if (!sym) return;
     setSearchLoading(true);
     setSearchResult(null);
+    setStreamStage(`Streaming live diagnostics for ${sym.toUpperCase()}...`);
     setActionNotice(null);
     try {
-      const res = await analyzeSymbolAI(searchSymbol.trim());
-      if (res) {
-        setSearchResult(res);
-      }
+      await streamAnalyzeSymbolAI(sym, (ev) => {
+        if (ev.type === 'stage' && ev.step) {
+          setStreamStage(ev.step);
+        } else if (ev.type === 'meta' && ev.payload) {
+          setSearchResult(ev.payload);
+        } else if (ev.type === 'reasoning' && ev.text) {
+          setSearchResult((prev: any) => prev ? { ...prev, reasoning: [...(prev.reasoning || []), ev.text] } : prev);
+        } else if (ev.type === 'agent' && ev.agent) {
+          setSearchResult((prev: any) =>
+            prev?.agent_consensus
+              ? { ...prev, agent_consensus: { ...prev.agent_consensus, agents: [...(prev.agent_consensus.agents || []), ev.agent] } }
+              : prev,
+          );
+        } else if (ev.type === 'done') {
+          setStreamStage(null);
+        }
+      });
     } catch (err: any) {
-      setActionNotice({ type: 'error', text: err.message || `Failed to analyze ${searchSymbol}` });
+      setActionNotice({ type: 'error', text: err.message || `Failed to analyze ${sym}` });
     } finally {
+      setStreamStage(null);
       setSearchLoading(false);
     }
   };
@@ -600,9 +617,14 @@ export function AICommand() {
               disabled={searchLoading || !searchSymbol.trim()} 
               style={{ padding: '10px 22px', fontWeight: 700, whiteSpace: 'nowrap' }}
             >
-              {searchLoading ? 'Analyzing...' : 'Analyze with AI'}
+              {searchLoading ? (streamStage ? 'Streaming...' : 'Analyzing...') : 'Analyze with AI'}
             </button>
           </div>
+          {streamStage && (
+            <div className="mono" style={{ fontSize: '11.5px', color: 'var(--accent-cyan)', marginTop: '-12px', marginBottom: '16px' }}>
+              ▸ {streamStage}
+            </div>
+          )}
 
           {/* Single Symbol Analysis Result Card */}
           {searchResult && (

@@ -344,11 +344,19 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
     if (e) e.preventDefault();
     const sym = (symOverride || addSymbolInput).trim().toUpperCase();
     if (!sym || !activeWatchlist || activeWatchlist.is_auto) return;
+    const prevSnapshot = watchlists;
+    const targetId = activeWatchlist.id;
+    setAddSymbolInput('');
+    setWatchlists(prev => prev.map(w =>
+      w.id === targetId && !(w.symbols || []).includes(sym)
+        ? { ...w, symbols: [...(w.symbols || []), sym] }
+        : w
+    ));
     try {
-      await addSymbolToWatchlist(activeWatchlist.id, sym);
-      setAddSymbolInput('');
+      await addSymbolToWatchlist(targetId, sym);
       await loadWatchlists();
     } catch (err) {
+      setWatchlists(prevSnapshot);
       console.error('Failed adding symbol:', err);
     }
   };
@@ -385,36 +393,47 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
   const handleTogglePin = async (sym: string) => {
     if (!activeWatchlist) return;
     const isCurrentlyPinned = (activeWatchlist.pinned_symbols || []).includes(sym);
-    if (!activeWatchlist.is_auto) {
+    const prevSnapshot = watchlists;
+    const targetId = activeWatchlist.id;
+    const isAuto = activeWatchlist.is_auto;
+
+    setWatchlists(prev => prev.map(w => {
+      if (w.id === targetId) {
+        const pinned = new Set(w.pinned_symbols || []);
+        if (isCurrentlyPinned) pinned.delete(sym);
+        else pinned.add(sym);
+        return { ...w, pinned_symbols: Array.from(pinned) };
+      }
+      return w;
+    }));
+
+    if (!isAuto) {
       try {
-        await pinWatchlistSymbol(activeWatchlist.id, sym, !isCurrentlyPinned);
-        await loadWatchlists();
+        await pinWatchlistSymbol(targetId, sym, !isCurrentlyPinned);
       } catch (err) {
+        setWatchlists(prevSnapshot);
         console.error('Failed toggling pin:', err);
       }
-    } else {
-      // Local preference toggle for auto/preset watchlists
-      setWatchlists(prev => prev.map(w => {
-        if (w.id === activeWatchlist.id) {
-          const pinned = new Set(w.pinned_symbols || []);
-          if (isCurrentlyPinned) {
-            pinned.delete(sym);
-          } else {
-            pinned.add(sym);
-          }
-          return { ...w, pinned_symbols: Array.from(pinned) };
-        }
-        return w;
-      }));
     }
   };
 
   const handleRemoveSymbol = async (sym: string) => {
     if (!activeWatchlist || activeWatchlist.is_auto) return;
+    const prevSnapshot = watchlists;
+    const targetId = activeWatchlist.id;
+    setWatchlists(prev => prev.map(w =>
+      w.id === targetId
+        ? {
+            ...w,
+            symbols: (w.symbols || []).filter(s => s !== sym),
+            pinned_symbols: (w.pinned_symbols || []).filter(s => s !== sym),
+          }
+        : w
+    ));
     try {
-      await removeSymbolFromWatchlist(activeWatchlist.id, sym);
-      await loadWatchlists();
+      await removeSymbolFromWatchlist(targetId, sym);
     } catch (err) {
+      setWatchlists(prevSnapshot);
       console.error('Failed removing symbol:', err);
     }
   };

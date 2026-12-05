@@ -10,10 +10,13 @@ Provides endpoints to:
 """
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 from typing import Optional, List
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 
 from orchestrator.ai_engine import AIEngine
 
@@ -69,6 +72,69 @@ async def analyze_symbol(symbol: str, request: Request):
             "message": res.get("message", f"Insufficient historical data for {symbol}")
         }
     return res
+
+
+@router.post("/analyze/{symbol}/stream")
+async def stream_analyze_symbol(symbol: str, request: Request):
+    """Stream AI analysis stages, reasoning bullets, and 7-agent consensus progressively via SSE."""
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    risk_manager = getattr(request.app.state, "risk_manager", None)
+
+    async def event_gen():
+        def sse(event: dict) -> str:
+            return f"data: {json.dumps(event, default=str)}\n\n"
+
+        yield sse({"type": "stage", "step": f"Fetching OHLCV & L2 flow for {symbol.upper()}..."})
+        res = await ai_engine.analyze_symbol(symbol, orchestrator=orchestrator, risk_manager=risk_manager)
+        if res.get("status") in ("error", "unavailable"):
+            yield sse({
+                "type": "meta",
+                "payload": {
+                    "ticket_id": f"SIG-{symbol.upper()}",
+                    "symbol": symbol.upper(),
+                    "exchange": "NSE",
+                    "category": "MONITOR",
+                    "action": "HOLD",
+                    "confidence": 0.0,
+                    "score": 50.0,
+                    "status": "unavailable",
+                    "message": res.get("message", f"Insufficient historical data for {symbol}"),
+                },
+            })
+            yield sse({"type": "done"})
+            return
+
+        reasoning = list(res.get("reasoning") or [])
+        consensus = res.get("agent_consensus") or {}
+        agents = list(consensus.get("agents") or [])
+
+        meta = {
+            **res,
+            "reasoning": [],
+            "agent_consensus": {**consensus, "agents": []} if consensus else None,
+        }
+        yield sse({"type": "stage", "step": "Synthesizing technical & L2 consensus..."})
+        yield sse({"type": "meta", "payload": meta})
+
+        for bullet in reasoning:
+            if await request.is_disconnected():
+                return
+            yield sse({"type": "reasoning", "text": bullet})
+            await asyncio.sleep(0.03)
+
+        for ag in agents:
+            if await request.is_disconnected():
+                return
+            yield sse({"type": "agent", "agent": ag})
+            await asyncio.sleep(0.03)
+
+        yield sse({"type": "done"})
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/scan-desks")

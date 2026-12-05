@@ -12,7 +12,10 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-charts': ['lightweight-charts', 'chart.js', 'react-chartjs-2'],
+          'vendor-d3': ['d3'],
+          'vendor-motion': ['gsap', '@gsap/react', 'animejs'],
           'vendor-icons': ['lucide-react'],
+          'vendor-capacitor': ['@capacitor/core'],
         },
       },
     },

@@ -70,6 +70,12 @@ def init_db() -> None:
                 )
                 """
             )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_session_orders_sort ON session_orders(sort_idx)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_kv_state_updated ON kv_state(updated_at)"
+            )
         try:
             os.chmod(db_path, 0o600)
         except OSError:

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { PortfolioTable } from '../components/portfolio/PortfolioTable';
 import '../components/portfolio/PortfolioTable.css';
@@ -1071,17 +1071,18 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
   const [hasInitSipsCollapse, setHasInitSipsCollapse] = useState(false);
 
 
-  // ── Filtered & Grouped Mutual Funds ─────────────────────────────────────────
+  // ── Filtered & Grouped Mutual Funds (deferred search keeps input 60fps) ─────
+  const deferredMfFilter = useDeferredValue(mfFilter);
   const filteredMfHoldings = useMemo(() => {
-    if (!mfFilter.trim()) return mfHoldings;
-    const term = mfFilter.toLowerCase().trim();
+    if (!deferredMfFilter.trim()) return mfHoldings;
+    const term = deferredMfFilter.toLowerCase().trim();
     return mfHoldings.filter(mf =>
       (mf.fund_name || mf.fundName || '').toLowerCase().includes(term) ||
       (mf.tradingsymbol || mf.symbol || '').toLowerCase().includes(term) ||
       (mf.folio || (mf as any).folio_number || (mf as any).folioNumber || '').toLowerCase().includes(term) ||
       (mf.isin || '').toLowerCase().includes(term)
     );
-  }, [mfHoldings, mfFilter]);
+  }, [mfHoldings, deferredMfFilter]);
 
   const mfByAccount = useMemo(() => {
     const grouped = filteredMfHoldings.reduce((acc: Record<string, MFHolding[]>, mf) => {
@@ -1177,10 +1178,11 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
     }
   };
 
-  // ── Filtered & Grouped SIPs ─────────────────────────────────────────────────
+  // ── Filtered & Grouped SIPs (deferred search keeps input 60fps) ─────────────
+  const deferredSipsFilter = useDeferredValue(sipsFilter);
   const filteredSips = useMemo(() => {
-    if (!sipsFilter.trim()) return sips;
-    const term = sipsFilter.toLowerCase().trim();
+    if (!deferredSipsFilter.trim()) return sips;
+    const term = deferredSipsFilter.toLowerCase().trim();
     return sips.filter(s => {
       const fundDisplay = resolveSipFundDisplay(s, mfHoldings);
       return (
@@ -1192,7 +1194,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
         (s.broker || '').toLowerCase().includes(term)
       );
     });
-  }, [sips, sipsFilter, mfHoldings]);
+  }, [sips, deferredSipsFilter, mfHoldings]);
 
   const sipsByAccount = useMemo(() => {
     const grouped = filteredSips.reduce((acc: Record<string, SIPItem[]>, s) => {

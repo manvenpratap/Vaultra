@@ -13,9 +13,15 @@ import { GuideProvider } from './context/GuideContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { SessionMonitorBanner } from './components/layout/SessionMonitorBanner';
-import { InvestmentProfileWizard } from './components/accounts/InvestmentProfileWizard';
 import { NoInternetBanner, LoadingState } from './components/common/StateView';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+
+const InvestmentProfileWizard = lazy(() =>
+  import('./components/accounts/InvestmentProfileWizard').then(m => ({ default: m.InvestmentProfileWizard })),
+);
+const QuickTradeDrawer = lazy(() =>
+  import('./components/trading/QuickTradeDrawer').then(m => ({ default: m.QuickTradeDrawer })),
+);
 
 // Layout components (thin wrappers, not lazy)
 import { QuantLabLayout } from './layouts/QuantLabLayout';
@@ -66,7 +72,6 @@ const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Rep
 import './index.css';
 import { MobileTabBar } from './components/layout/MobileTabBar';
 import { MobileBreadcrumbBack } from './components/layout/MobileBreadcrumbBack';
-import { QuickTradeDrawer } from './components/trading/QuickTradeDrawer';
 import { CommandPalette } from './components/layout/CommandPalette';
 
 function AppInner() {
@@ -110,10 +115,12 @@ function AppInner() {
   return (
     <>
       {showWizard && (
-        <InvestmentProfileWizard
-          onComplete={(p) => setProfile(p)}
-          onSkip={() => setShowWizard(false)}
-        />
+        <Suspense fallback={null}>
+          <InvestmentProfileWizard
+            onComplete={(p) => setProfile(p)}
+            onSkip={() => setShowWizard(false)}
+          />
+        </Suspense>
       )}
       <div className="app-layout">
         <Sidebar />
@@ -267,15 +274,19 @@ function AppInner() {
         </div>
         <MobileTabBar onQuickTrade={() => openQuickTrade()} />
       </div>
-      <QuickTradeDrawer
-        isOpen={isOpen}
-        onClose={closeQuickTrade}
-        initialSymbol={params.symbol}
-        initialTxType={params.initialTxType}
-        initialPrice={params.initialPrice}
-        initialQuantity={params.initialQuantity}
-        initialAccount={params.targetAccount}
-      />
+      {isOpen && (
+        <Suspense fallback={null}>
+          <QuickTradeDrawer
+            isOpen={isOpen}
+            onClose={closeQuickTrade}
+            initialSymbol={params.symbol}
+            initialTxType={params.initialTxType}
+            initialPrice={params.initialPrice}
+            initialQuantity={params.initialQuantity}
+            initialAccount={params.targetAccount}
+          />
+        </Suspense>
+      )}
       <CommandPalette onQuickTrade={() => openQuickTrade()} />
     </>
   );
