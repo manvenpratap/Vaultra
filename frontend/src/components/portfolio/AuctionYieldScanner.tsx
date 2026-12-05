@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import * as d3 from 'd3';
 import { Gavel, RefreshCw, Clock, Zap, TrendingUp } from 'lucide-react';
-import { fetchAuctionOpportunities, AuctionOpportunity } from '../../utils/api';
+import { fetchAuctionOpportunities, fetchBondConvexity, AuctionOpportunity } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import { AuctionComboModal } from './AuctionComboModal';
 import { useTablePagination } from '../../hooks/useTablePagination';
@@ -36,13 +36,20 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
   const [selectedOpp, setSelectedOpp] = useState<AuctionOpportunity | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [bondYtm, setBondYtm] = useState<number>(6.95);
+  const [bondBulletYr, setBondBulletYr] = useState<number>(10);
+  const [bondConvexityData, setBondConvexityData] = useState<any>(null);
   const auctionPagination = useTablePagination<AuctionOpportunity>(auctionData?.opportunities || [], 10);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await fetchAuctionOpportunities(accountId);
+      const [res, bondRes] = await Promise.all([
+        fetchAuctionOpportunities(accountId),
+        fetchBondConvexity(bondYtm, 7.18, bondBulletYr).catch(() => null),
+      ]);
       setAuctionData(res);
+      if (bondRes?.status === 'success') setBondConvexityData(bondRes);
     } catch (err) {
       console.error('Error fetching auction opportunities:', err);
     } finally {
@@ -53,6 +60,12 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
   useEffect(() => {
     loadData();
   }, [accountId]);
+
+  useEffect(() => {
+    fetchBondConvexity(bondYtm, 7.18, bondBulletYr)
+      .then((r) => { if (r?.status === 'success') setBondConvexityData(r); })
+      .catch(() => {});
+  }, [bondYtm, bondBulletYr]);
 
   const heldCount = auctionData?.summary?.held_eligible_scrips ?? 0;
   const totalGrossYield = auctionData?.summary?.total_potential_auction_premium_inr ?? 0;
@@ -398,6 +411,56 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
           </div>
         )}
       </div>
+
+      {/* G-Sec Duration & Convexity Bullet vs Barbell Comparator (#11) */}
+      {bondConvexityData?.status === 'success' && (
+        <div className="asc-bond-panel">
+          <div className="asc-bond-head">
+            <div>
+              <span className="asc-curve-title">G-Sec / SDL Duration &amp; Convexity Lab (Bullet vs 2Y+18Y Barbell)</span>
+              <span className="asc-curve-badge mono" style={{ marginLeft: '8px' }}>
+                Convexity Pickup: +{bondConvexityData.barbell.convexity_pickup}
+              </span>
+            </div>
+            <div className="asc-bond-controls mono">
+              <label>
+                YTM %:
+                <input
+                  type="number"
+                  step={0.05}
+                  min={3}
+                  max={12}
+                  value={bondYtm}
+                  onChange={e => setBondYtm(Math.max(3, Math.min(12, Number(e.target.value) || 6.95)))}
+                />
+              </label>
+              <label>
+                Bullet Tenor (Y):
+                <input
+                  type="number"
+                  step={1}
+                  min={3}
+                  max={30}
+                  value={bondBulletYr}
+                  onChange={e => setBondBulletYr(Math.max(3, Math.min(30, Number(e.target.value) || 10)))}
+                />
+              </label>
+            </div>
+          </div>
+          <div className="asc-bond-grid mono">
+            <div className="asc-bond-cell">
+              <span className="asc-bond-lbl">{bondBulletYr}Y Bullet G-Sec</span>
+              <strong>Mod. Dur: {bondConvexityData.bullet.modified_duration}y · Convexity: {bondConvexityData.bullet.convexity}</strong>
+              <span className="asc-bond-sub">DV01: ₹{bondConvexityData.bullet.dv01_per_100}/100 · -100bp: +{bondConvexityData.bullet.shock_minus_100bp_pct}% / +100bp: {bondConvexityData.bullet.shock_plus_100bp_pct}%</span>
+            </div>
+            <div className="asc-bond-cell">
+              <span className="asc-bond-lbl">Duration-Matched 2Y+18Y Barbell ({bondConvexityData.barbell.short_weight_pct}% / {bondConvexityData.barbell.long_weight_pct}%)</span>
+              <strong style={{ color: 'var(--profit-green)' }}>Mod. Dur: {bondConvexityData.barbell.modified_duration}y · Convexity: {bondConvexityData.barbell.convexity}</strong>
+              <span className="asc-bond-sub">Asymmetry (+100/-100bp Convexity Cushion): +{bondConvexityData.bullet.convexity_asymmetry_bps} bps base · +{bondConvexityData.barbell.convexity_pickup} pickup</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Auction Scrips Grid / Table */}
       <div className="asc-table-wrapper table-responsive">

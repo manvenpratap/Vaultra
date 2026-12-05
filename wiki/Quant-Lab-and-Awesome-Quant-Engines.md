@@ -68,3 +68,11 @@ Evaluates primary trade entries with `+2R` profit-taking, `-1R` stop-loss, and `
 * **Global Timezone Macro Lead-Lag (`/lab/timezone`)**: Correlates live overnight US (`^GSPC`, `^IXIC`), Europe (`^GDAXI`, `^FTSE`), Asia (`^N225`, `^HSI`), USD/INR, WTI Crude, and Gold moves with NSE sector betas.
 * **Trap Shield Governance Audit (`GET /api/market-intel/safety-check/{symbol}`)**: Checks 20-day average traded value (`₹ Cr`), ownership structure, D/E, Free Cash Flow, and overnight circuit shocks.
 * **Closed-Loop Strategy Second Brain (`/lab/brain`)**: Markdown research notebook tracking strategy hypotheses, trade post-mortems, and survival-edge metrics (`backend/data/strategy_brain.json`).
+
+---
+
+## 5. Desk-Grade Risk Validation, RMT Denoising & Derivatives Explainability
+
+* **Volatility Surfaces & Option Chain Sanity (`OptionsMatrix`)**: Analytical Gatheral **Dupire Local Volatility** derived from calibrated SVI slices alongside Hagan SABR fits, plus live **Put–Call Parity** checks and fast $0.4 \cdot \sigma\sqrt{T} S$ / $0.8 \cdot \sigma\sqrt{T} S$ ATM structural benchmarks.
+* **Stepped Greek P&L Explain Bridge & Discrete Hedging (`DerivativesStrategyBuilder`)**: Floating cumulative Taylor attribution waterfall ($\Delta \to \Gamma \to \Theta \to \nu \to \text{Vanna/Volga} \to \text{Residual} \to \text{Total MTM}$), ruled graph-paper payoff plot, Daily Gamma–Theta Breakeven ($\sqrt{2|\Theta|/|\Gamma|}$), discrete rebalance optimizer balancing $1/\sqrt{N}$ error vs Indian STT/fees, and BS assumption breakdown pills.
+* **Statistical VaR Backtest, RMT Eigenvalues & Variance Drag (`RiskCenter`, `/api/portfolio/risk/quant-diagnostics`)**: **Kupiec POF** and **Christoffersen** conditional-coverage VaR(95%/99%) backtests over live equity returns, live Underwater Drawdown curve, **Marchenko–Pastur RMT** eigenvalue spectrum filtering (`lambda+`), compounding variance drag ($-\frac{1}{2}\sigma^2$) analysis, and G-Sec bullet vs barbell convexity comparator (`/api/portfolio/risk/bond-convexity`).

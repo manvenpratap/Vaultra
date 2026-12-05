@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   HelpCircle,
@@ -62,6 +62,77 @@ export interface SectionHelpContent {
   examples?: SectionHelpExample[];
   methodology?: { label: string; text: string }[];
   tips?: string[];
+}
+
+function DeskIntuitionMiniLab({ labelHint }: { labelHint: string }) {
+  const [spot, setSpot] = useState(25000);
+  const [volPct, setVolPct] = useState(16);
+  const [dteDays, setDteDays] = useState(7);
+  const [rebalances, setRebalances] = useState(20);
+  const [annVolDragPct, setAnnVolDragPct] = useState(25);
+  const [lev, setLev] = useState(2);
+
+  const keyLower = labelHint.toLowerCase();
+  const isOptionsMode = keyLower.includes('option') || keyLower.includes('deriv') || keyLower.includes('strategy') || keyLower.includes('greek') || keyLower.includes('hedge') || keyLower.includes('smile');
+  const isRiskOrFundMode = !isOptionsMode && (keyLower.includes('risk') || keyLower.includes('backtest') || keyLower.includes('mf') || keyLower.includes('mutual') || keyLower.includes('portfolio') || keyLower.includes('algo') || keyLower.includes('rebalanc') || keyLower.includes('markov'));
+
+  if (!isOptionsMode && !isRiskOrFundMode) return null;
+
+  const tYears = Math.max(1, dteDays) / 252;
+  const sigma = volPct / 100;
+  const atmCallApprox = 0.4 * sigma * Math.sqrt(tYears) * spot;
+  const straddleApprox = 0.8 * sigma * Math.sqrt(tYears) * spot;
+  const relHedgeErrRatio = (1 / Math.sqrt(Math.max(1, rebalances))) * 100;
+
+  const dragSigma = annVolDragPct / 100;
+  const drag1x = 0.5 * dragSigma * dragSigma * 100;
+  const dragLx = 0.5 * lev * lev * dragSigma * dragSigma * 100;
+
+  return (
+    <div className="section-help-section">
+      <h3 className="section-help-subtitle">
+        <Calculator size={14} className="help-icon-cyan" /> Interactive Intuition Lab
+      </h3>
+      {isOptionsMode ? (
+        <div className="help-minilab-card">
+          <div className="help-minilab-row">
+            <label>Spot: <strong className="mono">{spot}</strong>
+              <input type="range" min={18000} max={28000} step={250} value={spot} onChange={e => setSpot(Number(e.target.value))} />
+            </label>
+            <label>IV: <strong className="mono">{volPct}%</strong>
+              <input type="range" min={8} max={45} step={1} value={volPct} onChange={e => setVolPct(Number(e.target.value))} />
+            </label>
+            <label>DTE: <strong className="mono">{dteDays}d</strong>
+              <input type="range" min={1} max={30} step={1} value={dteDays} onChange={e => setDteDays(Number(e.target.value))} />
+            </label>
+            <label>Rebalances N: <strong className="mono">{rebalances}</strong>
+              <input type="range" min={5} max={200} step={5} value={rebalances} onChange={e => setRebalances(Number(e.target.value))} />
+            </label>
+          </div>
+          <div className="help-minilab-out mono">
+            <span>0.4·σ√T·S (ATM Call): <strong>₹{atmCallApprox.toFixed(1)}</strong></span>
+            <span>0.8·σ√T·S (Straddle): <strong>₹{straddleApprox.toFixed(1)}</strong></span>
+            <span>1/√N Rel. Hedge Err: <strong>{relHedgeErrRatio.toFixed(1)}%</strong></span>
+          </div>
+        </div>
+      ) : (
+        <div className="help-minilab-card">
+          <div className="help-minilab-row">
+            <label>Annual Volatility σ: <strong className="mono">{annVolDragPct}%</strong>
+              <input type="range" min={8} max={60} step={1} value={annVolDragPct} onChange={e => setAnnVolDragPct(Number(e.target.value))} />
+            </label>
+            <label>Exposure Multiplier L: <strong className="mono">{lev}×</strong>
+              <input type="range" min={1} max={3} step={1} value={lev} onChange={e => setLev(Number(e.target.value))} />
+            </label>
+          </div>
+          <div className="help-minilab-out mono">
+            <span>1× Variance Drag (-½σ²): <strong>-{drag1x.toFixed(2)}%/yr</strong></span>
+            <span>{lev}× Variance Drag (-½L²σ²): <strong style={{ color: 'var(--accent-amber)' }}>-{dragLx.toFixed(2)}%/yr</strong></span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface SectionHelpModalProps {
@@ -239,6 +310,9 @@ export function SectionHelpModal({ isOpen, onClose, content }: SectionHelpModalP
               </ul>
             </div>
           )}
+
+          {/* Interactive Quant Intuition Lab */}
+          <DeskIntuitionMiniLab labelHint={`${content.badge || ''} ${content.title}`} />
 
           {/* Technical Methodology Notes */}
           {content.methodology && content.methodology.length > 0 && (

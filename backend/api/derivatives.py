@@ -325,7 +325,7 @@ async def get_oi_analysis(
     else:
         window_rows = []
 
-    from orchestrator.quant_analytics import compute_gex_profile, fit_volatility_smile, infer_forward_price
+    from orchestrator.quant_analytics import compute_gex_profile, compute_option_chain_sanity, fit_volatility_smile, infer_forward_price
     from market_data.symbols import get_lot_size
 
     dte_days, t_years = _parse_expiry_trading_years(target_expiry)
@@ -430,6 +430,13 @@ async def get_oi_analysis(
     lot_size = get_lot_size(sym)
     gex_profile = compute_gex_profile(gex_input, spot_price, lot_size=lot_size, dte_days=float(dte_days), t_years=t_years, forward_price=fwd_price)
     vol_smile = fit_volatility_smile(chain, spot_price, t_years, forward_price=fwd_price)
+    chain_sanity = compute_option_chain_sanity(chain, spot_price, fwd_price, t_years)
+    parity_by_strike = {float(r["strike"]): r for r in chain_sanity.get("rows", []) if r.get("strike")}
+    for c_row in chain:
+        p_info = parity_by_strike.get(float(c_row["strike"]))
+        if p_info:
+            c_row["parity_residual"] = p_info["parity_residual"]
+            c_row["sanity_flag"] = p_info["flag"]
 
     return sanitize_json_values({
         "status": "success",
@@ -444,6 +451,7 @@ async def get_oi_analysis(
         "sentiment": sentiment,
         "gex": gex_profile,
         "vol_smile": vol_smile,
+        "chain_sanity": chain_sanity,
         "summary": {
             "total_ce_oi": total_ce_oi,
             "total_pe_oi": total_pe_oi,

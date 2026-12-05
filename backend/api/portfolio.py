@@ -43,6 +43,58 @@ class KellySizeRequest(BaseModel):
 class HrpWeightsRequest(BaseModel):
     returns_by_asset: Dict[str, List[float]]
     method: str = "hrp"
+    cov_method: str = "ledoit_wolf"
+
+
+async def load_holdings_return_matrix(
+    holdings: List[Dict[str, Any]],
+    days: int = 365,
+    max_syms: int = 15,
+) -> Dict[str, Any]:
+    """Load aligned 1Y daily return series & live portfolio weights from HistoricalDataService."""
+    import pandas as pd
+    from market_data.historical import HistoricalDataService
+    from market_data.symbols import clean_symbol, extract_val
+
+    vals_by_sym: Dict[str, float] = {}
+    for h in holdings or []:
+        sym = str(extract_val(h, "symbol") or extract_val(h, "tradingsymbol") or "").strip().upper()
+        qty = float(extract_val(h, "qty") or extract_val(h, "total_qty") or 0.0)
+        px = float(extract_val(h, "current_price") or extract_val(h, "last_price") or extract_val(h, "avg_price") or 0.0)
+        if sym and qty * px > 0:
+            vals_by_sym[sym] = vals_by_sym.get(sym, 0.0) + qty * px
+
+    top_syms = [s for s, _ in sorted(vals_by_sym.items(), key=lambda kv: kv[1], reverse=True)[:max_syms]]
+    if len(top_syms) < 2:
+        return {"status": "insufficient_holdings", "vals_by_sym": vals_by_sym, "returns_by_asset": {}, "dates": []}
+
+    ds = HistoricalDataService()
+    end_dt = datetime.date.today()
+    start_dt = end_dt - datetime.timedelta(days=days)
+    hist_dfs = await asyncio.gather(
+        *[ds.get_stock_history(clean_symbol(s), start_dt, end_dt) for s in top_syms],
+        return_exceptions=True,
+    )
+
+    series_map: Dict[str, pd.Series] = {}
+    for sym, df in zip(top_syms, hist_dfs):
+        if isinstance(df, Exception) or not isinstance(df, pd.DataFrame) or df.empty or len(df) < 30:
+            continue
+        s = pd.Series(df["CLOSE"].to_numpy(dtype=float), index=pd.to_datetime(df["DATE"]))
+        s = s[~s.index.duplicated(keep="last")].pct_change().dropna()
+        if len(s) >= 20:
+            series_map[sym] = s
+
+    if len(series_map) < 2:
+        return {"status": "unavailable", "vals_by_sym": vals_by_sym, "returns_by_asset": {}, "dates": []}
+
+    aligned = pd.concat(series_map, axis=1, join="inner").dropna()
+    if len(aligned) < 15:
+        aligned = pd.concat(series_map, axis=1).fillna(0.0).tail(252)
+
+    rets_dict = {col: aligned[col].tolist() for col in aligned.columns}
+    dates = [str(idx)[:10] for idx in aligned.index]
+    return {"status": "success", "vals_by_sym": vals_by_sym, "returns_by_asset": rets_dict, "dates": dates}
 
 class MarkovTrajectoryRequest(BaseModel):
     account_id: Optional[str] = None
@@ -737,10 +789,79 @@ async def get_hrp_portfolio_weights(req: HrpWeightsRequest):
     from typing import Sequence
     from orchestrator.quant_analytics import compute_portfolio_optimization
     rets: Dict[str, Sequence[float]] = {k: v for k, v in req.returns_by_asset.items()}
-    res = compute_portfolio_optimization(rets, method=req.method)
+    res = compute_portfolio_optimization(rets, method=req.method, cov_method=req.cov_method)
     return {"status": "success", **res}
 
-@router.get("/dividends")
+@router.get("/risk/quant-diagnostics")
+async def get_portfolio_quant_diagnostics(
+    request: Request,
+    account_id: Optional[str] = None,
+    window: int = Query(20, ge=10, le=60),
+) -> Dict[str, Any]:
+    """
+    Live realized Underwater Drawdown, Kupiec POF + Christoffersen VaR(95%/99%) Backtest,
+    Compounding Variance Drag (-0.5*sigma^2), and Marchenko-Pastur RMT Eigenvalue Diagnostics.
+    """
+    from market_data.symbols import sanitize_json_values
+    from orchestrator.quant_analytics import compute_portfolio_quant_diagnostics
+
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if not pm:
+        return {"status": "unavailable", "message": "Portfolio manager offline."}
+
+    acct = None if (not account_id or account_id.upper() == "ALL") else account_id
+    holdings = await pm.get_consolidated_holdings(acct, force_refresh=False)
+    loaded = await load_holdings_return_matrix(holdings, days=365, max_syms=15)
+    if loaded["status"] != "success":
+        return {"status": loaded["status"], "message": "Need >= 2 equity holdings with live 1Y price history."}
+
+    vals_by_sym = loaded["vals_by_sym"]
+    rets_dict = loaded["returns_by_asset"]
+    total_v = sum(vals_by_sym.get(s, 0.0) for s in rets_dict) or 1.0
+    weights_by_asset = {s: vals_by_sym.get(s, 0.0) / total_v for s in rets_dict}
+
+    diag = compute_portfolio_quant_diagnostics(
+        returns_by_asset=rets_dict,
+        weights_by_asset=weights_by_asset,
+        dates=loaded["dates"],
+        window=window,
+    )
+    diag["account_id"] = account_id or "ALL"
+    return sanitize_json_values(diag)
+
+
+@router.get("/risk/bond-convexity")
+async def get_bond_convexity_comparator(
+    ytm_pct: float = Query(6.95, ge=0.0, le=20.0),
+    coupon_pct: float = Query(7.18, ge=0.0, le=20.0),
+    bullet_years: float = Query(10.0, ge=1.0, le=40.0),
+) -> Dict[str, Any]:
+    """Compare Bullet G-Sec vs duration-matched 2Y + 18Y Barbell convexity under parallel yield shocks."""
+    from market_data.symbols import sanitize_json_values
+    from orchestrator.quant_analytics import compute_bond_duration_convexity
+
+    bullet = compute_bond_duration_convexity(coupon_rate_pct=coupon_pct, ytm_pct=ytm_pct, years_to_maturity=bullet_years)
+    short_leg = compute_bond_duration_convexity(coupon_rate_pct=max(5.0, coupon_pct - 0.3), ytm_pct=ytm_pct - 0.15, years_to_maturity=2.0)
+    long_leg = compute_bond_duration_convexity(coupon_rate_pct=coupon_pct + 0.15, ytm_pct=ytm_pct + 0.15, years_to_maturity=18.0)
+
+    # Solve blend weight w_short such that w_short * D_short + (1 - w_short) * D_long == D_bullet
+    d_s, d_l, d_b = short_leg["modified_duration"], long_leg["modified_duration"], bullet["modified_duration"]
+    w_short = min(0.95, max(0.05, (d_l - d_b) / max(1e-6, d_l - d_s)))
+    w_long = 1.0 - w_short
+    barbell_conv = round(w_short * short_leg["convexity"] + w_long * long_leg["convexity"], 2)
+    barbell_dur = round(w_short * d_s + w_long * d_l, 3)
+
+    return sanitize_json_values({
+        "status": "success",
+        "bullet": bullet,
+        "barbell": {
+            "short_weight_pct": round(w_short * 100.0, 1),
+            "long_weight_pct": round(w_long * 100.0, 1),
+            "modified_duration": barbell_dur,
+            "convexity": barbell_conv,
+            "convexity_pickup": round(barbell_conv - bullet["convexity"], 2),
+        },
+    })
 async def get_portfolio_dividends(request: Request, account_id: Optional[str] = None):
     """Retrieve consolidated portfolio dividend income and yield metrics."""
     from api.reports import get_holdings_dividend_income

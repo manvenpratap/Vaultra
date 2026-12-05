@@ -1133,7 +1133,45 @@ export function DerivativesStrategyBuilder() {
 
           {analyticsTab === 'payoff' && (
             <>
-              <div className="dsb-chart-wrap">
+              {analysis?.summary && (
+                <div className="dsb-param-ribbon">
+                  <span className="dsb-param-chip">
+                    <span className="dsb-param-lbl">SPOT / FWD</span>
+                    <strong className="mono">{formatNumber(Math.round(spotPrice))} / {formatNumber(Math.round(analysis.summary.forward_price || spotPrice))}</strong>
+                  </span>
+                  <span className="dsb-param-chip">
+                    <span className="dsb-param-lbl">HORIZON · IV SHIFT</span>
+                    <strong className="mono">{dteDays}d → T+{Math.max(0, dteDays - targetDte)}d ({ivShift >= 0 ? `+${ivShift}` : ivShift}%)</strong>
+                  </span>
+                  <span className="dsb-param-chip">
+                    <span className="dsb-param-lbl">NET PREMIUM</span>
+                    <strong className={`mono ${(analysis.summary.net_credit_debit || 0) >= 0 ? 'profit' : 'loss'}`}>
+                      {(analysis.summary.net_credit_debit || 0) >= 0 ? '+' : ''}{formatCurrency(analysis.summary.net_credit_debit || 0)}
+                    </strong>
+                  </span>
+                  {analysis?.desk_diagnostics?.daily_gamma_theta_breakeven && (
+                    <span className="dsb-param-chip">
+                      <span className="dsb-param-lbl">DAILY Γ/Θ BREAKEVEN</span>
+                      <strong className="mono text-cyan">
+                        ±{analysis.desk_diagnostics.daily_gamma_theta_breakeven.breakeven_points} pt (±{analysis.desk_diagnostics.daily_gamma_theta_breakeven.breakeven_pct}%)
+                      </strong>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {Array.isArray(analysis?.desk_diagnostics?.model_break_flags) && analysis.desk_diagnostics.model_break_flags.length > 0 && (
+                <div className="dsb-break-strip" role="list" aria-label="Model assumption breakdown alerts">
+                  {analysis.desk_diagnostics.model_break_flags.map((flg: any) => (
+                    <span key={flg.code} className="dsb-break-pill" title={flg.detail}>
+                      <AlertTriangle size={11} aria-hidden="true" />
+                      <span>{flg.label}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="dsb-chart-wrap dsb-graph-paper">
                 {chartGeom ? (
                   <>
                     <div className="dsb-chart-legend">
@@ -1544,14 +1582,156 @@ export function DerivativesStrategyBuilder() {
                 </div>
               </div>
 
-              {analysis?.greeks_attribution && (
-                <div className="dsb-attr-strip">
-                  <span>Δ P&amp;L: <strong className="mono">{formatCurrency(analysis.greeks_attribution.delta_pnl)}</strong></span>
-                  <span>Γ P&amp;L: <strong className="mono">{formatCurrency(analysis.greeks_attribution.gamma_pnl)}</strong></span>
-                  <span>Θ P&amp;L: <strong className="mono">{formatCurrency(analysis.greeks_attribution.theta_pnl)}</strong></span>
-                  <span>ν P&amp;L: <strong className="mono">{formatCurrency(analysis.greeks_attribution.vega_pnl)}</strong></span>
-                  <span>Vanna: <strong className="mono">{formatCurrency(analysis.greeks_attribution.vanna_pnl)}</strong></span>
-                  <span>Volga: <strong className="mono">{formatCurrency(analysis.greeks_attribution.volga_pnl)}</strong></span>
+              {analysis?.greeks_attribution && (() => {
+                const attr = analysis.greeks_attribution;
+                const steps = [
+                  { key: 'Δ', label: 'Delta', val: Number(attr.delta_pnl || 0) },
+                  { key: 'Γ', label: 'Gamma', val: Number(attr.gamma_pnl || 0) },
+                  { key: 'Θ', label: 'Theta', val: Number(attr.theta_pnl || 0) },
+                  { key: 'ν', label: 'Vega', val: Number(attr.vega_pnl || 0) },
+                  { key: 'V+V', label: 'Vanna/Volga', val: Number(attr.vanna_pnl || 0) + Number(attr.volga_pnl || 0) },
+                  { key: 'Res', label: 'Unexplained', val: Number(attr.unexplained_residual || 0) },
+                ];
+                let cum = 0;
+                const bars = steps.map((st) => {
+                  const start = cum;
+                  cum += st.val;
+                  return { ...st, start, end: cum, min: Math.min(start, cum), max: Math.max(start, cum) };
+                });
+                const actualChange = Number(attr.actual_repriced_change ?? cum);
+                const allBounds = [0, actualChange, ...bars.flatMap(b => [b.min, b.max])];
+                const minV = Math.min(...allBounds);
+                const maxV = Math.max(...allBounds);
+                const spanV = Math.max(10, maxV - minV);
+                const wfW = 680;
+                const wfH = 165;
+                const pad = { t: 24, r: 16, b: 28, l: 16 };
+                const iw = wfW - pad.l - pad.r;
+                const ih = wfH - pad.t - pad.b;
+                const yOf = (v: number) => pad.t + ((maxV - v) / spanV) * ih;
+                const zeroY = yOf(0);
+                const cols = bars.length + 1;
+                const slotW = iw / cols;
+                const barW = Math.min(48, slotW * 0.56);
+
+                return (
+                  <div className="dsb-waterfall-card">
+                    <div className="dsb-waterfall-head">
+                      <div>
+                        <span className="dsb-wf-eyebrow">STEPPED GREEK P&amp;L EXPLAIN BRIDGE</span>
+                        <div className="dsb-wf-sub">
+                          Taylor Attribution vs Exact Black-76 Repricing ({attr.explained_pct ?? 100}% Explained)
+                        </div>
+                      </div>
+                      <div className="dsb-wf-totals mono">
+                        <span>Explained: <strong>{formatCurrency(attr.total_attributed_pnl || 0)}</strong></span>
+                        <span>Residual: <strong className={Math.abs(attr.unexplained_residual || 0) > 50 ? 'text-amber' : ''}>{formatCurrency(attr.unexplained_residual || 0)}</strong></span>
+                        <span className={actualChange >= 0 ? 'profit' : 'loss'}>
+                          Repriced Δ: <strong>{actualChange >= 0 ? '+' : ''}{formatCurrency(actualChange)}</strong>
+                        </span>
+                      </div>
+                    </div>
+
+                    <svg viewBox={`0 0 ${wfW} ${wfH}`} className="dsb-wf-svg" role="img" aria-label="Stepped Greek P&L Explain Waterfall">
+                      <line x1={pad.l} y1={zeroY} x2={wfW - pad.r} y2={zeroY} stroke="var(--border-strong)" strokeWidth="1" strokeDasharray="3 3" />
+                      {bars.map((b, idx) => {
+                        const cx = pad.l + idx * slotW + slotW / 2;
+                        const x = cx - barW / 2;
+                        const yTop = yOf(b.max);
+                        const yBot = yOf(b.min);
+                        const h = Math.max(3, yBot - yTop);
+                        const fill = b.key === 'Res'
+                          ? 'var(--accent-amber)'
+                          : (b.val >= 0 ? 'var(--profit-green)' : 'var(--loss-red)');
+                        const nextCx = pad.l + (idx + 1) * slotW + slotW / 2;
+                        const linkY = yOf(b.end);
+                        const valText = Math.abs(b.val) >= 1000
+                          ? `${b.val >= 0 ? '+' : '-'}₹${(Math.abs(b.val) / 1000).toFixed(1)}k`
+                          : `${b.val >= 0 ? '+' : '-'}₹${Math.abs(Math.round(b.val))}`;
+                        return (
+                          <g key={b.label}>
+                            {idx < bars.length && (
+                              <line x1={cx + barW / 2} y1={linkY} x2={nextCx - barW / 2} y2={linkY} stroke="var(--border-color)" strokeDasharray="2 2" strokeWidth="1" />
+                            )}
+                            <rect x={x} y={yTop} width={barW} height={h} rx="4" fill={fill} fillOpacity="0.86" />
+                            <text x={cx} y={Math.max(12, yTop - 5)} textAnchor="middle" fill={fill} fontSize="9.5" fontWeight="700" className="mono">
+                              {valText}
+                            </text>
+                            <text x={cx} y={wfH - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontWeight="600">
+                              {b.label}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      {(() => {
+                        const cx = pad.l + bars.length * slotW + slotW / 2;
+                        const x = cx - barW / 2;
+                        const yTop = yOf(Math.max(0, actualChange));
+                        const yBot = yOf(Math.min(0, actualChange));
+                        const h = Math.max(3, yBot - yTop);
+                        const fill = actualChange >= 0 ? 'var(--accent-cyan)' : 'var(--loss-red)';
+                        const totText = Math.abs(actualChange) >= 1000
+                          ? `${actualChange >= 0 ? '+' : '-'}₹${(Math.abs(actualChange) / 1000).toFixed(1)}k`
+                          : `${actualChange >= 0 ? '+' : '-'}₹${Math.abs(Math.round(actualChange))}`;
+                        return (
+                          <g>
+                            <rect x={x} y={yTop} width={barW} height={h} rx="4" fill={fill} fillOpacity="0.92" />
+                            <text x={cx} y={Math.max(12, yTop - 5)} textAnchor="middle" fill={fill} fontSize="9.5" fontWeight="800" className="mono">
+                              {totText}
+                            </text>
+                            <text x={cx} y={wfH - 8} textAnchor="middle" fill="var(--text-primary)" fontSize="9.5" fontWeight="700">
+                              Total MTM
+                            </text>
+                          </g>
+                        );
+                      })()}
+                    </svg>
+                  </div>
+                );
+              })()}
+
+              {(analysis?.desk_diagnostics?.daily_gamma_theta_breakeven || (analysis?.desk_diagnostics?.discrete_hedging_curve?.length ?? 0) > 0) && (
+                <div className="dsb-hedge-diag-grid">
+                  {analysis.desk_diagnostics.daily_gamma_theta_breakeven && (
+                    <div className="dsb-diag-box">
+                      <div className="dsb-diag-title">Daily Gamma–Theta Breakeven (√(2|Θ|/|Γ|))</div>
+                      <div className="dsb-diag-main mono">
+                        ±{analysis.desk_diagnostics.daily_gamma_theta_breakeven.breakeven_points} pts{' '}
+                        <span className="dsb-diag-subpct">
+                          (±{analysis.desk_diagnostics.daily_gamma_theta_breakeven.breakeven_pct}% / day)
+                        </span>
+                      </div>
+                      <div className="dsb-diag-meta">
+                        Implied 1σ Daily Move: ±{analysis.desk_diagnostics.daily_gamma_theta_breakeven.implied_daily_1sd_pct}% · Ratio:{' '}
+                        <strong className="mono">{analysis.desk_diagnostics.daily_gamma_theta_breakeven.ratio_vs_1sd ?? '—'}×</strong> ·{' '}
+                        <span>{analysis.desk_diagnostics.daily_gamma_theta_breakeven.posture.replace(/_/g, ' ')}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {analysis.desk_diagnostics.discrete_hedging_curve?.length > 0 && (
+                    <div className="dsb-diag-box">
+                      <div className="dsb-diag-title">
+                        Discrete Hedge Error (1/√N) vs Indian Statutory Drag · Optimal N*={analysis.desk_diagnostics.optimal_rebalances}
+                      </div>
+                      <div className="dsb-rehedge-bars">
+                        {analysis.desk_diagnostics.discrete_hedging_curve.map((pt: any) => {
+                          const maxRms = Math.max(1, ...analysis.desk_diagnostics.discrete_hedging_curve.map((p: any) => p.combined_rms_inr || 1));
+                          const errPct = Math.min(100, Math.round((pt.hedge_error_inr / maxRms) * 100));
+                          const feePct = Math.min(100, Math.round((pt.statutory_drag_inr / maxRms) * 100));
+                          return (
+                            <div key={pt.rebalances} className={`dsb-rehedge-col${pt.is_optimal ? ' optimal' : ''}`} title={`N=${pt.rebalances}: Error ${formatCurrency(pt.hedge_error_inr)} + Fees ${formatCurrency(pt.statutory_drag_inr)}`}>
+                              <div className="dsb-rh-track">
+                                <div className="dsb-rh-err" style={{ height: `${errPct}%` }} />
+                                <div className="dsb-rh-fee" style={{ height: `${feePct}%` }} />
+                              </div>
+                              <span className="dsb-rh-lbl mono">{pt.rebalances}{pt.is_optimal ? '*' : ''}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

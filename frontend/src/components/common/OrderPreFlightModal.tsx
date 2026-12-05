@@ -303,6 +303,33 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
             </div>
           )}
 
+          {/* Trade Lifecycle Stage & Gate Triage Strip (#3, #6) */}
+          {type !== 'CANCEL_ALL' && (() => {
+            const availSum = (instruction.allocations || []).reduce((acc, a) => acc + Number(a.availableCash || 0), 0);
+            const hasCashWarn = Boolean(
+              type === 'PLACE' && instruction.requiredMargin && instruction.allocations?.length && availSum > 0 && availSum < instruction.requiredMargin
+            );
+            const stages = [
+              { id: '01', label: 'Ticket Spec', state: instruction.quantity > 0 ? 'ok' : 'fail' },
+              { id: '02', label: 'Margin Gate', state: hasCashWarn ? 'warn' : 'ok' },
+              { id: '03', label: instruction.sorRecommendation ? 'SOR / VPIN OK' : 'Route Ready', state: 'ok' },
+              { id: '04', label: type === 'CANCEL' ? 'Cancel Leg' : 'Exchange Post', state: 'active' },
+              { id: '05', label: 'MTM & 112A Tax', state: 'next' },
+            ];
+            return (
+              <div className="preflight-lifecycle-rail" aria-label="Order execution lifecycle stages">
+                {stages.map((st, i) => (
+                  <React.Fragment key={st.id}>
+                    <span className={`preflight-lc-step is-${st.state}`}>
+                      <span className="mono">{st.id}</span> {st.label}
+                    </span>
+                    {i < stages.length - 1 && <ArrowRight size={11} className="preflight-lc-arrow" aria-hidden="true" />}
+                  </React.Fragment>
+                ))}
+              </div>
+            );
+          })()}
+
           {/* Smart Order Router (SOR) Recommendation Banner */}
           {instruction.sorRecommendation && (
             <div style={{
@@ -322,7 +349,7 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
                   <div style={{ fontSize: '11px', fontWeight: 800, color: '#ffb703', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                     SMART ORDER ROUTER // BEST EXECUTION VERIFIED
                   </div>
-                  <div style={{ fontSize: '12px', color: '#fff', marginTop: '2px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '2px' }}>
                     Venue: <strong>{instruction.sorRecommendation.recommendedRoute}</strong> · Strategy: <span className="mono">{instruction.sorRecommendation.strategyUsed}</span>
                   </div>
                 </div>

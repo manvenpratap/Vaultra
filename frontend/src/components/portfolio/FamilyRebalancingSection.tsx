@@ -94,15 +94,18 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
   const [rebalancePlan, setRebalancePlan] = useState<any | null>(null);
   const [isRebalanceModalOpen, setIsRebalanceModalOpen] = useState(false);
   const [quantOptMethod, setQuantOptMethod] = useState<'hrp' | 'nco' | 'cvar'>('hrp');
+  const [quantCovMethod, setQuantCovMethod] = useState<'ledoit_wolf' | 'rmt'>('ledoit_wolf');
   const [quantOptData, setQuantOptData] = useState<any | null>(null);
   const [quantOptLoading, setQuantOptLoading] = useState(false);
 
-  const handleRunQuantOptimize = async (methodOverride?: 'hrp' | 'nco' | 'cvar') => {
+  const handleRunQuantOptimize = async (methodOverride?: 'hrp' | 'nco' | 'cvar', covOverride?: 'ledoit_wolf' | 'rmt') => {
     const m = methodOverride || quantOptMethod;
+    const cm = covOverride || quantCovMethod;
     setQuantOptMethod(m);
+    setQuantCovMethod(cm);
     setQuantOptLoading(true);
     try {
-      const res = await fetchPortfolioOptimization(m, 'ALL');
+      const res = await fetchPortfolioOptimization(m, 'ALL', cm);
       setQuantOptData(res);
     } catch (e) {
       console.error('HRP optimize failed:', e);
@@ -1403,17 +1406,30 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
               <Orbit size={15} color="var(--accent-cyan)" /> Quantitative Equity Weight Optimizer (Ledoit-Wolf Shrinkage)
             </span>
             <span className="spectra-badge-subtitle">
-              1Y Live Equity Covariance · López de Prado HRP · Nested Clustered NCO · Rockafellar-Uryasev Min-CVaR
+              1Y Live Equity Covariance · Ledoit-Wolf / RMT Marchenko–Pastur · HRP · NCO · Min-CVaR
             </span>
           </div>
           <div className="spectra-header-controls">
+            <div className="spectra-view-switcher" role="group" aria-label="Covariance Estimator">
+              {(['ledoit_wolf', 'rmt'] as const).map((cm) => (
+                <button
+                  key={cm}
+                  type="button"
+                  className={`spectra-view-btn ${quantCovMethod === cm ? 'active' : ''}`}
+                  onClick={() => handleRunQuantOptimize(quantOptMethod, cm)}
+                  disabled={quantOptLoading}
+                >
+                  {cm === 'ledoit_wolf' ? 'Ledoit-Wolf' : 'RMT λ+'}
+                </button>
+              ))}
+            </div>
             <div className="spectra-view-switcher" role="group" aria-label="Optimization Method">
               {(['hrp', 'nco', 'cvar'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
                   className={`spectra-view-btn ${quantOptMethod === m ? 'active' : ''}`}
-                  onClick={() => handleRunQuantOptimize(m)}
+                  onClick={() => handleRunQuantOptimize(m, quantCovMethod)}
                   disabled={quantOptLoading}
                 >
                   {m === 'hrp' ? 'HRP' : m === 'nco' ? 'NCO' : 'Min-CVaR'}
@@ -1423,7 +1439,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
             <button
               type="button"
               className="rebalance-btn rebalance-btn-primary"
-              onClick={() => handleRunQuantOptimize(quantOptMethod)}
+              onClick={() => handleRunQuantOptimize(quantOptMethod, quantCovMethod)}
               disabled={quantOptLoading}
             >
               {quantOptLoading ? <Loader2 size={13} className="spinning" /> : <Scale size={13} />}
@@ -1434,6 +1450,13 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
 
         {quantOptData?.comparison?.length > 0 ? (
           <div style={{ marginTop: '10px', overflowX: 'auto' }}>
+            {quantOptData.signal_factors_count !== undefined && (
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <span>Covariance: <strong style={{ color: 'var(--accent-cyan)' }}>{(quantOptData.cov_method || quantCovMethod).toUpperCase()}</strong></span>
+                <span>RMT Factors &gt; λ+ ({quantOptData.rmt_lambda_plus}): <strong>{quantOptData.signal_factors_count} signal / {quantOptData.noise_factors_count} noise</strong></span>
+                <span>Ann. Vol: <strong>{quantOptData.portfolio_vol_annual_pct}%</strong> · Daily CVaR95: <strong>{quantOptData.cvar_95_daily_pct}%</strong></span>
+              </div>
+            )}
             <table className="rebalance-table">
               <thead>
                 <tr>
@@ -1442,6 +1465,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                   <th>OPTIMAL ({quantOptData.method?.toUpperCase() || quantOptMethod.toUpperCase()})</th>
                   <th>DELTA</th>
                   <th>RISK CONTRIB.</th>
+                  <th>VAR. DRAG (-½σ²)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1454,6 +1478,9 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                       {c.delta_pct > 0 ? `+${c.delta_pct}%` : `${c.delta_pct}%`}
                     </td>
                     <td className="mono">{c.risk_contribution_pct}%</td>
+                    <td className="mono" style={{ color: 'var(--accent-amber)' }}>
+                      {c.variance_drag_pct !== undefined ? `-${c.variance_drag_pct}%/yr` : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>

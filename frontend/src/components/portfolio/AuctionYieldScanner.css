@@ -567,3 +567,73 @@
   .asc-table td:nth-child(8)::before { content: "Action"; }
 }
 
+.asc-bond-panel {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+}
+
+.asc-bond-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.asc-bond-controls {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.asc-bond-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.asc-bond-controls input {
+  width: 64px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 11.5px;
+}
+
+.asc-bond-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.asc-bond-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  font-size: 11.5px;
+  color: var(--text-primary);
+}
+
+.asc-bond-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.asc-bond-sub {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+

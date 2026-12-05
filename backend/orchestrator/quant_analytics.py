@@ -15,7 +15,7 @@ import numpy as np
 import scipy.cluster.hierarchy as sch
 from scipy.optimize import least_squares, minimize
 from scipy.spatial.distance import squareform
-from scipy.stats import norm
+from scipy.stats import chi2, norm
 from sklearn.covariance import LedoitWolf
 
 try:
@@ -235,25 +235,58 @@ def _min_cvar_weights(mat_obs_by_asset: np.ndarray, alpha: float = 0.05) -> np.n
     return w / s if s > 0 else np.full(n, 1.0 / n)
 
 
+def _denoise_corr_rmt(raw_corr: np.ndarray, t_obs: int, n_assets: int) -> tuple[np.ndarray, float, int, int, List[float]]:
+    """Marchenko-Pastur Random Matrix Theory (RMT) eigenvalue clipping on correlation matrix."""
+    q = max(1.01, float(t_obs) / max(1, n_assets))
+    lambda_plus = (1.0 + math.sqrt(1.0 / q)) ** 2
+    vals, vecs = np.linalg.eigh(raw_corr)
+    idx = np.argsort(vals)[::-1]
+    vals = vals[idx]
+    vecs = vecs[:, idx]
+    signal_mask = vals > lambda_plus
+    sig_count = int(np.sum(signal_mask))
+    noise_count = max(0, n_assets - sig_count)
+    denoised_vals = vals.copy()
+    if noise_count > 0 and sig_count > 0:
+        denoised_vals[~signal_mask] = float(np.mean(vals[~signal_mask]))
+    denoised_vals = np.maximum(denoised_vals, 1e-6)
+    corr_dn = (vecs * denoised_vals) @ vecs.T
+    d_sqrt = np.sqrt(np.maximum(np.diag(corr_dn), 1e-12))
+    corr_dn = np.clip(corr_dn / np.outer(d_sqrt, d_sqrt), -1.0, 1.0)
+    np.fill_diagonal(corr_dn, 1.0)
+    top_eigs = [round(float(v), 3) for v in vals[:6]]
+    return corr_dn, round(lambda_plus, 3), sig_count, noise_count, top_eigs
+
+
 def compute_portfolio_optimization(
     returns_by_asset: Dict[str, Sequence[float]],
     method: str = "hrp",
+    cov_method: str = "ledoit_wolf",
 ) -> Dict[str, Any]:
     """
-    Institutional portfolio optimization using Ledoit-Wolf shrinkage covariance +
+    Institutional portfolio optimization using Ledoit-Wolf shrinkage or Marchenko-Pastur RMT denoising +
     López de Prado HRP, NCO (intra/inter-cluster), or Min-CVaR, with dendrogram structure.
     """
     labels = [k for k, v in returns_by_asset.items() if len(v) >= 5]
+    c_meth = (cov_method or "ledoit_wolf").lower()
     if not labels:
-        return {"weights": {}, "method": method, "shrinkage": 0.0, "cluster_order": [], "dendrogram": [], "risk_contributions": {}}
+        return {
+            "weights": {}, "method": method, "cov_method": c_meth, "shrinkage": 0.0,
+            "cluster_order": [], "dendrogram": [], "risk_contributions": {},
+            "rmt_lambda_plus": 0.0, "signal_factors_count": 0, "noise_factors_count": 0,
+        }
     if len(labels) == 1:
         return {
             "weights": {labels[0]: 1.0},
             "method": method,
+            "cov_method": c_meth,
             "shrinkage": 0.0,
             "cluster_order": labels,
             "dendrogram": [],
             "risk_contributions": {labels[0]: 1.0},
+            "rmt_lambda_plus": 1.0,
+            "signal_factors_count": 1,
+            "noise_factors_count": 0,
         }
 
     min_len = min(len(returns_by_asset[k]) for k in labels)
@@ -275,6 +308,17 @@ def compute_portfolio_optimization(
     vols = np.sqrt(diag)
     corr = np.clip(cov / np.outer(vols, vols), -1.0, 1.0)
     np.fill_diagonal(corr, 1.0)
+
+    # Always compute Marchenko-Pastur RMT eigenvalue diagnostics from sample correlation
+    samp_corr = np.corrcoef(mat, rowvar=False)
+    samp_corr = np.nan_to_num(samp_corr, nan=0.0)
+    np.fill_diagonal(samp_corr, 1.0)
+    corr_rmt, lambda_plus, sig_factors, noise_factors, top_eigs = _denoise_corr_rmt(samp_corr, min_len, n_assets)
+    if c_meth == "rmt":
+        corr = corr_rmt
+        std_raw = np.maximum(np.std(mat, axis=0, ddof=1), 1e-6)
+        cov = corr * np.outer(std_raw, std_raw)
+        vols = std_raw
 
     dist = np.sqrt(np.maximum(0.0, 0.5 * (1.0 - corr)))
     np.fill_diagonal(dist, 0.0)
@@ -334,12 +378,294 @@ def compute_portfolio_optimization(
     return {
         "weights": {labels[i]: round(float(w[i]), 4) for i in range(n_assets)},
         "method": meth.upper(),
+        "cov_method": c_meth,
         "shrinkage": shrinkage,
+        "rmt_lambda_plus": lambda_plus,
+        "signal_factors_count": sig_factors,
+        "noise_factors_count": noise_factors,
+        "top_eigenvalues": top_eigs,
         "cluster_order": cluster_order,
         "dendrogram": dendrogram_nodes,
         "risk_contributions": {labels[i]: round(float(rc_pct[i] * 100.0), 2) for i in range(n_assets)},
         "portfolio_vol_annual_pct": round(math.sqrt(port_var * 252.0) * 100.0, 2),
         "cvar_95_daily_pct": round(cvar95 * 100.0, 2),
+    }
+
+
+def _eval_var_backtest_level(port_rets: np.ndarray, confidence: float = 0.95, window: int = 20) -> Dict[str, Any]:
+    """Kupiec POF + Christoffersen independence & conditional coverage test on rolling empirical VaR."""
+    alpha = 1.0 - confidence
+    n_total = len(port_rets)
+    if n_total <= window + 10:
+        return {"confidence": confidence, "status": "insufficient_history", "breaches": 0, "observations": 0}
+
+    breaches: List[int] = []
+    shortfalls: List[float] = []
+    for t in range(window, n_total):
+        hist_win = port_rets[t - window:t]
+        var_thresh = -float(np.percentile(hist_win, alpha * 100.0))
+        realized_loss = -float(port_rets[t])
+        is_hit = 1 if realized_loss > var_thresh else 0
+        breaches.append(is_hit)
+        if is_hit:
+            shortfalls.append(realized_loss * 100.0)
+
+    n = len(breaches)
+    x = sum(breaches)
+    p_hat = x / n if n > 0 else 0.0
+
+    # Kupiec Proportion of Failures LR test
+    eps = 1e-12
+    p0 = min(max(alpha, eps), 1.0 - eps)
+    ph = min(max(p_hat, eps), 1.0 - eps)
+    log_null = (n - x) * math.log(1.0 - p0) + x * math.log(p0)
+    log_alt = (n - x) * math.log(1.0 - ph) + x * math.log(ph)
+    lr_pof = max(0.0, -2.0 * (log_null - log_alt))
+    p_pof = float(chi2.sf(lr_pof, 1))
+
+    # Christoffersen Markov Independence LR test
+    n00 = n01 = n10 = n11 = 0
+    for i in range(1, n):
+        prev, curr = breaches[i - 1], breaches[i]
+        if prev == 0 and curr == 0:
+            n00 += 1
+        elif prev == 0 and curr == 1:
+            n01 += 1
+        elif prev == 1 and curr == 0:
+            n10 += 1
+        else:
+            n11 += 1
+
+    lr_ind = 0.0
+    if (n00 + n01) > 0 and (n10 + n11) > 0 and (n01 + n11) > 0:
+        pi0 = min(max(n01 / (n00 + n01), eps), 1.0 - eps)
+        pi1 = min(max(n11 / (n10 + n11), eps), 1.0 - eps)
+        pi = min(max((n01 + n11) / max(1, n00 + n01 + n10 + n11), eps), 1.0 - eps)
+        l_ind0 = (n00 + n10) * math.log(1.0 - pi) + (n01 + n11) * math.log(pi)
+        l_ind1 = (
+            n00 * math.log(1.0 - pi0) + n01 * math.log(pi0)
+            + n10 * math.log(1.0 - pi1) + n11 * math.log(pi1)
+        )
+        lr_ind = max(0.0, -2.0 * (l_ind0 - l_ind1))
+    p_ind = float(chi2.sf(lr_ind, 1))
+    lr_cc = lr_pof + lr_ind
+    p_cc = float(chi2.sf(lr_cc, 2))
+
+    if p_ind < 0.05 and n11 > 0:
+        verdict = "BREACH_CLUSTERED"
+    elif p_pof < 0.05 and p_hat > alpha:
+        verdict = "UNDER_ESTIMATED"
+    elif p_pof < 0.05 and p_hat < alpha:
+        verdict = "CONSERVATIVE"
+    else:
+        verdict = "PASS"
+
+    return {
+        "confidence_pct": int(confidence * 100),
+        "observations": n,
+        "breaches": x,
+        "expected_breaches": round(n * alpha, 1),
+        "breach_rate_pct": round(p_hat * 100.0, 2),
+        "lr_pof": round(lr_pof, 3),
+        "p_value_pof": round(p_pof, 4),
+        "lr_ind": round(lr_ind, 3),
+        "p_value_ind": round(p_ind, 4),
+        "lr_cc": round(lr_cc, 3),
+        "p_value_cc": round(p_cc, 4),
+        "avg_breach_loss_pct": round(float(np.mean(shortfalls)), 2) if shortfalls else 0.0,
+        "status": verdict,
+    }
+
+
+def compute_portfolio_quant_diagnostics(
+    returns_by_asset: Dict[str, Sequence[float]],
+    weights_by_asset: Dict[str, float],
+    dates: Optional[Sequence[str]] = None,
+    window: int = 20,
+) -> Dict[str, Any]:
+    """
+    Unified Risk Center diagnostics computed strictly from historical asset returns:
+    1. Realized Underwater Drawdown Curve (replaces static placeholder curves)
+    2. Kupiec POF + Christoffersen VaR(95%/99%) Statistical Backtest
+    3. Compounding Variance Drag (-0.5 * sigma^2) & Leverage Sensitivity
+    4. Marchenko-Pastur RMT Factor vs Noise Eigenvalue Spectrum
+    """
+    labels = [k for k in returns_by_asset if len(returns_by_asset[k]) >= 30 and weights_by_asset.get(k, 0.0) > 0]
+    if not labels:
+        return {"status": "unavailable", "message": "Need >= 30 trading days of live equity history."}
+
+    min_len = min(len(returns_by_asset[k]) for k in labels)
+    w_raw = np.array([max(0.0, float(weights_by_asset.get(k, 0.0))) for k in labels], dtype=float)
+    w_sum = float(np.sum(w_raw))
+    if w_sum <= 0:
+        return {"status": "unavailable", "message": "Zero positive asset weights."}
+    w = w_raw / w_sum
+
+    mat = np.column_stack([np.asarray(returns_by_asset[k][-min_len:], dtype=float) for k in labels])
+    mat = np.nan_to_num(mat, nan=0.0, posinf=0.0, neginf=0.0)
+    port_rets = mat @ w
+
+    # 1. Realized Underwater Drawdown Series
+    cum_eq = np.cumprod(1.0 + port_rets)
+    hwm = np.maximum.accumulate(cum_eq)
+    dd_arr = ((cum_eq / np.maximum(hwm, 1e-12)) - 1.0) * 100.0
+    dt_labels = list(dates[-min_len:]) if (dates and len(dates) >= min_len) else [f"D{i+1}" for i in range(min_len)]
+
+    step = max(1, min_len // 75)
+    dd_series = [{"date": str(dt_labels[i]), "dd_pct": round(float(dd_arr[i]), 2)} for i in range(0, min_len, step)]
+    if dd_series and dd_series[-1]["date"] != str(dt_labels[-1]):
+        dd_series.append({"date": str(dt_labels[-1]), "dd_pct": round(float(dd_arr[-1]), 2)})
+
+    trough_idx = int(np.argmin(dd_arr))
+
+    # 2. Kupiec & Christoffersen VaR Backtest (95% and 99%)
+    eff_win = min(window, max(10, min_len // 3))
+    var95_bt = _eval_var_backtest_level(port_rets, confidence=0.95, window=eff_win)
+    var99_bt = _eval_var_backtest_level(port_rets, confidence=0.99, window=eff_win)
+
+    # 3. Compounding Variance Drag (-0.5 * sigma^2)
+    ann_mean = float(np.mean(port_rets)) * 252.0
+    ann_vol = float(np.std(port_rets, ddof=1)) * math.sqrt(252.0)
+    var_drag = 0.5 * (ann_vol ** 2)
+    exact_geo = ((float(cum_eq[-1]) ** (252.0 / max(1, min_len))) - 1.0) if cum_eq[-1] > 0 else -1.0
+
+    holding_drags = []
+    for idx_a, sym in enumerate(labels):
+        r_a = mat[:, idx_a]
+        vol_a = float(np.std(r_a, ddof=1)) * math.sqrt(252.0)
+        arith_a = float(np.mean(r_a)) * 252.0
+        drag_a = 0.5 * (vol_a ** 2)
+        holding_drags.append({
+            "symbol": sym,
+            "weight_pct": round(float(w[idx_a]) * 100.0, 2),
+            "ann_vol_pct": round(vol_a * 100.0, 2),
+            "arith_cagr_pct": round(arith_a * 100.0, 2),
+            "variance_drag_pct": round(drag_a * 100.0, 2),
+            "net_geo_est_pct": round((arith_a - drag_a) * 100.0, 2),
+        })
+    holding_drags.sort(key=lambda d: d["variance_drag_pct"], reverse=True)
+
+    leverage_grid = [
+        {
+            "leverage": f"{lev}x",
+            "expected_arith_pct": round(lev * ann_mean * 100.0, 2),
+            "variance_drag_pct": round((lev ** 2) * var_drag * 100.0, 2),
+            "net_compounded_est_pct": round((lev * ann_mean - (lev ** 2) * var_drag) * 100.0, 2),
+        }
+        for lev in (1, 2, 3)
+    ]
+
+    # 4. Marchenko-Pastur RMT Eigenvalue Spectrum
+    rmt_block = None
+    if len(labels) >= 2:
+        samp_corr = np.corrcoef(mat, rowvar=False)
+        samp_corr = np.nan_to_num(samp_corr, nan=0.0)
+        np.fill_diagonal(samp_corr, 1.0)
+        _, lam_plus, sig_cnt, noise_cnt, top_eigs = _denoise_corr_rmt(samp_corr, min_len, len(labels))
+        rmt_block = {
+            "n_assets": len(labels),
+            "sample_days": min_len,
+            "rmt_lambda_plus": lam_plus,
+            "signal_factors_count": sig_cnt,
+            "noise_factors_count": noise_cnt,
+            "top_eigenvalues": top_eigs,
+        }
+
+    return {
+        "status": "success",
+        "sample_days": min_len,
+        "drawdown": {
+            "max_drawdown_pct": round(float(dd_arr[trough_idx]), 2),
+            "trough_date": str(dt_labels[trough_idx]),
+            "current_dd_pct": round(float(dd_arr[-1]), 2),
+            "at_highs": abs(float(dd_arr[-1])) < 0.05,
+            "series": dd_series,
+        },
+        "var_backtest": {
+            "window_days": eff_win,
+            "var_95": var95_bt,
+            "var_99": var99_bt,
+        },
+        "variance_drag": {
+            "arith_cagr_pct": round(ann_mean * 100.0, 2),
+            "ann_vol_pct": round(ann_vol * 100.0, 2),
+            "variance_drag_pct": round(var_drag * 100.0, 2),
+            "approx_geo_cagr_pct": round((ann_mean - var_drag) * 100.0, 2),
+            "exact_geo_cagr_pct": round(exact_geo * 100.0, 2),
+            "leverage_sensitivity": leverage_grid,
+            "holding_drags": holding_drags[:8],
+        },
+        "rmt_diagnostics": rmt_block,
+    }
+
+
+def compute_bond_duration_convexity(
+    face_value: float = 100.0,
+    coupon_rate_pct: float = 7.18,
+    ytm_pct: float = 6.95,
+    years_to_maturity: float = 10.0,
+    freq: int = 2,
+) -> Dict[str, Any]:
+    """Price, Modified Duration, and Convexity for Indian G-Sec / SDL / T-Bill cashflow analysis."""
+    n_periods = max(1, int(round(years_to_maturity * freq)))
+    y = (ytm_pct / 100.0) / freq
+    c = (coupon_rate_pct / 100.0) * face_value / freq
+    price = 0.0
+    macaulay_num = 0.0
+    convexity_num = 0.0
+    for k in range(1, n_periods + 1):
+        cf = c + (face_value if k == n_periods else 0.0)
+        pv = cf / ((1.0 + y) ** k)
+        price += pv
+        t_yr = k / freq
+        macaulay_num += t_yr * pv
+        convexity_num += (k * (k + 1) / (freq ** 2)) * pv
+
+    mac_dur = (macaulay_num / price) if price > 0 else 0.0
+    mod_dur = (mac_dur / (1.0 + y)) if price > 0 else 0.0
+    convexity = (convexity_num / (price * ((1.0 + y) ** 2))) if price > 0 else 0.0
+    # 100bp parallel shock gain (+100bps vs -100bps convexity asymmetry)
+    dy = 0.01
+    gain_down = (-mod_dur * (-dy) + 0.5 * convexity * (dy ** 2)) * 100.0
+    loss_up = (-mod_dur * dy + 0.5 * convexity * (dy ** 2)) * 100.0
+
+    return {
+        "dirty_price": round(price, 4),
+        "macaulay_duration": round(mac_dur, 3),
+        "modified_duration": round(mod_dur, 3),
+        "convexity": round(convexity, 2),
+        "dv01_per_100": round(price * mod_dur * 0.0001, 4),
+        "shock_minus_100bp_pct": round(gain_down, 2),
+        "shock_plus_100bp_pct": round(loss_up, 2),
+        "convexity_asymmetry_bps": round((gain_down + loss_up) * 100.0, 1),
+    }
+
+
+def compute_fx_cip_basis(
+    spot_fx: float,
+    market_forward_fx: float,
+    domestic_rate_pct: float,
+    foreign_rate_pct: float,
+    tenor_years: float = 1.0,
+) -> Dict[str, Any]:
+    """Covered Interest Parity (CIP) check: compares market USD/INR forward vs rate-differential implied forward."""
+    if spot_fx <= 0 or tenor_years <= 0:
+        return {"status": "unavailable"}
+    r_d = domestic_rate_pct / 100.0
+    r_f = foreign_rate_pct / 100.0
+    cip_fwd = spot_fx * ((1.0 + r_d * tenor_years) / (1.0 + r_f * tenor_years))
+    mkt_prem_pct = ((market_forward_fx / spot_fx) - 1.0) / tenor_years * 100.0
+    cip_prem_pct = ((cip_fwd / spot_fx) - 1.0) / tenor_years * 100.0
+    basis_bps = round((mkt_prem_pct - cip_prem_pct) * 100.0, 1)
+    return {
+        "status": "success",
+        "spot_fx": round(spot_fx, 4),
+        "cip_implied_forward": round(cip_fwd, 4),
+        "market_forward": round(market_forward_fx, 4),
+        "cip_forward_prem_pct": round(cip_prem_pct, 2),
+        "market_forward_prem_pct": round(mkt_prem_pct, 2),
+        "cip_basis_bps": basis_bps,
+        "ratio_market_over_cip": round(mkt_prem_pct / cip_prem_pct, 2) if abs(cip_prem_pct) > 0.05 else None,
     }
 
 
@@ -606,6 +932,8 @@ def fit_volatility_smile(
     # Gatheral Raw SVI calibration on total variance w(k) = (iv/100)^2 * T
     svi_params = None
     svi_vols = [None] * len(ks)
+    dupire_local_vols: List[Optional[float]] = [None] * len(ks)
+    butterfly_arb_free = True
     try:
         log_m = np.log(ks / f_val)
         total_var = ((vs / 100.0) ** 2) * t_eff
@@ -625,8 +953,19 @@ def fit_volatility_smile(
         if res.success:
             a, b, rho, m, sig = [float(x) for x in res.x]
             svi_params = {"a": round(a, 5), "b": round(b, 5), "rho": round(rho, 4), "m": round(m, 4), "sigma": round(sig, 4)}
-            w_fit = np.maximum(1e-8, a + b * (rho * (log_m - m) + np.sqrt((log_m - m) ** 2 + sig ** 2)))
+            u = log_m - m
+            rad = np.sqrt(u ** 2 + sig ** 2)
+            w_fit = np.maximum(1e-8, a + b * (rho * u + rad))
             svi_vols = [round(float(math.sqrt(w / t_eff) * 100.0), 2) for w in w_fit]
+            # Gatheral Dupire local variance from smooth SVI slice (no noisy finite differences)
+            wp = b * (rho + u / np.maximum(rad, 1e-6))
+            wpp = b * (sig ** 2) / np.maximum(rad ** 3, 1e-8)
+            g_k = (1.0 - (log_m * wp) / (2.0 * w_fit)) ** 2 - (wp ** 2 / 4.0) * (1.0 / w_fit + 0.25) + (wpp / 2.0)
+            butterfly_arb_free = bool(np.all(g_k > 0.0))
+            for i in range(len(ks)):
+                if g_k[i] > 1e-4:
+                    loc_var = max(1e-6, (float(w_fit[i]) / t_eff) / float(g_k[i]))
+                    dupire_local_vols[i] = round(math.sqrt(loc_var) * 100.0, 2)
     except Exception:
         pass
 
@@ -641,9 +980,19 @@ def fit_volatility_smile(
             "market_iv": round(mkt_iv, 2),
             "sabr_iv": sabr_vols[idx],
             "svi_iv": svi_vols[idx],
+            "dupire_local_iv": dupire_local_vols[idx],
             "edge_vol_pct": edge,
             "signal": sig_label,
         })
+
+    # Local vs implied skew steepness ratio across wings
+    local_skew_ratio = None
+    valid_loc = [p for p in points if p["dupire_local_iv"] is not None]
+    if len(valid_loc) >= 4:
+        imp_slope = float(valid_loc[0]["market_iv"]) - float(valid_loc[-1]["market_iv"])
+        loc_slope = float(valid_loc[0]["dupire_local_iv"]) - float(valid_loc[-1]["dupire_local_iv"])
+        if abs(imp_slope) > 0.25:
+            local_skew_ratio = round(loc_slope / imp_slope, 2)
 
     return {
         "status": "success",
@@ -651,7 +1000,95 @@ def fit_volatility_smile(
         "t_years": round(t_eff, 5),
         "sabr_params": sabr_params,
         "svi_params": svi_params,
+        "butterfly_arb_free": butterfly_arb_free,
+        "local_skew_ratio": local_skew_ratio,
         "points": points,
+    }
+
+
+def compute_option_chain_sanity(
+    chain_rows: Sequence[Dict[str, Any]],
+    spot_price: float,
+    forward_price: float,
+    t_years: float,
+    r: float = 0.065,
+) -> Dict[str, Any]:
+    """
+    Validate live option chain quotes against Put-Call Parity (C - P vs (F - K)*e^-rT)
+    and Brenner-Subrahmanyam ATM approximations (0.4*sigma*sqrt(T)*S call, 0.8*straddle).
+    """
+    if spot_price <= 0 or not chain_rows:
+        return {"status": "unavailable", "parity_anomalies_count": 0, "rows": []}
+
+    t_eff = max(float(t_years), 1e-4)
+    df = math.exp(-r * t_eff)
+    f_val = float(forward_price or spot_price)
+    thresh = max(12.0, spot_price * 0.006)
+    parity_rows: List[Dict[str, Any]] = []
+    anomalies = 0
+    atm_row: Optional[Dict[str, Any]] = None
+    min_dist = float("inf")
+
+    for row in chain_rows:
+        k = float(row.get("strike") or row.get("strikePrice") or 0.0)
+        ce = row.get("ce") if isinstance(row.get("ce"), dict) else {}
+        pe = row.get("pe") if isinstance(row.get("pe"), dict) else {}
+        c_ltp = float(ce.get("ltp") or 0.0)
+        p_ltp = float(pe.get("ltp") or 0.0)
+        c_bid, c_ask = float(ce.get("bid") or 0.0), float(ce.get("ask") or 0.0)
+        p_bid, p_ask = float(pe.get("bid") or 0.0), float(pe.get("ask") or 0.0)
+
+        if k > 0 and abs(k - spot_price) < min_dist and c_ltp > 0 and p_ltp > 0:
+            min_dist = abs(k - spot_price)
+            atm_row = row
+
+        wide_ce = c_bid > 0 and c_ask > c_bid and ((c_ask - c_bid) / max(c_ltp, 1.0)) > 0.03
+        wide_pe = p_bid > 0 and p_ask > p_bid and ((p_ask - p_bid) / max(p_ltp, 1.0)) > 0.03
+
+        parity_residual = None
+        flag = "FAIR"
+        if k > 0 and c_ltp > 0 and p_ltp > 0:
+            theo_diff = (f_val - k) * df
+            mkt_diff = c_ltp - p_ltp
+            parity_residual = round(mkt_diff - theo_diff, 2)
+            if wide_ce or wide_pe:
+                flag = "WIDE_QUOTE"
+            elif abs(parity_residual) > thresh:
+                flag = "PARITY_SKEW"
+                anomalies += 1
+
+        parity_rows.append({
+            "strike": k,
+            "parity_residual": parity_residual,
+            "flag": flag,
+        })
+
+    atm_benchmark = None
+    if atm_row:
+        ce_a = atm_row.get("ce") or {}
+        pe_a = atm_row.get("pe") or {}
+        ivs = [float(x) for x in (ce_a.get("iv"), pe_a.get("iv")) if x and float(x) > 0]
+        atm_iv = (sum(ivs) / len(ivs)) if ivs else 0.0
+        if atm_iv > 0:
+            sigma = atm_iv / 100.0
+            approx_call = round(0.4 * sigma * math.sqrt(t_eff) * f_val, 2)
+            approx_straddle = round(0.8 * sigma * math.sqrt(t_eff) * f_val, 2)
+            mkt_straddle = round(float(ce_a.get("ltp") or 0.0) + float(pe_a.get("ltp") or 0.0), 2)
+            atm_benchmark = {
+                "atm_strike": float(atm_row.get("strike") or 0.0),
+                "atm_iv": round(atm_iv, 2),
+                "approx_call_04": approx_call,
+                "market_atm_call": round(float(ce_a.get("ltp") or 0.0), 2),
+                "approx_straddle_08": approx_straddle,
+                "market_atm_straddle": mkt_straddle,
+                "straddle_diff_pct": round(((mkt_straddle - approx_straddle) / approx_straddle) * 100.0, 2) if approx_straddle > 0 else 0.0,
+            }
+
+    return {
+        "status": "success",
+        "parity_anomalies_count": anomalies,
+        "atm_benchmark": atm_benchmark,
+        "rows": parity_rows,
     }
 
 
@@ -979,6 +1416,15 @@ def analyze_derivatives_strategy(
                 "vanna_pnl": 0.0,
                 "volga_pnl": 0.0,
                 "total_attributed_pnl": 0.0,
+                "actual_repriced_change": 0.0,
+                "unexplained_residual": 0.0,
+                "explained_pct": 100.0,
+            },
+            "desk_diagnostics": {
+                "daily_gamma_theta_breakeven": None,
+                "discrete_hedging_curve": [],
+                "optimal_rebalances": None,
+                "model_break_flags": [],
             },
             "target_summary": {"spot": spot_price, "expiry_pnl": 0.0, "target_pnl": 0.0, **empty_g},
         }
@@ -1154,6 +1600,29 @@ def analyze_derivatives_strategy(
     now_eval = _eval_at_spot(spot_price, t_now)
     tgt_eval = _eval_at_spot(tgt_spot, t_tgt)
 
+    # Zero-shift baseline repricing at current (S0, t0, IV0) for true incremental residual
+    def _eval_zero_shift_pnl(s: float, eval_t: float) -> float:
+        base_pnl = 0.0
+        f_ratio = f_val / spot_price if spot_price > 0 else 1.0
+        for idx_l, leg in enumerate(active_legs):
+            sign = 1.0 if str(leg.get("side") or "BUY").upper() == "BUY" else -1.0
+            opt = str(leg.get("option_type") or "CE").upper()
+            strike = float(leg.get("strike") or spot_price)
+            qty = max(1, int(leg.get("lots") or 1)) * eff_lot
+            entry = float(leg.get("entry_price") or 0.0)
+            liv = resolved_leg_ivs[idx_l]
+            raw_base = (float(liv) if liv else (base_iv - float(iv_shift_pct))) if (liv or base_iv > 0) else None
+            leg_iv0 = max(1.0, raw_base) if raw_base else None
+            m0 = bs_option_metrics(s, strike, eval_t, leg_iv0, opt, forward_price=s * f_ratio)
+            if m0["price"] is not None:
+                base_pnl += sign * (float(m0["price"]) - entry) * qty
+            else:
+                intr = s if opt == "FUT" else (max(0.0, s - strike) if opt == "CE" else max(0.0, strike - s))
+                base_pnl += sign * (intr - entry) * qty
+        return base_pnl
+
+    base_now_pnl = _eval_zero_shift_pnl(spot_price, t_now) if abs(float(iv_shift_pct)) > 1e-6 else now_eval["target_pnl"]
+
     # 2nd-order Greek P&L Taylor decomposition: dS = tgt_spot - spot_price, dVol = iv_shift_pct, dDays = dte_now - dte_tgt
     d_s = tgt_spot - spot_price
     d_vol = float(iv_shift_pct)
@@ -1165,6 +1634,64 @@ def analyze_derivatives_strategy(
     vanna_pnl = now_eval["vanna"] * d_s * d_vol
     volga_pnl = 0.5 * now_eval["volga"] * (d_vol ** 2)
     attr_total = delta_pnl + gamma_pnl + theta_pnl + vega_pnl + vanna_pnl + volga_pnl
+    actual_change = round(tgt_eval["target_pnl"] - base_now_pnl, 2)
+    residual_pnl = round(actual_change - attr_total, 2)
+    explained_pct = (
+        round(min(100.0, max(0.0, (1.0 - abs(residual_pnl) / max(1.0, abs(actual_change))) * 100.0)), 1)
+        if abs(actual_change) > 1.0 else 100.0
+    )
+
+    # Daily Gamma-Theta Breakeven & Discrete Delta-Hedge Cost-Error Curve
+    be_diag = None
+    if abs(now_eval["gamma"]) > 1e-8 and abs(now_eval["theta"]) > 0:
+        move_pts = math.sqrt(2.0 * abs(now_eval["theta"]) / abs(now_eval["gamma"]))
+        move_pct = (move_pts / spot_price) * 100.0
+        imp_daily_1sd_pct = (sigma_ann / math.sqrt(252.0)) * 100.0 if sigma_ann > 0 else 0.0
+        be_diag = {
+            "breakeven_points": round(move_pts, 1),
+            "breakeven_pct": round(move_pct, 2),
+            "implied_daily_1sd_pct": round(imp_daily_1sd_pct, 2),
+            "ratio_vs_1sd": round(move_pct / imp_daily_1sd_pct, 2) if imp_daily_1sd_pct > 0 else None,
+            "posture": "SHORT_VOL_HARVEST" if now_eval["theta"] > 0 else ("LONG_CONVEXITY" if now_eval["gamma"] > 0 else "DIRECTIONAL"),
+        }
+
+    hedge_curve: List[Dict[str, Any]] = []
+    optimal_n = None
+    gamma_dollar = 0.5 * abs(now_eval["gamma"]) * ((spot_price * sigma_ann * math.sqrt(t_now)) ** 2) if sigma_ann > 0 else 0.0
+    if gamma_dollar > 1.0:
+        from orchestrator.statutory_costs import calculate_indian_statutory_costs
+        avg_rehedge_qty = max(eff_lot, int(round(max(abs(now_eval["delta"]), 0.25 * eff_lot))))
+        unit_turnover = avg_rehedge_qty * spot_price
+        per_rebal_cost = float(calculate_indian_statutory_costs(unit_turnover, side="SELL", product="NRML")["total"])
+        best_rms = float("inf")
+        for n_steps in (5, 10, 20, 40, 80, 150, 250):
+            disc_err = math.sqrt(math.pi / (4.0 * n_steps)) * gamma_dollar
+            tot_cost = n_steps * per_rebal_cost
+            rms = math.hypot(disc_err, tot_cost)
+            row_h = {
+                "rebalances": n_steps,
+                "hedge_error_inr": round(disc_err, 2),
+                "statutory_drag_inr": round(tot_cost, 2),
+                "combined_rms_inr": round(rms, 2),
+                "is_optimal": False,
+            }
+            if rms < best_rms:
+                best_rms = rms
+                optimal_n = n_steps
+            hedge_curve.append(row_h)
+        for row_h in hedge_curve:
+            row_h["is_optimal"] = (row_h["rebalances"] == optimal_n)
+
+    # Model-Assumption Failure Modes ("Where BS Breaks")
+    break_flags: List[Dict[str, str]] = []
+    if dte_now <= 3.0 and any(str(l.get("option_type") or "") in ("CE", "PE") for l in active_legs):
+        break_flags.append({"code": "SHORT_DTE_PIN", "label": "Short DTE Pin Risk", "detail": "Discrete jump & pin gamma dominate Black-76 lognormal diffusion near expiry."})
+    if len(valid_ivs) >= 2 and (max(valid_ivs) - min(valid_ivs)) >= 2.5:
+        break_flags.append({"code": "SMILE_SKEW_GAP", "label": "Multi-Leg Skew Dispersion", "detail": f"Leg IV spread {max(valid_ivs)-min(valid_ivs):.1f}% violates flat single-sigma BS assumption."})
+    if abs(vanna_pnl) + abs(volga_pnl) > 0.25 * max(1.0, abs(delta_pnl) + abs(vega_pnl)):
+        break_flags.append({"code": "HIGHER_ORDER_REGIME", "label": "Non-Linear Vanna/Volga Regime", "detail": "Cross-derivatives exceed 25% of 1st-order P&L; re-hedge across IV shocks."})
+    if optimal_n and optimal_n <= 10:
+        break_flags.append({"code": "REHEDGE_FRICTION", "label": "Turnover Drag Ceiling", "detail": f"Indian STT/fees cap optimal rebalancing around {optimal_n} steps."})
 
     pnl_matrix = []
     for pct in [-10, -5, -3, -1, 0, 1, 3, 5, 10]:
@@ -1202,6 +1729,15 @@ def analyze_derivatives_strategy(
             "vanna_pnl": round(vanna_pnl, 2),
             "volga_pnl": round(volga_pnl, 2),
             "total_attributed_pnl": round(attr_total, 2),
+            "actual_repriced_change": actual_change,
+            "unexplained_residual": residual_pnl,
+            "explained_pct": explained_pct,
+        },
+        "desk_diagnostics": {
+            "daily_gamma_theta_breakeven": be_diag,
+            "discrete_hedging_curve": hedge_curve,
+            "optimal_rebalances": optimal_n,
+            "model_break_flags": break_flags,
         },
         "target_summary": {
             "spot": tgt_spot,

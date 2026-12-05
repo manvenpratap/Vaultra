@@ -336,6 +336,27 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
         </div>
       </div>
 
+      {/* ── Pinned Single-Row Microstructure Execution Tape (#67) ── */}
+      {bids.length > 0 && asks.length > 0 && (
+        <div className="depth-exec-tape mono" aria-label="Live Top-of-Book Execution Tape">
+          <span className="depth-tape-cell bid">
+            BID {formatCurrency(bestBid)} × {bids[0]?.qty ?? 0}
+          </span>
+          <span className="depth-tape-cell ask">
+            ASK {formatCurrency(bestAsk)} × {asks[0]?.qty ?? 0}
+          </span>
+          <span className="depth-tape-cell">
+            SPREAD ₹{spread.toFixed(2)} ({spreadBps.toFixed(1)} bps)
+          </span>
+          <span className="depth-tape-cell cyan">
+            OFI {depthData?.ofi_top5 != null ? `${depthData.ofi_top5 >= 0 ? '+' : ''}${Number(depthData.ofi_top5).toFixed(2)}` : '0.00'}
+          </span>
+          <span className={`depth-tape-cell ${depthData?.is_toxic_flow ? 'warn' : ''}`}>
+            VPIN {(depthData?.vpin ?? 0).toFixed(2)} {depthData?.is_toxic_flow ? 'TOXIC' : 'CALM'}
+          </span>
+        </div>
+      )}
+
       {/* ── Microstructure KPI Dashboard Ribbon ── */}
       <div className="depth-kpi-ribbon">
         <div className="depth-kpi-item">

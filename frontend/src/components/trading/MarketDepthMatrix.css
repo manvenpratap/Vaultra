@@ -833,3 +833,33 @@
   color: var(--accent-rose);
   border-color: rgba(220, 38, 38, 0.32);
 }
+
+.depth-exec-tape {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.depth-tape-cell {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.depth-tape-cell.bid { color: var(--profit-green); }
+.depth-tape-cell.ask { color: var(--loss-red); }
+.depth-tape-cell.cyan { color: var(--accent-cyan); }
+.depth-tape-cell.warn {
+  color: var(--accent-amber);
+  border-color: color-mix(in srgb, var(--accent-amber) 45%, transparent);
+}

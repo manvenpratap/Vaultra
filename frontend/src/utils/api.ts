@@ -8694,8 +8694,18 @@ export const fetchMarketLabSwingRadar = () =>
 export const fetchAdaptiveRotationReport = () =>
   apiFetch<any>('/backtest/adaptive-rotation');
 
-export const fetchPortfolioOptimization = (method: 'hrp' | 'nco' | 'cvar' = 'hrp', accountId: string = 'ALL') =>
-  apiFetch<any>(`/wealth/hrp-optimize?method=${method}&account_id=${encodeURIComponent(accountId)}`, { method: 'POST' }, null, 0);
+export const fetchPortfolioOptimization = (
+  method: 'hrp' | 'nco' | 'cvar' = 'hrp',
+  accountId: string = 'ALL',
+  covMethod: 'ledoit_wolf' | 'rmt' = 'ledoit_wolf'
+) =>
+  apiFetch<any>(`/wealth/hrp-optimize?method=${method}&cov_method=${covMethod}&account_id=${encodeURIComponent(accountId)}`, { method: 'POST' }, null, 0);
+
+export const fetchPortfolioQuantDiagnostics = (accountId: string = 'ALL', window: number = 20) =>
+  apiFetch<any>(`/portfolio/risk/quant-diagnostics?account_id=${encodeURIComponent(accountId)}&window=${window}`);
+
+export const fetchBondConvexity = (ytmPct: number = 6.95, couponPct: number = 7.18, bulletYears: number = 10.0) =>
+  apiFetch<any>(`/portfolio/risk/bond-convexity?ytm_pct=${ytmPct}&coupon_pct=${couponPct}&bullet_years=${bulletYears}`);
 
 export const fetchAlgoHrpAllocation = (capital: number = 500000, slippage: string = '0%', kellyFraction: number = 0.5) =>
   apiFetch<any>(`/algos/hrp-allocation?capital=${capital}&slippage=${encodeURIComponent(slippage)}&kelly_fraction=${kellyFraction}`, {}, null);

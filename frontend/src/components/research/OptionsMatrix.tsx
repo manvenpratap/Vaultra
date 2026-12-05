@@ -284,7 +284,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
     const height = 210;
     const margin = { top: 18, right: 20, bottom: 30, left: 48 };
     const strikes = pts.map((p) => Number(p.strike));
-    const ivs = pts.flatMap((p) => [p.market_iv, p.sabr_iv, p.svi_iv].filter((v) => typeof v === 'number' && v > 0));
+    const ivs = pts.flatMap((p) => [p.market_iv, p.sabr_iv, p.svi_iv, p.dupire_local_iv].filter((v) => typeof v === 'number' && v > 0));
     if (!ivs.length) return null;
 
     const minX = Math.min(...strikes);
@@ -297,7 +297,8 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
 
     const sabrPts = pts.filter((p) => typeof p.sabr_iv === 'number' && p.sabr_iv > 0);
     const sviPts = pts.filter((p) => typeof p.svi_iv === 'number' && p.svi_iv > 0);
-    const mkLine = (key: 'sabr_iv' | 'svi_iv') =>
+    const dupirePts = pts.filter((p) => typeof p.dupire_local_iv === 'number' && p.dupire_local_iv > 0);
+    const mkLine = (key: 'sabr_iv' | 'svi_iv' | 'dupire_local_iv') =>
       d3.line<any>()
         .x((d) => xScale(Number(d.strike)))
         .y((d) => yScale(Number(d[key])))
@@ -318,12 +319,15 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       })),
       sabrPath: sabrPts.length >= 2 ? (mkLine('sabr_iv')(sabrPts) || '') : '',
       sviPath: sviPts.length >= 2 ? (mkLine('svi_iv')(sviPts) || '') : '',
+      dupirePath: dupirePts.length >= 2 ? (mkLine('dupire_local_iv')(dupirePts) || '') : '',
       xTicks: xScale.ticks(Math.min(8, pts.length)).map((t) => ({ value: t, x: xScale(t) })),
       yTicks: yScale.ticks(4).map((t) => ({ value: t, y: yScale(t) })),
       forwardX: fwd >= minX && fwd <= maxX ? xScale(fwd) : null,
       fwd,
       sabrParams: chainData?.vol_smile?.sabr_params,
       sviParams: chainData?.vol_smile?.svi_params,
+      localSkewRatio: chainData?.vol_smile?.local_skew_ratio,
+      butterflyArbFree: chainData?.vol_smile?.butterfly_arb_free,
       edgeRichCount: edgeRich.length,
       edgeCheapCount: edgeCheap.length,
     };
@@ -964,6 +968,23 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
             </div>
           </div>
 
+          {chainData.chain_sanity?.atm_benchmark && (
+            <div className="om-sanity-strip">
+              <span className="om-sanity-pill mono">
+                ATM 0.4·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_call_04)}</strong> vs Mkt{' '}
+                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_call)}</strong>
+              </span>
+              <span className="om-sanity-pill mono">
+                Straddle 0.8·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_straddle_08)}</strong> vs Mkt{' '}
+                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_straddle)}</strong>{' '}
+                ({chainData.chain_sanity.atm_benchmark.straddle_diff_pct > 0 ? '+' : ''}{chainData.chain_sanity.atm_benchmark.straddle_diff_pct}%)
+              </span>
+              <span className={`om-sanity-pill mono ${chainData.chain_sanity.parity_anomalies_count > 0 ? 'warn' : ''}`}>
+                Put–Call Parity Anomalies: <strong>{chainData.chain_sanity.parity_anomalies_count}</strong>
+              </span>
+            </div>
+          )}
+
           <div className="om-table-container">
             <table className="om-data-table">
               <thead>
@@ -1107,8 +1128,15 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                       SVI Fit
                     </span>
                   )}
+                  {volSmileCurve.dupirePath && (
+                    <span className="om-d3-legend-item">
+                      <span className="om-d3-dot" style={{ background: 'var(--accent-violet, #a855f7)' }} />
+                      Dupire Local σ{volSmileCurve.localSkewRatio ? ` (${volSmileCurve.localSkewRatio}× skew)` : ''}
+                    </span>
+                  )}
                   <span className="om-smile-pill">
                     Rich Wings: {volSmileCurve.edgeRichCount} &middot; Cheap Tails: {volSmileCurve.edgeCheapCount}
+                    {volSmileCurve.butterflyArbFree === false ? ' · Butterfly Arb!' : ''}
                   </span>
                 </div>
               </div>
@@ -1143,6 +1171,9 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                   )}
                   {volSmileCurve.sviPath && (
                     <path d={volSmileCurve.sviPath} fill="none" stroke="var(--profit-green, #10b981)" strokeWidth="1.6" strokeDasharray="4 3" />
+                  )}
+                  {volSmileCurve.dupirePath && (
+                    <path d={volSmileCurve.dupirePath} fill="none" stroke="var(--accent-violet, #a855f7)" strokeWidth="1.5" strokeDasharray="2 3" />
                   )}
                   {volSmileCurve.sabrPath && (
                     <path d={volSmileCurve.sabrPath} fill="none" stroke="var(--accent-amber, #f59e0b)" strokeWidth="2.1" />
@@ -1417,6 +1448,23 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
             </div>
           )}
 
+          {chainData.chain_sanity?.atm_benchmark && (
+            <div className="om-sanity-strip">
+              <span className="om-sanity-pill mono">
+                ATM 0.4·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_call_04)}</strong> vs Mkt{' '}
+                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_call)}</strong>
+              </span>
+              <span className="om-sanity-pill mono">
+                Straddle 0.8·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_straddle_08)}</strong> vs Mkt{' '}
+                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_straddle)}</strong>{' '}
+                ({chainData.chain_sanity.atm_benchmark.straddle_diff_pct > 0 ? '+' : ''}{chainData.chain_sanity.atm_benchmark.straddle_diff_pct}%)
+              </span>
+              <span className={`om-sanity-pill mono ${chainData.chain_sanity.parity_anomalies_count > 0 ? 'warn' : ''}`}>
+                Put–Call Parity Anomalies: <strong>{chainData.chain_sanity.parity_anomalies_count}</strong>
+              </span>
+            </div>
+          )}
+
           <div className="om-table-container">
             <table className="om-data-table">
               <thead>
@@ -1468,6 +1516,12 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
                           <span>{row.strike}</span>
                           {isAtm && <span className="om-atm-tag">ATM</span>}
                           {isMaxPain && <span className="om-maxpain-tag">MAX PAIN</span>}
+                          {row.sanity_flag === 'PARITY_SKEW' && (
+                            <span className="om-parity-tag" title={`C-P Parity Residual: ${row.parity_residual}`}>PARITY SKEW</span>
+                          )}
+                          {row.sanity_flag === 'WIDE_QUOTE' && (
+                            <span className="om-wide-tag">WIDE</span>
+                          )}
                         </div>
                       </td>
 
@@ -1531,6 +1585,23 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               <span className="om-overview-val font-mono text-amber">{carryData.average_carry_pct}% p.a.</span>
             </div>
           </div>
+
+          {chainData.chain_sanity?.atm_benchmark && (
+            <div className="om-sanity-strip">
+              <span className="om-sanity-pill mono">
+                ATM 0.4·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_call_04)}</strong> vs Mkt{' '}
+                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_call)}</strong>
+              </span>
+              <span className="om-sanity-pill mono">
+                Straddle 0.8·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_straddle_08)}</strong> vs Mkt{' '}
+                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_straddle)}</strong>{' '}
+                ({chainData.chain_sanity.atm_benchmark.straddle_diff_pct > 0 ? '+' : ''}{chainData.chain_sanity.atm_benchmark.straddle_diff_pct}%)
+              </span>
+              <span className={`om-sanity-pill mono ${chainData.chain_sanity.parity_anomalies_count > 0 ? 'warn' : ''}`}>
+                Put–Call Parity Anomalies: <strong>{chainData.chain_sanity.parity_anomalies_count}</strong>
+              </span>
+            </div>
+          )}
 
           <div className="om-table-container">
             <table className="om-data-table">
@@ -1846,6 +1917,23 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               </div>
             );
           })()}
+
+          {chainData.chain_sanity?.atm_benchmark && (
+            <div className="om-sanity-strip">
+              <span className="om-sanity-pill mono">
+                ATM 0.4·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_call_04)}</strong> vs Mkt{' '}
+                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_call)}</strong>
+              </span>
+              <span className="om-sanity-pill mono">
+                Straddle 0.8·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_straddle_08)}</strong> vs Mkt{' '}
+                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_straddle)}</strong>{' '}
+                ({chainData.chain_sanity.atm_benchmark.straddle_diff_pct > 0 ? '+' : ''}{chainData.chain_sanity.atm_benchmark.straddle_diff_pct}%)
+              </span>
+              <span className={`om-sanity-pill mono ${chainData.chain_sanity.parity_anomalies_count > 0 ? 'warn' : ''}`}>
+                Put–Call Parity Anomalies: <strong>{chainData.chain_sanity.parity_anomalies_count}</strong>
+              </span>
+            </div>
+          )}
 
           <div className="om-table-container">
             <table className="om-data-table rsi-matrix-table">

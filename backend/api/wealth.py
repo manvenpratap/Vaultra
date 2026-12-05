@@ -371,73 +371,53 @@ async def optimize_wealth_hrp(
     request: Request,
     account_id: Optional[str] = Query(None),
     method: str = Query("hrp", pattern=r"^(hrp|nco|cvar)$"),
+    cov_method: str = Query("ledoit_wolf", pattern=r"^(ledoit_wolf|rmt)$"),
 ):
-    """Compute Ledoit-Wolf + López de Prado HRP/NCO/CVaR optimal weights over live equity holdings."""
-    import pandas as pd
-    from market_data.historical import HistoricalDataService
-    from market_data.symbols import clean_symbol, extract_val, sanitize_json_values
+    """Compute Ledoit-Wolf / RMT + López de Prado HRP/NCO/CVaR optimal weights over live equity holdings."""
+    import math
+    import numpy as np
+    from market_data.symbols import sanitize_json_values
     from orchestrator.quant_analytics import compute_portfolio_optimization
+    from api.portfolio import load_holdings_return_matrix
 
     pm = request.app.state.portfolio_manager
     is_all = not account_id or account_id == "ALL"
     holdings = await pm.get_consolidated_holdings(None if is_all else account_id)
 
-    vals_by_sym: Dict[str, float] = {}
-    for h in holdings:
-        sym = str(extract_val(h, "symbol") or extract_val(h, "tradingsymbol") or "").strip().upper()
-        qty = float(extract_val(h, "qty") or extract_val(h, "total_qty") or 0.0)
-        px = float(extract_val(h, "current_price") or extract_val(h, "last_price") or extract_val(h, "avg_price") or 0.0)
-        if sym and qty * px > 0:
-            vals_by_sym[sym] = vals_by_sym.get(sym, 0.0) + qty * px
+    loaded = await load_holdings_return_matrix(holdings, days=365, max_syms=15)
+    if loaded["status"] != "success":
+        msg = (
+            "Need >= 2 equity holdings with live valuation for covariance clustering."
+            if loaded["status"] == "insufficient_holdings"
+            else "Historical return series unavailable for held equities."
+        )
+        return {"status": loaded["status"], "message": msg, "weights": {}}
 
-    top_syms = [s for s, _ in sorted(vals_by_sym.items(), key=lambda kv: kv[1], reverse=True)[:15]]
-    if len(top_syms) < 2:
-        return {"status": "insufficient_holdings", "message": "Need >= 2 equity holdings with live valuation for covariance clustering.", "weights": {}}
-
-    ds = HistoricalDataService()
-    end_dt = datetime.date.today()
-    start_dt = end_dt - datetime.timedelta(days=365)
-    hist_dfs = await asyncio.gather(
-        *[ds.get_stock_history(clean_symbol(s), start_dt, end_dt) for s in top_syms],
-        return_exceptions=True,
-    )
-
-    series_map: Dict[str, pd.Series] = {}
-    for sym, df in zip(top_syms, hist_dfs):
-        if isinstance(df, Exception) or not isinstance(df, pd.DataFrame) or df.empty or len(df) < 30:
-            continue
-        s = pd.Series(df["CLOSE"].to_numpy(dtype=float), index=pd.to_datetime(df["DATE"]))
-        s = s[~s.index.duplicated(keep="last")].pct_change().dropna()
-        if len(s) >= 20:
-            series_map[sym] = s
-
-    if len(series_map) < 2:
-        return {"status": "unavailable", "message": "Historical return series unavailable for held equities.", "weights": {}}
-
-    aligned = pd.concat(series_map, axis=1, join="inner").dropna()
-    if len(aligned) < 15:
-        aligned = pd.concat(series_map, axis=1).fillna(0.0).tail(252)
-
-    rets_dict = {col: aligned[col].tolist() for col in aligned.columns}
-    opt = compute_portfolio_optimization(rets_dict, method=method)
+    vals_by_sym = loaded["vals_by_sym"]
+    rets_dict = loaded["returns_by_asset"]
+    opt = compute_portfolio_optimization(rets_dict, method=method, cov_method=cov_method)
 
     held_total = sum(vals_by_sym[s] for s in rets_dict if s in vals_by_sym) or 1.0
     comparison = []
     for s in opt.get("cluster_order") or list(rets_dict.keys()):
         cur_w = round(vals_by_sym.get(s, 0.0) / held_total, 4)
         opt_w = float(opt["weights"].get(s, 0.0))
+        arr = np.asarray(rets_dict[s], dtype=float)
+        ann_vol = float(np.std(arr, ddof=1)) * math.sqrt(252.0) if len(arr) > 5 else 0.0
+        drag_pct = round(0.5 * (ann_vol ** 2) * 100.0, 2)
         comparison.append({
             "symbol": s,
             "current_weight_pct": round(cur_w * 100.0, 2),
             "optimal_weight_pct": round(opt_w * 100.0, 2),
             "delta_pct": round((opt_w - cur_w) * 100.0, 2),
             "risk_contribution_pct": opt.get("risk_contributions", {}).get(s, 0.0),
+            "variance_drag_pct": drag_pct,
         })
 
     return sanitize_json_values({
         "status": "success",
         "account_id": account_id or "ALL",
-        "sample_days": int(len(aligned)),
+        "sample_days": len(loaded["dates"]),
         **opt,
         "comparison": comparison,
     })

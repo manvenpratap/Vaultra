@@ -34,7 +34,7 @@ import {
   Legend,
   Filler
 } from 'chart.js';
-import { fetchDeepRiskProfile, fetchRiskTrajectory, fetchPortfolioHedgeWizard } from '../utils/api';
+import { fetchDeepRiskProfile, fetchRiskTrajectory, fetchPortfolioHedgeWizard, fetchPortfolioQuantDiagnostics } from '../utils/api';
 import {
   formatCurrency,
   getMonthlySipEquivalent,
@@ -1015,25 +1015,57 @@ function YieldWaterfallChart({ cagr }: { cagr: any }) {
   );
 }
 
-function UnderwaterDrawdownChart() {
+function UnderwaterDrawdownChart({ liveDrawdown }: { liveDrawdown?: any }) {
+  const series: Array<{ date: string; dd_pct: number }> = liveDrawdown?.series || [];
+  if (series.length < 2) {
+    return (
+      <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Underwater Drawdown Depth &amp; Peak Recovery Curve</div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
+          Live historical return series (&ge; 30 trading days across &ge; 2 equities) required to trace realized peak-to-trough drawdowns.
+        </div>
+      </div>
+    );
+  }
+
+  const maxDd = Number(liveDrawdown.max_drawdown_pct ?? 0);
+  const currDd = Number(liveDrawdown.current_dd_pct ?? 0);
+  const atHighs = Boolean(liveDrawdown.at_highs);
+  const yFloor = Math.min(-5, Math.floor((maxDd * 1.15) / 5) * 5);
+  const ySpan = Math.max(5, Math.abs(yFloor));
+  const xStart = 44;
+  const xEnd = 504;
+  const yTop = 36;
+  const yBot = 160;
+  const toX = (idx: number) => xStart + (idx / (series.length - 1)) * (xEnd - xStart);
+  const toY = (dd: number) => yTop + (Math.min(ySpan, Math.abs(Math.min(0, dd))) / ySpan) * (yBot - yTop);
+
+  const linePts = series.map((pt, idx) => `${toX(idx).toFixed(1)},${toY(pt.dd_pct).toFixed(1)}`).join(' ');
+  const polyPts = `${xStart},${yTop} ${linePts} ${xEnd},${yTop}`;
+  let troughIdx = 0;
+  series.forEach((pt, idx) => {
+    if (pt.dd_pct < series[troughIdx].dd_pct) troughIdx = idx;
+  });
+  const gridTicks = [0.33, 0.66, 1.0].map((f) => Math.round(yFloor * f));
+
   return (
     <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Underwater Drawdown Depth &amp; Peak Recovery Curve</div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Historical peak-to-trough capital decline and current recovery trajectory</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>1Y realized portfolio peak-to-trough decline ({series[0]?.date} → {series[series.length - 1]?.date})</div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <div style={{ padding: '3px 8px', borderRadius: 4, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', fontSize: 11, color: 'var(--loss-red)', fontWeight: 700 }}>
-            Trough: -6.4%
+            Max Trough: {maxDd.toFixed(2)}% ({liveDrawdown.trough_date || '—'})
           </div>
-          <div style={{ padding: '3px 8px', borderRadius: 4, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', fontSize: 11, color: 'var(--profit-green)', fontWeight: 700 }}>
-            Current: At Highs (0% DD)
+          <div style={{ padding: '3px 8px', borderRadius: 4, background: atHighs ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)', border: `1px solid ${atHighs ? 'rgba(16,185,129,0.3)' : 'rgba(245,158,11,0.3)'}`, fontSize: 11, color: atHighs ? 'var(--profit-green)' : 'var(--accent-amber)', fontWeight: 700 }}>
+            {atHighs ? 'At High Water Mark (0.0%)' : `Current DD: ${currDd.toFixed(2)}%`}
           </div>
         </div>
       </div>
 
-      <svg viewBox="0 0 520 180" style={{ width: '100%', maxHeight: '200px', overflow: 'visible' }}>
+      <svg viewBox="0 0 520 182" style={{ width: '100%', maxHeight: '200px', overflow: 'visible' }}>
         <defs>
           <linearGradient id="underwaterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="rgba(239, 68, 68, 0.1)" />
@@ -1041,37 +1073,27 @@ function UnderwaterDrawdownChart() {
           </linearGradient>
         </defs>
 
-        <line x1="40" y1="40" x2="500" y2="40" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
-        <text x="34" y="44" textAnchor="end" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">0%</text>
-        <text x="495" y="32" textAnchor="end" fill="var(--profit-green)" fontSize="9" fontWeight="700">HIGH WATER MARK</text>
+        <line x1={xStart} y1={yTop} x2={xEnd} y2={yTop} stroke="var(--border-strong)" strokeWidth="1.4" />
+        <text x={xStart - 6} y={yTop + 3} textAnchor="end" fill="var(--text-muted)" fontSize="9" className="mono">0%</text>
+        <text x={xEnd} y={yTop - 8} textAnchor="end" fill="var(--profit-green)" fontSize="9" fontWeight="700">HIGH WATER MARK</text>
 
-        {[-5, -10, -15].map((d) => {
-          const y = 40 + Math.abs(d) * 8;
+        {gridTicks.map((d) => {
+          const y = toY(d);
           return (
             <g key={d}>
-              <line x1="40" y1={y} x2="500" y2={y} stroke="rgba(255,255,255,0.05)" strokeWidth="1" strokeDasharray="3 3" />
-              <text x="34" y={y + 3} textAnchor="end" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{d}%</text>
+              <line x1={xStart} y1={y} x2={xEnd} y2={y} stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="3 3" />
+              <text x={xStart - 6} y={y + 3} textAnchor="end" fill="var(--text-muted)" fontSize="9" className="mono">{d}%</text>
             </g>
           );
         })}
 
-        <polygon
-          points="40,40 80,40 120,55 170,92 220,70 270,85 320,52 380,40 450,40 500,40"
-          fill="url(#underwaterGrad)"
-        />
+        <polygon points={polyPts} fill="url(#underwaterGrad)" />
+        <polyline points={linePts} fill="none" stroke="var(--loss-red)" strokeWidth="2" />
 
-        <polyline
-          points="40,40 80,40 120,55 170,92 220,70 270,85 320,52 380,40 450,40 500,40"
-          fill="none"
-          stroke="var(--loss-red)"
-          strokeWidth="2"
-        />
-
-        <circle cx="170" cy="92" r="4.5" fill="#0d1117" stroke="var(--loss-red)" strokeWidth="2.5" />
-        <text x="170" y="112" textAnchor="middle" fill="var(--loss-red)" fontSize="9" fontWeight="700" fontFamily="var(--font-mono, monospace)">-6.4% Trough</text>
-
-        <circle cx="380" cy="40" r="4.5" fill="#0d1117" stroke="var(--profit-green)" strokeWidth="2.5" />
-        <text x="380" y="24" textAnchor="middle" fill="var(--profit-green)" fontSize="9" fontWeight="700" fontFamily="var(--font-mono, monospace)">Full Recovery</text>
+        <circle cx={toX(troughIdx)} cy={toY(series[troughIdx].dd_pct)} r="4" fill="var(--bg-card)" stroke="var(--loss-red)" strokeWidth="2.2" />
+        <text x={Math.min(xEnd - 30, Math.max(xStart + 30, toX(troughIdx)))} y={Math.min(176, toY(series[troughIdx].dd_pct) + 14)} textAnchor="middle" fill="var(--loss-red)" fontSize="9" fontWeight="700" className="mono">
+          {series[troughIdx].dd_pct.toFixed(1)}% ({series[troughIdx].date})
+        </text>
       </svg>
     </div>
   );
@@ -1310,6 +1332,7 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
   const [trajectory, setTrajectory] = useState<any>(null);
   const [rawTrajectoryData, setRawTrajectoryData] = useState<any>(null);
   const [hedgePreview, setHedgePreview] = useState<{ beta: number; lots: number } | null>(null);
+  const [quantDiag, setQuantDiag] = useState<any>(null);
 
   // Drawer state
   const [activeDrawer, setActiveDrawer] = useState<{ type: RiskDrawerType; title: string; data?: any } | null>(null);
@@ -1327,12 +1350,14 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
     const loadData = async () => {
       setLoading(true);
       try {
-        const [profileRes, trajRes] = await Promise.all([
+        const [profileRes, trajRes, qDiagRes] = await Promise.all([
           fetchDeepRiskProfile(selectedAccountId),
-          fetchRiskTrajectory(selectedAccountId)
+          fetchRiskTrajectory(selectedAccountId),
+          fetchPortfolioQuantDiagnostics(selectedAccountId).catch(() => null),
         ]);
 
-        setRawProfileData(profileRes || {});
+        setQuantDiag(qDiagRes || null);
+        setRawProfileData({ ...(profileRes || {}), quantDiag: qDiagRes || null });
         setRawTrajectoryData(trajRes || {});
 
         const p = profileRes || {};
@@ -2179,6 +2204,105 @@ export function RiskCenter({ embedded = false, defaultSection = 'overview' }: Ri
                   </div>
                 </div>
               </div>
+
+              {/* Statistical VaR Backtest (Kupiec + Christoffersen), RMT Spectrum & Variance Drag */}
+              {quantDiag?.status === 'success' && (
+                <div className="risk-quant-diag-deck">
+                  {/* VaR Backtest Card */}
+                  <div className="risk-bento-card">
+                    <div className="risk-bento-title">
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <ShieldCheck size={14} color="var(--accent-cyan)" />
+                        VAR MODEL VALIDATION (KUPIEC &amp; CHRISTOFFERSEN)
+                      </span>
+                      <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                        {quantDiag.sample_days}D · {quantDiag.var_backtest?.window_days}D Roll
+                      </span>
+                    </div>
+                    <div className="risk-qd-var-rows">
+                      {(['var_95', 'var_99'] as const).map((k) => {
+                        const bt = quantDiag.var_backtest?.[k];
+                        if (!bt || bt.status === 'insufficient_history') return null;
+                        const isPass = bt.status === 'PASS' || bt.status === 'CONSERVATIVE';
+                        return (
+                          <div key={k} className="risk-qd-var-row">
+                            <div>
+                              <div className="mono" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                VaR {bt.confidence_pct}% ({bt.breaches}/{bt.observations} hits)
+                              </div>
+                              <div className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                Exp {bt.expected_breaches} · Kupiec p={bt.p_value_pof} · Ind p={bt.p_value_ind} · Avg hit -{bt.avg_breach_loss_pct}%
+                              </div>
+                            </div>
+                            <span className={`risk-qd-status mono ${isPass ? 'ok' : 'warn'}`}>{bt.status}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Compounding Variance Drag (-0.5 * sigma^2) Card */}
+                  {quantDiag.variance_drag && (
+                    <div className="risk-bento-card">
+                      <div className="risk-bento-title">
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <Activity size={14} color="var(--accent-amber)" />
+                          VARIANCE DRAG (-½σ²) &amp; LEVERAGE EROSION
+                        </span>
+                        <span className="mono" style={{ fontSize: '10.5px', color: 'var(--accent-amber)' }}>
+                          -{quantDiag.variance_drag.variance_drag_pct}%/yr drag
+                        </span>
+                      </div>
+                      <div className="risk-qd-drag-kpis mono">
+                        <div><span>Ann. Vol σ</span><strong>{quantDiag.variance_drag.ann_vol_pct}%</strong></div>
+                        <div><span>Arith Mean</span><strong>{quantDiag.variance_drag.arith_cagr_pct}%</strong></div>
+                        <div><span>Geo Compounded</span><strong className="text-cyan">{quantDiag.variance_drag.exact_geo_cagr_pct}%</strong></div>
+                      </div>
+                      <div className="risk-qd-lev-strip mono">
+                        {(quantDiag.variance_drag.leverage_sensitivity || []).map((lv: any) => (
+                          <span key={lv.leverage} className="risk-qd-lev-chip">
+                            {lv.leverage}: drag -{lv.variance_drag_pct}% → net {lv.net_compounded_est_pct}%
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Marchenko-Pastur RMT Spectrum Card */}
+                  {quantDiag.rmt_diagnostics && (
+                    <div className="risk-bento-card">
+                      <div className="risk-bento-title">
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <Cpu size={14} color="var(--profit-green)" />
+                          RMT MARCHENKO–PASTUR FACTOR SPECTRUM
+                        </span>
+                        <span className="mono" style={{ fontSize: '10.5px', color: 'var(--profit-green)' }}>
+                          {quantDiag.rmt_diagnostics.signal_factors_count}/{quantDiag.rmt_diagnostics.n_assets} Signal
+                        </span>
+                      </div>
+                      <div className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                        Bulk Noise Ceiling λ+ = <strong style={{ color: 'var(--accent-cyan)' }}>{quantDiag.rmt_diagnostics.rmt_lambda_plus}</strong> · Noise Eigenmodes: <strong>{quantDiag.rmt_diagnostics.noise_factors_count}</strong>
+                      </div>
+                      <div className="risk-qd-eig-bars">
+                        {(quantDiag.rmt_diagnostics.top_eigenvalues || []).map((ev: number, idx: number) => {
+                          const maxE = Math.max(quantDiag.rmt_diagnostics.rmt_lambda_plus || 1, ...(quantDiag.rmt_diagnostics.top_eigenvalues || [1]));
+                          const wPct = Math.min(100, Math.round((ev / maxE) * 100));
+                          const isSig = ev > quantDiag.rmt_diagnostics.rmt_lambda_plus;
+                          return (
+                            <div key={idx} className="risk-qd-eig-row mono">
+                              <span>λ{idx + 1}</span>
+                              <div className="risk-qd-eig-track">
+                                <div className={`risk-qd-eig-fill ${isSig ? 'sig' : 'noise'}`} style={{ width: `${wPct}%` }} />
+                              </div>
+                              <strong>{ev.toFixed(2)}</strong>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
 
@@ -2834,8 +2958,8 @@ function DrawdownDetailPanel({ data }: { data: any }) {
         )}
       </div>
 
-      {/* Advanced Underwater Drawdown Chart */}
-      <UnderwaterDrawdownChart />
+      {/* Live Realized Underwater Drawdown Chart */}
+      <UnderwaterDrawdownChart liveDrawdown={data?.quantDiag?.drawdown} />
 
       {/* Severity Buckets Deck */}
       <div className="risk-drawer-grid-3" style={{ marginBottom: 24 }}>

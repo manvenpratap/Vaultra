@@ -2722,4 +2722,120 @@
   }
 }
 
+/* ── Quant VaR Backtest, Variance Drag & RMT Grid ── */
+.risk-quant-diag-deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  margin-bottom: 24px;
+}
+
+.risk-qd-var-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.risk-qd-var-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.risk-qd-status {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.risk-qd-status.ok {
+  color: var(--profit-green);
+  background: color-mix(in srgb, var(--profit-green) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profit-green) 35%, transparent);
+}
+
+.risk-qd-status.warn {
+  color: var(--accent-amber);
+  background: color-mix(in srgb, var(--accent-amber) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, transparent);
+}
+
+.risk-qd-drag-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.risk-qd-drag-kpis > div {
+  padding: 8px;
+  border-radius: 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.risk-qd-drag-kpis span {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.risk-qd-lev-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.risk-qd-lev-chip {
+  font-size: 10px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.risk-qd-eig-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.risk-qd-eig-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.risk-qd-eig-track {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--track-bg);
+  overflow: hidden;
+}
+
+.risk-qd-eig-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.risk-qd-eig-fill.sig { background: var(--profit-green); }
+.risk-qd-eig-fill.noise { background: var(--text-muted); opacity: 0.5; }
+
 

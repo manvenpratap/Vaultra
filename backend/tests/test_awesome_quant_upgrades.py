@@ -269,6 +269,98 @@ class TestAwesomeQuantUpgrades(unittest.TestCase):
         keys = [c["key"] for c in res["checks"]]
         self.assertIn("quant_gate", keys)
 
+    def test_desk2quant_analytics_upgrades(self):
+        from orchestrator.quant_analytics import (
+            analyze_derivatives_strategy,
+            compute_bond_duration_convexity,
+            compute_fx_cip_basis,
+            compute_option_chain_sanity,
+            compute_portfolio_optimization,
+            compute_portfolio_quant_diagnostics,
+            fit_volatility_smile,
+        )
+
+        # 1. Dupire local vol + Put-Call Parity & 0.4/0.8 ATM checks
+        spot, fwd, t_yrs = 25000.0, 25060.0, 14.0 / 252.0
+        chain = [
+            {"strike": 24400, "ce": {"ltp": 760.0, "iv": 19.0, "bid": 758, "ask": 762}, "pe": {"ltp": 110.0, "iv": 19.2, "bid": 108, "ask": 112}},
+            {"strike": 24700, "ce": {"ltp": 510.0, "iv": 17.4, "bid": 508, "ask": 512}, "pe": {"ltp": 160.0, "iv": 17.6, "bid": 158, "ask": 162}},
+            {"strike": 25000, "ce": {"ltp": 380.0, "iv": 16.0, "bid": 378, "ask": 382}, "pe": {"ltp": 322.0, "iv": 16.0, "bid": 320, "ask": 324}},
+            {"strike": 25300, "ce": {"ltp": 175.0, "iv": 15.2, "bid": 173, "ask": 177}, "pe": {"ltp": 420.0, "iv": 15.4, "bid": 418, "ask": 422}},
+            {"strike": 25600, "ce": {"ltp": 92.0, "iv": 15.8, "bid": 90, "ask": 94}, "pe": {"ltp": 640.0, "iv": 16.0, "bid": 638, "ask": 642}},
+        ]
+        smile = fit_volatility_smile(chain, spot, t_yrs, forward_price=fwd)
+        self.assertEqual(smile["status"], "success")
+        self.assertTrue(any(p.get("dupire_local_iv") is not None for p in smile["points"]))
+
+        sanity = compute_option_chain_sanity(chain, spot, fwd, t_yrs)
+        self.assertEqual(sanity["status"], "success")
+        self.assertIsNotNone(sanity["atm_benchmark"])
+        self.assertGreater(sanity["atm_benchmark"]["approx_call_04"], 0.0)
+        self.assertGreater(sanity["atm_benchmark"]["approx_straddle_08"], sanity["atm_benchmark"]["approx_call_04"])
+
+        # 2. Taylor residual + Gamma-Theta Breakeven + Discrete Hedge Curve
+        strat = analyze_derivatives_strategy(
+            spot_price=25000.0,
+            lot_size=75,
+            dte_days=14.0,
+            target_dte_days=10.0,
+            iv_shift_pct=1.0,
+            target_spot=25200.0,
+            legs=[
+                {"active": True, "side": "SELL", "option_type": "CE", "strike": 25000, "entry_price": 380.0, "lots": 1, "iv": 16.0},
+                {"active": True, "side": "SELL", "option_type": "PE", "strike": 25000, "entry_price": 320.0, "lots": 1, "iv": 16.0},
+            ],
+            forward_price=25060.0,
+        )
+        attr = strat["greeks_attribution"]
+        self.assertIn("unexplained_residual", attr)
+        self.assertIn("actual_repriced_change", attr)
+        self.assertAlmostEqual(attr["total_attributed_pnl"] + attr["unexplained_residual"], attr["actual_repriced_change"], places=2)
+        diag = strat["desk_diagnostics"]
+        self.assertIsNotNone(diag["daily_gamma_theta_breakeven"])
+        self.assertGreater(diag["daily_gamma_theta_breakeven"]["breakeven_points"], 0.0)
+        self.assertEqual(len(diag["discrete_hedging_curve"]), 7)
+        self.assertIsNotNone(diag["optimal_rebalances"])
+
+        # 3. Marchenko-Pastur RMT + Kupiec/Christoffersen + Variance Drag + Drawdown
+        rng = np.random.default_rng(7)
+        mkt = rng.normal(0.0005, 0.011, 140)
+        rets = {
+            "RELIANCE": (0.9 * mkt + rng.normal(0, 0.006, 140)).tolist(),
+            "TCS": (0.7 * mkt + rng.normal(0, 0.007, 140)).tolist(),
+            "HDFCBANK": (0.8 * mkt + rng.normal(0, 0.0065, 140)).tolist(),
+            "INFY": (0.75 * mkt + rng.normal(0, 0.008, 140)).tolist(),
+        }
+        rmt_opt = compute_portfolio_optimization(rets, method="hrp", cov_method="rmt")
+        self.assertEqual(rmt_opt["cov_method"], "rmt")
+        self.assertGreater(rmt_opt["rmt_lambda_plus"], 1.0)
+        self.assertGreaterEqual(rmt_opt["signal_factors_count"], 1)
+
+        pqd = compute_portfolio_quant_diagnostics(
+            rets,
+            {"RELIANCE": 0.3, "TCS": 0.25, "HDFCBANK": 0.25, "INFY": 0.2},
+            window=20,
+        )
+        self.assertEqual(pqd["status"], "success")
+        self.assertLessEqual(pqd["drawdown"]["max_drawdown_pct"], 0.0)
+        self.assertGreater(len(pqd["drawdown"]["series"]), 10)
+        self.assertIn("p_value_pof", pqd["var_backtest"]["var_95"])
+        self.assertIn("p_value_ind", pqd["var_backtest"]["var_95"])
+        self.assertGreater(pqd["variance_drag"]["variance_drag_pct"], 0.0)
+        self.assertEqual(len(pqd["variance_drag"]["leverage_sensitivity"]), 3)
+
+        # 4. Fixed-Income Duration/Convexity & FX CIP check
+        b10 = compute_bond_duration_convexity(100.0, 7.18, 6.95, 10.0)
+        b2 = compute_bond_duration_convexity(100.0, 6.80, 6.80, 2.0)
+        b18 = compute_bond_duration_convexity(100.0, 7.30, 7.10, 18.0)
+        self.assertGreater(b18["convexity"], b10["convexity"])
+        self.assertLess(b2["modified_duration"], b10["modified_duration"])
+
+        cip = compute_fx_cip_basis(84.50, 86.20, 6.50, 4.30, 1.0)
+        self.assertEqual(cip["status"], "success")
+        self.assertLess(cip["cip_basis_bps"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
