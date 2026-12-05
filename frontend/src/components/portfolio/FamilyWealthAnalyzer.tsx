@@ -107,6 +107,8 @@ export function FamilyWealthAnalyzer({
   const [hoveredSlice, setHoveredSlice] = useState<'stocks' | 'mf' | 'cash' | null>(null);
   const [treemapMode, setTreemapMode] = useState<'vaults' | 'holdings'>('vaults');
   const [hoveredTile, setHoveredTile] = useState<TreemapTooltipState | null>(null);
+  const [hoveredSectorName, setHoveredSectorName] = useState<string | null>(null);
+  const [pinnedSectorName, setPinnedSectorName] = useState<string | null>(null);
   const [wealthDashboardData, setWealthDashboardData] = useState<any>(null);
 
   // Load complementary wealth dashboard data (wealth score & drift) in background
@@ -253,6 +255,113 @@ export function FamilyWealthAnalyzer({
 
     return treemapGenerator(root);
   }, [treemapRootData, treemapMode]);
+
+  const rawSectorList: any[] = analyzerData?.sector_breakdown || [];
+  const activeSectorKey = hoveredSectorName ?? pinnedSectorName;
+
+  // Institutional Sector Exposure & Concentration Analytics (derived strictly from live sector_breakdown)
+  const sectorAnalytics = useMemo(() => {
+    const palette = [
+      'var(--accent-cyan, #06b6d4)',
+      'var(--color-accent, #6366f1)',
+      'var(--profit-green, #10b981)',
+      '#8b5cf6',
+      '#0ea5e9',
+      '#14b8a6',
+      '#f43f5e',
+      '#64748b',
+    ];
+    const totalEqVal = rawSectorList.reduce((acc, s) => acc + Math.max(0, Number(s.value || 0)), 0);
+    const items = rawSectorList.map((s, idx) => {
+      const val = Math.max(0, Number(s.value || 0));
+      const aumPct = Number(s.percentage || 0);
+      const eqPct = totalEqVal > 0 ? (val / totalEqVal) * 100 : 0;
+      const isConcentrated = aumPct >= 25;
+      const color = isConcentrated ? 'var(--accent-amber, #f59e0b)' : palette[idx % palette.length];
+      return {
+        rank: idx + 1,
+        sector: String(s.sector || 'Unclassified'),
+        value: val,
+        aumPct,
+        eqPct,
+        isConcentrated,
+        color,
+      };
+    });
+
+    const top3EqPct = items.slice(0, 3).reduce((acc, it) => acc + it.eqPct, 0);
+    const hhi = items.reduce((acc, it) => acc + it.eqPct * it.eqPct, 0);
+    const effectiveN = hhi > 0 ? 10000 / hhi : 0;
+    const concentratedCount = items.filter(it => it.isConcentrated).length;
+    const maxAumPct = items.reduce((mx, it) => Math.max(mx, it.aumPct), 0);
+    const barScaleMax = Math.max(35, Math.ceil((Math.max(maxAumPct, 25) + 5) / 5) * 5);
+
+    // D3 Squarified Sector Treemap (640x340)
+    const SECTOR_TM_W = 640;
+    const SECTOR_TM_H = 340;
+    let treemapLeaves: Array<{ sector: string; value: number; aumPct: number; eqPct: number; isConcentrated: boolean; color: string; x0: number; y0: number; x1: number; y1: number }> = [];
+    if (items.length > 0 && totalEqVal > 0) {
+      const root = d3.hierarchy<any>({ name: 'Sectors', children: items })
+        .sum(d => (d.children ? 0 : Math.max(0, d.value || 0)))
+        .sort((a, b) => (b.value || 0) - (a.value || 0));
+      if (root.value && root.value > 0) {
+        const laid = d3.treemap<any>()
+          .size([SECTOR_TM_W, SECTOR_TM_H])
+          .paddingInner(5)
+          .paddingOuter(2)
+          .round(true)(root);
+        treemapLeaves = laid.leaves().map((leaf: any) => ({
+          ...leaf.data,
+          x0: leaf.x0,
+          y0: leaf.y0,
+          x1: leaf.x1,
+          y1: leaf.y1,
+        }));
+      }
+    }
+
+    // Donut segments (Top 6 sectors + consolidated Others if > 6)
+    const donutSource = items.length > 6
+      ? [
+          ...items.slice(0, 6),
+          {
+            rank: 7,
+            sector: `Other (${items.length - 6})`,
+            value: items.slice(6).reduce((a, x) => a + x.value, 0),
+            aumPct: Number(items.slice(6).reduce((a, x) => a + x.aumPct, 0).toFixed(2)),
+            eqPct: items.slice(6).reduce((a, x) => a + x.eqPct, 0),
+            isConcentrated: false,
+            color: '#64748b',
+          },
+        ]
+      : items;
+
+    const r = 80;
+    const c = 2 * Math.PI * r;
+    const gap = donutSource.length > 1 ? 3.0 : 0;
+    let cumPct = 0;
+    const donutSlices = donutSource.map(seg => {
+      const frac = totalEqVal > 0 ? seg.value / totalEqVal : 0;
+      const arc = Math.max(2, frac * c - gap);
+      const offset = -(cumPct * c);
+      cumPct += frac;
+      return { ...seg, arc, offset, c, r };
+    });
+
+    return {
+      items,
+      totalEqVal,
+      top3EqPct,
+      hhi: Math.round(hhi),
+      effectiveN,
+      concentratedCount,
+      barScaleMax,
+      treemapLeaves,
+      donutSlices,
+      SECTOR_TM_W,
+      SECTOR_TM_H,
+    };
+  }, [rawSectorList]);
 
   if (!analyzerData) {
     return (
@@ -1586,56 +1695,320 @@ export function FamilyWealthAnalyzer({
         </div>
       )}
 
-      {/* ── SECTION: SECTOR DEEP-DIVE RADAR ── */}
+      {/* ── SECTION: SECTOR DEEP-DIVE RADAR & TREEMAP ── */}
       {activeSection === 'sectors' && (
-        <div className="glass-card" style={{ padding: '24px' }} data-testid="analyzer-sectors-section">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <div>
-              <h3 className="section-title">Sector Exposure &amp; Concentration Matrix</h3>
-              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
-                Sectors exceeding 25% threshold trigger an automated rebalancing concentration alert.
-              </p>
+        <div className="fa-sectors-stack" data-testid="analyzer-sectors-section">
+          <div className="glass-card" style={{ padding: '24px' }}>
+            <div className="fa-sectors-header-row">
+              <div>
+                <h3 className="section-title">Sector Exposure &amp; Concentration Matrix</h3>
+                <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Direct equity concentration audit across NSE sectors · 25% portfolio threshold flags elevated single-sector risk.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="fa-overview-cta"
+                onClick={() => navigate('/mf/allocation')}
+              >
+                Cross-Check MF Sector Mix <ArrowRight size={13} />
+              </button>
             </div>
-          </div>
 
-          {sectorList.length === 0 ? (
-            <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', border: '1px dashed var(--border-subtle)', borderRadius: '10px' }}>
-              No direct equity sector breakdown available for the selected vault scope.
-            </div>
-          ) : (
-            <div className="fa-sectors-grid">
-              {sectorList.map((sec: any) => {
-                const isConcentrated = sec.percentage >= 25;
-                return (
-                  <div key={sec.sector} className="fa-sector-card" style={{ borderColor: isConcentrated ? 'var(--accent-amber)' : undefined }}>
-                    <div className="fa-sector-top">
-                      <span className="fa-sector-name">{sec.sector}</span>
-                      <div className="fa-sector-stats">
-                        <span className="mono" style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{formatCurrency(sec.value)}</span>
-                        <strong className="mono" style={{ color: isConcentrated ? 'var(--accent-amber)' : 'var(--accent-cyan)', fontSize: '13px' }}>
-                          {sec.percentage}%
-                        </strong>
-                      </div>
-                    </div>
-                    <div className="fa-progress-bar-bg">
-                      <div 
-                        className="fa-progress-bar-fill" 
-                        style={{ 
-                          width: `${Math.min(sec.percentage * 3.5, 100)}%`, 
-                          background: isConcentrated ? 'var(--accent-amber)' : 'var(--accent-cyan)' 
-                        }} 
-                      />
-                    </div>
-                    {isConcentrated && (
-                      <div style={{ fontSize: '11px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                        <AlertTriangle size={12} /> High Sector Concentration Alert
-                      </div>
-                    )}
+            {sectorAnalytics.items.length === 0 ? (
+              <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', border: '1px dashed var(--border-subtle)', borderRadius: '10px', marginTop: '16px' }}>
+                No direct equity sector breakdown available for the selected vault scope.
+              </div>
+            ) : (
+              <>
+                {/* 4-Card Concentration Telemetry Strip */}
+                <div className="fa-sectors-kpi-strip mono">
+                  <div className="fa-sectors-kpi-tile">
+                    <span className="fa-overview-label">DIRECT EQUITY DEPLOYED</span>
+                    <strong className="fa-sectors-kpi-val">{formatCurrency(sectorAnalytics.totalEqVal)}</strong>
+                    <span className="fa-sectors-kpi-sub">{sectorAnalytics.items.length} active NSE sectors</span>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                  <div className="fa-sectors-kpi-tile">
+                    <span className="fa-overview-label">TOP SECTOR LEAD</span>
+                    <strong className="fa-sectors-kpi-val" style={{ color: sectorAnalytics.items[0]?.isConcentrated ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}>
+                      {sectorAnalytics.items[0]?.sector} ({sectorAnalytics.items[0]?.aumPct}%)
+                    </strong>
+                    <span className="fa-sectors-kpi-sub">{sectorAnalytics.items[0]?.eqPct.toFixed(1)}% of direct equity book</span>
+                  </div>
+                  <div className="fa-sectors-kpi-tile">
+                    <span className="fa-overview-label">TOP-3 PARETO SHARE</span>
+                    <strong className="fa-sectors-kpi-val">{sectorAnalytics.top3EqPct.toFixed(1)}%</strong>
+                    <span className="fa-sectors-kpi-sub">Effective breadth: {sectorAnalytics.effectiveN.toFixed(1)} sectors</span>
+                  </div>
+                  <div className="fa-sectors-kpi-tile">
+                    <span className="fa-overview-label">CONCENTRATION GUARD (25%)</span>
+                    <strong
+                      className="fa-sectors-kpi-val"
+                      style={{ color: sectorAnalytics.concentratedCount > 0 ? 'var(--accent-amber)' : 'var(--profit-green)' }}
+                    >
+                      {sectorAnalytics.concentratedCount > 0
+                        ? `${sectorAnalytics.concentratedCount} Cap Breach`
+                        : 'Well Diversified'}
+                    </strong>
+                    <span className="fa-sectors-kpi-sub">HHI Index: {sectorAnalytics.hhi.toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+
+                {/* Dual Interactive Visual Stage: Proportional D3 Treemap + Radial Equity Donut */}
+                <div className="fa-sectors-visual-grid">
+                  {/* Left: D3 Squarified Sector Treemap */}
+                  <div className="fa-sectors-vis-panel">
+                    <div className="fa-sectors-vis-head">
+                      <span className="fa-overview-title" style={{ fontSize: '13px' }}>Proportional Capital Treemap</span>
+                      <span className="mono" style={{ fontSize: '11px', color: activeSectorKey ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: activeSectorKey ? 700 : 500 }}>
+                        {(() => {
+                          const act = sectorAnalytics.items.find(i => i.sector === activeSectorKey);
+                          return act
+                            ? `${act.sector} · ${formatCurrency(act.value)} (${act.eqPct.toFixed(1)}% Eq)`
+                            : 'Hover or click tile to inspect';
+                        })()}
+                      </span>
+                    </div>
+                    <svg
+                      className="fa-sector-treemap-svg"
+                      viewBox={`0 0 ${sectorAnalytics.SECTOR_TM_W} ${sectorAnalytics.SECTOR_TM_H}`}
+                      preserveAspectRatio="xMidYMid meet"
+                      role="img"
+                      aria-label="Direct equity sector allocation D3 treemap"
+                    >
+                      {sectorAnalytics.treemapLeaves.map(leaf => {
+                        const w = Math.max(0, leaf.x1 - leaf.x0);
+                        const h = Math.max(0, leaf.y1 - leaf.y0);
+                        const isSelected = activeSectorKey === leaf.sector;
+                        const isDimmed = Boolean(activeSectorKey && !isSelected);
+                        const showName = w >= 62 && h >= 38;
+                        const showPct = w >= 62 && h >= 50;
+                        const showFullSub = w >= 145 && h >= 54;
+                        const showValue = w >= 98 && h >= 68;
+                        const maxChars = Math.max(4, Math.floor((w - 18) / 7.2));
+                        const shortLabel = leaf.sector.length > maxChars
+                          ? `${leaf.sector.slice(0, Math.max(3, maxChars - 1))}…`
+                          : leaf.sector;
+
+                        return (
+                          <g
+                            key={leaf.sector}
+                            opacity={isDimmed ? 0.35 : 1}
+                            style={{ cursor: 'pointer', transition: 'opacity 0.16s ease' }}
+                            onMouseEnter={() => setHoveredSectorName(leaf.sector)}
+                            onMouseLeave={() => setHoveredSectorName(null)}
+                            onClick={() => setPinnedSectorName(prev => (prev === leaf.sector ? null : leaf.sector))}
+                          >
+                            <rect
+                              x={leaf.x0}
+                              y={leaf.y0}
+                              width={w}
+                              height={h}
+                              rx={8}
+                              className="fa-sector-tm-rect"
+                              style={{
+                                fill: `color-mix(in srgb, ${leaf.color} ${isSelected ? '32%' : '18%'}, var(--bg-card))`,
+                                stroke: leaf.color,
+                                strokeWidth: isSelected ? 2.2 : 1.1,
+                                strokeOpacity: isSelected ? 1 : 0.55,
+                              }}
+                            />
+                            {showName && (
+                              <text
+                                x={leaf.x0 + 10}
+                                y={leaf.y0 + 21}
+                                fill="var(--text-primary)"
+                                fontSize={w >= 130 ? '12' : '10.5'}
+                                fontWeight="800"
+                              >
+                                {shortLabel}
+                              </text>
+                            )}
+                            {showPct && (
+                              <text
+                                x={leaf.x0 + 10}
+                                y={leaf.y0 + 37}
+                                fill={leaf.color}
+                                fontSize="10.5"
+                                fontWeight="700"
+                                className="mono"
+                              >
+                                {showFullSub ? `${leaf.aumPct}% AUM (${leaf.eqPct.toFixed(1)}% Eq)` : `${leaf.aumPct}%`}
+                              </text>
+                            )}
+                            {showValue && (
+                              <text
+                                x={leaf.x0 + 10}
+                                y={leaf.y0 + h - 11}
+                                fill="var(--text-secondary)"
+                                fontSize="11"
+                                fontWeight="700"
+                                className="mono"
+                              >
+                                {formatCurrency(leaf.value)}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+
+                  {/* Right: Radial Equity Share Donut */}
+                  <div className="fa-sectors-vis-panel">
+                    <div className="fa-sectors-vis-head">
+                      <span className="fa-overview-title" style={{ fontSize: '13px' }}>Equity Mix Ring</span>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        % of Equity Book
+                      </span>
+                    </div>
+                    {(() => {
+                      const focusSlice = sectorAnalytics.items.find(s => s.sector === activeSectorKey) || null;
+                      return (
+                        <div className="fa-sectors-donut-wrap">
+                          <div className="fa-sectors-donut-box">
+                            <svg width="196" height="196" viewBox="0 0 196 196">
+                              <circle
+                                cx="98"
+                                cy="98"
+                                r="80"
+                                fill="none"
+                                stroke="var(--border-subtle)"
+                                strokeWidth="18"
+                              />
+                              {sectorAnalytics.donutSlices.map(seg => {
+                                const isActive = activeSectorKey === seg.sector;
+                                return (
+                                  <circle
+                                    key={seg.sector}
+                                    cx="98"
+                                    cy="98"
+                                    r={seg.r}
+                                    fill="none"
+                                    stroke={seg.color}
+                                    strokeWidth={isActive ? 22 : 18}
+                                    strokeDasharray={`${seg.arc} ${seg.c}`}
+                                    strokeDashoffset={seg.offset}
+                                    opacity={activeSectorKey && !isActive ? 0.3 : 1}
+                                    style={{
+                                      transform: 'rotate(-90deg)',
+                                      transformOrigin: 'center',
+                                      cursor: 'pointer',
+                                      transition: 'opacity 0.16s ease, stroke-width 0.16s ease',
+                                    }}
+                                    onMouseEnter={() => setHoveredSectorName(seg.sector)}
+                                    onMouseLeave={() => setHoveredSectorName(null)}
+                                    onClick={() => setPinnedSectorName(prev => (prev === seg.sector ? null : seg.sector))}
+                                  />
+                                );
+                              })}
+                            </svg>
+                            <div className="fa-sectors-donut-center">
+                              <span className="fa-overview-label" style={{ maxWidth: '126px', textAlign: 'center' }}>
+                                {focusSlice ? focusSlice.sector : 'DIRECT EQUITY'}
+                              </span>
+                              <span className="mono" style={{ fontSize: '15px', fontWeight: 800, color: focusSlice ? focusSlice.color : 'var(--text-primary)' }}>
+                                {focusSlice ? `${focusSlice.eqPct.toFixed(1)}% Eq` : formatCurrency(sectorAnalytics.totalEqVal)}
+                              </span>
+                              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                {focusSlice ? `${formatCurrency(focusSlice.value)} · ${focusSlice.aumPct}%` : `${sectorAnalytics.items.length} sectors`}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="fa-sectors-legend-compact">
+                            {sectorAnalytics.donutSlices.map(seg => (
+                              <button
+                                key={seg.sector}
+                                type="button"
+                                className={`fa-sectors-legend-item ${activeSectorKey === seg.sector ? 'active' : ''}`}
+                                onMouseEnter={() => setHoveredSectorName(seg.sector)}
+                                onMouseLeave={() => setHoveredSectorName(null)}
+                                onClick={() => setPinnedSectorName(prev => (prev === seg.sector ? null : seg.sector))}
+                              >
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                                  <span style={{ width: '9px', height: '9px', borderRadius: '3px', background: seg.color, flexShrink: 0 }} />
+                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.sector}</span>
+                                </span>
+                                <span className="mono" style={{ fontWeight: 700, color: seg.isConcentrated ? 'var(--accent-amber)' : 'var(--text-primary)' }}>
+                                  {seg.eqPct.toFixed(1)}%
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                {/* Ranked Sector Concentration Matrix with 25% Guardrail Tick */}
+                <div className="fa-sectors-matrix-header">
+                  <span className="fa-overview-title" style={{ fontSize: '13.5px' }}>
+                    Sector Allocation &amp; 25% Cap Guardrail Matrix
+                  </span>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    Dashed vertical line marks 25% single-sector concentration cap
+                  </span>
+                </div>
+                <div className="fa-sectors-grid">
+                  {sectorAnalytics.items.map(sec => {
+                    const isFocused = activeSectorKey === sec.sector;
+                    const barPct = Math.min(100, (sec.aumPct / sectorAnalytics.barScaleMax) * 100);
+                    const capLinePct = Math.min(98, (25 / sectorAnalytics.barScaleMax) * 100);
+                    return (
+                      <div
+                        key={sec.sector}
+                        className={`fa-sector-card ${sec.isConcentrated ? 'is-concentrated' : ''} ${isFocused ? 'active' : ''}`}
+                        onMouseEnter={() => setHoveredSectorName(sec.sector)}
+                        onMouseLeave={() => setHoveredSectorName(null)}
+                        onClick={() => setPinnedSectorName(prev => (prev === sec.sector ? null : sec.sector))}
+                      >
+                        <div className="fa-sector-top">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                            <span className="mono fa-sector-rank">#{sec.rank}</span>
+                            <span className="fa-sector-name">{sec.sector}</span>
+                          </div>
+                          <div className="fa-sector-stats mono">
+                            <span style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{formatCurrency(sec.value)}</span>
+                            <strong style={{ color: sec.color, fontSize: '13px' }}>{sec.aumPct}%</strong>
+                          </div>
+                        </div>
+
+                        <div className="fa-progress-bar-bg fa-sector-bar-track">
+                          <div
+                            className="fa-progress-bar-fill"
+                            style={{
+                              width: `${barPct}%`,
+                              background: sec.color,
+                            }}
+                          />
+                          <div
+                            className="fa-sector-cap-marker"
+                            style={{ left: `${capLinePct}%` }}
+                            title="25% Single-Sector Concentration Guardrail"
+                          />
+                        </div>
+
+                        <div className="fa-sector-card-foot mono">
+                          <span>{sec.eqPct.toFixed(1)}% of equity book</span>
+                          {sec.isConcentrated ? (
+                            <span style={{ color: 'var(--accent-amber)', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}>
+                              <AlertTriangle size={12} /> Above 25% Cap
+                            </span>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)' }}>
+                              {Math.max(0, 25 - sec.aumPct).toFixed(1)}% headroom
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       )}
 

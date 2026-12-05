@@ -768,41 +768,263 @@
   gap: 5px;
 }
 
-/* ── Sector Exposure Grid ── */
+/* ── Sector Exposure Grid & Visual Telemetry Stage ── */
+.fa-sectors-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.fa-sectors-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.fa-sectors-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.fa-sectors-kpi-tile {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-card) 75%, var(--border-subtle) 25%);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fa-sectors-kpi-val {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fa-sectors-kpi-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.fa-sectors-visual-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.fa-sectors-vis-panel {
+  padding: 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-card) 82%, var(--border-subtle) 18%);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fa-sectors-vis-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fa-sector-treemap-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.fa-sectors-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: auto 0;
+}
+
+.fa-sectors-donut-box {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  flex-shrink: 0;
+}
+
+.fa-sectors-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.fa-sectors-legend-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 170px;
+}
+
+.fa-sectors-legend-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.fa-sectors-legend-item:hover,
+.fa-sectors-legend-item.active {
+  background: color-mix(in srgb, var(--color-accent, #9ba1ff) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent, #9ba1ff) 35%, transparent);
+  color: var(--text-primary);
+}
+
+.fa-sectors-matrix-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .fa-sectors-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 12px;
 }
 
 .fa-sector-card {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--border-subtle);
-  border-radius: 0;
-  padding: 10px 4px;
+  background: color-mix(in srgb, var(--bg-card) 86%, var(--border-subtle) 14%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 13px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  box-shadow: none;
+  gap: 9px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.fa-sector-card:hover,
+.fa-sector-card.active {
+  border-color: var(--color-accent, #6366f1);
+  background: color-mix(in srgb, var(--color-accent, #6366f1) 7%, var(--bg-card));
+}
+
+.fa-sector-card.is-concentrated {
+  border-color: color-mix(in srgb, var(--accent-amber) 55%, var(--border-subtle));
+}
+
+.fa-sector-rank {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-muted);
 }
 
 .fa-sector-top {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
   font-size: 13px;
 }
 
 .fa-sector-name {
   font-weight: 700;
   color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .fa-sector-stats {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  flex-shrink: 0;
+}
+
+.fa-progress-bar-bg {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+}
+
+.fa-progress-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.fa-sector-bar-track {
+  position: relative;
+  overflow: visible;
+}
+
+.fa-sector-cap-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent-amber, #f59e0b);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.fa-sector-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 960px) {
+  .fa-sectors-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fa-sectors-visual-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .fa-sectors-kpi-strip {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ── Top Holdings Rank Cards ── */

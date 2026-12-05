@@ -1183,6 +1183,10 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             page.locator('.fa-nav-pill:has-text("Sector Exposure")').click()
             page.wait_for_url(f"{BASE_URL}/portfolio/analyzer/sectors", timeout=10000)
             page.locator('[data-testid="analyzer-sectors-section"]').wait_for(state="visible", timeout=10000)
+            self.assertEqual(page.locator('.fa-sectors-kpi-tile').count(), 4)
+            self.assertGreater(page.locator('.fa-sector-tm-rect').count(), 0)
+            self.assertGreater(page.locator('.fa-sectors-donut-box svg circle').count(), 1)
+            page.locator('[data-testid="analyzer-sectors-section"]').screenshot(path="tests/screenshots/sectors_check.png")
 
             # 4. Mobile 390x844 check on Executive Brief
             page.set_viewport_size({"width": 390, "height": 844})
