@@ -201,18 +201,101 @@
 }
 
 .rrg-svg-canvas {
+  --rrg-canvas-bg: #090e1a;
   width: 100%;
-  height: 520px;
-  background: #090e1a;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  height: auto;
+  aspect-ratio: 880 / 540;
+  max-height: 580px;
+  display: block;
+  background: var(--rrg-canvas-bg);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   user-select: none;
-  cursor: zoom-in;
-  touch-action: none;
+  cursor: crosshair;
+  touch-action: pan-y;
 }
 
 .rrg-svg-canvas.is-zoomed {
   cursor: grab;
+  touch-action: none;
+}
+
+.rrg-node-label {
+  paint-order: stroke;
+  stroke: var(--rrg-canvas-bg, #090e1a);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.rrg-quad-pill {
+  stroke-width: 1px;
+}
+
+.rrg-quad-pill.leading {
+  fill: rgba(16, 185, 129, 0.14);
+  stroke: rgba(16, 185, 129, 0.4);
+}
+.rrg-quad-pill.improving {
+  fill: rgba(59, 130, 246, 0.14);
+  stroke: rgba(59, 130, 246, 0.4);
+}
+.rrg-quad-pill.lagging {
+  fill: rgba(239, 68, 68, 0.14);
+  stroke: rgba(239, 68, 68, 0.4);
+}
+.rrg-quad-pill.weakening {
+  fill: rgba(245, 158, 11, 0.15);
+  stroke: rgba(245, 158, 11, 0.42);
+}
+
+/* Docked Institutional Focus Telemetry HUD */
+.rrg-focus-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  font-size: 0.79rem;
+  color: var(--text-primary);
+}
+
+.rrg-hud-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rrg-hud-group {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.rrg-hud-metrics {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+.rrg-hud-metrics strong {
+  color: var(--text-primary);
+}
+
+.rrg-hud-idle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 0.77rem;
 }
 
 .rrg-svg-canvas.is-zoomed:active {
@@ -352,18 +435,25 @@
 .rrg-group-title.lagging { color: var(--loss-red, #ef4444); }
 
 .rrg-sector-item {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
   font-size: 0.78rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.rrg-sector-item:hover {
-  background: rgba(255, 255, 255, 0.06);
+.rrg-sector-item:hover,
+.rrg-sector-item.active {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.35);
 }
 
 /* Sector Table */
@@ -469,6 +559,17 @@
 }
 
 [data-theme="light"] .rrg-svg-canvas {
+  --rrg-canvas-bg: #f8fafc;
+  background: var(--rrg-canvas-bg);
+  border-color: var(--border-color);
+}
+
+[data-theme="light"] .rrg-quad-pill.leading { fill: #ecfdf5; stroke: #6ee7b7; }
+[data-theme="light"] .rrg-quad-pill.improving { fill: #eff6ff; stroke: #93c5fd; }
+[data-theme="light"] .rrg-quad-pill.lagging { fill: #fef2f2; stroke: #fca5a5; }
+[data-theme="light"] .rrg-quad-pill.weakening { fill: #fffbeb; stroke: #fcd34d; }
+
+[data-theme="light"] .rrg-focus-hud {
   background: var(--bg-section);
   border-color: var(--border-color);
 }
@@ -514,8 +615,10 @@
   color: var(--text-primary);
 }
 
-[data-theme="light"] .rrg-sector-item:hover {
-  background: var(--bg-primary);
+[data-theme="light"] .rrg-sector-item:hover,
+[data-theme="light"] .rrg-sector-item.active {
+  background: #eff6ff;
+  border-color: #93c5fd;
 }
 
 [data-theme="light"] .rrg-table td {

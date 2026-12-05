@@ -1061,10 +1061,51 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
 
-            # 1. Sector Rotation -> Split Sector Map & Since-Open Trajectories
+            # 1. Sector Rotation -> Unclipped RRG Canvas, Quadrant Badges, Dynamic Scales & Split Sector Map
             page.goto(f"{BASE_URL}/lab/rrg", wait_until="networkidle", timeout=30000)
+            page.locator(".rrg-svg-canvas").wait_for(state="visible", timeout=20000)
             page.locator(".rrg-mktlab-replay-card").wait_for(state="visible", timeout=20000)
             self.assertGreater(page.locator(".rrg-split-svg").count(), 0)
+            self.assertGreater(page.locator(".rrg-node-label").count(), 0)
+
+            clip_issues = page.evaluate("""() => {
+                const svg = document.querySelector('.rrg-svg-canvas');
+                const sr = svg.getBoundingClientRect();
+                const issues = [];
+                svg.querySelectorAll('.rrg-node-label, .rrg-quad-badge-group text').forEach(el => {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) return;
+                    if (r.left < sr.left + 2 || r.right > sr.right - 2 || r.top < sr.top + 2 || r.bottom > sr.bottom - 2) {
+                        issues.push(`${el.textContent?.trim()} out of SVG bounds: [${r.left.toFixed(1)}, ${r.right.toFixed(1)}] vs [${sr.left.toFixed(1)}, ${sr.right.toFixed(1)}]`);
+                    }
+                });
+                return issues;
+            }""")
+            self.assertEqual(clip_issues, [], f"RRG SVG label clipping detected: {clip_issues}")
+
+            # Verify interactive leaderboard pin + Focus HUD + zoom without quadrant badge clipping
+            page.locator('.rrg-sector-item').first.click()
+            page.locator('[data-testid="rrg-focus-hud"]:has-text("RS-Ratio:")').wait_for(state="visible", timeout=5000)
+            page.locator('button[aria-label="Zoom in RRG plot"]').click()
+            page.wait_for_timeout(250)
+            quad_after_zoom = page.evaluate("""() => {
+                const svg = document.querySelector('.rrg-svg-canvas');
+                const sr = svg.getBoundingClientRect();
+                const bad = [];
+                svg.querySelectorAll('.rrg-quad-badge-group text').forEach(el => {
+                    const r = el.getBoundingClientRect();
+                    if (r.top < sr.top || r.bottom > sr.bottom || r.left < sr.left || r.right > sr.right) {
+                        bad.push(el.textContent?.trim());
+                    }
+                });
+                return bad;
+            }""")
+            self.assertEqual(quad_after_zoom, [], f"Quadrant badges clipped after zoom: {quad_after_zoom}")
+            page.locator('button:has-text("Reset")').click()
+            page.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
+            page.wait_for_timeout(200)
+            page.locator(".rrg-chart-box").screenshot(path="tests/screenshots/rrg_check_light.png")
+            page.evaluate("document.documentElement.removeAttribute('data-theme')")
 
             # 2. Trading Chart -> Granular Microstructure Layer Pills
             page.goto(f"{BASE_URL}/trading/terminal", wait_until="networkidle", timeout=30000)
