@@ -253,7 +253,7 @@ async def get_sector_rotation_replay() -> Dict[str, Any]:
     try:
         engine = get_sector_rotation_engine()
         await engine.evaluate_rotation(force_refresh=False)
-        return engine.get_intraday_replay()
+        return await asyncio.to_thread(engine.get_intraday_replay)
     except Exception as e:
         logger.error(f"Error fetching sector rotation replay: {e}")
         raise HTTPException(status_code=500, detail=str(e))

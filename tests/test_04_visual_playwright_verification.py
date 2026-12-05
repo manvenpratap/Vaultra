@@ -1048,6 +1048,50 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_11_market_lab_trajectories_chart_pills_and_swing_inspector(self) -> None:
+        """Verify Since-Open F&O trajectories, Split Sector Map, granular chart overlay pills, and Swing Inspector."""
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            ctx = browser.new_context(viewport={"width": 1440, "height": 960})
+            page = ctx.new_page()
+            page._console_errors = []
+            page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
+
+            # 1. Sector Rotation -> Split Sector Map & Since-Open Trajectories
+            page.goto(f"{BASE_URL}/lab/rrg", wait_until="networkidle", timeout=30000)
+            page.locator(".rrg-mktlab-replay-card").wait_for(state="visible", timeout=20000)
+            self.assertGreater(page.locator(".rrg-split-svg").count(), 0)
+
+            # 2. Trading Chart -> Granular Microstructure Layer Pills
+            page.goto(f"{BASE_URL}/trading/terminal", wait_until="networkidle", timeout=30000)
+            pills = page.locator(".chart-layer-pills button")
+            pills.first.wait_for(state="visible", timeout=15000)
+            self.assertGreaterEqual(pills.count(), 5)
+            page.locator(".chart-layer-pills button:has-text('Structure')").first.click()
+            page.locator(".chart-layer-pills button:has-text('PDH/PDL')").first.click()
+            page.wait_for_timeout(300)
+
+            # 3. Symbol Swing Inspector & Backfill Status APIs
+            insp = page.request.get(f"{BASE_URL}/api/backtest/symbol-inspector?symbol=RELIANCE&strategy_id=vcp_break", timeout=20000)
+            self.assertEqual(insp.status, 200)
+            insp_json = insp.json()
+            self.assertIn(insp_json.get("status"), ("success", "unavailable"))
+            if insp_json.get("status") == "success":
+                self.assertIn("market_filter", insp_json)
+                self.assertIn("historical_stats", insp_json)
+
+            bf = page.request.get(f"{BASE_URL}/api/backtest/backfill-status", timeout=15000)
+            self.assertEqual(bf.status, 200)
+            self.assertEqual(bf.json().get("target_symbols"), 515)
+
+            assert_no_critical_errors(page)
+            ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

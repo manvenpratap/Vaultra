@@ -605,6 +605,53 @@ export function TradingViewChart({
           }
         });
       }
+
+      if (indicatorsConfig.smcLiquidity && filteredData.length >= 2) {
+        const prevBar = filteredData[filteredData.length - 2];
+        try {
+          const pdh = candlestickSeriesRef.current!.createPriceLine({
+            price: prevBar.high,
+            color: '#f59e0b',
+            lineWidth: 1,
+            lineStyle: 2,
+            axisLabelVisible: true,
+            title: 'PDH LIQ',
+          });
+          const pdl = candlestickSeriesRef.current!.createPriceLine({
+            price: prevBar.low,
+            color: '#06b6d4',
+            lineWidth: 1,
+            lineStyle: 2,
+            axisLabelVisible: true,
+            title: 'PDL LIQ',
+          });
+          smcLinesRef.current.push(pdh, pdl);
+        } catch {
+          // Price line creation error
+        }
+      }
+
+      if (indicatorsConfig.smcStructure && filteredData.length >= 12) {
+        const priorSlice = filteredData.slice(-20, -1);
+        const swingHigh = Math.max(...priorSlice.map(b => b.high));
+        const swingLow = Math.min(...priorSlice.map(b => b.low));
+        const lastBar = filteredData[filteredData.length - 1];
+        const bosUp = lastBar.close > swingHigh;
+        const bosDn = lastBar.close < swingLow;
+        try {
+          const bosLine = candlestickSeriesRef.current!.createPriceLine({
+            price: bosDn && !bosUp ? swingLow : swingHigh,
+            color: bosDn && !bosUp ? '#f43f5e' : '#34d399',
+            lineWidth: 1,
+            lineStyle: 0,
+            axisLabelVisible: true,
+            title: bosUp ? 'BOS UP' : bosDn ? 'BOS DN' : 'STRUCT HI',
+          });
+          smcLinesRef.current.push(bosLine);
+        } catch {
+          // Price line creation error
+        }
+      }
     }
 
     if (chartInstanceRef.current && cData.length > 0) {
@@ -623,6 +670,59 @@ export function TradingViewChart({
   const firstClose = filteredData.length ? filteredData[0].close : 1;
   const lastClose = currentPrice || (activeHover ? activeHover.close : firstClose);
   const changePct = firstClose > 0 ? ((lastClose - firstClose) / firstClose) * 100 : 0;
+
+  const toggleOverlayLayer = (key: keyof ActiveIndicatorsConfig) => {
+    const updated = { ...indicatorsConfig, [key]: !indicatorsConfig[key] };
+    setIndicatorsConfig(updated);
+    try {
+      localStorage.setItem(`vaultra_chart_ind_${symbol}`, JSON.stringify(updated));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const microEvents = useMemo(() => {
+    if (filteredData.length < 2) return [];
+    const last = filteredData[filteredData.length - 1];
+    const prev = filteredData[filteredData.length - 2];
+    const events: Array<{ tag: string; tone: 'bull' | 'bear' | 'neutral' }> = [];
+    if (prev.close > 0) {
+      const gapPct = ((last.open - prev.close) / prev.close) * 100;
+      if (Math.abs(gapPct) >= 0.15) {
+        events.push({
+          tag: `${gapPct >= 0 ? 'Gap up' : 'Gap down'} ${gapPct >= 0 ? '+' : ''}${gapPct.toFixed(2)}%`,
+          tone: gapPct >= 0 ? 'bull' : 'bear',
+        });
+      }
+    }
+    if (last.high > prev.high && last.close < prev.high) {
+      events.push({ tag: `PDH swept @ ${formatCurrency(prev.high)}`, tone: 'bear' });
+    } else if (last.high > prev.high) {
+      events.push({ tag: `PDH cleared ${formatCurrency(prev.high)}`, tone: 'bull' });
+    }
+    if (last.low < prev.low && last.close > prev.low) {
+      events.push({ tag: `PDL swept @ ${formatCurrency(prev.low)}`, tone: 'bull' });
+    }
+    if (filteredData.length >= 12) {
+      const priorSlice = filteredData.slice(-20, -1);
+      const sHi = Math.max(...priorSlice.map(b => b.high));
+      const sLo = Math.min(...priorSlice.map(b => b.low));
+      if (last.close > sHi) events.push({ tag: 'BOS up', tone: 'bull' });
+      else if (last.close < sLo) events.push({ tag: 'BOS down', tone: 'bear' });
+    }
+    const openOB = smcData.orderBlocks.filter(o => !o.mitigated).slice(-1)[0];
+    if (openOB) {
+      events.push({
+        tag: `Order block (${openOB.direction === 'BULLISH' ? 'Bull' : 'Bear'})`,
+        tone: openOB.direction === 'BULLISH' ? 'bull' : 'bear',
+      });
+    }
+    const openFVGs = smcData.fairValueGaps.filter(f => !f.mitigated).length;
+    if (openFVGs > 0) {
+      events.push({ tag: `${openFVGs} open FVG`, tone: 'neutral' });
+    }
+    return events;
+  }, [filteredData, smcData]);
   const isUp = changePct >= 0;
 
   const activeIndicatorCount = Object.values(indicatorsConfig).filter(Boolean).length;
@@ -827,27 +927,50 @@ export function TradingViewChart({
 
         {/* Action Controls & Indicators Modal Button */}
         <div role="presentation" className="chart-header-controls" onClick={e => e.stopPropagation()}>
-          {/* 1-Click SMC Zones Quick Toggle */}
-          <button
-            className={`tf-btn smc-zone-toggle-btn ${(indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG) ? 'active' : ''}`}
-            onClick={() => {
-              const currentActive = !!(indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG);
-              const nextState = !currentActive;
-              const updated = {
-                ...indicatorsConfig,
-                smcOrderBlocks: nextState,
-                smcFVG: nextState,
-              };
-              setIndicatorsConfig(updated);
-              try {
-                localStorage.setItem(`vaultra_chart_ind_${symbol}`, JSON.stringify(updated));
-              } catch (e) {}
-            }}
-            title="1-Click Toggle Institutional SMC Order Blocks & FVG Zones"
-          >
-            <Layers size={12} color={(indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG) ? 'var(--accent-emerald)' : 'currentColor'} />
-            <span>SMC Zones</span>
-          </button>
+          {/* Granular Microstructure & Overlay Layer Pills */}
+          <div className="chart-layer-pills" role="group" aria-label="Chart microstructure overlay layers">
+            <button
+              type="button"
+              className={`tf-btn smc-zone-toggle-btn ${indicatorsConfig.smcOrderBlocks ? 'active' : ''}`}
+              onClick={() => toggleOverlayLayer('smcOrderBlocks')}
+              title="Toggle Institutional Demand / Supply Order Blocks"
+            >
+              <Layers size={11} />
+              <span>Order Block</span>
+            </button>
+            <button
+              type="button"
+              className={`tf-btn smc-zone-toggle-btn ${indicatorsConfig.smcFVG ? 'active' : ''}`}
+              onClick={() => toggleOverlayLayer('smcFVG')}
+              title="Toggle Unmitigated Fair Value Gaps (FVG)"
+            >
+              <span>FVGs</span>
+            </button>
+            <button
+              type="button"
+              className={`tf-btn smc-zone-toggle-btn ${indicatorsConfig.smcStructure ? 'active' : ''}`}
+              onClick={() => toggleOverlayLayer('smcStructure')}
+              title="Toggle Swing Break-of-Structure (BOS) Levels"
+            >
+              <span>Structure</span>
+            </button>
+            <button
+              type="button"
+              className={`tf-btn smc-zone-toggle-btn ${indicatorsConfig.smcLiquidity ? 'active' : ''}`}
+              onClick={() => toggleOverlayLayer('smcLiquidity')}
+              title="Toggle Prior-Day High / Low (PDH / PDL) Liquidity Levels"
+            >
+              <span>PDH/PDL</span>
+            </button>
+            <button
+              type="button"
+              className={`tf-btn smc-zone-toggle-btn ${indicatorsConfig.vwap ? 'active' : ''}`}
+              onClick={() => toggleOverlayLayer('vwap')}
+              title="Toggle Volume-Weighted Average Price (VWAP)"
+            >
+              <span>VWAP</span>
+            </button>
+          </div>
 
           {/* Indicators Trigger */}
           <button
@@ -950,6 +1073,18 @@ export function TradingViewChart({
           </div>
         )}
       </div>
+
+      {/* Timestamped Microstructure Event Strip */}
+      {microEvents.length > 0 && (
+        <div className="chart-micro-strip mono" aria-label="Detected microstructure events">
+          <span className="chart-micro-label">BAR EVENTS</span>
+          {microEvents.map((ev, i) => (
+            <span key={i} className={`chart-micro-pill tone-${ev.tone}`}>
+              {ev.tag}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Indicators Configuration Modal */}
       <IndicatorSelectorModal

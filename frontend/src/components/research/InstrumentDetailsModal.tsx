@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { fetchInstrumentAnalytics, fetchMultibaggerAnalysis, fetchResearchDossier, MultibaggerAnalysis } from '../../utils/api';
+import { fetchInstrumentAnalytics, fetchMultibaggerAnalysis, fetchResearchDossier, fetchSymbolSwingInspector, MultibaggerAnalysis } from '../../utils/api';
 import { formatCurrency, getPnlClass } from '../../utils/formatters';
 import {
   X, TrendingUp, BarChart2, Zap, Activity, Info, Gem,
@@ -14,7 +14,7 @@ interface InstrumentDetailsModalProps {
   onQuickTrade?: (symbol: string) => void;
 }
 
-type ModalTab = 'technicals' | 'fundamentals' | 'dossier' | 'news' | 'multibagger' | 'history';
+type ModalTab = 'technicals' | 'fundamentals' | 'dossier' | 'swing' | 'news' | 'multibagger' | 'history';
 type ChartHorizon = '1M' | '3M' | '6M' | '1Y';
 
 const HORIZON_BARS: Record<ChartHorizon, number> = {
@@ -45,12 +45,27 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
   const [mbLoading, setMbLoading] = useState<boolean>(false);
   const [dossierData, setDossierData] = useState<any>(null);
   const [dossierLoading, setDossierLoading] = useState<boolean>(false);
+  const [swingData, setSwingData] = useState<any>(null);
+  const [swingLoading, setSwingLoading] = useState<boolean>(false);
+  const [swingStrat, setSwingStrat] = useState<string>('vcp_break');
 
   useEffect(() => {
     setMbData(null);
     setDossierData(null);
+    setSwingData(null);
     setHoverIdx(null);
   }, [symbol]);
+
+  useEffect(() => {
+    if (!symbol || activeTab !== 'swing') return;
+    let cancelled = false;
+    setSwingLoading(true);
+    fetchSymbolSwingInspector(symbol, swingStrat)
+      .then(res => { if (!cancelled) setSwingData(res); })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setSwingLoading(false); });
+    return () => { cancelled = true; };
+  }, [symbol, activeTab, swingStrat]);
 
   useEffect(() => {
     if (!symbol || activeTab !== 'dossier' || dossierData || dossierLoading) return;
@@ -221,6 +236,9 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
           </button>
           <button className={`im-tab-btn ${activeTab === 'dossier' ? 'active' : ''}`} onClick={() => setActiveTab('dossier')}>
             <Info size={14} /> NSE Dossier & SWOT
+          </button>
+          <button className={`im-tab-btn ${activeTab === 'swing' ? 'active' : ''}`} onClick={() => setActiveTab('swing')}>
+            <Zap size={14} /> Swing Inspector
           </button>
           <button className={`im-tab-btn ${activeTab === 'news' ? 'active' : ''}`} onClick={() => setActiveTab('news')}>
             <Newspaper size={14} /> News ({newsItems.length})
@@ -794,6 +812,165 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                         </div>
                       )}
                     </>
+                  )}
+                </div>
+              )}
+
+              {/* ── TAB 4: SWING INSPECTOR (WAITING FOR TRIGGER & NET-R) ── */}
+              {activeTab === 'swing' && (
+                <div className="im-tab-stack">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <div>
+                      <span className="section-tag">SWING SYSTEM · NET OF STATUTORY &amp; SLIPPAGE DRAG</span>
+                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                        5Y NSE daily history audit after <strong>{swingData?.cost_pct_assumed ?? 0.342}%</strong> round-trip costs
+                      </div>
+                    </div>
+                    <select
+                      aria-label="Select swing strategy"
+                      value={swingStrat}
+                      onChange={e => setSwingStrat(e.target.value)}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        background: 'var(--bg-surface)',
+                        color: 'var(--text-primary)',
+                        border: '1px solid var(--border-color)',
+                        fontSize: '12px',
+                      }}
+                    >
+                      <option value="vcp_break">VCP Contraction Breakout</option>
+                      <option value="pocket_pivot">Pocket Pivot (O'Neil Volume)</option>
+                      <option value="rs_leader">RS(63) Leader Breakout</option>
+                      <option value="pullback_20ema">20 EMA Uptrend Pullback</option>
+                      <option value="rsi2_dip">RSI(2) Uptrend Snapback</option>
+                      <option value="nr7_break">NR7 Volatility Expansion</option>
+                    </select>
+                  </div>
+
+                  {swingLoading && !swingData ? (
+                    <div className="mono" style={{ padding: '32px', textAlign: 'center', color: 'var(--accent-cyan)' }}>
+                      Evaluating {symbol} Trigger Readiness &amp; 5Y Net-R Stats...
+                    </div>
+                  ) : swingData?.status === 'success' ? (
+                    <>
+                      {/* Setup Readiness & Regime Gate Card */}
+                      <div className="glass-card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span
+                              className={`badge mono ${
+                                swingData.setup.state === 'SIGNAL_TRIGGERED'
+                                  ? 'badge-success'
+                                  : swingData.setup.state === 'SETUP_READY'
+                                    ? 'badge-warning'
+                                    : 'badge-info'
+                              }`}
+                              style={{ fontSize: '11px' }}
+                            >
+                              {swingData.setup.state === 'SIGNAL_TRIGGERED'
+                                ? 'SIGNAL TRIGGERED'
+                                : swingData.setup.state === 'SETUP_READY'
+                                  ? 'SETUP READY · Waiting for Trigger'
+                                  : 'WATCH'}
+                            </span>
+                            <span className="mono" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
+                              Buy above <strong>{formatCurrency(swingData.setup.trigger_price)}</strong>{' '}
+                              ({swingData.setup.away_pct > 0 ? `+${swingData.setup.away_pct}% away` : 'At/Above pivot'}) · Vol {swingData.setup.vol_ratio}x (req ≥ {swingData.setup.vol_required}x)
+                            </span>
+                          </div>
+                          <span
+                            className="mono"
+                            style={{
+                              fontSize: '11px',
+                              padding: '3px 8px',
+                              borderRadius: '5px',
+                              fontWeight: 600,
+                              color: swingData.market_filter.nifty_above_200ema ? 'var(--profit-green)' : 'var(--accent-amber)',
+                              background: swingData.market_filter.nifty_above_200ema
+                                ? 'color-mix(in srgb, var(--profit-green) 12%, transparent)'
+                                : 'color-mix(in srgb, var(--accent-amber) 14%, transparent)',
+                            }}
+                          >
+                            {swingData.market_filter.label}
+                          </span>
+                        </div>
+
+                        <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px', fontSize: '12px' }}>
+                          <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>STOP LOSS</span><strong>{formatCurrency(swingData.setup.stop_loss)}</strong></div>
+                          <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>TARGET (2.5R)</span><strong style={{ color: 'var(--profit-green)' }}>{formatCurrency(swingData.setup.target)}</strong></div>
+                          <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>RISK : REWARD</span><strong>1 : {swingData.setup.rr_ratio}</strong></div>
+                          <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>RS 63D</span><strong style={{ color: swingData.setup.rs63_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>{swingData.setup.rs63_pct >= 0 ? '+' : ''}{swingData.setup.rs63_pct}%</strong></div>
+                        </div>
+                      </div>
+
+                      {/* Symbol Historical Strategy Audit */}
+                      <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '8px' }}>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>TRADES</span>
+                          <div style={{ fontSize: '16px', fontWeight: 800 }}>{swingData.historical_stats.trades}</div>
+                        </div>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>WIN RATE</span>
+                          <div style={{ fontSize: '16px', fontWeight: 800 }}>{swingData.historical_stats.win_rate_pct}%</div>
+                        </div>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>NET R-MULTIPLE</span>
+                          <div style={{ fontSize: '16px', fontWeight: 800, color: swingData.historical_stats.net_r >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                            {swingData.historical_stats.net_r >= 0 ? '+' : ''}{swingData.historical_stats.net_r}R
+                          </div>
+                        </div>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>AVG / TRADE</span>
+                          <div style={{ fontSize: '16px', fontWeight: 800 }}>
+                            {swingData.historical_stats.avg_r_per_trade >= 0 ? '+' : ''}{swingData.historical_stats.avg_r_per_trade}R
+                          </div>
+                        </div>
+                        <div className="glass-card" style={{ padding: '10px 12px' }}>
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>AVG HOLD</span>
+                          <div style={{ fontSize: '16px', fontWeight: 800 }}>{swingData.historical_stats.avg_hold_days}d</div>
+                        </div>
+                      </div>
+
+                      {Array.isArray(swingData.recent_trades) && swingData.recent_trades.length > 0 && (
+                        <div style={{ overflowX: 'auto' }}>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Entry Date</th>
+                                <th>Exit Date</th>
+                                <th className="right-align">Entry</th>
+                                <th className="right-align">Exit</th>
+                                <th className="right-align">Hold</th>
+                                <th className="right-align">Net %</th>
+                                <th className="right-align">R-Mult</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {swingData.recent_trades.map((tr: any, idx: number) => (
+                                <tr key={idx}>
+                                  <td className="mono">{tr.entry_date}</td>
+                                  <td className="mono">{tr.exit_date}</td>
+                                  <td className="mono right-align">{formatCurrency(tr.entry_price)}</td>
+                                  <td className="mono right-align">{formatCurrency(tr.exit_price)}</td>
+                                  <td className="mono right-align">{tr.hold_days}d</td>
+                                  <td className={`mono right-align ${getPnlClass(tr.return_pct)}`}>
+                                    {tr.return_pct >= 0 ? '+' : ''}{tr.return_pct}%
+                                  </td>
+                                  <td className={`mono right-align ${getPnlClass(tr.r_multiple)}`}>
+                                    {tr.r_multiple >= 0 ? '+' : ''}{tr.r_multiple}R
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div style={{ padding: '20px', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                      {swingData?.message || `No 5Y Market-Lab daily history available for ${symbol}.`}
+                    </div>
                   )}
                 </div>
               )}

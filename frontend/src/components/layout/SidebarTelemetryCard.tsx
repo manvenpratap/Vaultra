@@ -5,7 +5,7 @@ import {
   PlayCircle, 
   PauseCircle 
 } from 'lucide-react';
-import { fetchPollingStatus, togglePolling, fetchSessionHealth } from '../../utils/api';
+import { fetchPollingStatus, togglePolling, fetchSessionHealth, fetchBackfillStatus } from '../../utils/api';
 import { useLiveMTM } from '../../hooks/useLiveMTM';
 import { formatCurrency } from '../../utils/formatters';
 import { SystemDiagnosticsModal } from '../accounts/SystemDiagnosticsModal';
@@ -25,6 +25,32 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
     has_lost_session: boolean; 
     lost_sessions_count: number 
   } | null>(null);
+  const [backfillProgress, setBackfillProgress] = useState<{
+    daily_symbols: number;
+    target_symbols: number;
+    sync_in_progress: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const pollBackfill = () => {
+      fetchBackfillStatus()
+        .then(res => {
+          if (!mounted || !res) return;
+          setBackfillProgress(res);
+          if (res.sync_in_progress) {
+            timer = setTimeout(pollBackfill, 10000);
+          }
+        })
+        .catch(() => {});
+    };
+    pollBackfill();
+    return () => {
+      mounted = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   const { liveMTM, isConnected: isWsConnected } = useLiveMTM();
 
@@ -247,6 +273,25 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
           </div>
         </div>
       </div>
+      {backfillProgress?.sync_in_progress && (
+        <div
+          className="mono"
+          style={{
+            marginTop: '6px',
+            padding: '3px 8px',
+            borderRadius: '999px',
+            fontSize: '10px',
+            background: 'rgba(245, 158, 11, 0.12)',
+            border: '1px solid rgba(245, 158, 11, 0.35)',
+            color: 'var(--accent-amber)',
+            display: 'flex',
+            justifyContent: 'space-between',
+          }}
+        >
+          <span>backfill ↓ daily prices</span>
+          <strong>{backfillProgress.daily_symbols} / {backfillProgress.target_symbols || 515}</strong>
+        </div>
+      )}
     </div>
     <SystemDiagnosticsModal
       isOpen={isDiagOpen}

@@ -412,7 +412,7 @@ class NSESectorRotationEngine:
             del hist[0 : len(hist) - 72]
 
     def get_intraday_replay(self) -> Dict[str, Any]:
-        """Return accumulated intraday sector snapshots + Market-Lab 20 NSE thematic baskets."""
+        """Return accumulated intraday sector snapshots, split-zone bubbles, F&O trajectories, and 20 NSE themes."""
         from orchestrator.market_lab_bridge import NSE_THEMATIC_SECTORS
         snaps = list(getattr(self, "_intraday_snaps", []) or [])
         deltas: List[Dict[str, Any]] = []
@@ -433,10 +433,126 @@ class NSESectorRotationEngine:
                     "baseline_time": base_time,
                 })
             deltas.sort(key=lambda x: x["delta_pct"], reverse=True)
+
+        # Split-zone sector bubbles from latest cached rotation report
+        sector_bubbles: List[Dict[str, Any]] = []
+        cached = getattr(self, "_cache", None)
+        if cached and len(cached) == 2 and getattr(cached[1], "sectors", None):
+            for s in cached[1].sectors:
+                sector_bubbles.append({
+                    "key": s.key,
+                    "label": s.label,
+                    "group": s.group,
+                    "change_pct": round(float(s.change_pct), 2),
+                    "rs_ratio": round(float(s.rs_ratio), 2),
+                    "rs_momentum": round(float(s.rs_momentum), 2),
+                    "quadrant": s.quadrant,
+                    "score": round(float(s.score), 1),
+                    "zone": "OUTPERFORMING" if float(s.change_pct) >= 0 else "LAGGING",
+                })
+            sector_bubbles.sort(key=lambda x: x["change_pct"], reverse=True)
+
+        trajectories_payload = self._get_fno_intraday_trajectories()
+
         return {
             "status": "success",
             "snapshot_count": len(snaps),
             "snapshots": snaps[-12:],
             "intraday_movers": deltas,
+            "sector_bubbles": sector_bubbles,
+            "fno_trajectories": trajectories_payload.get("series", []),
+            "benchmarks": trajectories_payload.get("benchmarks", []),
+            "session_label": trajectories_payload.get("session_label"),
             "thematic_baskets": NSE_THEMATIC_SECTORS,
         }
+
+    def _get_fno_intraday_trajectories(self) -> Dict[str, Any]:
+        """Compute normalized % since 09:15 open trajectories across liquid F&O stocks + benchmarks via yfinance 5m."""
+        import time as _t
+
+        now = _t.time()
+        cached = getattr(self, "_traj_cache", None)
+        if cached and (now - cached[0]) < 180.0:
+            return cached[1]
+
+        fno_syms = [
+            "RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK",
+            "BHARTIARTL", "LT", "HAL", "BEL", "TATAMOTORS", "MARUTI", "M&M",
+            "BAJFINANCE", "SUNPHARMA", "TITAN", "TRENT", "ANGELONE", "CDSL",
+        ]
+        bench_map = {"^NSEI": "NIFTY 50", "^NSEBANK": "BANKNIFTY", "^BSESN": "SENSEX"}
+        yf_tickers = [f"{s}.NS" for s in fno_syms] + list(bench_map.keys())
+        series: List[Dict[str, Any]] = []
+        benchmarks: List[Dict[str, Any]] = []
+        session_label = None
+
+        try:
+            import yfinance as yf
+            data = yf.download(
+                yf_tickers,
+                period="5d",
+                interval="5m",
+                group_by="ticker",
+                progress=False,
+                threads=True,
+                timeout=10,
+            )
+            if data is not None and not data.empty:
+                last_day = data.index[-1].date()
+                session_label = str(last_day)
+                day_df = data[data.index.date == last_day]
+
+                for b_tkr, b_name in bench_map.items():
+                    try:
+                        sub = day_df[b_tkr] if isinstance(day_df.columns, pd.MultiIndex) else day_df
+                        closes = sub["Close"].dropna().astype(float)
+                        if len(closes) >= 2 and float(closes.iloc[0]) > 0:
+                            o_px = float(sub["Open"].dropna().astype(float).iloc[0]) if not sub["Open"].dropna().empty else float(closes.iloc[0])
+                            cur_px = float(closes.iloc[-1])
+                            chg = round(((cur_px / o_px) - 1.0) * 100.0, 2) if o_px > 0 else 0.0
+                            benchmarks.append({"symbol": b_name, "ltp": round(cur_px, 2), "change_pct": chg})
+                    except Exception:
+                        continue
+
+                for sym in fno_syms:
+                    yf_s = f"{sym}.NS"
+                    try:
+                        sub = day_df[yf_s] if isinstance(day_df.columns, pd.MultiIndex) else None
+                        if sub is None or sub.empty:
+                            continue
+                        closes = sub["Close"].dropna().astype(float)
+                        opens = sub["Open"].dropna().astype(float)
+                        if len(closes) < 3:
+                            continue
+                        open_px = float(opens.iloc[0]) if not opens.empty else float(closes.iloc[0])
+                        if open_px <= 0:
+                            continue
+                        # Downsample to <= 26 points per curve cleanly for fast SVG rendering
+                        step = max(1, len(closes) // 26)
+                        sampled = closes.iloc[::step]
+                        if sampled.index[-1] != closes.index[-1]:
+                            sampled = pd.concat([sampled, closes.iloc[[-1]]])
+                        points = [
+                            {
+                                "time": ts.strftime("%H:%M"),
+                                "pct": round(((float(px) / open_px) - 1.0) * 100.0, 2),
+                            }
+                            for ts, px in sampled.items()
+                        ]
+                        last_pct = points[-1]["pct"] if points else 0.0
+                        series.append({
+                            "symbol": sym,
+                            "ltp": round(float(closes.iloc[-1]), 2),
+                            "change_pct": last_pct,
+                            "points": points,
+                        })
+                    except Exception:
+                        continue
+
+                series.sort(key=lambda x: x["change_pct"], reverse=True)
+        except Exception as exc:
+            logger.debug(f"F&O intraday trajectory fetch unavailable: {exc}")
+
+        out = {"series": series, "benchmarks": benchmarks, "session_label": session_label}
+        self._traj_cache = (now, out)
+        return out

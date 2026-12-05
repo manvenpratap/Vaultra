@@ -3220,24 +3220,43 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                           Lagged pre-session NSE regime, monthly rolling walk-forward rotation, and VCP / Pullback live setups
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        disabled={marketLabLoading}
-                        onClick={() => {
-                          setMarketLabLoading(true);
-                          Promise.all([fetchMarketLabSwingRadar(), fetchAdaptiveRotationReport()])
-                            .then(([radar, rot]) => {
-                              if (radar) setSwingRadarData(radar);
-                              if (rot) setAdaptiveRotData(rot);
-                            })
-                            .catch(() => {})
-                            .finally(() => setMarketLabLoading(false));
-                        }}
-                        style={{ padding: '6px 12px', fontSize: '12px' }}
-                      >
-                        {marketLabLoading ? 'Refreshing...' : 'Refresh Radar'}
-                      </button>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        {swingRadarData?.backfill && (
+                          <span
+                            className="mono"
+                            style={{
+                              fontSize: '11px',
+                              padding: '4px 9px',
+                              borderRadius: '999px',
+                              background: 'var(--bg-surface)',
+                              border: `1px solid ${swingRadarData.backfill.sync_in_progress ? 'var(--accent-amber)' : 'var(--border-color)'}`,
+                              color: swingRadarData.backfill.sync_in_progress ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                            }}
+                            title="Local 5Y Market-Lab OHLCV store progress"
+                          >
+                            {swingRadarData.backfill.sync_in_progress ? 'backfill ↓ ' : 'daily store '}
+                            <strong>{swingRadarData.backfill.daily_symbols} / {swingRadarData.backfill.target_symbols || 515}</strong>
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          disabled={marketLabLoading}
+                          onClick={() => {
+                            setMarketLabLoading(true);
+                            Promise.all([fetchMarketLabSwingRadar(), fetchAdaptiveRotationReport()])
+                              .then(([radar, rot]) => {
+                                if (radar) setSwingRadarData(radar);
+                                if (rot) setAdaptiveRotData(rot);
+                              })
+                              .catch(() => {})
+                              .finally(() => setMarketLabLoading(false));
+                          }}
+                          style={{ padding: '6px 12px', fontSize: '12px' }}
+                        >
+                          {marketLabLoading ? 'Refreshing...' : 'Refresh Radar'}
+                        </button>
+                      </div>
                     </div>
 
                     {swingRadarData?.regime?.status === 'success' && (
@@ -3279,9 +3298,9 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                               <th style={{ padding: '8px' }}>Stage</th>
                               <th style={{ padding: '8px' }}>Pattern</th>
                               <th style={{ padding: '8px', textAlign: 'right' }}>LTP</th>
-                              <th style={{ padding: '8px', textAlign: 'right' }}>Pivot</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>Trigger / Vol</th>
                               <th style={{ padding: '8px', textAlign: 'right' }}>RS 63D</th>
-                              <th style={{ padding: '8px', textAlign: 'right' }}>Stop / Target</th>
+                              <th style={{ padding: '8px', textAlign: 'right' }}>Stop / Target (R)</th>
                               <th style={{ padding: '8px', textAlign: 'right' }}>Score</th>
                               <th style={{ padding: '8px', textAlign: 'center' }}>Action</th>
                             </tr>
@@ -3294,14 +3313,18 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                                 </td>
                                 <td style={{ padding: '8px' }}>
                                   <span className={`badge ${row.state === 'SIGNAL' ? 'badge-success' : row.state === 'OPEN' ? 'badge-warning' : 'badge-info'} mono`} style={{ fontSize: '10px' }}>
-                                    {row.state}
+                                    {row.waiting_for_trigger ? 'WAITING TRIGGER' : row.state}
                                   </span>
                                 </td>
                                 <td style={{ padding: '8px', color: 'var(--text-secondary)' }}>{row.pattern}</td>
                                 <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>₹{row.ltp}</td>
-                                <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>₹{row.pivot_level} ({row.dist_to_pivot_pct > 0 ? '+' : ''}{row.dist_to_pivot_pct}%)</td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right' }}>
+                                  ₹{row.trigger_price ?? row.pivot_level} ({row.away_from_trigger_pct != null ? `${row.away_from_trigger_pct > 0 ? '+' : ''}${row.away_from_trigger_pct}%` : `${row.dist_to_pivot_pct > 0 ? '+' : ''}${row.dist_to_pivot_pct}%`}) · {row.vol_ratio ?? '—'}x
+                                </td>
                                 <td className="mono" style={{ padding: '8px', textAlign: 'right', color: row.rs63_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>{row.rs63_pct > 0 ? '+' : ''}{row.rs63_pct}%</td>
-                                <td className="mono" style={{ padding: '8px', textAlign: 'right', color: 'var(--text-muted)' }}>₹{row.stop_loss} / ₹{row.target}</td>
+                                <td className="mono" style={{ padding: '8px', textAlign: 'right', color: 'var(--text-muted)' }}>
+                                  ₹{row.stop_loss} / ₹{row.target}{row.rr_ratio ? ` (${row.rr_ratio}R)` : ''}
+                                </td>
                                 <td className="mono" style={{ padding: '8px', textAlign: 'right', fontWeight: 700, color: 'var(--profit-green)' }}>{row.score}</td>
                                 <td style={{ padding: '8px', textAlign: 'center' }}>
                                   <button

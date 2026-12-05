@@ -215,7 +215,13 @@ def test_smc_fvg_lifecycle_and_liquidity_sweeps():
 
 
 def test_api_schema_and_routes():
-    from api.backtest import get_preset_strategies, get_market_lab_swing_signals, get_market_lab_adaptive_rotation
+    from api.backtest import (
+        get_preset_strategies,
+        get_market_lab_swing_signals,
+        get_market_lab_adaptive_rotation,
+        get_symbol_strategy_inspector,
+        get_market_lab_backfill_status,
+    )
     from api.market_intel import get_market_lab_status, get_sector_rotation_replay
 
     strats_payload = asyncio.run(get_preset_strategies())
@@ -225,8 +231,17 @@ def test_api_schema_and_routes():
     status_payload = asyncio.run(get_market_lab_status())
     assert "daily_symbols" in status_payload.get("backfill", {})
 
+    bf_payload = asyncio.run(get_market_lab_backfill_status())
+    assert bf_payload.get("target_symbols") == 515
+
+    insp_payload = asyncio.run(get_symbol_strategy_inspector(symbol="RELIANCE", strategy_id="vcp_break"))
+    assert insp_payload.get("status") in ("success", "unavailable")
+    if insp_payload.get("status") == "success":
+        assert "setup" in insp_payload and "market_filter" in insp_payload and "historical_stats" in insp_payload
+
     replay_payload = asyncio.run(get_sector_rotation_replay())
     assert len(replay_payload.get("thematic_baskets", [])) == 20
+    assert "sector_bubbles" in replay_payload and "fno_trajectories" in replay_payload
 
     swing_payload = asyncio.run(get_market_lab_swing_signals(limit=10, force_refresh=False))
     assert swing_payload.get("status") in ("success", "partial", "unavailable")

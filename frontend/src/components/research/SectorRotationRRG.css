@@ -582,3 +582,122 @@
     animation: none !important;
   }
 }
+
+/* ── Market-Lab Since-Open Trajectories & Split Sector Map ───────────────── */
+.rrg-mktlab-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rrg-bench-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.rrg-mktlab-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.rrg-traj-panel,
+.rrg-sector-split-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.rrg-subpanel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.rrg-micro-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.rrg-traj-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.rrg-traj-svg,
+.rrg-split-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.rrg-traj-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.rrg-traj-rail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  cursor: pointer;
+  text-align: left;
+  min-height: 22px;
+}
+
+.rrg-traj-rail-item:hover,
+.rrg-traj-rail-item.active {
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+@media (max-width: 960px) {
+  .rrg-mktlab-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .rrg-traj-body {
+    grid-template-columns: 1fr;
+  }
+  .rrg-traj-rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: none;
+  }
+  .rrg-traj-rail-item {
+    gap: 6px;
+    border-color: var(--border-subtle);
+  }
+}

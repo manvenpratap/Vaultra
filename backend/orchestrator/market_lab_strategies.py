@@ -430,6 +430,9 @@ def _scan_vcp_setups_from_pickles(limit: int = 30, max_files: int = 120) -> List
         sector = sec_info.get("sector") or sec_info.get("industry") or "NSE"
         stop_loss = round(max(float(l_s.tail(5).min()), ltp - 1.8 * atr10), 2)
         target = round(ltp + 2.5 * (ltp - stop_loss), 2) if ltp > stop_loss else round(ltp * 1.08, 2)
+        risk_sh = round(max(0.0, ltp - stop_loss), 2)
+        reward_sh = round(max(0.0, target - ltp), 2)
+        rr_ratio = round(reward_sh / risk_sh, 2) if risk_sh > 0 else 0.0
 
         setups.append({
             "symbol": sym,
@@ -439,13 +442,20 @@ def _scan_vcp_setups_from_pickles(limit: int = 30, max_files: int = 120) -> List
             "ltp": round(ltp, 2),
             "day_chg_pct": round(((ltp / prev_c) - 1.0) * 100.0, 2) if prev_c > 0 else 0.0,
             "pivot_level": round(pivot_high, 2),
+            "trigger_price": round(pivot_high, 2),
             "dist_to_pivot_pct": round(pct_to_pivot, 2),
+            "away_from_trigger_pct": round(-pct_to_pivot, 2),
+            "vol_gate_met": bool(vol_ratio >= 1.2),
+            "waiting_for_trigger": bool(state == "FORMING" and ltp <= pivot_high),
             "from_52w_high_pct": round(from_52w, 2),
             "atr_contraction": round(contraction, 2),
             "vol_ratio": round(vol_ratio, 2),
             "rs63_pct": round(rs63, 2),
             "stop_loss": stop_loss,
             "target": target,
+            "risk_per_share": risk_sh,
+            "reward_per_share": reward_sh,
+            "rr_ratio": rr_ratio,
             "score": round(min(99.0, score), 1),
             "as_of": str(df.index[-1].date()),
         })
@@ -666,3 +676,162 @@ def get_adaptive_rotation_report(force_refresh: bool = False) -> Dict[str, Any]:
     }
     _ROTATION_CACHE = (now, res)
     return res
+
+
+def get_symbol_swing_inspector(
+    symbol: str,
+    strategy_id: str = "vcp_break",
+    cost_pct: float = 0.342,
+) -> Dict[str, Any]:
+    """Compute live setup trigger readiness, Nifty 200-EMA regime gate, and symbol historical Net-R stats."""
+    clean_sym = symbol.strip().upper().replace(".NS", "").replace("NSE:", "")
+    df_raw = load_market_lab_bars(clean_sym, "1d")
+    if df_raw is None or len(df_raw) < 60:
+        return {
+            "status": "unavailable",
+            "symbol": clean_sym,
+            "strategy_id": strategy_id,
+            "message": f"Insufficient Market-Lab 5Y daily bars for {clean_sym}.",
+        }
+
+    df = df_raw.rename(
+        columns={"Open": "OPEN", "High": "HIGH", "Low": "LOW", "Close": "CLOSE", "Volume": "VOLUME"}
+    ).copy()
+    nifty_raw = load_market_lab_bars("NIFTY", "1d")
+    bm_df = (
+        nifty_raw.rename(
+            columns={"Open": "OPEN", "High": "HIGH", "Low": "LOW", "Close": "CLOSE", "Volume": "VOLUME"}
+        )
+        if nifty_raw is not None and not nifty_raw.empty
+        else None
+    )
+    regime = get_pre_session_market_regime()
+
+    c = df["CLOSE"].astype(float)
+    h = df["HIGH"].astype(float)
+    l_s = df["LOW"].astype(float)
+    v = df["VOLUME"].astype(float)
+    ltp = float(c.iloc[-1])
+
+    tr = pd.concat(
+        [(h - l_s), (h - c.shift(1)).abs(), (l_s - c.shift(1)).abs()], axis=1
+    ).max(axis=1)
+    atr10 = float(tr.rolling(10).mean().iloc[-1])
+    if not np.isfinite(atr10) or atr10 <= 0:
+        atr10 = max(ltp * 0.02, 0.5)
+
+    pivot_high = float(h.iloc[-21:-1].max())
+    vol_avg20 = float(v.iloc[-21:-1].mean())
+    vol_ratio = (float(v.iloc[-1]) / vol_avg20) if vol_avg20 > 0 else 1.0
+    away_pct = ((pivot_high - ltp) / ltp) * 100.0 if ltp > 0 else 0.0
+
+    stop_loss = round(max(float(l_s.tail(5).min()), ltp - 1.8 * atr10), 2)
+    ref_entry = pivot_high if ltp < pivot_high else ltp
+    risk_ps = max(0.01, round(ref_entry - stop_loss, 2))
+    target = round(ref_entry + 2.5 * risk_ps, 2)
+    reward_ps = round(max(0.0, target - ref_entry), 2)
+    rr_ratio = round(reward_ps / risk_ps, 2) if risk_ps > 0 else 0.0
+
+    rs63 = ((ltp / float(c.iloc[-64])) - 1.0) * 100.0 if len(c) > 64 and c.iloc[-64] > 0 else 0.0
+    if ltp >= pivot_high and vol_ratio >= 1.2:
+        setup_state = "SIGNAL_TRIGGERED"
+    elif away_pct <= 3.0 and ltp >= float(c.ewm(span=50, adjust=False).mean().iloc[-1]):
+        setup_state = "SETUP_READY"
+    else:
+        setup_state = "WATCH"
+
+    # Simulate historical signals for this symbol & strategy net of statutory + slippage drag
+    strat = strategy_id if strategy_id in MARKET_LAB_STRATEGY_IDS else "vcp_break"
+    buy_c, sell_c = compute_market_lab_signal(df, strat, bm_df=bm_df)
+    trades: List[Dict[str, Any]] = []
+    in_pos = False
+    entry_px = 0.0
+    entry_stop = 0.0
+    entry_idx = 0
+    tr_s = tr.rolling(10).mean().bfill().fillna(ltp * 0.02)
+
+    dates = df.index
+    for i in range(1, len(df)):
+        if not in_pos and bool(buy_c.iloc[i - 1]):
+            entry_px = float(c.iloc[i - 1])
+            risk_init = max(float(tr_s.iloc[i - 1]) * 1.8, entry_px * 0.015)
+            entry_stop = entry_px - risk_init
+            entry_idx = i - 1
+            in_pos = True
+        elif in_pos:
+            px_now = float(c.iloc[i])
+            hold = i - entry_idx
+            hit_stop = float(l_s.iloc[i]) <= entry_stop
+            exit_sig = bool(sell_c.iloc[i])
+            if hit_stop or exit_sig or hold >= 40 or i == len(df) - 1:
+                exit_px = entry_stop if hit_stop else px_now
+                gross_pct = ((exit_px / entry_px) - 1.0) * 100.0 if entry_px > 0 else 0.0
+                net_pct = gross_pct - cost_pct
+                risk_unit = max(entry_px - entry_stop, 0.01)
+                net_r = ((exit_px - entry_px) - entry_px * (cost_pct / 100.0)) / risk_unit
+                trades.append({
+                    "entry_date": str(dates[entry_idx].date()),
+                    "exit_date": str(dates[i].date()),
+                    "entry_price": round(entry_px, 2),
+                    "exit_price": round(exit_px, 2),
+                    "hold_days": hold,
+                    "return_pct": round(net_pct, 2),
+                    "r_multiple": round(net_r, 2),
+                })
+                in_pos = False
+
+    n_trades = len(trades)
+    wins = sum(1 for t in trades if t["return_pct"] > 0)
+    win_rate = round((wins / n_trades) * 100.0, 1) if n_trades else 0.0
+    net_r_total = round(sum(t["r_multiple"] for t in trades), 2)
+    sum_ret = round(sum(t["return_pct"] for t in trades), 2)
+    avg_r = round(net_r_total / n_trades, 3) if n_trades else 0.0
+    avg_hold = int(round(sum(t["hold_days"] for t in trades) / n_trades)) if n_trades else 0
+
+    strat_meta = next((s for s in MARKET_LAB_STRATEGY_CATALOG if s["id"] == strat), MARKET_LAB_STRATEGY_CATALOG[1])
+    cls_map = load_nse_classification()
+    sec_info = cls_map.get(clean_sym, {}) if isinstance(cls_map, dict) else {}
+
+    return {
+        "status": "success",
+        "symbol": clean_sym,
+        "sector": sec_info.get("sector") or sec_info.get("industry") or "NSE",
+        "strategy_id": strat,
+        "strategy_name": strat_meta["name"],
+        "cost_pct_assumed": cost_pct,
+        "setup": {
+            "state": setup_state,
+            "ltp": round(ltp, 2),
+            "trigger_price": round(pivot_high, 2),
+            "away_pct": round(away_pct, 2),
+            "vol_ratio": round(vol_ratio, 2),
+            "vol_required": 1.2,
+            "stop_loss": stop_loss,
+            "target": target,
+            "risk_per_share": risk_ps,
+            "reward_per_share": reward_ps,
+            "rr_ratio": rr_ratio,
+            "rs63_pct": round(rs63, 2),
+            "as_of": str(dates[-1].date()),
+        },
+        "market_filter": {
+            "nifty_above_200ema": regime.get("nifty_above_200ema", True),
+            "nifty_close": regime.get("nifty_close"),
+            "nifty_ema200": regime.get("nifty_ema200"),
+            "status": "ACTIVE" if regime.get("nifty_above_200ema", True) else "WAIT",
+            "label": (
+                "Market Filter ON (Nifty above 200-EMA)"
+                if regime.get("nifty_above_200ema", True)
+                else "Market Filter OFF (Nifty under 200-EMA): wait"
+            ),
+        },
+        "historical_stats": {
+            "trades": n_trades,
+            "win_rate_pct": win_rate,
+            "net_r": net_r_total,
+            "sum_return_pct": sum_ret,
+            "avg_r_per_trade": avg_r,
+            "avg_hold_days": avg_hold,
+        },
+        "recent_trades": list(reversed(trades[-6:])),
+    }

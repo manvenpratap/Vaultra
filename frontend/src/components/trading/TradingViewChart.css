@@ -593,3 +593,51 @@
     font-size: 10.5px;
   }
 }
+
+.chart-layer-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.chart-micro-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 10.5px;
+}
+
+.chart-micro-label {
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  margin-right: 2px;
+}
+
+.chart-micro-pill {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+}
+
+.chart-micro-pill.tone-bull {
+  color: var(--profit-green);
+  border-color: color-mix(in srgb, var(--profit-green) 32%, transparent);
+  background: color-mix(in srgb, var(--profit-green) 10%, transparent);
+}
+
+.chart-micro-pill.tone-bear {
+  color: var(--loss-red);
+  border-color: color-mix(in srgb, var(--loss-red) 32%, transparent);
+  background: color-mix(in srgb, var(--loss-red) 10%, transparent);
+}

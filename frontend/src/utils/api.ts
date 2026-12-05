@@ -8735,6 +8735,16 @@ export const fetchMarketLabSwingRadar = () =>
 export const fetchAdaptiveRotationReport = () =>
   apiFetch<any>('/backtest/adaptive-rotation');
 
+export const fetchSymbolSwingInspector = (symbol: string, strategyId: string = 'vcp_break') =>
+  apiFetch<any>(
+    `/backtest/symbol-inspector?symbol=${encodeURIComponent(symbol.trim().toUpperCase())}&strategy_id=${encodeURIComponent(strategyId)}`,
+    {},
+    null
+  );
+
+export const fetchBackfillStatus = () =>
+  apiFetch<any>('/backtest/backfill-status', {}, null, 5000);
+
 export const fetchPortfolioOptimization = (
   method: 'hrp' | 'nco' | 'cvar' = 'hrp',
   accountId: string = 'ALL',

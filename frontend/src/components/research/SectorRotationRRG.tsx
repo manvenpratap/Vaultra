@@ -97,6 +97,7 @@ export function SectorRotationRRG() {
 
   const [activeGroup, setActiveGroup] = useState<string>('ALL');
   const [hoveredSectorKey, setHoveredSectorKey] = useState<string | null>(null);
+  const [hoveredTrajSym, setHoveredTrajSym] = useState<string | null>(null);
   const [weeksBack, setWeeksBack] = useState<number>(0);
   const [zoomTransform, setZoomTransform] = useState<d3.ZoomTransform>(() => d3.zoomIdentity);
 
@@ -783,20 +784,206 @@ export function SectorRotationRRG() {
         )}
       </div>
 
-      {/* ── Market-Lab Intraday Sector Drift & 20 NSE Thematic Baskets ── */}
+      {/* ── Market-Lab Intraday Sector Drift, Since-Open F&O Ribbons & Split Sector Map ── */}
       {replayData && (
-        <div className="rrg-quadrants-container" style={{ marginTop: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="rrg-quadrants-container rrg-mktlab-replay-card" style={{ marginTop: '16px' }}>
+          <div className="rrg-mktlab-header">
             <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <History size={15} /> Intraday Sector Replay &amp; 20 NSE Thematic Baskets
+              <History size={15} /> Since 09:15 Open F&amp;O Trajectories, Split Sector Map &amp; 20 NSE Themes
             </h3>
-            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              {replayData.snapshot_count || 0} session snapshots captured · {replayData.thematic_baskets?.length || 0} thematic indices
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {Array.isArray(replayData.benchmarks) && replayData.benchmarks.map((bm: any) => (
+                <span key={bm.symbol} className="rrg-bench-pill mono">
+                  <span>{bm.symbol}</span>
+                  <strong style={{ color: bm.change_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {bm.change_pct >= 0 ? '+' : ''}{bm.change_pct}%
+                  </strong>
+                </span>
+              ))}
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                {replayData.session_label ? `Session ${replayData.session_label} · ` : ''}
+                {replayData.snapshot_count || 0} snaps · {replayData.thematic_baskets?.length || 0} themes
+              </span>
+            </div>
+          </div>
+
+          <div className="rrg-mktlab-split-grid">
+            {/* Left: Since-Open F&O Multi-Stock Trajectory Ribbon Canvas */}
+            <div className="rrg-traj-panel">
+              <div className="rrg-subpanel-head">
+                <span className="mono rrg-micro-title">// SINCE THE OPEN · F&amp;O LEADERS VS LAGGARDS</span>
+                <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                  {Array.isArray(replayData.fno_trajectories) ? `${replayData.fno_trajectories.length} F&O curves` : '0 curves'}
+                </span>
+              </div>
+              {Array.isArray(replayData.fno_trajectories) && replayData.fno_trajectories.length > 0 ? (() => {
+                const curves: any[] = replayData.fno_trajectories;
+                const allPcts = curves.flatMap((c: any) => (c.points || []).map((pt: any) => Number(pt.pct || 0)));
+                const minPct = Math.min(-0.5, ...allPcts);
+                const maxPct = Math.max(0.5, ...allPcts);
+                const maxLen = Math.max(2, ...curves.map((c: any) => (c.points || []).length));
+                const W = 560, H = 220, PL = 40, PR = 14, PT = 14, PB = 24;
+                const xScale = d3.scaleLinear().domain([0, maxLen - 1]).range([PL, W - PR]);
+                const yScale = d3.scaleLinear().domain([minPct * 1.08, maxPct * 1.08]).range([H - PB, PT]);
+                const y0 = yScale(0);
+                const timeTicks = curves[0]?.points || [];
+
+                return (
+                  <div className="rrg-traj-body">
+                    <svg viewBox={`0 0 ${W} ${H}`} className="rrg-traj-svg" role="img" aria-label="Since-open F&O stock percentage trajectories">
+                      <rect x={PL} y={PT} width={W - PL - PR} height={Math.max(0, y0 - PT)} fill="color-mix(in srgb, var(--profit-green) 5%, transparent)" />
+                      <rect x={PL} y={y0} width={W - PL - PR} height={Math.max(0, H - PB - y0)} fill="color-mix(in srgb, var(--loss-red) 5%, transparent)" />
+                      <line x1={PL} x2={W - PR} y1={y0} y2={y0} stroke="var(--border-strong)" strokeDasharray="4,3" strokeWidth={1} />
+                      <text x={PL - 4} y={PT + 8} textAnchor="end" fontSize={9} fill="var(--text-muted)" className="mono">+{maxPct.toFixed(1)}%</text>
+                      <text x={PL - 4} y={y0 + 3} textAnchor="end" fontSize={9} fill="var(--text-secondary)" className="mono">0%</text>
+                      <text x={PL - 4} y={H - PB} textAnchor="end" fontSize={9} fill="var(--text-muted)" className="mono">{minPct.toFixed(1)}%</text>
+                      {timeTicks.length >= 2 && (
+                        <>
+                          <text x={PL} y={H - 6} fontSize={9} fill="var(--text-muted)" className="mono">{timeTicks[0]?.time || '09:15'}</text>
+                          <text x={(PL + W - PR) / 2} y={H - 6} textAnchor="middle" fontSize={9} fill="var(--text-muted)" className="mono">{timeTicks[Math.floor(timeTicks.length / 2)]?.time || ''}</text>
+                          <text x={W - PR} y={H - 6} textAnchor="end" fontSize={9} fill="var(--text-muted)" className="mono">{timeTicks[timeTicks.length - 1]?.time || ''}</text>
+                        </>
+                      )}
+                      {curves.map((c: any) => {
+                        const pts: any[] = c.points || [];
+                        if (pts.length < 2) return null;
+                        const dAttr = d3.line<any>()
+                          .x((_, idx) => xScale(idx * ((maxLen - 1) / Math.max(1, pts.length - 1))))
+                          .y(d => yScale(Number(d.pct || 0)))
+                          .curve(d3.curveMonotoneX)(pts) || '';
+                        const isPos = Number(c.change_pct || 0) >= 0;
+                        const isHov = hoveredTrajSym === c.symbol;
+                        const dimmed = hoveredTrajSym !== null && !isHov;
+                        return (
+                          <path
+                            key={c.symbol}
+                            d={dAttr}
+                            fill="none"
+                            stroke={isPos ? 'var(--profit-green)' : 'var(--loss-red)'}
+                            strokeWidth={isHov ? 2.4 : 1.25}
+                            strokeOpacity={dimmed ? 0.14 : isHov ? 1 : 0.72}
+                            onMouseEnter={() => setHoveredTrajSym(c.symbol)}
+                            onMouseLeave={() => setHoveredTrajSym(null)}
+                            style={{ cursor: 'pointer' }}
+                          />
+                        );
+                      })}
+                    </svg>
+                    <div className="rrg-traj-rail" role="list" aria-label="Ranked F&O movers since open">
+                      {curves.slice(0, 12).map((c: any) => {
+                        const isPos = Number(c.change_pct || 0) >= 0;
+                        const isHov = hoveredTrajSym === c.symbol;
+                        return (
+                          <button
+                            key={c.symbol}
+                            type="button"
+                            className={`rrg-traj-rail-item mono ${isHov ? 'active' : ''}`}
+                            onMouseEnter={() => setHoveredTrajSym(c.symbol)}
+                            onMouseLeave={() => setHoveredTrajSym(null)}
+                          >
+                            <span className="rail-sym">{c.symbol}</span>
+                            <span style={{ color: isPos ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 700 }}>
+                              {isPos ? '+' : ''}{c.change_pct}%
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })() : (
+                <div style={{ padding: '24px 12px', fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center' }}>
+                  Live 5-minute F&amp;O intraday trajectories unavailable right now (feed offline or session awaiting bars).
+                </div>
+              )}
+            </div>
+
+            {/* Right: Split-Zone Sector Performance Bubble Plot */}
+            <div className="rrg-sector-split-panel">
+              <div className="rrg-subpanel-head">
+                <span className="mono rrg-micro-title">// SECTOR MAP · OUTPERFORMING VS LAGGING</span>
+                <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                  RS-Ratio vs Day %
+                </span>
+              </div>
+              {(() => {
+                const rawBubbles: any[] = Array.isArray(replayData.sector_bubbles) && replayData.sector_bubbles.length > 0
+                  ? replayData.sector_bubbles
+                  : (rotationData?.sectors || []).map((s: any) => ({
+                      key: s.key,
+                      label: s.label,
+                      change_pct: s.change_pct,
+                      rs_ratio: s.rs_ratio,
+                      score: s.score,
+                      quadrant: s.quadrant,
+                    }));
+                if (rawBubbles.length === 0) {
+                  return <div style={{ padding: '24px', fontSize: '12px', color: 'var(--text-muted)' }}>Sector bubbles unavailable.</div>;
+                }
+                const W = 420, H = 220, PL = 36, PR = 18, PT = 18, PB = 22;
+                const chgs = rawBubbles.map(b => Number(b.change_pct || 0));
+                const rses = rawBubbles.map(b => Number(b.rs_ratio || 100));
+                const minC = Math.min(-1.0, ...chgs);
+                const maxC = Math.max(1.0, ...chgs);
+                const minR = Math.min(96, ...rses) - 1;
+                const maxR = Math.max(104, ...rses) + 1;
+                const xScale = d3.scaleLinear().domain([minR, maxR]).range([PL, W - PR]);
+                const yScale = d3.scaleLinear().domain([minC * 1.15, maxC * 1.15]).range([H - PB, PT]);
+                const y0 = yScale(0);
+
+                return (
+                  <svg viewBox={`0 0 ${W} ${H}`} className="rrg-split-svg" role="img" aria-label="Split-zone sector performance bubble map">
+                    <rect x={PL} y={PT} width={W - PL - PR} height={Math.max(0, y0 - PT)} fill="color-mix(in srgb, var(--profit-green) 8%, transparent)" rx={4} />
+                    <rect x={PL} y={y0} width={W - PL - PR} height={Math.max(0, H - PB - y0)} fill="color-mix(in srgb, var(--loss-red) 7%, transparent)" rx={4} />
+                    <line x1={PL} x2={W - PR} y1={y0} y2={y0} stroke="var(--border-strong)" strokeDasharray="3,3" />
+                    <line x1={xScale(100)} x2={xScale(100)} y1={PT} y2={H - PB} stroke="var(--border-subtle)" strokeDasharray="3,3" />
+                    <text x={PL + 6} y={PT + 11} fontSize={8.5} fill="var(--profit-green)" className="mono">LEADING / +CHG</text>
+                    <text x={PL + 6} y={H - PB - 5} fontSize={8.5} fill="var(--loss-red)" className="mono">LAGGING / -CHG</text>
+                    {rawBubbles.map((b: any) => {
+                      const cx = xScale(Number(b.rs_ratio || 100));
+                      const cy = yScale(Number(b.change_pct || 0));
+                      const isPos = Number(b.change_pct || 0) >= 0;
+                      const rad = Math.max(5.5, Math.min(11, 5 + (Number(b.score || 50) / 25)));
+                      const shortName = String(b.label || b.key).replace(/^NIFTY\s+/i, '');
+                      const isHov = hoveredSectorKey === b.key;
+                      return (
+                        <g
+                          key={b.key}
+                          onMouseEnter={() => setHoveredSectorKey(b.key)}
+                          onMouseLeave={() => setHoveredSectorKey(null)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <circle
+                            cx={cx}
+                            cy={cy}
+                            r={isHov ? rad + 2 : rad}
+                            fill={isPos ? 'var(--profit-green)' : 'var(--loss-red)'}
+                            fillOpacity={isHov ? 0.92 : 0.65}
+                            stroke="var(--bg-card)"
+                            strokeWidth={1.4}
+                          />
+                          <text
+                            x={cx}
+                            y={cy - rad - 3}
+                            textAnchor="middle"
+                            fontSize={8}
+                            fontWeight={isHov ? 700 : 600}
+                            fill="var(--text-primary)"
+                            className="mono"
+                          >
+                            {shortName}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                );
+              })()}
+            </div>
           </div>
 
           {Array.isArray(replayData.intraday_movers) && replayData.intraday_movers.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: '8px', marginBottom: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: '8px', margin: '12px 0' }}>
               {replayData.intraday_movers.slice(0, 6).map((m: any) => (
                 <div key={m.key} className="glass-card" style={{ padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>

@@ -18,7 +18,9 @@ from orchestrator.market_lab_strategies import (
     MARKET_LAB_STRATEGY_CATALOG,
     get_adaptive_rotation_report,
     get_market_lab_swing_radar,
+    get_symbol_swing_inspector,
 )
+from orchestrator.market_lab_bridge import get_backfill_status
 from orchestrator.universe_backtest_manager import UniverseBacktestManager
 
 logger = logging.getLogger(__name__)
@@ -445,6 +447,21 @@ async def get_market_lab_swing_signals(
 ) -> Dict[str, Any]:
     """Return Market-Lab live Swing Radar (VCP/Pullback/Pocket Pivot) & Pre-Session NSE Regime."""
     return await asyncio.to_thread(get_market_lab_swing_radar, limit, force_refresh)
+
+
+@router.get("/symbol-inspector")
+async def get_symbol_strategy_inspector(
+    symbol: str = Query(..., description="NSE Symbol (e.g. HAL, RELIANCE)"),
+    strategy_id: str = Query("vcp_break", description="Market-Lab strategy ID"),
+) -> Dict[str, Any]:
+    """Return live setup trigger readiness, NIFTY 200-EMA filter, and historical Net-R stats per symbol."""
+    return await asyncio.to_thread(get_symbol_swing_inspector, symbol, strategy_id)
+
+
+@router.get("/backfill-status")
+async def get_market_lab_backfill_status() -> Dict[str, Any]:
+    """Return live Market-Lab 515-stock OHLCV local store progress and metadata."""
+    return await asyncio.to_thread(get_backfill_status)
 
 
 @router.get("/adaptive-rotation")

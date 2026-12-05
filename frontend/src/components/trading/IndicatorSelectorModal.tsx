@@ -29,6 +29,8 @@ export interface ActiveIndicatorsConfig {
   volume: boolean;
   smcOrderBlocks: boolean;
   smcFVG: boolean;
+  smcStructure?: boolean;
+  smcLiquidity?: boolean;
 }
 
 export const DEFAULT_INDICATORS_CONFIG: ActiveIndicatorsConfig = {
@@ -52,6 +54,8 @@ export const DEFAULT_INDICATORS_CONFIG: ActiveIndicatorsConfig = {
   volume: true,
   smcOrderBlocks: true,
   smcFVG: false,
+  smcStructure: false,
+  smcLiquidity: false,
 };
 
 interface IndicatorItem {

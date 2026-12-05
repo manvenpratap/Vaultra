@@ -239,10 +239,13 @@ def get_backfill_status() -> Dict[str, Any]:
     cls_file = MARKET_LAB_DATA_DIR / "classification.json"
     cls_count = len(load_nse_classification()) if cls_file.exists() else 0
     swing_file = MARKET_LAB_DATA_DIR / "swing_summary.json"
+    target_symbols = 515
     return {
         "installed": MARKET_LAB_ROOT.exists(),
         "data_dir": str(MARKET_LAB_DATA_DIR),
         "daily_symbols": daily_count,
+        "target_symbols": target_symbols,
+        "sync_in_progress": MARKET_LAB_ROOT.exists() and 0 < daily_count < target_symbols,
         "classified_symbols": cls_count,
         "swing_summary_ready": swing_file.exists(),
     }
@@ -734,6 +737,7 @@ def get_pre_session_market_regime() -> Dict[str, Any]:
     l_s = nifty["Low"].astype(float)
     e20 = c.ewm(span=20, adjust=False).mean()
     e50 = c.ewm(span=50, adjust=False).mean()
+    e200 = c.ewm(span=200, adjust=False).mean()
     net10 = (c - c.shift(10)).abs()
     path10 = c.diff().abs().rolling(10).sum().replace(0, np.nan)
     er10 = (net10 / path10).clip(0.0, 1.0)
@@ -770,6 +774,8 @@ def get_pre_session_market_regime() -> Dict[str, Any]:
         "status": "success",
         "as_of": str(nifty.index[-1].date()),
         "nifty_close": round(float(c.iloc[idx]), 2),
+        "nifty_ema200": round(float(e200.iloc[idx]), 2) if np.isfinite(e200.iloc[idx]) else None,
+        "nifty_above_200ema": bool(c.iloc[idx] >= e200.iloc[idx]) if np.isfinite(e200.iloc[idx]) else True,
         "trend": "UPTREND" if n_up else ("DOWNTREND" if n_dn else "SIDEWAYS"),
         "efficiency_ratio_10d": round(er_val, 3),
         "avg_range_5d_pct": round(rng5_val, 2),
