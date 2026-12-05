@@ -646,6 +646,9 @@ def get_adaptive_rotation_report(force_refresh: bool = False) -> Dict[str, Any]:
         })
     leaderboard.sort(key=lambda x: x["sharpe_ratio"], reverse=True)
 
+    strategy_names = {item["id"]: item["name"] for item in MARKET_LAB_STRATEGY_CATALOG}
+    recommended_id = rot_rows[-1]["selected_strategy"] if rot_rows else leaderboard[0]["strategy_id"]
+
     res = {
         "status": "success",
         "universe_sample_count": len(loaded),
@@ -653,7 +656,10 @@ def get_adaptive_rotation_report(force_refresh: bool = False) -> Dict[str, Any]:
         "adaptive_total_return_pct": round((eq_adaptive - 1.0) * 100.0, 2),
         "benchmark_total_return_pct": round((eq_bh - 1.0) * 100.0, 2),
         "alpha_vs_nifty_pct": round(((eq_adaptive - eq_bh) * 100.0), 2),
-        "current_recommended_strategy": rot_rows[-1]["selected_strategy"] if rot_rows else leaderboard[0]["strategy_id"],
+        "current_recommended_strategy": recommended_id,
+        "current_recommended_strategy_name": strategy_names.get(
+            recommended_id, recommended_id.replace("_", " ").title()
+        ),
         "months": rot_rows[-18:],
         "strategy_leaderboard": leaderboard,
         "timestamp": datetime.now(timezone.utc).isoformat(),

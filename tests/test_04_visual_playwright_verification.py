@@ -924,6 +924,31 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_08_backtest_adaptive_leader_human_readable(self) -> None:
+        """Verify Monthly Adaptive Leader formats strategy names rather than raw snake_case IDs."""
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            ctx = browser.new_context(viewport={"width": 1440, "height": 960})
+            page = ctx.new_page()
+            page._console_errors = []
+            page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
+
+            page.goto(f"{BASE_URL}/lab/backtest/walk-forward", wait_until="networkidle", timeout=30000)
+            page.wait_for_timeout(1200)
+            leader_tile = page.locator(".wfo-metric-tile:has-text('Monthly Adaptive Leader')")
+            if leader_tile.count() > 0:
+                txt = (leader_tile.first.inner_text() or "").strip()
+                for raw_id in ("rs_leader", "pocket_pivot", "vcp_break", "pullback_20ema", "rsi2_dip", "nr7_break"):
+                    self.assertNotIn(raw_id, txt, f"Raw strategy ID leaked into Monthly Adaptive Leader: {txt}")
+
+            assert_no_critical_errors(page)
+            ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

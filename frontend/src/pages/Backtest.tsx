@@ -57,6 +57,48 @@ const BACKTEST_TAB_ROUTES: Record<string, string> = {
   monthly: '/lab/backtest/monthly',
 };
 
+const CORE_STRATEGY_OPTIONS = [
+  { id: 'sma_cross', label: 'SMA Golden/Death Crossover (20/50)' },
+  { id: 'ema_cross', label: 'EMA Fast Momentum Crossover (9/21)' },
+  { id: 'rsi', label: 'RSI Oversold / Overbought Reversion (14)' },
+  { id: 'macd', label: 'MACD Signal Line Crossover (12/26/9)' },
+  { id: 'bollinger', label: 'Bollinger Bands Reversion (20, 2.0)' },
+  { id: 'supertrend', label: 'Supertrend ATR Breakout (10, 3.0)' },
+  { id: 'donchian', label: 'Donchian Channel Breakout (Turtle 20/10)' },
+  { id: 'dual_momentum', label: 'Dual Momentum (Relative Strength vs Nifty)' },
+  { id: 'connors_rsi2', label: 'Larry Connors RSI(2) Mean Reversion (Trend/RSI<10)' },
+  { id: 'keltner_squeeze', label: 'John Carter TTM Squeeze Breakout (BB/Keltner)' },
+  { id: 'weinstein_stage', label: 'Stan Weinstein Stage 2 Markup Trend (Triple EMA)' },
+  { id: 'darvas_box', label: 'Nicolas Darvas Volume Box Breakout (55-High/1.5x Vol)' },
+  { id: 'chandelier_trend', label: 'Chuck LeBeau Chandelier Volatility Trend (3x ATR)' },
+  { id: 'sda2', label: 'SDA2 Channel Trend (WMA/ATR Breakout)' },
+  { id: 'double_momentum', label: 'Double Momentum Breakout (MOM + Accel)' },
+  { id: 'kama_trend', label: 'Kaufman Adaptive MA (KAMA) Trend' },
+] as const;
+
+const MARKET_LAB_STRATEGY_OPTIONS = [
+  { id: 'pocket_pivot', label: "Pocket Pivot (O'Neil Volume Breakout)" },
+  { id: 'vcp_break', label: 'VCP Volatility Contraction Breakout' },
+  { id: 'rs_leader', label: 'RS(63) Benchmark Leader Breakout' },
+  { id: 'pullback_20ema', label: '20 EMA Uptrend Pullback' },
+  { id: 'rsi2_dip', label: 'RSI(2) Uptrend Snapback (<10)' },
+  { id: 'three_down_uptrend', label: '3-Down Days Reversal in Uptrend' },
+  { id: 'nr7_break', label: 'NR7 Narrow Range Volatility Expansion' },
+  { id: 'inside_day_break', label: 'Inside Bar Volatility Breakout' },
+  { id: 'orb15', label: 'Opening Range Expansion (ORB)' },
+  { id: 'cpr_break', label: 'CPR Pivot Range Breakout' },
+  { id: 'vwap_reclaim', label: 'Session / Rolling VWAP Reclaim' },
+] as const;
+
+const STRATEGY_LABEL_BY_ID: Record<string, string> = Object.fromEntries(
+  [...CORE_STRATEGY_OPTIONS, ...MARKET_LAB_STRATEGY_OPTIONS].map((opt) => [opt.id, opt.label]),
+);
+
+const formatStrategyLabel = (id?: string | null): string => {
+  if (!id) return '—';
+  return STRATEGY_LABEL_BY_ID[id] || id.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
 export interface BacktestProps {
   embedded?: boolean;
   initialTab?: 'overview' | 'replay' | 'monte_carlo' | 'walk_forward' | 'robustness' | 'optimize' | 'compare' | 'trades' | 'monthly';
@@ -1246,7 +1288,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              Active Instrument: <strong style={{ color: 'var(--accent-cyan)' }}>{symbol}</strong> · Strategy: <strong style={{ color: 'var(--text-primary)' }}>{strategyType.toUpperCase().replace('_', ' ')}</strong>
+              Active Instrument: <strong style={{ color: 'var(--accent-cyan)' }}>{symbol}</strong> · Strategy: <strong style={{ color: 'var(--text-primary)' }}>{formatStrategyLabel(strategyType)}</strong>
             </span>
             <button
               type="button"
@@ -1583,7 +1625,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
             <div className="backtest-header-meta">
               <h2 className="backtest-main-heading">Strategy Backtest Engine</h2>
               <span className="backtest-header-sub mono">
-                {symbol} · {strategyType.toUpperCase()} · {activePeriodPreset !== 'CUSTOM' ? activePeriodPreset : `${fromDate} → ${toDate}`}
+                {symbol} · {formatStrategyLabel(strategyType)} · {activePeriodPreset !== 'CUSTOM' ? activePeriodPreset : `${fromDate} → ${toDate}`}
               </span>
             </div>
             <div className="backtest-header-actions">
@@ -1729,35 +1771,14 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   className="config-select"
                 >
                   <optgroup label="Core Systematic Strategies">
-                    <option value="sma_cross">SMA Golden/Death Crossover (20/50)</option>
-                    <option value="ema_cross">EMA Fast Momentum Crossover (9/21)</option>
-                    <option value="rsi">RSI Oversold / Overbought Reversion (14)</option>
-                    <option value="macd">MACD Signal Line Crossover (12/26/9)</option>
-                    <option value="bollinger">Bollinger Bands Reversion (20, 2.0)</option>
-                    <option value="supertrend">Supertrend ATR Breakout (10, 3.0)</option>
-                    <option value="donchian">Donchian Channel Breakout (Turtle 20/10)</option>
-                    <option value="dual_momentum">Dual Momentum (Relative Strength vs Nifty)</option>
-                    <option value="connors_rsi2">Larry Connors RSI(2) Mean Reversion (Trend/RSI&lt;10)</option>
-                    <option value="keltner_squeeze">John Carter TTM Squeeze Breakout (BB/Keltner)</option>
-                    <option value="weinstein_stage">Stan Weinstein Stage 2 Markup Trend (Triple EMA)</option>
-                    <option value="darvas_box">Nicolas Darvas Volume Box Breakout (55-High/1.5x Vol)</option>
-                    <option value="chandelier_trend">Chuck LeBeau Chandelier Volatility Trend (3x ATR)</option>
-                    <option value="sda2">SDA2 Channel Trend (WMA/ATR Breakout)</option>
-                    <option value="double_momentum">Double Momentum Breakout (MOM + Accel)</option>
-                    <option value="kama_trend">Kaufman Adaptive MA (KAMA) Trend</option>
+                    {CORE_STRATEGY_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>{opt.label}</option>
+                    ))}
                   </optgroup>
                   <optgroup label="Market-Lab Swing &amp; Intraday">
-                    <option value="pocket_pivot">Pocket Pivot (O'Neil Volume Breakout)</option>
-                    <option value="vcp_break">VCP Volatility Contraction Breakout</option>
-                    <option value="rs_leader">RS(63) Benchmark Leader Breakout</option>
-                    <option value="pullback_20ema">20 EMA Uptrend Pullback</option>
-                    <option value="rsi2_dip">RSI(2) Uptrend Snapback (&lt;10)</option>
-                    <option value="three_down_uptrend">3-Down Days Reversal in Uptrend</option>
-                    <option value="nr7_break">NR7 Narrow Range Volatility Expansion</option>
-                    <option value="inside_day_break">Inside Bar Volatility Breakout</option>
-                    <option value="orb15">Opening Range Expansion (ORB)</option>
-                    <option value="cpr_break">CPR Pivot Range Breakout</option>
-                    <option value="vwap_reclaim">Session / Rolling VWAP Reclaim</option>
+                    {MARKET_LAB_STRATEGY_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>{opt.label}</option>
+                    ))}
                   </optgroup>
                 </select>
               </div>
@@ -2341,7 +2362,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
               title="Run Historical Backtest Simulation"
               description="Evaluate algorithmic trading strategies across years of real NSE OHLC market data with exact transaction slippage, Indian statutory taxes, and Monte Carlo robustness testing."
               primaryAction={{
-                label: `Simulate ${strategyType.toUpperCase().replace('_', ' ')} on ${symbol}`,
+                label: `Simulate ${formatStrategyLabel(strategyType)} on ${symbol}`,
                 onClick: executeBacktest,
                 icon: <Play size={14} />
               }}
@@ -3238,8 +3259,8 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                         {adaptiveRotData?.status === 'success' && (
                           <div className="wfo-metric-tile">
                             <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Monthly Adaptive Leader</span>
-                            <div className="mono" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--profit-green)', marginTop: '4px' }}>
-                              {adaptiveRotData.current_recommended_strategy}
+                            <div style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--profit-green)', marginTop: '4px', lineHeight: 1.25 }}>
+                              {adaptiveRotData.current_recommended_strategy_name || formatStrategyLabel(adaptiveRotData.current_recommended_strategy)}
                             </div>
                             <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                               OOS {adaptiveRotData.adaptive_total_return_pct}% vs Nifty {adaptiveRotData.benchmark_total_return_pct}%
@@ -3316,7 +3337,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                       <h3 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Target size={16} color="var(--accent-cyan)" /> 2D Parameter Grid Optimizer ({symbol} · {strategyType.toUpperCase()})
+                        <Target size={16} color="var(--accent-cyan)" /> 2D Parameter Grid Optimizer ({symbol} · {formatStrategyLabel(strategyType)})
                       </h3>
                       <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>
                         Evaluates parameter combinations with Deflated Sharpe Ratio (DSR) overfitting penalty against NIFTY 50.
@@ -3551,7 +3572,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     <div style={{ padding: '14px 0', marginBottom: '18px', borderTop: '1px solid var(--border-subtle)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
                         <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                          Direction Matrix: Long Only vs Short Only vs Both ({symbol} · {strategyType.toUpperCase()})
+                          Direction Matrix: Long Only vs Short Only vs Both ({symbol} · {formatStrategyLabel(strategyType)})
                         </strong>
                         <button
                           type="button"
