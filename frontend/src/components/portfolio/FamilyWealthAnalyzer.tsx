@@ -21,6 +21,7 @@ import {
 import { formatCurrency, formatPercent, getPnlClass } from '../../utils/formatters';
 import { fetchWealthDashboard } from '../../utils/api';
 import { BrokerLogo } from '../accounts/BrokerLogo';
+import { InstrumentLogo } from '../common/InstrumentLogo';
 import { CapitalSankeyFlow } from '../common/CapitalSankeyFlow';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 import { useRegisterSectionGuide } from '../../context/guideStore';
@@ -109,6 +110,8 @@ export function FamilyWealthAnalyzer({
   const [hoveredTile, setHoveredTile] = useState<TreemapTooltipState | null>(null);
   const [hoveredSectorName, setHoveredSectorName] = useState<string | null>(null);
   const [pinnedSectorName, setPinnedSectorName] = useState<string | null>(null);
+  const [hoveredHoldingSym, setHoveredHoldingSym] = useState<string | null>(null);
+  const [pinnedHoldingSym, setPinnedHoldingSym] = useState<string | null>(null);
   const [wealthDashboardData, setWealthDashboardData] = useState<any>(null);
 
   // Load complementary wealth dashboard data (wealth score & drift) in background
@@ -362,6 +365,64 @@ export function FamilyWealthAnalyzer({
       SECTOR_TM_H,
     };
   }, [rawSectorList]);
+
+  const rawTopHoldings: any[] = (analyzerData?.top_holdings || []).slice(0, 8);
+  const activeHoldingKey = hoveredHoldingSym ?? pinnedHoldingSym;
+
+  const holdingsAnalytics = useMemo(() => {
+    const famTotal = Number(analyzerData?.family_total_value || 0);
+    const sumTopVal = rawTopHoldings.reduce((acc, h) => acc + Math.max(0, Number(h.value || 0)), 0);
+    const eqTotal = stocksVal > 0 ? stocksVal : sumTopVal;
+
+    const items = rawTopHoldings.map((h, idx) => {
+      const value = Math.max(0, Number(h.value || 0));
+      const pnl = Number(h.pnl || 0);
+      const invested = Math.max(0, value - pnl);
+      const returnPct = Number(h.return_pct || 0);
+      const aumPct = famTotal > 0 ? (value / famTotal) * 100 : 0;
+      const eqPct = eqTotal > 0 ? (value / eqTotal) * 100 : 0;
+      const contributionBps = eqPct * returnPct;
+      const isConcentrated = eqPct >= 15;
+      return {
+        rank: idx + 1,
+        symbol: String(h.symbol || ''),
+        value,
+        pnl,
+        invested,
+        returnPct,
+        aumPct,
+        eqPct,
+        contributionBps,
+        isConcentrated,
+      };
+    });
+
+    const totalValueSum = items.reduce((a, x) => a + x.value, 0);
+    const totalPnlSum = items.reduce((a, x) => a + x.pnl, 0);
+    const totalInvestedSum = items.reduce((a, x) => a + x.invested, 0);
+    const netRoiPct = totalInvestedSum > 0 ? (totalPnlSum / totalInvestedSum) * 100 : 0;
+    const top8OfEqPct = eqTotal > 0 ? (totalValueSum / eqTotal) * 100 : 0;
+    const top8OfAumPct = famTotal > 0 ? (totalValueSum / famTotal) * 100 : 0;
+    const top5OfEqPct = items.slice(0, 5).reduce((a, x) => a + x.eqPct, 0);
+    const winnersCount = items.filter(x => x.pnl >= 0).length;
+    const maxBarVal = Math.max(...items.map(i => Math.max(i.value, i.invested)), 1);
+    const maxAbsBps = Math.max(...items.map(i => Math.abs(i.contributionBps)), 25);
+    const barScaleMaxEq = Math.max(25, Math.ceil((Math.max(...items.map(i => i.eqPct), 15) + 4) / 5) * 5);
+
+    return {
+      items,
+      totalValueSum,
+      totalPnlSum,
+      netRoiPct,
+      top8OfEqPct,
+      top8OfAumPct,
+      top5OfEqPct,
+      winnersCount,
+      maxBarVal,
+      maxAbsBps,
+      barScaleMaxEq,
+    };
+  }, [rawTopHoldings, analyzerData?.family_total_value, stocksVal]);
 
   if (!analyzerData) {
     return (
@@ -1655,42 +1716,401 @@ export function FamilyWealthAnalyzer({
         </div>
       )}
 
-      {/* ── SECTION: TOP HOLDINGS & CROSS-FUND DUPLICATION ── */}
+      {/* ── SECTION: TOP HOLDINGS & RETURN ATTRIBUTION MATRIX ── */}
       {activeSection === 'holdings' && (
-        <div className="glass-card" style={{ padding: '24px' }} data-testid="analyzer-holdings-section">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <div>
-              <h3 className="section-title">Top 8 Equity Holdings Across All Vaults</h3>
+        <div className="fa-sectors-stack" data-testid="analyzer-holdings-section">
+          <div className="glass-card" style={{ padding: '24px' }}>
+            <div className="fa-sectors-header-row">
+              <div>
+                <h3 className="section-title">Top 8 Equity Holdings Across All Vaults</h3>
+                <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Consolidated single-stock conviction, cost-vs-market composition &amp; return attribution across all connected vaults.
+                </p>
+              </div>
+              {onSelectAccountScope && (
+                <button
+                  type="button"
+                  className="fa-overview-cta"
+                  onClick={() => onSelectAccountScope('ALL')}
+                >
+                  Inspect Full Holdings Ledger <ArrowRight size={13} />
+                </button>
+              )}
             </div>
-            <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              Aggregated across all connected accounts
-            </span>
-          </div>
 
-          <div className="fa-holdings-grid">
-            {topHoldings.map((h: any, idx: number) => {
-              const weightPct = ((h.value / totalValue) * 100).toFixed(1);
-              return (
-                <div key={h.symbol} className="fa-holding-item">
-                  <div className="fa-holding-top">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 800 }}>#{idx + 1}</span>
-                      <span className="mono fa-holding-sym">{h.symbol}</span>
-                    </div>
-                    <span className={`badge ${getPnlClass(h.return_pct)}`} style={{ fontSize: '11px' }}>
-                      {formatPercent(h.return_pct)}
+            {holdingsAnalytics.items.length === 0 ? (
+              <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', border: '1px dashed var(--border-subtle)', borderRadius: '10px' }}>
+                No consolidated equity holdings available across connected vaults.
+              </div>
+            ) : (
+              <>
+                {/* 4-Card Conviction KPI Strip */}
+                <div className="fa-sectors-kpi-strip mono">
+                  <div className="fa-sectors-kpi-tile">
+                    <span className="fa-overview-label">TOP 8 COMBINED VALUE</span>
+                    <strong className="fa-sectors-kpi-val">{formatCurrency(holdingsAnalytics.totalValueSum)}</strong>
+                    <span className="fa-sectors-kpi-sub">
+                      {holdingsAnalytics.top8OfEqPct.toFixed(1)}% Eq Book · {holdingsAnalytics.top8OfAumPct.toFixed(1)}% AUM
                     </span>
                   </div>
-                  <div className="mono fa-holding-val">{formatCurrency(h.value)}</div>
-                  <div className="fa-holding-bottom">
-                    <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{weightPct}% of Family Net Worth</span>
-                    <span className={`mono ${getPnlClass(h.pnl)}`} style={{ fontWeight: 700 }}>
-                      {h.pnl >= 0 ? '+' : ''}{formatCurrency(h.pnl)}
+                  <div className="fa-sectors-kpi-tile">
+                    <span className="fa-overview-label">#1 CONVICTION LEADER</span>
+                    <strong className="fa-sectors-kpi-val" style={{ color: 'var(--accent-cyan)' }}>
+                      {holdingsAnalytics.items[0]?.symbol} ({holdingsAnalytics.items[0]?.eqPct.toFixed(1)}% Eq)
+                    </strong>
+                    <span className={`fa-sectors-kpi-sub ${getPnlClass(holdingsAnalytics.items[0]?.returnPct || 0)}`}>
+                      {formatCurrency(holdingsAnalytics.items[0]?.value || 0)} · {formatPercent(holdingsAnalytics.items[0]?.returnPct || 0)}
+                    </span>
+                  </div>
+                  <div className="fa-sectors-kpi-tile">
+                    <span className="fa-overview-label">TOP-5 PARETO CONCENTRATION</span>
+                    <strong className="fa-sectors-kpi-val">{holdingsAnalytics.top5OfEqPct.toFixed(1)}%</strong>
+                    <span className="fa-sectors-kpi-sub">Share of direct equity capital</span>
+                  </div>
+                  <div className="fa-sectors-kpi-tile">
+                    <span className="fa-overview-label">TOP 8 NET P&amp;L ({holdingsAnalytics.winnersCount}/{holdingsAnalytics.items.length} WIN)</span>
+                    <strong className={`fa-sectors-kpi-val ${getPnlClass(holdingsAnalytics.totalPnlSum)}`}>
+                      {holdingsAnalytics.totalPnlSum >= 0 ? '+' : ''}{formatCurrency(holdingsAnalytics.totalPnlSum)}
+                    </strong>
+                    <span className={`fa-sectors-kpi-sub ${getPnlClass(holdingsAnalytics.netRoiPct)}`}>
+                      {formatPercent(holdingsAnalytics.netRoiPct)} blended return
                     </span>
                   </div>
                 </div>
-              );
-            })}
+
+                {/* Dual Visual Charts: Cost-vs-Value Horizontal Bars + Return Attribution Tornado */}
+                <div className="fa-sectors-visual-grid">
+                  {/* Left: Cost Basis vs Market Value Horizontal Comparison */}
+                  <div className="fa-sectors-vis-panel">
+                    <div className="fa-sectors-vis-head">
+                      <span className="fa-overview-title" style={{ fontSize: '13px' }}>Capital Composition: Cost vs Unrealized Gain</span>
+                      <span className="mono" style={{ fontSize: '11px', color: activeHoldingKey ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: activeHoldingKey ? 700 : 500 }}>
+                        {(() => {
+                          const act = holdingsAnalytics.items.find(i => i.symbol === activeHoldingKey);
+                          return act
+                            ? `${act.symbol} · MTM ${formatCurrency(act.value)} (Inv ${formatCurrency(act.invested)})`
+                            : 'Cost base vs current market value';
+                        })()}
+                      </span>
+                    </div>
+                    <svg
+                      className="fa-sector-treemap-svg"
+                      viewBox="0 0 640 310"
+                      preserveAspectRatio="xMidYMid meet"
+                      role="img"
+                      aria-label="Top 8 holdings cost basis versus market value bar chart"
+                    >
+                      {(() => {
+                        const PL = 112;
+                        const PR = 88;
+                        const PT = 14;
+                        const PB = 26;
+                        const barW = 640 - PL - PR;
+                        const rowH = (310 - PT - PB) / holdingsAnalytics.items.length;
+
+                        return (
+                          <>
+                            {holdingsAnalytics.items.map((h, i) => {
+                              const y = PT + i * rowH;
+                              const barH = Math.min(20, rowH * 0.56);
+                              const cy = y + (rowH - barH) / 2;
+                              const invW = (h.invested / holdingsAnalytics.maxBarVal) * barW;
+                              const valW = (h.value / holdingsAnalytics.maxBarVal) * barW;
+                              const isSel = activeHoldingKey === h.symbol;
+                              const isDim = Boolean(activeHoldingKey && !isSel);
+                              const isPos = h.pnl >= 0;
+
+                              return (
+                                <g
+                                  key={h.symbol}
+                                  opacity={isDim ? 0.32 : 1}
+                                  style={{ cursor: 'pointer', transition: 'opacity 0.16s ease' }}
+                                  onMouseEnter={() => setHoveredHoldingSym(h.symbol)}
+                                  onMouseLeave={() => setHoveredHoldingSym(null)}
+                                  onClick={() => setPinnedHoldingSym(prev => (prev === h.symbol ? null : h.symbol))}
+                                >
+                                  <text
+                                    x={PL - 8}
+                                    y={cy + barH * 0.72}
+                                    textAnchor="end"
+                                    fill={isSel ? 'var(--accent-cyan)' : 'var(--text-primary)'}
+                                    fontSize="11.5"
+                                    fontWeight="800"
+                                    className="mono"
+                                  >
+                                    #{h.rank} {h.symbol}
+                                  </text>
+
+                                  {/* Full row backdrop */}
+                                  <rect
+                                    x={PL}
+                                    y={cy}
+                                    width={barW}
+                                    height={barH}
+                                    rx={5}
+                                    fill="color-mix(in srgb, var(--text-primary) 5%, transparent)"
+                                  />
+
+                                  {/* Invested Cost Principal */}
+                                  <rect
+                                    x={PL}
+                                    y={cy}
+                                    width={Math.max(2, isPos ? invW : valW)}
+                                    height={barH}
+                                    rx={4}
+                                    fill={isPos ? 'color-mix(in srgb, var(--color-accent, #6366f1) 55%, var(--bg-card))' : 'color-mix(in srgb, var(--loss-red, #ef4444) 65%, transparent)'}
+                                  />
+
+                                  {/* Unrealized Profit Extension or Drawdown Band */}
+                                  {isPos && valW > invW && (
+                                    <rect
+                                      x={PL + invW}
+                                      y={cy}
+                                      width={Math.max(2, valW - invW)}
+                                      height={barH}
+                                      rx={3}
+                                      fill="var(--profit-green, #10b981)"
+                                      opacity={0.9}
+                                    />
+                                  )}
+                                  {!isPos && invW > valW && (
+                                    <rect
+                                      x={PL + valW}
+                                      y={cy}
+                                      width={Math.max(2, invW - valW)}
+                                      height={barH}
+                                      rx={3}
+                                      fill="color-mix(in srgb, var(--loss-red, #ef4444) 24%, transparent)"
+                                      stroke="var(--loss-red, #ef4444)"
+                                      strokeDasharray="3 2"
+                                      strokeWidth={1}
+                                    />
+                                  )}
+
+                                  {isSel && (
+                                    <rect
+                                      x={PL - 1}
+                                      y={cy - 1}
+                                      width={Math.max(valW, invW) + 2}
+                                      height={barH + 2}
+                                      rx={5}
+                                      fill="none"
+                                      stroke="var(--text-primary)"
+                                      strokeWidth={1.3}
+                                    />
+                                  )}
+
+                                  <text
+                                    x={PL + Math.max(valW, invW) + 8}
+                                    y={cy + barH * 0.72}
+                                    fill={isSel ? 'var(--text-primary)' : 'var(--text-secondary)'}
+                                    fontSize="11"
+                                    fontWeight="700"
+                                    className="mono"
+                                  >
+                                    {formatCurrency(h.value)}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                            {/* Bottom Legend */}
+                            <g transform={`translate(${PL}, ${310 - 10})`} className="mono" fontSize="10" fill="var(--text-muted)">
+                              <rect x="0" y="-8" width="10" height="8" rx="2" fill="color-mix(in srgb, var(--color-accent, #6366f1) 55%, var(--bg-card))" />
+                              <text x="15" y="-1">Invested Capital</text>
+                              <rect x="130" y="-8" width="10" height="8" rx="2" fill="var(--profit-green, #10b981)" />
+                              <text x="145" y="-1">Unrealized Gain</text>
+                              <rect x="255" y="-8" width="10" height="8" rx="2" fill="color-mix(in srgb, var(--loss-red, #ef4444) 24%, transparent)" stroke="var(--loss-red, #ef4444)" strokeWidth="1" />
+                              <text x="270" y="-1">Drawdown vs Cost</text>
+                            </g>
+                          </>
+                        );
+                      })()}
+                    </svg>
+                  </div>
+
+                  {/* Right: Return Attribution (bps impact on Equity Book) */}
+                  <div className="fa-sectors-vis-panel">
+                    <div className="fa-sectors-vis-head">
+                      <span className="fa-overview-title" style={{ fontSize: '13px' }}>Return Attribution (bps)</span>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        Weight × Return impact
+                      </span>
+                    </div>
+                    <svg
+                      className="fa-sector-treemap-svg"
+                      viewBox="0 0 420 310"
+                      preserveAspectRatio="xMidYMid meet"
+                      role="img"
+                      aria-label="Top 8 holdings return attribution in basis points"
+                    >
+                      {(() => {
+                        const MID_X = 225;
+                        const MAX_HALF = 115;
+                        const PT = 14;
+                        const PB = 26;
+                        const sortedAttr = [...holdingsAnalytics.items].sort((a, b) => b.contributionBps - a.contributionBps);
+                        const rowH = (310 - PT - PB) / sortedAttr.length;
+
+                        return (
+                          <>
+                            <line
+                              x1={MID_X}
+                              y1={PT - 4}
+                              x2={MID_X}
+                              y2={310 - PB + 4}
+                              stroke="var(--border-strong, rgba(148,163,184,0.35))"
+                              strokeDasharray="3 3"
+                            />
+                            {sortedAttr.map((h, i) => {
+                              const y = PT + i * rowH;
+                              const barH = Math.min(18, rowH * 0.54);
+                              const cy = y + (rowH - barH) / 2;
+                              const w = Math.max(3, (Math.abs(h.contributionBps) / holdingsAnalytics.maxAbsBps) * MAX_HALF);
+                              const isPos = h.contributionBps >= 0;
+                              const isSel = activeHoldingKey === h.symbol;
+                              const isDim = Boolean(activeHoldingKey && !isSel);
+                              const color = isPos ? 'var(--profit-green, #10b981)' : 'var(--loss-red, #ef4444)';
+
+                              return (
+                                <g
+                                  key={h.symbol}
+                                  opacity={isDim ? 0.32 : 1}
+                                  style={{ cursor: 'pointer', transition: 'opacity 0.16s ease' }}
+                                  onMouseEnter={() => setHoveredHoldingSym(h.symbol)}
+                                  onMouseLeave={() => setHoveredHoldingSym(null)}
+                                  onClick={() => setPinnedHoldingSym(prev => (prev === h.symbol ? null : h.symbol))}
+                                >
+                                  <text
+                                    x={96}
+                                    y={cy + barH * 0.74}
+                                    textAnchor="end"
+                                    fill={isSel ? 'var(--accent-cyan)' : 'var(--text-primary)'}
+                                    fontSize="11"
+                                    fontWeight="800"
+                                    className="mono"
+                                  >
+                                    {h.symbol}
+                                  </text>
+                                  <rect
+                                    x={isPos ? MID_X : MID_X - w}
+                                    y={cy}
+                                    width={w}
+                                    height={barH}
+                                    rx={4}
+                                    fill={color}
+                                    opacity={isSel ? 1 : 0.82}
+                                  />
+                                  <text
+                                    x={isPos ? MID_X + w + 6 : MID_X - w - 6}
+                                    y={cy + barH * 0.74}
+                                    textAnchor={isPos ? 'start' : 'end'}
+                                    fill={color}
+                                    fontSize="10.5"
+                                    fontWeight="700"
+                                    className="mono"
+                                  >
+                                    {h.contributionBps >= 0 ? '+' : ''}{h.contributionBps.toFixed(0)} bps
+                                  </text>
+                                </g>
+                              );
+                            })}
+                            <text x={MID_X} y={310 - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="10" className="mono">
+                              0 bps baseline contribution to direct equity return
+                            </text>
+                          </>
+                        );
+                      })()}
+                    </svg>
+                  </div>
+                </div>
+
+                {/* 8 Ranked Conviction Cards Grid */}
+                <div className="fa-sectors-matrix-header">
+                  <span className="fa-overview-title" style={{ fontSize: '13.5px' }}>
+                    Ranked Conviction Cards &amp; 15% Single-Stock Risk Guardrail
+                  </span>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    Amber tick marks 15% single-stock weight in Equity Book
+                  </span>
+                </div>
+                <div className="fa-holdings-grid">
+                  {holdingsAnalytics.items.map(h => {
+                    const isFocused = activeHoldingKey === h.symbol;
+                    const barPct = Math.min(100, (h.eqPct / holdingsAnalytics.barScaleMaxEq) * 100);
+                    const capPct = Math.min(98, (15 / holdingsAnalytics.barScaleMaxEq) * 100);
+
+                    return (
+                      <div
+                        key={h.symbol}
+                        className={`fa-holding-item ${h.isConcentrated ? 'is-concentrated' : ''} ${isFocused ? 'active' : ''}`}
+                        onMouseEnter={() => setHoveredHoldingSym(h.symbol)}
+                        onMouseLeave={() => setHoveredHoldingSym(null)}
+                        onClick={() => setPinnedHoldingSym(prev => (prev === h.symbol ? null : h.symbol))}
+                      >
+                        <div className="fa-holding-top">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                            <span className="mono fa-sector-rank">#{h.rank}</span>
+                            <InstrumentLogo symbol={h.symbol} type="equity" size={26} />
+                            <div style={{ minWidth: 0 }}>
+                              <div className="mono fa-holding-sym">{h.symbol}</div>
+                              <div className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                {h.eqPct.toFixed(1)}% Eq · {h.aumPct.toFixed(1)}% AUM
+                              </div>
+                            </div>
+                          </div>
+                          <span className={`badge ${getPnlClass(h.returnPct)}`} style={{ fontSize: '11px' }}>
+                            {formatPercent(h.returnPct)}
+                          </span>
+                        </div>
+
+                        <div className="fa-holding-val-row mono">
+                          <div>
+                            <div className="fa-overview-label">MARKET VALUE</div>
+                            <div className="fa-holding-val">{formatCurrency(h.value)}</div>
+                          </div>
+                          <div style={{ textAlign: 'right' }}>
+                            <div className="fa-overview-label">UNREALIZED P&amp;L</div>
+                            <div className={getPnlClass(h.pnl)} style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                              {h.pnl >= 0 ? '+' : ''}{formatCurrency(h.pnl)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="fa-progress-bar-bg fa-sector-bar-track">
+                          <div
+                            className="fa-progress-bar-fill"
+                            style={{
+                              width: `${barPct}%`,
+                              background: h.isConcentrated ? 'var(--accent-amber, #f59e0b)' : 'var(--accent-cyan, #06b6d4)',
+                            }}
+                          />
+                          <div
+                            className="fa-sector-cap-marker"
+                            style={{ left: `${capPct}%` }}
+                            title="15% Single-Stock Concentration Guardrail"
+                          />
+                        </div>
+
+                        <div className="fa-holding-bottom mono">
+                          <span style={{ color: 'var(--text-secondary)' }}>
+                            Attribution: <strong style={{ color: h.contributionBps >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                              {h.contributionBps >= 0 ? '+' : ''}{h.contributionBps.toFixed(0)} bps
+                            </strong>
+                          </span>
+                          {h.isConcentrated ? (
+                            <span style={{ color: 'var(--accent-amber)', display: 'inline-flex', alignItems: 'center', gap: '3px', fontWeight: 700 }}>
+                              <AlertTriangle size={11} /> &ge;15% Cap
+                            </span>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)' }}>Inv {formatCurrency(h.invested)}</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
