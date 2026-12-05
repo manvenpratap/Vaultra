@@ -894,6 +894,36 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_07_options_matrix_all_tabs_zero_crash(self) -> None:
+        """Click every OptionsMatrix sub-tab (clock, apex, chain, carry, rsi, volsurf) and assert zero runtime errors."""
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            ctx = browser.new_context(viewport={"width": 1440, "height": 960})
+            page = ctx.new_page()
+            page._console_errors = []
+            page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
+
+            page.goto(f"{BASE_URL}/lab/options", wait_until="networkidle", timeout=30000)
+            tabs = page.locator("button.om-cockpit-tab:visible, button.om-tab-btn:visible")
+            tabs.first.wait_for(state="visible", timeout=15000)
+            count = tabs.count()
+            self.assertGreaterEqual(count, 6, f"Expected all 6 OptionsMatrix tabs, saw {count}")
+
+            for i in range(count):
+                tabs.nth(i).click()
+                page.wait_for_timeout(450)
+                body_text = (page.locator("body").inner_text() or "").lower()
+                self.assertNotIn("cannot read properties of null", body_text)
+                self.assertNotIn("something went wrong", body_text)
+
+            assert_no_critical_errors(page)
+            ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

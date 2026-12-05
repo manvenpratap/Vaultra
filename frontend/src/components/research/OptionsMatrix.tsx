@@ -968,23 +968,6 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
             </div>
           </div>
 
-          {chainData.chain_sanity?.atm_benchmark && (
-            <div className="om-sanity-strip">
-              <span className="om-sanity-pill mono">
-                ATM 0.4·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_call_04)}</strong> vs Mkt{' '}
-                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_call)}</strong>
-              </span>
-              <span className="om-sanity-pill mono">
-                Straddle 0.8·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_straddle_08)}</strong> vs Mkt{' '}
-                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_straddle)}</strong>{' '}
-                ({chainData.chain_sanity.atm_benchmark.straddle_diff_pct > 0 ? '+' : ''}{chainData.chain_sanity.atm_benchmark.straddle_diff_pct}%)
-              </span>
-              <span className={`om-sanity-pill mono ${chainData.chain_sanity.parity_anomalies_count > 0 ? 'warn' : ''}`}>
-                Put–Call Parity Anomalies: <strong>{chainData.chain_sanity.parity_anomalies_count}</strong>
-              </span>
-            </div>
-          )}
-
           <div className="om-table-container">
             <table className="om-data-table">
               <thead>
@@ -1448,7 +1431,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
             </div>
           )}
 
-          {chainData.chain_sanity?.atm_benchmark && (
+          {chainData?.chain_sanity?.atm_benchmark && (
             <div className="om-sanity-strip">
               <span className="om-sanity-pill mono">
                 ATM 0.4·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_call_04)}</strong> vs Mkt{' '}
@@ -1585,23 +1568,6 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               <span className="om-overview-val font-mono text-amber">{carryData.average_carry_pct}% p.a.</span>
             </div>
           </div>
-
-          {chainData.chain_sanity?.atm_benchmark && (
-            <div className="om-sanity-strip">
-              <span className="om-sanity-pill mono">
-                ATM 0.4·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_call_04)}</strong> vs Mkt{' '}
-                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_call)}</strong>
-              </span>
-              <span className="om-sanity-pill mono">
-                Straddle 0.8·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_straddle_08)}</strong> vs Mkt{' '}
-                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_straddle)}</strong>{' '}
-                ({chainData.chain_sanity.atm_benchmark.straddle_diff_pct > 0 ? '+' : ''}{chainData.chain_sanity.atm_benchmark.straddle_diff_pct}%)
-              </span>
-              <span className={`om-sanity-pill mono ${chainData.chain_sanity.parity_anomalies_count > 0 ? 'warn' : ''}`}>
-                Put–Call Parity Anomalies: <strong>{chainData.chain_sanity.parity_anomalies_count}</strong>
-              </span>
-            </div>
-          )}
 
           <div className="om-table-container">
             <table className="om-data-table">
@@ -1917,23 +1883,6 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               </div>
             );
           })()}
-
-          {chainData.chain_sanity?.atm_benchmark && (
-            <div className="om-sanity-strip">
-              <span className="om-sanity-pill mono">
-                ATM 0.4·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_call_04)}</strong> vs Mkt{' '}
-                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_call)}</strong>
-              </span>
-              <span className="om-sanity-pill mono">
-                Straddle 0.8·σ√T·S: <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.approx_straddle_08)}</strong> vs Mkt{' '}
-                <strong>{formatCurrency(chainData.chain_sanity.atm_benchmark.market_atm_straddle)}</strong>{' '}
-                ({chainData.chain_sanity.atm_benchmark.straddle_diff_pct > 0 ? '+' : ''}{chainData.chain_sanity.atm_benchmark.straddle_diff_pct}%)
-              </span>
-              <span className={`om-sanity-pill mono ${chainData.chain_sanity.parity_anomalies_count > 0 ? 'warn' : ''}`}>
-                Put–Call Parity Anomalies: <strong>{chainData.chain_sanity.parity_anomalies_count}</strong>
-              </span>
-            </div>
-          )}
 
           <div className="om-table-container">
             <table className="om-data-table rsi-matrix-table">
