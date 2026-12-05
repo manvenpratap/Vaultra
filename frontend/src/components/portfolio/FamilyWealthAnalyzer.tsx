@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as d3 from 'd3';
 import { 
   Layers, 
@@ -23,11 +24,24 @@ import { BrokerLogo } from '../accounts/BrokerLogo';
 import { CapitalSankeyFlow } from '../common/CapitalSankeyFlow';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 import { useRegisterSectionGuide } from '../../context/guideStore';
+import { GrowthTrajectoryChart, GrowthTrajectoryData } from './GrowthTrajectoryChart';
 import './FamilyWealthAnalyzer.css';
+
+type AnalyzerSection = 'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey';
+
+const ANALYZER_ROUTES: Record<AnalyzerSection, string> = {
+  overview: '/portfolio/analyzer',
+  allocation: '/portfolio/analyzer/allocation',
+  vaults: '/portfolio/analyzer/vaults',
+  sectors: '/portfolio/analyzer/sectors',
+  holdings: '/portfolio/analyzer/holdings',
+  sankey: '/portfolio/analyzer/sankey',
+};
 
 interface FamilyWealthAnalyzerProps {
   analyzerData: any;
-  initialSection?: 'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey';
+  initialSection?: AnalyzerSection;
+  trajectoryData?: GrowthTrajectoryData | null;
   onSelectAccountScope?: (accountId: string) => void;
   onSwitchToRebalance?: (accountId?: string) => void;
   onSwitchToAllocationEditor?: (accountId?: string) => void;
@@ -60,13 +74,15 @@ const TREEMAP_HEIGHT = 380;
 export function FamilyWealthAnalyzer({
   analyzerData,
   initialSection,
+  trajectoryData,
   onSelectAccountScope,
   onSwitchToRebalance,
   onSwitchToAllocationEditor
 }: FamilyWealthAnalyzerProps) {
-  const [activeSection, setActiveSection] = useState<'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey'>(initialSection || 'overview');
+  const navigate = useNavigate();
+  const [activeSection, setActiveSection] = useState<AnalyzerSection>(initialSection || 'overview');
 
-  const analyzerGuideMap: Record<typeof activeSection, string> = {
+  const analyzerGuideMap: Record<AnalyzerSection, string> = {
     overview: 'analyzerOverview',
     allocation: 'analyzerAllocation',
     vaults: 'analyzerVaults',
@@ -82,6 +98,11 @@ export function FamilyWealthAnalyzer({
       setActiveSection(initialSection);
     }
   }, [initialSection]);
+
+  const handleSectionSelect = (section: AnalyzerSection) => {
+    setActiveSection(section);
+    navigate(ANALYZER_ROUTES[section]);
+  };
   const [donutViewMode, setDonutViewMode] = useState<'orbit' | 'matrix'>('orbit');
   const [hoveredSlice, setHoveredSlice] = useState<'stocks' | 'mf' | 'cash' | null>(null);
   const [treemapMode, setTreemapMode] = useState<'vaults' | 'holdings'>('vaults');
@@ -289,45 +310,64 @@ export function FamilyWealthAnalyzer({
   const totalPeriodicSip = analyzerData.periodic_sip_commitment ?? accounts.reduce((sum: number, acc: any) => sum + (acc.periodic_sip_commitment ?? acc.sip_commitment ?? 0), 0);
   const hasWeeklySip = Boolean(analyzerData.has_weekly_sip || accounts.some((acc: any) => acc.has_weekly_sip));
   const topHoldings = (analyzerData.top_holdings || []).slice(0, 8);
+  const sectorList = analyzerData.sector_breakdown || [];
   const yieldStats = analyzerData.yield_by_asset_class || {};
+
+  // Overview executive synthesis metrics (strictly derived from live analyzerData)
+  const runwayMonths = totalSipCommitment > 0 ? cashVal / totalSipCommitment : null;
+  const topVault = accounts.length > 0
+    ? [...accounts].sort((a: any, b: any) => (b.total_account_value || 0) - (a.total_account_value || 0))[0]
+    : null;
+  const concentratedSectors = sectorList.filter((s: any) => Number(s.percentage || 0) >= 25);
+  const topSector = sectorList[0] || null;
+  const secondSector = sectorList[1] || null;
+  const leadHolding = topHoldings[0] || null;
+  const top5SharePct = topHoldings.slice(0, 5).reduce((sum: number, h: any) => sum + (totalValue > 0 ? ((h.value || 0) / totalValue) * 100 : 0), 0);
+  const ltcgHarvestCapacity = accounts.length * 125000;
 
   return (
     <div className="family-analyzer-container">
       {/* ── Section Navigator Pills ── */}
       <div className="fa-nav-strip">
         <button 
+          type="button"
           className={`fa-nav-pill ${activeSection === 'overview' ? 'active' : ''}`}
-          onClick={() => setActiveSection('overview')}
+          onClick={() => handleSectionSelect('overview')}
         >
           <Activity size={14} /> Executive Brief
         </button>
         <button 
+          type="button"
           className={`fa-nav-pill ${activeSection === 'allocation' ? 'active' : ''}`}
-          onClick={() => setActiveSection('allocation')}
+          onClick={() => handleSectionSelect('allocation')}
         >
           <PieChart size={14} /> Asset Allocation &amp; Drift
         </button>
         <button 
+          type="button"
           className={`fa-nav-pill ${activeSection === 'vaults' ? 'active' : ''}`}
-          onClick={() => setActiveSection('vaults')}
+          onClick={() => handleSectionSelect('vaults')}
         >
           <ShieldCheck size={14} /> Multi-Vault Family Matrix ({accounts.length})
         </button>
         <button 
+          type="button"
           className={`fa-nav-pill ${activeSection === 'sectors' ? 'active' : ''}`}
-          onClick={() => setActiveSection('sectors')}
+          onClick={() => handleSectionSelect('sectors')}
         >
           <Layers size={14} /> Sector Exposure &amp; Concentration Matrix
         </button>
         <button 
+          type="button"
           className={`fa-nav-pill ${activeSection === 'holdings' ? 'active' : ''}`}
-          onClick={() => setActiveSection('holdings')}
+          onClick={() => handleSectionSelect('holdings')}
         >
           <TrendingUp size={14} /> Top Family Holdings ({topHoldings.length})
         </button>
         <button 
+          type="button"
           className={`fa-nav-pill ${activeSection === 'sankey' ? 'active' : ''}`}
-          onClick={() => setActiveSection('sankey')}
+          onClick={() => handleSectionSelect('sankey')}
         >
           <GitCommit size={14} /> Kinetic Capital Flow
         </button>
@@ -336,87 +376,253 @@ export function FamilyWealthAnalyzer({
         </div>
       </div>
 
-      {/* ── Executive Command Banner (Always Visible) ── */}
-      <div className="fa-hero-card">
-        <div className="fa-hero-left">
-          <div>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent, #9ba1ff)', letterSpacing: '0.02em', marginBottom: '4px' }}>
-              Consolidated family wealth audit · {accounts.length} active broker vaults
-            </div>
-            <div className="fa-hero-kpi-row">
-              <span className="mono fa-hero-val">{formatCurrency(totalValue)}</span>
-              <span className={`mono fa-hero-pnl-pill ${isProfit ? 'profit' : 'loss'}`}>
-                {isProfit ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
-                {formatPercent(totalPnlPct)} ({formatCurrency(totalPnl)})
-              </span>
-            </div>
-          </div>
-
-          <div className="fa-hero-substats">
-            <div className="fa-stat-box">
-              <div className="fa-stat-label">INVESTED CAPITAL</div>
-              <div className="mono fa-stat-val">{formatCurrency(totalInvested)}</div>
-            </div>
-            <div className="fa-stat-box">
-              <div className="fa-stat-label">
-                MONTHLY SIP RUN-RATE
-                {hasWeeklySip && (
-                  <span style={{ fontSize: '10px', marginLeft: '4px', color: 'var(--accent-amber)', fontWeight: 700 }} title="Normalized monthly equivalent including weekly SIP schedules">
-                    (Norm.)
-                  </span>
-                )}
-              </div>
-              <div className="mono fa-stat-val" style={{ color: 'var(--color-accent, #9ba1ff)' }}>
-                {formatCurrency(totalSipCommitment)}/mo
-              </div>
-              {hasWeeklySip && (
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }} title={`Aggregated periodic installment amount: ${formatCurrency(totalPeriodicSip)}`}>
-                  Includes weekly SIPs normalized ({formatCurrency(totalPeriodicSip)} periodic)
+      {/* ── SECTION: EXECUTIVE BRIEF OVERVIEW ── */}
+      {activeSection === 'overview' && (
+        <div className="fa-overview-stack" data-testid="analyzer-overview-section">
+          {/* Executive Command Banner */}
+          <div className="fa-hero-card">
+            <div className="fa-hero-left">
+              <div>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent, #9ba1ff)', letterSpacing: '0.02em', marginBottom: '4px' }}>
+                  Consolidated family wealth audit · {accounts.length} active broker vaults
                 </div>
-              )}
-            </div>
-            <div className="fa-stat-box">
-              <div className="fa-stat-label">MUTUAL FUNDS YIELD</div>
-              <div className="mono fa-stat-val" style={{ color: 'var(--accent-lime)' }}>
-                {yieldStats['Mutual Funds'] ? `+${yieldStats['Mutual Funds']}%` : 'N/A'}
+                <div className="fa-hero-kpi-row">
+                  <span className="mono fa-hero-val">{formatCurrency(totalValue)}</span>
+                  <span className={`mono fa-hero-pnl-pill ${isProfit ? 'profit' : 'loss'}`}>
+                    {isProfit ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                    {formatPercent(totalPnlPct)} ({formatCurrency(totalPnl)})
+                  </span>
+                </div>
               </div>
-            </div>
-            <div className="fa-stat-box">
-              <div className="fa-stat-label">EQUITIES YIELD</div>
-              <div className={`mono fa-stat-val ${getPnlClass(yieldStats['Equities'] || 0)}`}>
-                {yieldStats['Equities'] ? `${yieldStats['Equities']}%` : 'N/A'}
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Health Score Dial Widget */}
-        <div className="fa-health-dial">
-          <div className="fa-dial-wrapper">
-            <svg width="110" height="110" viewBox="0 0 110 110">
-              <circle cx="55" cy="55" r="44" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
-              <circle 
-                cx="55" cy="55" r="44" 
-                fill="none" 
-                stroke={healthColor} 
-                strokeWidth="9" 
-                strokeLinecap="round"
-                strokeDasharray={dialCircumference}
-                strokeDashoffset={dialDashoffset}
-                style={{ transform: 'rotate(-90deg)', transformOrigin: 'center', transition: 'stroke-dashoffset 0.8s ease' }}
-              />
-            </svg>
-            <div className="fa-dial-center-text">
-              <span className="mono fa-dial-score" style={{ color: healthColor }}>{healthScore}</span>
-              <span className="fa-dial-sublabel">/ 100</span>
+              <div className="fa-hero-substats">
+                <div className="fa-stat-box">
+                  <div className="fa-stat-label">INVESTED CAPITAL</div>
+                  <div className="mono fa-stat-val">{formatCurrency(totalInvested)}</div>
+                </div>
+                <div className="fa-stat-box">
+                  <div className="fa-stat-label">
+                    MONTHLY SIP RUN-RATE
+                    {hasWeeklySip && (
+                      <span style={{ fontSize: '10px', marginLeft: '4px', color: 'var(--accent-amber)', fontWeight: 700 }} title="Normalized monthly equivalent including weekly SIP schedules">
+                        (Norm.)
+                      </span>
+                    )}
+                  </div>
+                  <div className="mono fa-stat-val" style={{ color: 'var(--color-accent, #9ba1ff)' }}>
+                    {formatCurrency(totalSipCommitment)}/mo
+                  </div>
+                  {hasWeeklySip && (
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }} title={`Aggregated periodic installment amount: ${formatCurrency(totalPeriodicSip)}`}>
+                      Includes weekly SIPs normalized ({formatCurrency(totalPeriodicSip)} periodic)
+                    </div>
+                  )}
+                </div>
+                <div className="fa-stat-box">
+                  <div className="fa-stat-label">MUTUAL FUNDS YIELD</div>
+                  <div className="mono fa-stat-val" style={{ color: 'var(--accent-lime)' }}>
+                    {yieldStats['Mutual Funds'] ? `+${yieldStats['Mutual Funds']}%` : 'N/A'}
+                  </div>
+                </div>
+                <div className="fa-stat-box">
+                  <div className="fa-stat-label">EQUITIES YIELD</div>
+                  <div className={`mono fa-stat-val ${getPnlClass(yieldStats['Equities'] || 0)}`}>
+                    {yieldStats['Equities'] ? `${yieldStats['Equities']}%` : 'N/A'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Health Score Dial Widget */}
+            <div className="fa-health-dial">
+              <div className="fa-dial-wrapper">
+                <svg width="110" height="110" viewBox="0 0 110 110">
+                  <circle cx="55" cy="55" r="44" fill="none" stroke="var(--border-subtle, rgba(148,163,184,0.22))" strokeWidth="9" />
+                  <circle 
+                    cx="55" cy="55" r="44" 
+                    fill="none" 
+                    stroke={healthColor} 
+                    strokeWidth="9" 
+                    strokeLinecap="round"
+                    strokeDasharray={dialCircumference}
+                    strokeDashoffset={dialDashoffset}
+                    style={{ transform: 'rotate(-90deg)', transformOrigin: 'center', transition: 'stroke-dashoffset 0.8s ease' }}
+                  />
+                </svg>
+                <div className="fa-dial-center-text">
+                  <span className="mono fa-dial-score" style={{ color: healthColor }}>{healthScore}</span>
+                  <span className="fa-dial-sublabel">/ 100</span>
+                </div>
+              </div>
+              <span className="fa-dial-rating" style={{ color: healthColor }}>{healthRating}</span>
             </div>
           </div>
-          <span className="fa-dial-rating" style={{ color: healthColor }}>{healthRating}</span>
+
+          {/* Executive Pillar Brief Grid — High-Level Summary with Deep-Dive Links */}
+          <div className="fa-overview-grid">
+            {/* Pillar 1: Asset Mix & Drift */}
+            <div className="glass-card fa-overview-card">
+              <div className="fa-overview-card-head">
+                <div className="fa-overview-title-wrap">
+                  <PieChart size={16} color="var(--accent-amber)" />
+                  <h3 className="fa-overview-title">Asset Mix &amp; Target Drift</h3>
+                </div>
+                <span className={`fa-drift-chip ${hasSignificantDrift ? 'drift' : 'aligned'}`}>
+                  {hasSignificantDrift ? `Max Drift ${maxDrift}%` : 'Within Band'}
+                </span>
+              </div>
+              <div className="fa-overview-mini-bar" aria-label="Asset mix proportion bar">
+                <div style={{ width: `${stocksPct.toFixed(1)}%`, background: 'var(--accent-amber)' }} title={`Equities: ${stocksPct.toFixed(1)}%`} />
+                <div style={{ width: `${mfPct.toFixed(1)}%`, background: 'var(--accent-lime)' }} title={`Mutual Funds: ${mfPct.toFixed(1)}%`} />
+                <div style={{ width: `${cashPct.toFixed(1)}%`, background: 'var(--accent-cyan)' }} title={`Cash: ${cashPct.toFixed(1)}%`} />
+              </div>
+              <div className="fa-overview-metrics mono">
+                <div>
+                  <span className="fa-overview-label">EQUITIES ({stocksPct.toFixed(1)}%)</span>
+                  <span className="fa-overview-val">{formatCurrency(stocksVal)}</span>
+                </div>
+                <div>
+                  <span className="fa-overview-label">MUTUAL FUNDS ({mfPct.toFixed(1)}%)</span>
+                  <span className="fa-overview-val">{formatCurrency(mfVal)}</span>
+                </div>
+                <div>
+                  <span className="fa-overview-label">LIQUID CASH ({cashPct.toFixed(1)}%)</span>
+                  <span className="fa-overview-val">{formatCurrency(cashVal)}</span>
+                </div>
+              </div>
+              <div className="fa-overview-card-foot">
+                <span className="fa-overview-footnote">
+                  Drift vs target: Eq {equityDrift > 0 ? '+' : ''}{equityDrift}% · MF {mfDrift > 0 ? '+' : ''}{mfDrift}%
+                </span>
+                <button type="button" className="fa-overview-cta" onClick={() => handleSectionSelect('allocation')}>
+                  Allocation &amp; Treemap <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+
+            {/* Pillar 2: Multi-Vault Network & Liquidity */}
+            <div className="glass-card fa-overview-card">
+              <div className="fa-overview-card-head">
+                <div className="fa-overview-title-wrap">
+                  <ShieldCheck size={16} color="var(--color-accent, #9ba1ff)" />
+                  <h3 className="fa-overview-title">Multi-Vault Balance</h3>
+                </div>
+                <span className="mono fa-vault-share-badge">{accounts.length} Vaults</span>
+              </div>
+              <div className="fa-overview-metrics mono">
+                <div>
+                  <span className="fa-overview-label">TOP CONTRIBUTOR</span>
+                  <span className="fa-overview-val">
+                    {topVault ? `${topVault.label} (${topVault.share_of_family_wealth_pct}%)` : '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="fa-overview-label">SIP LIQUIDITY RUNWAY</span>
+                  <span className="fa-overview-val" style={{ color: runwayMonths !== null && runwayMonths < 2 ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
+                    {runwayMonths !== null ? `${runwayMonths.toFixed(1)} mo` : 'No active SIP'}
+                  </span>
+                </div>
+                <div>
+                  <span className="fa-overview-label">FY LTCG EXEMPT POOL</span>
+                  <span className="fa-overview-val">{formatCurrency(ltcgHarvestCapacity)}</span>
+                </div>
+              </div>
+              <div className="fa-overview-card-foot">
+                <span className="fa-overview-footnote">
+                  ₹1.25L annual LTCG exemption multiplied across {accounts.length} PAN vault{accounts.length === 1 ? '' : 's'}
+                </span>
+                <button type="button" className="fa-overview-cta" onClick={() => handleSectionSelect('vaults')}>
+                  Vault Matrix <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+
+            {/* Pillar 3: Sector Concentration Watch */}
+            <div className="glass-card fa-overview-card">
+              <div className="fa-overview-card-head">
+                <div className="fa-overview-title-wrap">
+                  <Layers size={16} color="var(--accent-cyan)" />
+                  <h3 className="fa-overview-title">Sector Concentration Watch</h3>
+                </div>
+                <span className={`fa-drift-chip ${concentratedSectors.length > 0 ? 'drift' : 'aligned'}`}>
+                  {concentratedSectors.length > 0 ? `${concentratedSectors.length} Above 25%` : 'Balanced'}
+                </span>
+              </div>
+              <div className="fa-overview-metrics mono">
+                <div>
+                  <span className="fa-overview-label">#1 SECTOR EXPOSURE</span>
+                  <span className="fa-overview-val">
+                    {topSector ? `${topSector.sector} (${topSector.percentage}%)` : '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="fa-overview-label">#2 SECTOR EXPOSURE</span>
+                  <span className="fa-overview-val">
+                    {secondSector ? `${secondSector.sector} (${secondSector.percentage}%)` : '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="fa-overview-label">SECTORS TRACKED</span>
+                  <span className="fa-overview-val">{sectorList.length}</span>
+                </div>
+              </div>
+              <div className="fa-overview-card-foot">
+                <span className="fa-overview-footnote">
+                  {topSector ? `${formatCurrency(topSector.value)} deployed in ${topSector.sector}` : 'Direct demat equity sector breakdown'}
+                </span>
+                <button type="button" className="fa-overview-cta" onClick={() => handleSectionSelect('sectors')}>
+                  Sector Exposure <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+
+            {/* Pillar 4: Top Equity Leaders & Capital Flow */}
+            <div className="glass-card fa-overview-card">
+              <div className="fa-overview-card-head">
+                <div className="fa-overview-title-wrap">
+                  <TrendingUp size={16} color="var(--profit-green)" />
+                  <h3 className="fa-overview-title">Leaders &amp; Capital Flow</h3>
+                </div>
+                <span className="mono fa-vault-share-badge">Top 5: {top5SharePct.toFixed(1)}%</span>
+              </div>
+              <div className="fa-overview-metrics mono">
+                <div>
+                  <span className="fa-overview-label">#1 EQUITY HOLDING</span>
+                  <span className="fa-overview-val">
+                    {leadHolding ? `${leadHolding.symbol} · ${formatCurrency(leadHolding.value)}` : '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="fa-overview-label">LEADER RETURN</span>
+                  <span className={`fa-overview-val ${leadHolding ? getPnlClass(leadHolding.return_pct) : ''}`}>
+                    {leadHolding ? formatPercent(leadHolding.return_pct) : '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="fa-overview-label">TRACKED LEADERS</span>
+                  <span className="fa-overview-val">{topHoldings.length} stocks</span>
+                </div>
+              </div>
+              <div className="fa-overview-card-foot">
+                <button type="button" className="fa-overview-cta" onClick={() => handleSectionSelect('holdings')}>
+                  Top Holdings <ArrowRight size={13} />
+                </button>
+                <button type="button" className="fa-overview-cta" onClick={() => handleSectionSelect('sankey')}>
+                  Sankey Flow <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Growth Trajectory & 20Y SIP Compounding Model (Overview Only) */}
+          {trajectoryData && (
+            <GrowthTrajectoryChart data={trajectoryData} />
+          )}
         </div>
-      </div>
+      )}
 
       {/* ── SECTION: ASSET ALLOCATION DONUT MATRIX (FULL WIDTH) ── */}
-      {(activeSection === 'overview' || activeSection === 'allocation') && (
+      {activeSection === 'allocation' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '100%' }}>
           {/* Interactive Donut Matrix Card (Full Width) */}
           <div className="glass-card stat-card-amber fa-donut-card w-full" style={{ padding: '24px', width: '100%' }}>
@@ -1242,8 +1448,8 @@ export function FamilyWealthAnalyzer({
       )}
 
       {/* ── SECTION: MULTI-VAULT FAMILY CAPITAL MATRIX ── */}
-      {(activeSection === 'overview' || activeSection === 'vaults') && (
-        <div className="glass-card stat-card-purple" style={{ padding: '24px' }}>
+      {activeSection === 'vaults' && (
+        <div className="glass-card stat-card-purple" style={{ padding: '24px' }} data-testid="analyzer-vaults-section">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
             <div>
               <h3 className="section-title">Connected Vault Distribution &amp; Risk Spread</h3>
@@ -1341,8 +1547,8 @@ export function FamilyWealthAnalyzer({
       )}
 
       {/* ── SECTION: TOP HOLDINGS & CROSS-FUND DUPLICATION ── */}
-      {(activeSection === 'overview' || activeSection === 'holdings') && (
-        <div className="glass-card" style={{ padding: '24px' }}>
+      {activeSection === 'holdings' && (
+        <div className="glass-card" style={{ padding: '24px' }} data-testid="analyzer-holdings-section">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div>
               <h3 className="section-title">Top 8 Equity Holdings Across All Vaults</h3>
@@ -1382,7 +1588,7 @@ export function FamilyWealthAnalyzer({
 
       {/* ── SECTION: SECTOR DEEP-DIVE RADAR ── */}
       {activeSection === 'sectors' && (
-        <div className="glass-card" style={{ padding: '24px' }}>
+        <div className="glass-card" style={{ padding: '24px' }} data-testid="analyzer-sectors-section">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
               <h3 className="section-title">Sector Exposure &amp; Concentration Matrix</h3>
@@ -1392,44 +1598,52 @@ export function FamilyWealthAnalyzer({
             </div>
           </div>
 
-          <div className="fa-sectors-grid">
-            {(analyzerData.sector_breakdown || []).map((sec: any) => {
-              const isConcentrated = sec.percentage >= 25;
-              return (
-                <div key={sec.sector} className="fa-sector-card" style={{ borderColor: isConcentrated ? 'var(--accent-amber)' : undefined }}>
-                  <div className="fa-sector-top">
-                    <span className="fa-sector-name">{sec.sector}</span>
-                    <div className="fa-sector-stats">
-                      <span className="mono" style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{formatCurrency(sec.value)}</span>
-                      <strong className="mono" style={{ color: isConcentrated ? 'var(--accent-amber)' : 'var(--accent-cyan)', fontSize: '13px' }}>
-                        {sec.percentage}%
-                      </strong>
+          {sectorList.length === 0 ? (
+            <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', border: '1px dashed var(--border-subtle)', borderRadius: '10px' }}>
+              No direct equity sector breakdown available for the selected vault scope.
+            </div>
+          ) : (
+            <div className="fa-sectors-grid">
+              {sectorList.map((sec: any) => {
+                const isConcentrated = sec.percentage >= 25;
+                return (
+                  <div key={sec.sector} className="fa-sector-card" style={{ borderColor: isConcentrated ? 'var(--accent-amber)' : undefined }}>
+                    <div className="fa-sector-top">
+                      <span className="fa-sector-name">{sec.sector}</span>
+                      <div className="fa-sector-stats">
+                        <span className="mono" style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{formatCurrency(sec.value)}</span>
+                        <strong className="mono" style={{ color: isConcentrated ? 'var(--accent-amber)' : 'var(--accent-cyan)', fontSize: '13px' }}>
+                          {sec.percentage}%
+                        </strong>
+                      </div>
                     </div>
-                  </div>
-                  <div className="fa-progress-bar-bg">
-                    <div 
-                      className="fa-progress-bar-fill" 
-                      style={{ 
-                        width: `${Math.min(sec.percentage * 3.5, 100)}%`, 
-                        background: isConcentrated ? 'var(--accent-amber)' : 'var(--accent-cyan)' 
-                      }} 
-                    />
-                  </div>
-                  {isConcentrated && (
-                    <div style={{ fontSize: '11px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                      <AlertTriangle size={12} /> High Sector Concentration Alert
+                    <div className="fa-progress-bar-bg">
+                      <div 
+                        className="fa-progress-bar-fill" 
+                        style={{ 
+                          width: `${Math.min(sec.percentage * 3.5, 100)}%`, 
+                          background: isConcentrated ? 'var(--accent-amber)' : 'var(--accent-cyan)' 
+                        }} 
+                      />
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    {isConcentrated && (
+                      <div style={{ fontSize: '11px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
+                        <AlertTriangle size={12} /> High Sector Concentration Alert
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
       {/* ── Section 6: Kinetic Capital Sankey Flow ── */}
       {activeSection === 'sankey' && (
-        <CapitalSankeyFlow analyzerData={analyzerData} totalWealth={totalValue} />
+        <div data-testid="analyzer-sankey-section">
+          <CapitalSankeyFlow analyzerData={analyzerData} totalWealth={totalValue} />
+        </div>
       )}
     </div>
   );

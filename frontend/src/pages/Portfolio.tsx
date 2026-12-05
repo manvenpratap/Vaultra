@@ -8,7 +8,6 @@ import { AuctionYieldScanner } from '../components/portfolio/AuctionYieldScanner
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/accounts/BrokerLogo';
 import { MFOverlapAnalyzer } from '../components/mf/MFOverlapAnalyzer';
-import { GrowthTrajectoryChart } from '../components/portfolio/GrowthTrajectoryChart';
 import { FamilyRebalancingSection } from '../components/portfolio/FamilyRebalancingSection';
 import { SmartSIPSweepModal } from '../components/mf/SmartSIPSweepModal';
 import { CASImporterModal } from '../components/mf/CASImporterModal';
@@ -3053,6 +3052,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                 <FamilyWealthAnalyzer
                   analyzerData={analyzerData}
                   initialSection={analyzerSection}
+                  trajectoryData={trajectoryData}
                   onSelectAccountScope={(accId) => {
                     setIndividualScope(accId);
                     handleSwitchTabAndScroll('holdings');
@@ -3070,9 +3070,6 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                   <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Loading Wealth Architecture &amp; Analytics...</div>
                   <div style={{ fontSize: '12px', marginTop: '4px' }}>Calculating multi-vault weights and exposure curves</div>
                 </div>
-              )}
-              {trajectoryData && (
-                <GrowthTrajectoryChart data={trajectoryData} />
               )}
             </div>
           )}

@@ -1092,6 +1092,68 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_12_wealth_projection_submenus_and_overview_isolation(self) -> None:
+        """Verify Wealth Projection Executive Brief overview summary and 1-to-1 isolation across all 5 submenus."""
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            ctx = browser.new_context(viewport={"width": 1440, "height": 960})
+            page = ctx.new_page()
+            page._console_errors = []
+            page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
+
+            # 1. Overview / Executive Brief (/portfolio/analyzer): true executive summary, NOT full child dumps
+            page.goto(f"{BASE_URL}/portfolio/analyzer", wait_until="networkidle", timeout=30000)
+            page.locator('[data-testid="analyzer-overview-section"]').wait_for(state="visible", timeout=20000)
+            self.assertEqual(page.locator('.fa-hero-card').count(), 1)
+            self.assertEqual(page.locator('.fa-overview-grid .fa-overview-card').count(), 4)
+            self.assertEqual(page.locator('h3:has-text("Asset Allocation Donut Matrix")').count(), 0)
+            self.assertEqual(page.locator('[data-testid="analyzer-vaults-section"]').count(), 0)
+            self.assertEqual(page.locator('[data-testid="analyzer-holdings-section"]').count(), 0)
+            self.assertEqual(page.locator('[data-testid="analyzer-sectors-section"]').count(), 0)
+            self.assertEqual(page.locator('[data-testid="analyzer-sankey-section"]').count(), 0)
+
+            # Check desktop zero horizontal overflow
+            ov_overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            self.assertLessEqual(ov_overflow, 2, f"Overview horizontal overflow: {ov_overflow}px")
+
+            # 2. Each dedicated submenu renders ONLY its own content (no hero banner, no growth trajectory leak, no sibling cards)
+            submenus = [
+                ("/portfolio/analyzer/allocation", 'h3:has-text("Asset Allocation Donut Matrix")'),
+                ("/portfolio/analyzer/vaults", '[data-testid="analyzer-vaults-section"]'),
+                ("/portfolio/analyzer/sectors", '[data-testid="analyzer-sectors-section"]'),
+                ("/portfolio/analyzer/holdings", '[data-testid="analyzer-holdings-section"]'),
+                ("/portfolio/analyzer/sankey", '[data-testid="analyzer-sankey-section"]'),
+            ]
+            for route, expected_sel in submenus:
+                page.goto(f"{BASE_URL}{route}", wait_until="networkidle", timeout=30000)
+                page.locator(expected_sel).wait_for(state="visible", timeout=20000)
+                self.assertEqual(page.locator('[data-testid="analyzer-overview-section"]').count(), 0, f"Overview leaked into {route}")
+                self.assertEqual(page.locator('.fa-hero-card').count(), 0, f"Hero banner leaked into {route}")
+                self.assertEqual(page.locator('.trajectory-container').count(), 0, f"Growth trajectory leaked into {route}")
+
+            # 3. Verify clicking pill tabs updates route URL cleanly
+            page.locator('.fa-nav-pill:has-text("Executive Brief")').click()
+            page.wait_for_url(f"{BASE_URL}/portfolio/analyzer", timeout=10000)
+            page.locator('[data-testid="analyzer-overview-section"]').wait_for(state="visible", timeout=10000)
+            page.locator('.fa-nav-pill:has-text("Sector Exposure")').click()
+            page.wait_for_url(f"{BASE_URL}/portfolio/analyzer/sectors", timeout=10000)
+            page.locator('[data-testid="analyzer-sectors-section"]').wait_for(state="visible", timeout=10000)
+
+            # 4. Mobile 390x844 check on Executive Brief
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.goto(f"{BASE_URL}/portfolio/analyzer", wait_until="networkidle", timeout=30000)
+            page.locator('[data-testid="analyzer-overview-section"]').wait_for(state="visible", timeout=15000)
+            mob_overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            self.assertLessEqual(mob_overflow, 2, f"Mobile Overview horizontal overflow: {mob_overflow}px")
+
+            assert_no_critical_errors(page)
+            ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()
