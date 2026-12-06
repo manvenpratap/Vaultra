@@ -7,6 +7,7 @@ import { FamilyWealthAnalyzer } from '../components/portfolio/FamilyWealthAnalyz
 import { AuctionYieldScanner } from '../components/portfolio/AuctionYieldScanner';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/accounts/BrokerLogo';
+import { InstrumentLogo } from '../components/common/InstrumentLogo';
 import { MFOverlapAnalyzer } from '../components/mf/MFOverlapAnalyzer';
 import { FamilyRebalancingSection } from '../components/portfolio/FamilyRebalancingSection';
 import { SmartSIPSweepModal } from '../components/mf/SmartSIPSweepModal';
@@ -2013,17 +2014,25 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                                 return (
                                   <tr key={`${accId}-${i}`} className="holding-data-row">
                                     <td>
-                                      <div className="mf-scheme-stack" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                        <strong className="mf-scheme-name" style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
-                                          {mf.fund_name || mf.fundName}
-                                        </strong>
-                                        {(mf.tradingsymbol || mf.symbol || mf.isin) && (
-                                          <div className="exchange-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', width: 'fit-content' }}>
-                                            <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>
-                                              {mf.tradingsymbol || mf.symbol || mf.isin}
-                                            </span>
-                                          </div>
-                                        )}
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                        <InstrumentLogo
+                                          symbol={mf.tradingsymbol || mf.symbol || mf.isin || mf.fund_name || mf.fundName || 'MF'}
+                                          name={mf.fund_name || mf.fundName || ''}
+                                          type="mf"
+                                          size={28}
+                                        />
+                                        <div className="mf-scheme-stack" style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
+                                          <strong className="mf-scheme-name" style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
+                                            {mf.fund_name || mf.fundName}
+                                          </strong>
+                                          {(mf.tradingsymbol || mf.symbol || mf.isin) && (
+                                            <div className="exchange-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', width: 'fit-content' }}>
+                                              <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>
+                                                {mf.tradingsymbol || mf.symbol || mf.isin}
+                                              </span>
+                                            </div>
+                                          )}
+                                        </div>
                                       </div>
                                     </td>
                                     <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
@@ -2167,6 +2176,12 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                                     <div className="mobile-card-main-row">
                                       <div className="mobile-card-left">
                                         <div className="mobile-card-title-line">
+                                          <InstrumentLogo
+                                            symbol={mf.tradingsymbol || mf.symbol || mf.isin || mf.fund_name || mf.fundName || 'MF'}
+                                            name={mf.fund_name || mf.fundName || ''}
+                                            type="mf"
+                                            size={24}
+                                          />
                                           <span className="mobile-card-symbol">{mf.fund_name || mf.fundName}</span>
                                           <span className="mobile-card-tag mf">MF</span>
                                         </div>
@@ -2628,17 +2643,25 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                               return (
                                 <tr key={sip.sip_id || i} className="holding-data-row">
                                   <td>
-                                    <div className="sip-scheme-stack" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                      <strong className="sip-scheme-name" style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fundDisplay.displayName}</strong>
-                                      <div className="exchange-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', width: 'fit-content' }}>
-                                        {fundDisplay.showSymbolTag && (
-                                          <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>
-                                            {fundDisplay.displaySymbol}
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                      <InstrumentLogo
+                                        symbol={fundDisplay.displaySymbol || sip.tradingsymbol || fundDisplay.displayName || 'MF'}
+                                        name={fundDisplay.displayName || ''}
+                                        type="mf"
+                                        size={28}
+                                      />
+                                      <div className="sip-scheme-stack" style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
+                                        <strong className="sip-scheme-name" style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fundDisplay.displayName}</strong>
+                                        <div className="exchange-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', width: 'fit-content' }}>
+                                          {fundDisplay.showSymbolTag && (
+                                            <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>
+                                              {fundDisplay.displaySymbol}
+                                            </span>
+                                          )}
+                                          <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }} title={sip.sip_id}>
+                                            ID: {String(sip.sip_id || '').slice(0, 8)}
                                           </span>
-                                        )}
-                                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }} title={sip.sip_id}>
-                                          ID: {String(sip.sip_id || '').slice(0, 8)}
-                                        </span>
+                                        </div>
                                       </div>
                                     </div>
                                   </td>
@@ -2810,6 +2833,12 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                                   <div className="mobile-card-main-row">
                                     <div className="mobile-card-left">
                                       <div className="mobile-card-title-line">
+                                        <InstrumentLogo
+                                          symbol={fundDisplay.displaySymbol || sip.tradingsymbol || fundDisplay.displayName || 'MF'}
+                                          name={fundDisplay.displayName || ''}
+                                          type="mf"
+                                          size={24}
+                                        />
                                         <span className="mobile-card-symbol">{fundDisplay.displayName}</span>
                                         <span className="mobile-card-tag sip">SIP</span>
                                       </div>

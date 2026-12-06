@@ -266,7 +266,10 @@ class TestDailyPnlSummaryWidget(unittest.TestCase):
                     for wid, svg_sel, toggles in widget_specs:
                         card = page.locator(f'[data-widget-copy="{wid}"]').first
                         card.scroll_into_view_if_needed()
-                        page.wait_for_timeout(200)
+                        try:
+                            card.locator(svg_sel).first.wait_for(state="visible", timeout=15000)
+                        except Exception:
+                            pass
                         svg_count = card.locator(svg_sel).count()
                         if svg_count < 1:
                             failures.append({"case": f"{theme_name}/{prof}/{wid}", "issue": "missing_d3_svg"})

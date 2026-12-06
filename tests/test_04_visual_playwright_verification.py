@@ -1202,6 +1202,16 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             mob_overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             self.assertLessEqual(mob_overflow, 2, f"Mobile Overview horizontal overflow: {mob_overflow}px")
 
+            # 5. Verify MF AMC icons render in My Funds (/mf/schemes)
+            page.set_viewport_size({"width": 1440, "height": 960})
+            page.goto(f"{BASE_URL}/mf/schemes", wait_until="networkidle", timeout=30000)
+            page.locator(".account-group-header-row").first.wait_for(state="visible", timeout=15000)
+            if page.locator(".holding-data-row").count() == 0:
+                page.locator(".account-group-header-row").first.click()
+            page.locator(".holding-data-row .instrument-logo-wrap").first.wait_for(state="visible", timeout=15000)
+            self.assertGreater(page.locator(".holding-data-row .instrument-logo-wrap").count(), 0)
+            page.locator(".desktop-table-view").first.screenshot(path="tests/screenshots/mf_icons_check.png")
+
             assert_no_critical_errors(page)
             ctx.close()
             browser.close()
