@@ -4499,8 +4499,28 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
-@media (pointer: coarse), (max-width: 768px) {
+/* Keep segmented pill/density groups flush and never overflowing their outer border */
+.density-toggle-group,
+.paper-mode-toggle-group,
+.paper-density-group {
+  height: auto !important;
+  overflow: hidden;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
   button,
+  [role="button"],
+  .btn,
+  .nav-item,
+  .tab-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 769px) {
+  button:not(.density-btn):not(.paper-mode-btn):not(.paper-density-btn),
   [role="button"],
   .btn,
   .nav-item,
