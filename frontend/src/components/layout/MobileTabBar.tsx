@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Plus, X, Zap, Sparkles, ShieldCheck, Activity } from 'lucide-react';
 import { NAV_SECTIONS, findNavMatch } from '../../navigation/navRoutes';
@@ -16,25 +16,6 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
   const activeMatch = findNavMatch(pathname);
 
   const [arcOpen, setArcOpen] = useState(false);
-  const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
-  const lastScrollY = useRef(0);
-
-  // Pattern #5 (Hide on scroll): maximize reading & chart viewport while scrolling down
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY || document.documentElement.scrollTop || 0;
-      const delta = y - lastScrollY.current;
-      if (y > 72 && delta > 10) {
-        setHiddenOnScroll(true);
-        setArcOpen(false);
-      } else if (delta < -6 || y <= 40) {
-        setHiddenOnScroll(false);
-      }
-      lastScrollY.current = y;
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   // Close quick-action arc on route change
   useEffect(() => {
@@ -48,7 +29,7 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
   const renderTab = (section: (typeof NAV_SECTIONS)[number]) => {
     const Icon = section.icon;
     const isActive = activeMatch?.section.path === section.path;
-    const showBadge = section.path === '/accounts' && disconnectedCount > 0;
+    const showBadge = (section.path === '/vaults' || section.path === '/accounts') && disconnectedCount > 0;
 
     return (
       <NavLink
@@ -60,7 +41,6 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
       >
         <span className="mobile-tab-icon-wrap">
           <Icon size={18} className="tab-icon" />
-          {/* Pattern #6 (Badges): unobtrusive status badge without popups */}
           {showBadge && (
             <span className="mobile-tab-badge mono" aria-label={`${disconnectedCount} disconnected`}>
               {disconnectedCount}
@@ -68,15 +48,12 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
           )}
         </span>
         <span className="tab-label">{section.shortLabel}</span>
-        {/* Pattern #1 & #8 (Sliding bar + calm dot indicator) */}
-        {isActive && <span className="mobile-tab-dot" aria-hidden="true" />}
       </NavLink>
     );
   };
 
   return (
     <>
-      {/* Pattern #3 (Center CTA Quick-Action Arc) */}
       {arcOpen && (
         <div
           className="mobile-arc-backdrop"
@@ -130,7 +107,7 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
             className="mobile-arc-pill"
             onClick={() => {
               setArcOpen(false);
-              navigate('/ai');
+              navigate('/lab/signals');
             }}
           >
             <Activity size={14} />
@@ -139,15 +116,10 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
         </div>
       )}
 
-      {/* Pattern #4 (Floating Dock) + #5 (Hide on Scroll) */}
-      <nav
-        className={`mobile-tab-bar ${hiddenOnScroll && !arcOpen ? 'is-hidden-scroll' : ''}`}
-        aria-label="Mobile Navigation"
-      >
+      <nav className="mobile-tab-bar" aria-label="Mobile Navigation">
         <div className="mobile-tab-dock">
           {leftTabs.map(renderTab)}
 
-          {/* Pattern #3 (Center Action Button) */}
           <button
             type="button"
             className={`mobile-center-cta ${arcOpen ? 'open' : ''}`}

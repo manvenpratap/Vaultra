@@ -7,6 +7,7 @@ Old UI/layout/theme visual audit modules (`test_02`–`test_05`, `test_mobile_ve
 | Module | Scope & Verification Target |
 | :--- | :--- |
 | [test_01_workstation_guides.py](./test_01_workstation_guides.py) | Verifies contextual documentation guide registry, workflow/architecture diagrams, numerical formulas, worked INR calculations, and live inline/header guide modals. |
+| [test_02_mobile_tab_bar.py](./test_02_mobile_tab_bar.py) | Verifies `.mobile-tab-bar` mounts outside `.app-layout` (`position: fixed`, `bottom: 0`, full viewport width) and remains visible and fixed to the bottom of the screen during scroll. |
 
 ## Backend Quantitative, Execution & Statutory Compliance Tests (`backend/tests/`)
 

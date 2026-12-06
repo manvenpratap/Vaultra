@@ -276,8 +276,8 @@ function AppInner() {
             </Suspense>
           </ErrorBoundary>
         </div>
-        <MobileTabBar onQuickTrade={() => openQuickTrade()} />
       </div>
+      <MobileTabBar onQuickTrade={() => openQuickTrade()} />
       {isOpen && (
         <Suspense fallback={null}>
           <QuickTradeDrawer
