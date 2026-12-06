@@ -19,6 +19,30 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
     tips: ['Follow the 4-stage pipeline: screen candidates -> verify robustness in Backtester -> validate in Paper Blotter -> promote to live.'],
   },
 
+  labOpportunities: {
+    title: 'Multi-Method Opportunity Finder',
+    badge: 'PURPOSE 2 // CONFLUENCE ENGINE',
+    summary:
+      'Aggregates live breakouts (Minervini VCP), momentum bursts (Stockbee), Market-Lab 5Y swing signals, exhaustion reversals, and cointegrated pairs into an interactive Ease-vs-Upside visual quadrant with progressive matrix reveal.',
+    diagram: {
+      title: 'Multi-Method Confluence Funnel',
+      flow: [
+        { title: '5 Live Scanners', sub: 'VCP · Stockbee · Swing · Reversals · Pairs', tone: 'indigo' },
+        { title: 'Ease × Upside Scoring', sub: 'Tight stop-loss % + Multi-method overlap bonus', tone: 'cyan' },
+        { title: '1-Click Stage or Backtest', sub: 'QuickTrade ticket or 5Y strategy audit', tone: 'emerald' },
+      ],
+    },
+    calculations: [
+      {
+        name: 'Setup Ease Score',
+        formula: 'Ease = clamp(20..96, 100 - 6.5 * Risk%) + 8 * (Methods - 1)',
+        example: 'A VCP + Stockbee overlap with 3.0% stop risk gets 80.5 + 8 = 88.5 Ease Score.',
+      },
+    ],
+    features: ['Visual Confluence Quadrant, animated Method Pipeline diagram, Top-6 visual picks, and Progressive Reveal matrix table.'],
+    tips: ['Prioritize top-right quadrant setups where 2+ independent methods fire simultaneously with tight stop-loss risk.'],
+  },
+
   quantLab: {
     title: 'Quant Lab & Strategy Studio',
     badge: 'QUANT LAB // OVERVIEW',

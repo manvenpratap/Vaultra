@@ -2099,3 +2099,172 @@
     min-height: 44px;
   }
 }
+
+/* ── Two-Purpose Visual Command Hub ───────────────────────────────────────── */
+.two-purpose-hub {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.two-purpose-card {
+  border-radius: 16px;
+  padding: 18px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.two-purpose-card.purpose-opportunities {
+  border-color: color-mix(in srgb, var(--accent-cyan) 28%, var(--border-color));
+}
+
+.two-purpose-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.two-purpose-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--profit-green);
+}
+
+.two-purpose-title {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.two-purpose-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--color-accent, #6366f1) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent, #6366f1) 36%, transparent);
+  color: var(--text-primary);
+}
+
+.two-purpose-cta.accent {
+  background: color-mix(in srgb, var(--accent-cyan) 15%, transparent);
+  border-color: color-mix(in srgb, var(--accent-cyan) 40%, transparent);
+}
+
+.two-purpose-body {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.two-purpose-visual-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.two-purpose-radar-sweep {
+  transform-origin: 63px 63px;
+  animation: twoPurposeRadarSpin 7s linear infinite;
+}
+
+@keyframes twoPurposeRadarSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .two-purpose-radar-sweep {
+    animation: none;
+  }
+}
+
+.two-purpose-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.two-purpose-list-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.two-purpose-action-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  text-align: left;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--bg-surface, #0f172a) 72%, transparent);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.two-purpose-action-row:hover {
+  border-color: var(--accent-cyan);
+  background: color-mix(in srgb, var(--accent-cyan) 8%, var(--bg-surface, #0f172a));
+}
+
+.two-purpose-action-row.tone-amber {
+  border-color: color-mix(in srgb, var(--accent-amber) 36%, var(--border-subtle));
+}
+
+.two-purpose-action-row.tone-green {
+  border-color: color-mix(in srgb, var(--profit-green) 32%, var(--border-subtle));
+}
+
+.two-purpose-action-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.two-purpose-action-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+@media (max-width: 1024px) {
+  .two-purpose-hub {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .two-purpose-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+[data-theme="light"] .two-purpose-action-row {
+  background: var(--bg-section);
+}

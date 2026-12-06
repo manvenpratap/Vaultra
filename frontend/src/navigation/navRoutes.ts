@@ -173,7 +173,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     label: 'Portfolio',
     shortLabel: 'Portfolio',
     defaultTab: 'holdings',
-    description: 'Stocks, open positions, mutual funds, SIPs, and rebalancing.',
+    description: 'Analyze existing holdings to minimize risk, maximize gains, and act on drift or tax savings.',
     keywords: ['holdings', 'positions', 'mutual funds', 'sip', 'rebalance'],
     subItems: [
       {
@@ -270,10 +270,20 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     icon: FlaskConical,
     label: 'Research',
     shortLabel: 'Research',
-    defaultTab: 'signals',
-    description: 'Market scanners, options flows, 12-algo portfolio, and strategy backtests.',
-    keywords: ['quant lab', 'alpha', 'scanners', 'algos', 'backtest'],
+    defaultTab: 'opportunities',
+    description: 'Find high & easy return opportunities across combined screeners, options, 12-algos & backtests.',
+    keywords: ['quant lab', 'alpha', 'scanners', 'algos', 'backtest', 'opportunities'],
     subItems: [
+      {
+        id: 'opportunities',
+        tabKey: 'opportunities',
+        path: '/lab/opportunities',
+        label: 'Opportunity Finder',
+        icon: Radar,
+        badge: 'Confluence',
+        description: 'Combines VCP, Stockbee, Market-Lab Swing, Reversals & Pairs to spotlight high & easy returns.',
+        keywords: ['opportunities', 'confluence', 'high return', 'easy return', 'combined scanner'],
+      },
       {
         id: 'market_intel',
         tabKey: 'signals',

@@ -3,10 +3,12 @@ import anime from 'animejs';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus,
-  ChevronDown,
-  ChevronUp,
   ArrowRight,
-  TrendingUp
+  TrendingUp,
+  ShieldCheck,
+  Sparkles,
+  Layers,
+  Users,
 } from 'lucide-react';
 import { MarketTicker } from '../components/research/MarketTicker';
 import { PnLChart } from '../components/portfolio/PnLChart';
@@ -16,6 +18,7 @@ import { ReturnBreakdownModal } from '../components/portfolio/ReturnBreakdownMod
 import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/DashboardDetailDrawer';
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
 import { WidgetContextMenu } from '../components/common/WidgetContextMenu';
+import { ProgressiveReveal } from '../components/common/ProgressiveReveal';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 
 import { useAccounts } from '../hooks/useAccounts';
@@ -309,6 +312,66 @@ export function Dashboard() {
   const eqVal = summary?.totalStockValue ?? (summary?.totalValue ? summary.totalValue * 0.724 : 0);
   const mfVal = summary?.totalMfValue ?? (summary?.totalValue ? summary.totalValue * 0.221 : 0);
 
+  // Purpose 1 & Purpose 2 live visual summaries (strictly derived from live API state)
+  const twoPurposeData = useMemo(() => {
+    const totMix = Math.max(1, eqVal + mfVal + totalAvailableCash);
+    const eqFrac = eqVal / totMix;
+    const mfFrac = mfVal / totMix;
+    const cashFrac = totalAvailableCash / totMix;
+
+    const topSector = analyzerData?.sector_breakdown?.[0] || null;
+    const harvestSavings = Number(taxHarvestData?.estimated_tax_savings || taxHarvestData?.total_potential_savings || 0);
+    const actions: Array<{ label: string; detail: string; path: string; tone: 'cyan' | 'amber' | 'green' }> = [];
+
+    if (harvestSavings > 0) {
+      actions.push({
+        label: `Harvest ${formatCurrency(harvestSavings)} Tax Savings`,
+        detail: 'Book eligible tax losses before FY close',
+        path: '/vaults/accounting',
+        tone: 'green',
+      });
+    }
+    if (topSector && Number(topSector.percentage || 0) >= 25) {
+      actions.push({
+        label: `Cap Breach: ${topSector.sector} (${topSector.percentage}%)`,
+        detail: 'Exceeds 25% sector ceiling — review concentration',
+        path: '/portfolio/analyzer/sectors',
+        tone: 'amber',
+      });
+    } else {
+      actions.push({
+        label: 'Inspect Asset Drift & Rebalance',
+        detail: 'Align family vault weights & target mix',
+        path: '/portfolio/rebalance',
+        tone: 'cyan',
+      });
+    }
+    actions.push({
+      label: 'Stress-Test Risk & Hedging',
+      detail: `${markovRegime?.current_state ? `Regime: ${String(markovRegime.current_state).replace(/_/g, ' ')}` : 'Audit VaR, drawdown & beta cover'}`,
+      path: '/vaults/risk',
+      tone: 'cyan',
+    });
+
+    const activeAlgos = Number(algoStatus?.active_count ?? algoStatus?.deployed_count ?? 0);
+    const regimeState = markovRegime?.current_state ? String(markovRegime.current_state).replace(/_/g, ' ') : 'Live Scan';
+    const moodScore = marketMoodData?.score ?? marketMoodData?.mood_score ?? null;
+
+    return {
+      eqPct: Math.round(eqFrac * 100),
+      mfPct: Math.round(mfFrac * 100),
+      cashPct: Math.max(0, 100 - Math.round(eqFrac * 100) - Math.round(mfFrac * 100)),
+      eqFrac,
+      mfFrac,
+      cashFrac,
+      actions: actions.slice(0, 3),
+      activeAlgos,
+      regimeState,
+      moodScore,
+      dayPnl: dailySummary?.net_day_pnl ?? 0,
+    };
+  }, [eqVal, mfVal, totalAvailableCash, analyzerData, taxHarvestData, markovRegime, algoStatus, marketMoodData, dailySummary]);
+
   return (
     <main className="dashboard-page-shell overflow-x-hidden w-full max-w-full">
       {/* ── Component Arsenal: Infinite Marquee Live Ticker ── */}
@@ -365,55 +428,152 @@ export function Dashboard() {
         </div>
       </section>
 
-      {/* ── UNIFIED LIVE WIDGET DECK ── */}
-      <DashboardAdvancedWidgets
-        holdings={enrichedHoldings}
-        accounts={accounts}
-        margins={margins}
-        algoStatus={algoStatus}
-        paperPositions={paperPositions}
-        markovRegime={markovRegime}
-        analyzerData={analyzerData}
-        taxHarvestData={taxHarvestData}
-        dailySummary={dailySummary}
-        eqVal={eqVal}
-        mfVal={mfVal}
-        totalAvailableCash={totalAvailableCash}
-        totalUsedMargin={totalUsedMargin}
-        fiiDiiData={fiiDiiData}
-        marketMoodData={marketMoodData}
-      />
-      <WidgetContextMenu />
+      {/* ── TWO-PURPOSE VISUAL COMMAND HUB ── */}
+      <section className="two-purpose-hub" data-testid="two-purpose-hub">
+        {/* Purpose 1: Existing Holdings — Minimize Risk, Maximize Gains & Next Actions */}
+        <div className="two-purpose-card purpose-holdings">
+          <div className="two-purpose-head">
+            <div>
+              <span className="two-purpose-eyebrow mono">
+                <ShieldCheck size={13} /> PURPOSE 1 · PROTECT &amp; GROW HOLDINGS
+              </span>
+              <h2 className="two-purpose-title">Minimize Risk · Maximize Gains</h2>
+            </div>
+            <button
+              type="button"
+              className="two-purpose-cta"
+              onClick={() => navigate('/portfolio/analyzer')}
+            >
+              Wealth Brief <ArrowRight size={13} />
+            </button>
+          </div>
 
-      {/* ── FINANCIAL STATEMENT VIEW (Light / Managerial Accounting Theme — Concise Expandable Entry) ── */}
-      {theme === 'light' && (
-        <section style={{ marginBottom: '18px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: showManagerialStmt ? '12px' : 0 }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
-              Managerial P&amp;L &amp; Statutory Financial Statement
-            </span>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <div className="two-purpose-body">
+            {/* Animated Allocation & Health Ring SVG */}
+            <div className="two-purpose-visual-box" aria-hidden="true">
+              {(() => {
+                const r = 46;
+                const c = 2 * Math.PI * r;
+                const eqArc = Math.max(2, twoPurposeData.eqFrac * c - 3);
+                const mfArc = Math.max(2, twoPurposeData.mfFrac * c - 3);
+                const cashArc = Math.max(2, twoPurposeData.cashFrac * c - 3);
+                const mfOff = -(twoPurposeData.eqFrac * c);
+                const cashOff = -((twoPurposeData.eqFrac + twoPurposeData.mfFrac) * c);
+                return (
+                  <svg width="126" height="126" viewBox="0 0 126 126" className="two-purpose-ring-svg">
+                    <circle cx="63" cy="63" r={r} fill="none" stroke="var(--border-subtle)" strokeWidth="12" />
+                    <circle cx="63" cy="63" r={r} fill="none" stroke="var(--accent-amber, #f59e0b)" strokeWidth="12" strokeDasharray={`${eqArc} ${c}`} strokeDashoffset={0} style={{ transform: 'rotate(-90deg)', transformOrigin: 'center' }} />
+                    <circle cx="63" cy="63" r={r} fill="none" stroke="var(--profit-green, #10b981)" strokeWidth="12" strokeDasharray={`${mfArc} ${c}`} strokeDashoffset={mfOff} style={{ transform: 'rotate(-90deg)', transformOrigin: 'center' }} />
+                    <circle cx="63" cy="63" r={r} fill="none" stroke="var(--accent-cyan, #06b6d4)" strokeWidth="12" strokeDasharray={`${cashArc} ${c}`} strokeDashoffset={cashOff} style={{ transform: 'rotate(-90deg)', transformOrigin: 'center' }} />
+                    <text x="63" y="59" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--text-primary)" className="mono">
+                      {twoPurposeData.eqPct}/{twoPurposeData.mfPct}/{twoPurposeData.cashPct}
+                    </text>
+                    <text x="63" y="75" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-muted)" className="mono">
+                      EQ / MF / CASH
+                    </text>
+                  </svg>
+                );
+              })()}
+            </div>
+
+            {/* Suggested Future Actions */}
+            <div className="two-purpose-list">
+              <div className="two-purpose-list-label mono">SUGGESTED FUTURE ACTIONS</div>
+              {twoPurposeData.actions.map(act => (
+                <button
+                  key={act.label}
+                  type="button"
+                  className={`two-purpose-action-row tone-${act.tone}`}
+                  onClick={() => navigate(act.path)}
+                >
+                  <div>
+                    <div className="two-purpose-action-title">{act.label}</div>
+                    <div className="two-purpose-action-sub">{act.detail}</div>
+                  </div>
+                  <ArrowRight size={14} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Purpose 2: Find High & Easy Return Opportunities (All Methods Combined) */}
+        <div className="two-purpose-card purpose-opportunities">
+          <div className="two-purpose-head">
+            <div>
+              <span className="two-purpose-eyebrow mono" style={{ color: 'var(--accent-cyan)' }}>
+                <Sparkles size={13} /> PURPOSE 2 · HIGH &amp; EASY RETURNS
+              </span>
+              <h2 className="two-purpose-title">Multi-Method Opportunity Finder</h2>
+            </div>
+            <button
+              type="button"
+              className="two-purpose-cta accent"
+              onClick={() => navigate('/lab/opportunities')}
+            >
+              Open Finder <ArrowRight size={13} />
+            </button>
+          </div>
+
+          <div className="two-purpose-body">
+            {/* Animated Radar Diagram SVG */}
+            <div className="two-purpose-visual-box" aria-hidden="true">
+              <svg width="126" height="126" viewBox="0 0 126 126" className="two-purpose-radar-svg">
+                <circle cx="63" cy="63" r="50" fill="color-mix(in srgb, var(--accent-cyan) 6%, transparent)" stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                <circle cx="63" cy="63" r="34" fill="none" stroke="var(--border-subtle)" strokeDasharray="3 3" />
+                <circle cx="63" cy="63" r="18" fill="none" stroke="var(--border-subtle)" />
+                <line x1="13" y1="63" x2="113" y2="63" stroke="var(--border-subtle)" />
+                <line x1="63" y1="13" x2="63" y2="113" stroke="var(--border-subtle)" />
+                <path d="M 63 63 L 98 28 A 50 50 0 0 1 113 63 Z" fill="color-mix(in srgb, var(--accent-cyan) 18%, transparent)" className="two-purpose-radar-sweep" />
+                <circle cx="88" cy="38" r="4.5" fill="var(--profit-green, #10b981)" />
+                <circle cx="42" cy="46" r="3.5" fill="var(--accent-amber, #f59e0b)" />
+                <circle cx="79" cy="84" r="3.5" fill="var(--color-accent, #818cf8)" />
+                <circle cx="63" cy="63" r="4" fill="var(--accent-cyan, #06b6d4)" />
+              </svg>
+            </div>
+
+            {/* Combined Opportunity Channels */}
+            <div className="two-purpose-list">
+              <div className="two-purpose-list-label mono">
+                DISCOVERY METHODS · {twoPurposeData.regimeState.toUpperCase()}
+              </div>
               <button
                 type="button"
-                className="btn-secondary"
-                style={{ fontSize: '11.5px', padding: '5px 12px' }}
-                onClick={() => setShowManagerialStmt(p => !p)}
+                className="two-purpose-action-row tone-cyan"
+                onClick={() => navigate('/lab/opportunities')}
               >
-                {showManagerialStmt ? 'Collapse Statement' : 'Expand Statement'}
+                <div>
+                  <div className="two-purpose-action-title">Confluence Quadrant (VCP + Stockbee + Swing + Pairs)</div>
+                  <div className="two-purpose-action-sub">Visual ease vs upside overlap across all scanners</div>
+                </div>
+                <ArrowRight size={14} />
+              </button>
+              <button
+                type="button"
+                className="two-purpose-action-row tone-green"
+                onClick={() => navigate('/lab/multibagger')}
+              >
+                <div>
+                  <div className="two-purpose-action-title">80-Pt Multibagger &amp; Sector Rotation (RRG)</div>
+                  <div className="two-purpose-action-sub">Long-term compounders &amp; leading NSE sectors</div>
+                </div>
+                <ArrowRight size={14} />
+              </button>
+              <button
+                type="button"
+                className="two-purpose-action-row tone-amber"
+                onClick={() => navigate('/lab/algos')}
+              >
+                <div>
+                  <div className="two-purpose-action-title">12 Automated Algos &amp; Strategy Backtest</div>
+                  <div className="two-purpose-action-sub">{twoPurposeData.activeAlgos}/12 active algos · Test strategies before sizing</div>
+                </div>
+                <ArrowRight size={14} />
               </button>
             </div>
           </div>
-          {showManagerialStmt && (
-            <FinancialStatementDashboard
-              summary={summary}
-              accounts={accounts}
-              margins={margins}
-              analyzerData={analyzerData}
-              onOpenDrawer={openDrawer}
-            />
-          )}
-        </section>
-      )}
+        </div>
+      </section>
 
       {/* ──────────────────────────────────────────────────────────────────
           CAPITAL TRAJECTORY & TELEMETRY
@@ -421,7 +581,7 @@ export function Dashboard() {
       <section className="dashboard-bento-section">
         <div className="dashboard-section-header">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-            <h2 className="dashboard-section-heading">Capital Trajectory &amp; Telemetry</h2>
+            <h2 className="dashboard-section-heading">Capital Trajectory &amp; Portfolio Risk</h2>
             <SectionHelpButton guideKey="cockpitWidgets" title="Modular Live Intelligence Deck Guide" />
           </div>
         </div>
@@ -461,36 +621,88 @@ export function Dashboard() {
         </div>
       </section>
 
-      {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 3: DESIRE - MULTI-VAULT HORIZON & CAPITAL STRIP
-          Aggregated capital telemetry and panoramic vault rows linking to SSOT.
-          ────────────────────────────────────────────────────────────────── */}
+      {/* ── 2ND-STEP DEMAND: DEEP INTELLIGENCE 12-WIDGET STUDIO ── */}
+      <ProgressiveReveal
+        title="Deep Portfolio & Regime Visuals (12 Live Charts)"
+        subtitle="Daily Gain & Loss, Holdings Heatmap, Alpha Sunburst, Markov Regime, Vault Margin Matrix & Yield/Tax Hub"
+        badge="12 Visuals"
+        icon={<Layers size={16} />}
+        buttonTestId="reveal-deep-intelligence-btn"
+        revealLabel="Reveal 12 Visuals"
+        hideLabel="Hide Visuals"
+      >
+        <div style={{ paddingTop: '14px' }}>
+          <DashboardAdvancedWidgets
+            holdings={enrichedHoldings}
+            accounts={accounts}
+            margins={margins}
+            algoStatus={algoStatus}
+            paperPositions={paperPositions}
+            markovRegime={markovRegime}
+            analyzerData={analyzerData}
+            taxHarvestData={taxHarvestData}
+            dailySummary={dailySummary}
+            eqVal={eqVal}
+            mfVal={mfVal}
+            totalAvailableCash={totalAvailableCash}
+            totalUsedMargin={totalUsedMargin}
+            fiiDiiData={fiiDiiData}
+            marketMoodData={marketMoodData}
+          />
+          <WidgetContextMenu />
+        </div>
+      </ProgressiveReveal>
+
+      {/* ── FINANCIAL STATEMENT VIEW (Light / Managerial Accounting Theme — Concise Expandable Entry) ── */}
+      {theme === 'light' && (
+        <section style={{ marginTop: '14px', marginBottom: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: showManagerialStmt ? '12px' : 0 }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              Managerial P&amp;L &amp; Statutory Financial Statement
+            </span>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ fontSize: '11.5px', padding: '5px 12px' }}
+                onClick={() => setShowManagerialStmt(p => !p)}
+              >
+                {showManagerialStmt ? 'Collapse Statement' : 'Expand Statement'}
+              </button>
+            </div>
+          </div>
+          {showManagerialStmt && (
+            <FinancialStatementDashboard
+              summary={summary}
+              accounts={accounts}
+              margins={margins}
+              analyzerData={analyzerData}
+              onOpenDrawer={openDrawer}
+            />
+          )}
+        </section>
+      )}
+
+      {/* ── 2ND-STEP DEMAND: CONNECTED FAMILY ACCOUNTS ── */}
       <section
         ref={vaultSectionRef}
         className="dashboard-vault-section"
         data-widget-copy="connected-family-accounts"
         data-widget-label="Connected Family Accounts"
+        style={{ marginTop: '14px' }}
       >
-        <div className="dashboard-section-header">
-          <div>
-            <span className="dashboard-section-badge">Multi-Vault Horizon</span>
-            <h2 className="dashboard-section-heading">Connected Family Accounts</h2>
-            <p className="dashboard-section-desc">Unified margin pooling and execution identities across {accounts.length} demat accounts.</p>
-          </div>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <button
-              className="btn-secondary"
-              style={{ padding: '6px 14px', fontSize: '12px' }}
-              onClick={() => setSection3Open(!section3Open)}
-            >
-              {section3Open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              <span>{section3Open ? 'Minimize' : 'Expand'}</span>
-            </button>
-          </div>
-        </div>
-
-        {section3Open && (
-          accountsLoading && accounts.length === 0 ? (
+        <ProgressiveReveal
+          title="Connected Family Accounts"
+          subtitle={`Unified margin pooling and execution identities across ${accounts.length} demat accounts`}
+          badge={`${connectedAccountsCount}/${accounts.length} Live`}
+          icon={<Users size={16} />}
+          open={section3Open}
+          onToggle={setSection3Open}
+          buttonTestId="reveal-vault-accounts-btn"
+          revealLabel="Reveal Vaults"
+          hideLabel="Hide Vaults"
+        >
+          {accountsLoading && accounts.length === 0 ? (
             <div style={{ padding: '12px 0' }}>
               <LoadingState compact title="Syncing Family Vaults" telemetrySteps={['Loading connected accounts…', 'Fetching pooled margin limits…']} />
             </div>
@@ -584,7 +796,8 @@ export function Dashboard() {
               </div>
             </>
           )
-        )}
+        }
+        </ProgressiveReveal>
       </section>
 
       {/* Return Breakdown Modal (legacy / direct diagnostic) */}

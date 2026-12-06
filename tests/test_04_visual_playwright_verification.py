@@ -1216,6 +1216,56 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             ctx.close()
             browser.close()
 
+    @unittest.skipUnless(_is_frontend_up(), f"Frontend server at {BASE_URL} is not running")
+    def test_13_two_purpose_hub_progressive_reveal_and_opportunity_combinator(self) -> None:
+        """Verify 2-purpose visual Home Hub, ProgressiveReveal defaults, and /lab/opportunities confluence hub."""
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            ctx = browser.new_context(viewport={"width": 1440, "height": 960})
+            page = ctx.new_page()
+            page._console_errors = []
+            page.on("console", lambda m, p=page: p._console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
+
+            # 1. Home (/): 2-Purpose Visual Hub visible, deep widgets & vault rows tucked behind ProgressiveReveal
+            page.goto(f"{BASE_URL}/", wait_until="networkidle", timeout=30000)
+            page.locator('[data-testid="two-purpose-hub"]').wait_for(state="visible", timeout=20000)
+            self.assertEqual(page.locator('.two-purpose-card').count(), 2)
+            self.assertGreater(page.locator('[data-testid="two-purpose-hub"] svg').count(), 1)
+            self.assertEqual(page.locator('[data-widget-copy="vaultra-daily_pnl"]').count(), 0)
+            self.assertEqual(page.locator('.dashboard-vault-rows').count(), 0)
+            page.screenshot(path="tests/screenshots/home_two_purpose.png")
+
+            # Expand on 2nd-step demand
+            page.locator('[data-testid="reveal-deep-intelligence-btn"]').click()
+            page.locator('[data-widget-copy="vaultra-daily_pnl"]').first.wait_for(state="visible", timeout=15000)
+            page.locator('[data-testid="reveal-vault-accounts-btn"]').click()
+            page.locator('.dashboard-vault-rows').first.wait_for(state="visible", timeout=15000)
+
+            # 2. Multi-Method Opportunity Combinator (/lab/opportunities)
+            page.goto(f"{BASE_URL}/lab/opportunities", wait_until="networkidle", timeout=30000)
+            page.locator('[data-testid="opportunity-combinator-page"]').wait_for(state="visible", timeout=20000)
+            page.locator('[data-testid="opp-quadrant-svg"]').wait_for(state="visible", timeout=20000)
+            page.locator('[data-testid="opp-flow-svg"]').wait_for(state="visible", timeout=20000)
+            # Full matrix table must be tucked behind ProgressiveReveal initially
+            self.assertEqual(page.locator('.opp-table').count(), 0)
+            page.screenshot(path="tests/screenshots/opportunities_hub.png")
+
+            # Reveal full matrix on 2nd-step demand
+            page.locator('[data-testid="reveal-opportunity-matrix-btn"]').click()
+            page.locator('.opp-table').wait_for(state="visible", timeout=10000)
+
+            # Mobile 390x844 overflow check on /lab/opportunities
+            page.set_viewport_size({"width": 390, "height": 844})
+            mob_overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            self.assertLessEqual(mob_overflow, 2, f"Mobile Opportunity Finder overflow: {mob_overflow}px")
+
+            assert_no_critical_errors(page)
+            ctx.close()
+            browser.close()
+
 
 if __name__ == "__main__":
     unittest.main()

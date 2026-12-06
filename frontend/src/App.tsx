@@ -55,6 +55,7 @@ const MarketNewsFeed = lazy(() => import('./components/research/MarketNewsFeed')
 const MarketMoodHub = lazy(() => import('./components/research/MarketMoodHub').then(m => ({ default: m.MarketMoodHub })));
 const ArbitrageSpreadScanner = lazy(() => import('./components/research/ArbitrageSpreadScanner').then(m => ({ default: m.ArbitrageSpreadScanner })));
 const AlphaScreeners = lazy(() => import('./components/research/AlphaScreeners').then(m => ({ default: m.AlphaScreeners })));
+const OpportunityCombinator = lazy(() => import('./components/research/OpportunityCombinator').then(m => ({ default: m.OpportunityCombinator })));
 const SectorRotationRRG = lazy(() => import('./components/research/SectorRotationRRG').then(m => ({ default: m.SectorRotationRRG })));
 const BrokerChargesComparison = lazy(() => import('./components/research/BrokerChargesComparison').then(m => ({ default: m.BrokerChargesComparison })));
 const EventCalendarWidget = lazy(() => import('./components/research/EventCalendarWidget').then(m => ({ default: m.EventCalendarWidget })));
@@ -240,6 +241,7 @@ function AppInner() {
                   <Route path="signals" element={<AICommand />} />
                   <Route path="mood" element={<MarketMoodHub />} />
                   <Route path="multibagger" element={<MultibaggerResearchView />} />
+                  <Route path="opportunities" element={<OpportunityCombinator />} />
                   <Route path="news" element={<MarketNewsFeed />} />
                   <Route path="timezone" element={<GlobalTimezoneScanner />} />
                   <Route path="brain" element={<StrategySecondBrainPanel />} />

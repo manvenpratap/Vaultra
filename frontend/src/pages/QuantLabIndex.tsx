@@ -53,7 +53,10 @@ export function QuantLabIndex() {
           </p>
 
           <div className="quant-lab-hero-actions v-hero-actions">
-            <Link to="/lab/signals" className="quant-lab-btn-hero-primary">
+            <Link to="/lab/opportunities" className="quant-lab-btn-hero-primary">
+              <Activity size={14} /> Opportunity Finder
+            </Link>
+            <Link to="/lab/signals" className="quant-lab-btn-hero-secondary">
               <Activity size={14} /> Market Intelligence
             </Link>
             <Link to="/lab/multibagger" className="quant-lab-btn-hero-secondary">

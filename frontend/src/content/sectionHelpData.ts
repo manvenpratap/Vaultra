@@ -81,6 +81,7 @@ const EXACT_ROUTE_GUIDE_MAP: Record<string, string> = {
   '/lab/signals': 'labSignals',
   '/lab/mood': 'labMood',
   '/lab/multibagger': 'labMultibagger',
+  '/lab/opportunities': 'labOpportunities',
   '/lab/news': 'labNews',
   '/lab/timezone': 'labTimezone',
   '/lab/brain': 'labBrain',

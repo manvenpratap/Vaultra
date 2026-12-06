@@ -187,6 +187,9 @@ class TestDailyPnlSummaryWidget(unittest.TestCase):
                         "() => document.querySelectorAll('.loading-state-card').length === 0",
                         timeout=25000,
                     )
+                    reveal_btn = page.locator('[data-testid="reveal-deep-intelligence-btn"]')
+                    reveal_btn.wait_for(state="visible", timeout=20000)
+                    reveal_btn.click()
                     card = page.locator('[data-widget-copy="vaultra-daily_pnl"]').first
                     card.wait_for(state="visible", timeout=25000)
                     page.wait_for_timeout(1200)
@@ -260,6 +263,9 @@ class TestDailyPnlSummaryWidget(unittest.TestCase):
 
                     page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=30000)
                     page.wait_for_function("() => document.querySelectorAll('.loading-state-card').length === 0", timeout=25000)
+                    reveal_btn = page.locator('[data-testid="reveal-deep-intelligence-btn"]')
+                    reveal_btn.wait_for(state="visible", timeout=20000)
+                    reveal_btn.click()
                     page.locator('[data-widget-copy="vaultra-vault_matrix"]').first.wait_for(state="visible", timeout=20000)
                     page.wait_for_timeout(1200)
 
