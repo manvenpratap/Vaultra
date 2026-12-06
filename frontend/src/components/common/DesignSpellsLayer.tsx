@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 
 const SPOTLIGHT_SELECTOR =
-  '.card, .glass-panel, .kpi-card, .mb-hero-card, .desk-card, .metric-card, .bento-card';
+  '.card, .glass-panel, .kpi-card, .mb-hero-card, .desk-card, .metric-card, .bento-card, .account-card, .pattern-card, .spectrum-card, .sieve-card, .tax-card, .brain-note-card';
+
+const TOUCH_AURA_SELECTOR =
+  'button, a, .mobile-tab-item, .subpage-tab-pill, .kpi-card, .desk-card, .nav-item, .nav-sub-item';
 
 export function DesignSpellsLayer() {
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -20,7 +23,7 @@ export function DesignSpellsLayer() {
     }, 2600);
   };
 
-  // 1. Cursor Spotlight (zero React re-renders; updates CSS vars via rAF)
+  // 1. Cursor Spotlight (desktop mouse) + Mobile Touch Tap Aura (touch/pen)
   useEffect(() => {
     let pendingEvent: PointerEvent | null = null;
 
@@ -44,9 +47,24 @@ export function DesignSpellsLayer() {
       }
     };
 
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest(TOUCH_AURA_SELECTOR)) return;
+
+      const aura = document.createElement('span');
+      aura.className = 'spell-touch-aura';
+      aura.style.left = `${e.clientX}px`;
+      aura.style.top = `${e.clientY}px`;
+      document.body.appendChild(aura);
+      window.setTimeout(() => aura.remove(), 440);
+    };
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
       }
@@ -91,7 +109,7 @@ export function DesignSpellsLayer() {
     };
   }, []);
 
-  // 3. Copy Spark Feedback + Vaultra Aurora Easter Egg
+  // 3. Copy Spark, Header Double-Tap Scroll-to-Top, & Vaultra Aurora Easter Egg
   useEffect(() => {
     let keyBuffer = '';
     let keyTimer: number | null = null;
@@ -114,6 +132,18 @@ export function DesignSpellsLayer() {
       ) as HTMLElement | null;
       if (copyBtn) {
         spawnCopySpark(copyBtn);
+      }
+    };
+
+    const onDblClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.app-header, header.header') && !target.closest('button, a, input')) {
+        const main = document.querySelector('.main-content');
+        if (main && main.scrollTop > 0) {
+          main.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
     };
 
@@ -140,11 +170,13 @@ export function DesignSpellsLayer() {
     };
 
     document.addEventListener('click', onClick, true);
+    document.addEventListener('dblclick', onDblClick, { passive: true });
     window.addEventListener('vaultra:aurora', onAuroraEvent);
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
       document.removeEventListener('click', onClick, true);
+      document.removeEventListener('dblclick', onDblClick);
       window.removeEventListener('vaultra:aurora', onAuroraEvent);
       window.removeEventListener('keydown', onKeyDown);
       if (keyTimer) window.clearTimeout(keyTimer);
