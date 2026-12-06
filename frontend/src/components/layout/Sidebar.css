@@ -1161,8 +1161,8 @@
 }
 
 .third-nav-item.active {
-  background: rgba(0, 245, 212, 0.12);
-  color: var(--accent-cyan);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
   font-weight: 600;
 }
 
@@ -1507,42 +1507,42 @@
 }
 
 [data-theme="zen"] .nav-item.active:not(.has-subitems) {
-  background: rgba(10, 132, 255, 0.16) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(10, 132, 255, 0.35) !important;
-  color: var(--color-accent-ink) !important;
+  background: var(--color-accent-soft) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent) !important;
+  color: var(--text-primary) !important;
 }
 
 [data-theme="zen"] .nav-item.active.has-subitems,
 [data-theme="zen"] .nav-item-wrap.parent-active .nav-item {
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-  color: var(--color-accent-ink) !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: none !important;
+  color: var(--text-primary) !important;
 }
 
 [data-theme="zen"] .nav-item.active.has-subitems .nav-icon,
 [data-theme="zen"] .nav-item-wrap.parent-active .nav-item .nav-icon {
-  color: #0a84ff !important;
+  color: var(--color-accent) !important;
 }
 
 [data-theme="zen"] .sub-nav-item.active {
-  background: rgba(10, 132, 255, 0.18) !important;
-  color: var(--color-accent-ink) !important;
+  background: var(--color-accent-soft) !important;
+  color: var(--text-primary) !important;
   border-radius: 8px !important;
-  box-shadow: inset 0 0 0 1px rgba(10, 132, 255, 0.35) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent) !important;
 }
 
 [data-theme="zen"] .sub-nav-item.active .sub-nav-pip {
-  background: #0a84ff !important;
-  box-shadow: 0 0 8px rgba(10, 132, 255, 0.9) !important;
+  background: var(--color-accent) !important;
+  box-shadow: none !important;
 }
 
 [data-theme="zen"] .sub-nav-item.active .sub-nav-icon {
-  color: #0a84ff !important;
+  color: var(--color-accent) !important;
 }
 
 [data-theme="zen"] .sub-nav-item.active .sub-nav-badge {
-  background: #0a84ff !important;
+  background: var(--color-accent) !important;
   color: var(--color-accent-ink) !important;
 }
 

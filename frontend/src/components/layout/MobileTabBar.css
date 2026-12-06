@@ -1,6 +1,8 @@
-/* MobileTabBar.css - Hallmark clean mobile 5-tab bar */
+/* MobileTabBar.css — Floating Pill Dock + Center CTA Arc + Sliding Indicator + Hide on Scroll */
 
-.mobile-tab-bar {
+.mobile-tab-bar,
+.mobile-quick-arc,
+.mobile-arc-backdrop {
   display: none;
 }
 
@@ -11,20 +13,40 @@
     bottom: 0;
     left: 0;
     right: 0;
-    height: calc(58px + env(safe-area-inset-bottom, 0px));
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    padding-left: max(4px, env(safe-area-inset-left, 0px));
-    padding-right: max(4px, env(safe-area-inset-right, 0px));
-    background: var(--bg-primary);
-    border-top: 1px solid var(--border-subtle);
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.24);
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 0 max(10px, env(safe-area-inset-left, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-right, 0px));
+    background: transparent;
+    pointer-events: none;
     z-index: 1000;
-    justify-content: space-around;
-    align-items: center;
+    align-items: flex-end;
     box-sizing: border-box;
     touch-action: manipulation;
     -webkit-user-select: none;
     user-select: none;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+
+  .mobile-tab-dock {
+    width: 100%;
+    height: 60px;
+    padding: 0 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: auto;
+    background: var(--glass, rgba(28, 31, 36, 0.92));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    box-sizing: border-box;
+  }
+
+  .mobile-tab-bar.is-hidden-scroll {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
   }
 
   .mobile-tab-item {
@@ -33,22 +55,24 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    height: 100%;
+    gap: 2px;
+    height: 48px;
     min-height: 44px;
+    min-width: 44px;
     background: transparent;
     border: none;
-    color: var(--color-muted, #94a3b8);
+    border-radius: 14px;
+    color: var(--text-muted);
     text-decoration: none;
     font-family: var(--font-body, inherit);
     cursor: pointer;
-    padding: 6px 0;
+    padding: 4px 2px;
     position: relative;
     touch-action: manipulation;
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: color var(--dur-micro, 120ms) var(--ease-standard), transform var(--dur-micro, 120ms) var(--ease-standard);
+    transition: color 0.16s ease, background 0.16s ease, transform 0.12s ease;
   }
 
   .mobile-tab-item:active {
@@ -60,28 +84,43 @@
     outline-offset: -2px;
   }
 
-  .mobile-tab-item:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
+  .mobile-tab-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .mobile-tab-item .tab-icon {
-    transition: color var(--dur-micro, 120ms) var(--ease-standard);
+  .mobile-tab-badge {
+    position: absolute;
+    top: -5px;
+    right: -8px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--loss-red, #fb7185);
+    color: #121417;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 15px;
+    text-align: center;
   }
 
   .mobile-tab-item .tab-label {
     font-size: 10px;
     font-weight: 600;
     letter-spacing: -0.2px;
+    line-height: 1.1;
   }
 
   .mobile-tab-item.active {
-    color: var(--color-ink, #f8fafc);
+    color: var(--text-primary);
+    background: var(--color-accent-soft, rgba(147, 161, 209, 0.14));
   }
 
   .mobile-tab-item.active .tab-icon {
-    color: var(--color-accent, #70d6ff);
-    filter: drop-shadow(0 0 8px rgba(112, 214, 255, 0.45));
+    color: var(--color-accent);
     transform: translateY(-1px);
   }
 
@@ -89,18 +128,84 @@
     content: '';
     position: absolute;
     top: 0;
-    width: 28px;
+    width: 22px;
     height: 2.5px;
-    background: linear-gradient(90deg, transparent, var(--color-accent, #70d6ff), transparent);
+    background: var(--color-accent);
     border-radius: 999px;
-    box-shadow: 0 0 10px var(--color-accent, #70d6ff);
+    transition: width 0.2s ease;
   }
 
   .mobile-tab-item.active .tab-label {
-    color: var(--color-accent, #70d6ff);
+    color: var(--color-accent);
     font-weight: 700;
-    opacity: 1;
+  }
+
+  .mobile-tab-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    margin-top: 1px;
+  }
+
+  /* Center CTA Button (#3) */
+  .mobile-center-cta {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    min-height: 46px;
+    margin: 0 4px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: var(--btn-primary-bg);
+    color: var(--color-accent-ink, #ffffff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-center-cta.open {
+    transform: rotate(90deg);
+  }
+
+  .mobile-arc-backdrop {
     display: block;
-    line-height: 1.1;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 998;
+  }
+
+  .mobile-quick-arc {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    position: fixed;
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    left: 14px;
+    right: 14px;
+    z-index: 999;
+    pointer-events: auto;
+  }
+
+  .mobile-arc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--bg-card-hover, #262a31);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   }
 }

@@ -683,10 +683,10 @@
 }
 
 .pulse-footer-btn:hover {
-  background: linear-gradient(135deg, rgba(0, 245, 212, 0.12), rgba(255, 255, 255, 0.04));
-  border-color: var(--accent-cyan, #00f5d4);
-  color: var(--accent-cyan, #00f5d4);
-  box-shadow: 0 4px 16px rgba(0, 245, 212, 0.15);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--text-primary);
+  box-shadow: none;
   transform: translateY(-1px);
 }
 

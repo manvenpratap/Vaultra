@@ -113,7 +113,7 @@ export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }
           src={logoUrl}
           alt=""
           className="instrument-logo-img"
-          loading="lazy"
+          loading="eager"
           onLoad={(e) => {
             const img = e.currentTarget;
             if (img.naturalWidth < 40 || img.naturalHeight < 40) {
