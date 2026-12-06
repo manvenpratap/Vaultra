@@ -8459,6 +8459,13 @@ export async function fetchMultibaggerPortfolioAudit(): Promise<MultibaggerAnaly
   return json.results || [];
 }
 
+export async function fetchMultibaggerWatchlistAudit(watchlistId = 'ALL_CUSTOM'): Promise<MultibaggerAnalysis[]> {
+  const res = await fetch(`${getApiBase()}/market-intel/multibagger/watchlist-audit?watchlist_id=${encodeURIComponent(watchlistId)}`);
+  if (!res.ok) return [];
+  const json = await res.json();
+  return json.results || [];
+}
+
 // ── Markov Regime HMM & Regime-Switching Monte Carlo Trajectory APIs ──────
 
 export type MarkovRegimeName = 'Bull' | 'Chop' | 'Bear';

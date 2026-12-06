@@ -543,6 +543,59 @@ async def audit_portfolio_multibagger(request: Request) -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/multibagger/watchlist-audit")
+async def audit_watchlist_multibagger(
+    request: Request,
+    watchlist_id: str = Query(default="ALL_CUSTOM", description="Watchlist ID, ALL_CUSTOM, or ALL"),
+) -> Dict[str, Any]:
+    """Score all watchlisted equity symbols using the 80-point Multibagger framework."""
+    try:
+        from api.watchlists import get_all_watchlists
+
+        wl_res = await get_all_watchlists(request)
+        watchlists = wl_res.get("watchlists", []) if isinstance(wl_res, dict) else []
+
+        symbols: List[str] = []
+        seen = set()
+        for wl in watchlists:
+            cat = str(wl.get("category") or "").lower()
+            wl_id = str(wl.get("id") or "")
+            if cat == "indices":
+                continue
+            if watchlist_id == "ALL_CUSTOM":
+                if cat != "custom":
+                    continue
+            elif watchlist_id != "ALL" and wl_id != watchlist_id:
+                continue
+
+            for s in wl.get("symbols") or []:
+                clean = str(s).strip().upper()
+                if clean and clean not in seen and " " not in clean:
+                    seen.add(clean)
+                    symbols.append(clean)
+
+        if not symbols:
+            return {
+                "status": "success",
+                "watchlist_id": watchlist_id,
+                "scanned_count": 0,
+                "results": [],
+                "message": "No watchlisted equity symbols found to scan.",
+            }
+
+        engine = get_multibagger_engine()
+        results = await engine.scan_symbols(symbols, limit=min(24, len(symbols)))
+        return {
+            "status": "success",
+            "watchlist_id": watchlist_id,
+            "scanned_count": len(results),
+            "results": results,
+        }
+    except Exception as e:
+        logger.error(f"Watchlist multibagger audit error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/markov-regime")
 async def get_markov_regime(
     lookback_years: int = Query(10, ge=2, le=20, description="Multi-year ^NSEI & ^INDIAVIX lookback window"),

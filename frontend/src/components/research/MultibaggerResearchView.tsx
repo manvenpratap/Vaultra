@@ -12,11 +12,14 @@ import {
   CheckCircle2,
   Target,
   Activity,
+  BookmarkCheck,
 } from 'lucide-react';
 import {
   fetchMultibaggerAnalysis,
   fetchMultibaggerThemes,
   fetchMultibaggerPortfolioAudit,
+  fetchMultibaggerWatchlistAudit,
+  fetchWatchlists,
   MultibaggerAnalysis,
   IndiaThemeInfo,
 } from '../../utils/api';
@@ -26,7 +29,7 @@ import { LoadingState } from '../common/StateView';
 import './MultibaggerResearchView.css';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 
-type ViewMode = 'deep_dive' | 'portfolio_audit' | 'themes';
+type ViewMode = 'deep_dive' | 'portfolio_audit' | 'watchlist_audit' | 'themes';
 
 const fmtVal = (v: number | null | undefined, suffix = '') => {
   if (v === null || v === undefined || !Number.isFinite(Number(v))) return 'N/A';
@@ -343,6 +346,11 @@ export function MultibaggerResearchView() {
   const [auditList, setAuditList] = useState<MultibaggerAnalysis[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
 
+  const [watchlistsMeta, setWatchlistsMeta] = useState<any[]>([]);
+  const [selectedWatchlistId, setSelectedWatchlistId] = useState<string>('ALL_CUSTOM');
+  const [watchlistAuditList, setWatchlistAuditList] = useState<MultibaggerAnalysis[]>([]);
+  const [loadingWatchlistAudit, setLoadingWatchlistAudit] = useState(false);
+
   const [themes, setThemes] = useState<IndiaThemeInfo[]>([]);
   const [selectedTheme, setSelectedTheme] = useState<string>('defence_indigenisation');
   const [themeCandidates, setThemeCandidates] = useState<MultibaggerAnalysis[]>([]);
@@ -370,6 +378,16 @@ export function MultibaggerResearchView() {
     }
   };
 
+  const runWatchlistAudit = async (wlId = selectedWatchlistId) => {
+    setLoadingWatchlistAudit(true);
+    try {
+      const res = await fetchMultibaggerWatchlistAudit(wlId);
+      setWatchlistAuditList(res);
+    } finally {
+      setLoadingWatchlistAudit(false);
+    }
+  };
+
   const loadThemeScan = async (themeId: string, scan = true) => {
     setSelectedTheme(themeId);
     setLoadingTheme(true);
@@ -387,11 +405,17 @@ export function MultibaggerResearchView() {
     fetchMultibaggerThemes().then((res) => {
       if (res.themes.length) setThemes(res.themes);
     });
+    fetchWatchlists().then((res) => {
+      const nonIndices = (res?.watchlists || []).filter((w: any) => w.category !== 'indices');
+      setWatchlistsMeta(nonIndices);
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
     if (mode === 'portfolio_audit' && auditList.length === 0 && !loadingAudit) {
       runPortfolioAudit();
+    } else if (mode === 'watchlist_audit' && watchlistAuditList.length === 0 && !loadingWatchlistAudit) {
+      runWatchlistAudit(selectedWatchlistId);
     } else if (mode === 'themes' && themeCandidates.length === 0 && !loadingTheme) {
       loadThemeScan(selectedTheme, true);
     }
@@ -434,6 +458,14 @@ export function MultibaggerResearchView() {
               onClick={() => setMode('portfolio_audit')}
             >
               <Briefcase size={14} /> My Holdings Audit
+            </button>
+            <button
+              type="button"
+              data-testid="mb-tab-watchlist"
+              className={`mb-mode-pill ${mode === 'watchlist_audit' ? 'active' : ''}`}
+              onClick={() => setMode('watchlist_audit')}
+            >
+              <BookmarkCheck size={14} /> Watchlist Scan
             </button>
             <button
               type="button"
@@ -673,6 +705,113 @@ export function MultibaggerResearchView() {
                 </thead>
                 <tbody>
                   {auditList.map((row) => (
+                    <tr
+                      key={row.symbol}
+                      className="mb-clickable-row"
+                      onClick={() => {
+                        setSymbolInput(row.symbol);
+                        setAnalysis(row);
+                        setMode('deep_dive');
+                      }}
+                    >
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <InstrumentLogo symbol={row.symbol} name={row.company_name} type="equity" size={24} />
+                          <div>
+                            <strong className="mono">{row.symbol}</strong>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.sector}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="right-align mono">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
+                      <td className="right-align mono">
+                        <span className="mb-score-cell">
+                          <span className="mb-score-track">
+                            <span
+                              className="mb-score-fill"
+                              style={{
+                                width: `${Math.min(100, Math.max(0, row.score_pct))}%`,
+                                background: row.score_pct >= 70 ? 'var(--profit-green)' : row.score_pct >= 50 ? 'var(--accent-cyan)' : 'var(--accent-amber)',
+                              }}
+                            />
+                          </span>
+                          <span><strong>{row.score}</strong>/80 ({Number(row.score_pct).toFixed(0)}%)</span>
+                        </span>
+                      </td>
+                      <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
+                      <td className="right-align mono">{fmtVal(row.financials.roce_pct, '%')}</td>
+                      <td className="right-align mono">{fmtVal(row.financials.pe_ratio, 'x')}</td>
+                      <td className="right-align mono">
+                        <span className={`mb-flag-pill ${row.red_flags.length === 0 ? 'clean' : 'warn'}`}>
+                          {row.red_flags.length === 0 ? '0 Clean' : `${row.red_flags.length} Flag${row.red_flags.length > 1 ? 's' : ''}`}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── MODE 2B: WATCHLIST MULTIBAGGER SCAN ── */}
+      {mode === 'watchlist_audit' && (
+        <div className="glass-card mb-panel" data-testid="mb-watchlist-panel">
+          <div className="mb-panel-head-row" style={{ flexWrap: 'wrap', gap: '10px' }}>
+            <h4 className="mb-panel-title" style={{ margin: 0 }}>
+              <BookmarkCheck size={15} /> Watchlist 80-Pt Multibagger Scan
+            </h4>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <select
+                className="mb-search-input mono"
+                style={{ minWidth: '190px', padding: '7px 10px', fontSize: '12px' }}
+                value={selectedWatchlistId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSelectedWatchlistId(nextId);
+                  runWatchlistAudit(nextId);
+                }}
+                aria-label="Select Watchlist to Scan"
+              >
+                <option value="ALL_CUSTOM">All Custom Watchlists</option>
+                <option value="ALL">All Watchlists (Excl. Indices)</option>
+                {watchlistsMeta.map((wl: any) => (
+                  <option key={wl.id} value={wl.id}>
+                    {wl.name} ({(wl.symbols || []).length})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => runWatchlistAudit(selectedWatchlistId)}
+                disabled={loadingWatchlistAudit}
+              >
+                <RefreshCw size={13} className={loadingWatchlistAudit ? 'spin' : ''} /> Refresh Scan
+              </button>
+            </div>
+          </div>
+          {loadingWatchlistAudit ? (
+            <LoadingState compact title="Scanning watchlisted stocks with 80-pt Multibagger engine…" />
+          ) : watchlistAuditList.length === 0 ? (
+            <p className="text-muted" style={{ fontSize: '13px' }}>No watchlisted equity stocks found for the selected list.</p>
+          ) : (
+            <div className="mb-table-wrap">
+              <table className="mb-table">
+                <thead>
+                  <tr>
+                    <th>Stock</th>
+                    <th className="right-align">CMP</th>
+                    <th className="right-align">Score (/80)</th>
+                    <th>Conviction</th>
+                    <th className="right-align">ROCE</th>
+                    <th className="right-align">P/E</th>
+                    <th className="right-align">Red Flags</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {watchlistAuditList.map((row) => (
                     <tr
                       key={row.symbol}
                       className="mb-clickable-row"
