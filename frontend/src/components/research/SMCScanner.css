@@ -1335,3 +1335,50 @@
   }
 }
 
+/* ── Order Block & FVG Zone Ladder Visualizer ────────────────────────────── */
+.smc-zone-visualizer-card {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--bg-card, rgba(15, 23, 42, 0.72));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.smc-zone-viz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.smc-zone-viz-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-cyan, #06b6d4);
+  letter-spacing: 0.04em;
+}
+
+.smc-zone-viz-title {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.smc-zone-viz-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.smc-zone-ladder-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+

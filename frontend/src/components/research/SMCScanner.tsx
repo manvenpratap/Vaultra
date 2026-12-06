@@ -33,6 +33,123 @@ export interface SMCSetup {
   last_structure_event?: { type?: string; direction?: string; price?: number } | null;
 }
 
+function SmcZoneLadderSvg({ setup }: { setup: SMCSetup }) {
+  const isBull = setup.direction === 'BULLISH';
+  const entry = isBull ? setup.zone_high : setup.zone_low;
+  const stop = isBull ? setup.zone_low : setup.zone_high;
+  const zoneSpan = Math.max(0.01, Math.abs(setup.zone_high - setup.zone_low));
+  const target2R = isBull ? entry + 2 * zoneSpan : entry - 2 * zoneSpan;
+
+  const pricePts = [setup.zone_low, setup.zone_high, setup.last_price, target2R];
+  if (setup.vwap && setup.vwap > 0) pricePts.push(setup.vwap);
+  if (setup.last_structure_event?.price && setup.last_structure_event.price > 0) {
+    pricePts.push(Number(setup.last_structure_event.price));
+  }
+  const minRaw = Math.min(...pricePts);
+  const maxRaw = Math.max(...pricePts);
+  const pad = Math.max(zoneSpan * 0.65, (maxRaw - minRaw) * 0.16, setup.last_price * 0.002);
+  const lo = minRaw - pad;
+  const hi = maxRaw + pad;
+
+  const W = 640;
+  const H = 205;
+  const PL = 22;
+  const PR = 148;
+  const PT = 16;
+  const PB = 18;
+  const PW = W - PL - PR;
+  const PH = H - PT - PB;
+  const toY = (p: number) => PT + PH - ((p - lo) / Math.max(0.0001, hi - lo)) * PH;
+
+  const yHigh = toY(setup.zone_high);
+  const yLow = toY(setup.zone_low);
+  const yZoneTop = Math.min(yHigh, yLow);
+  const yZoneH = Math.max(10, Math.abs(yLow - yHigh));
+  const yLtp = toY(setup.last_price);
+  const yTarget = toY(target2R);
+  const yEntry = toY(entry);
+  const yStop = toY(stop);
+  const zoneColor = isBull ? 'var(--profit-green, #10b981)' : 'var(--loss-red, #ef4444)';
+  const zoneFill = isBull ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.18)';
+
+  return (
+    <svg
+      className="smc-zone-ladder-svg"
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="xMidYMid meet"
+      role="img"
+      aria-label={`${setup.symbol} ${setup.setup_type} price zone ladder`}
+    >
+      {/* Subtle 1:2 Target Corridor */}
+      <rect
+        x={PL}
+        y={Math.min(yEntry, yTarget)}
+        width={PW}
+        height={Math.max(4, Math.abs(yTarget - yEntry))}
+        rx={4}
+        fill="rgba(16, 185, 129, 0.06)"
+      />
+
+      {/* Order Block / FVG / Sweep Zone Box */}
+      <rect
+        x={PL}
+        y={yZoneTop}
+        width={PW}
+        height={yZoneH}
+        rx={5}
+        fill={zoneFill}
+        stroke={zoneColor}
+        strokeWidth={1.4}
+      />
+      <text
+        x={PL + 12}
+        y={yZoneTop + yZoneH / 2 + 3.5}
+        fontSize="10"
+        fontWeight="800"
+        fill={zoneColor}
+        className="mono"
+      >
+        {isBull ? 'DEMAND' : 'SUPPLY'} {setup.setup_type.replace('_', ' ')} ({formatCurrency(setup.zone_low)} – {formatCurrency(setup.zone_high)})
+      </text>
+
+      {/* Target 1:2 Line */}
+      <line x1={PL} y1={yTarget} x2={PL + PW} y2={yTarget} stroke="var(--profit-green, #10b981)" strokeWidth={1.3} strokeDasharray="5 3" />
+      <text x={PL + PW + 8} y={yTarget + 3.5} fontSize="10" fontWeight="700" fill="var(--profit-green, #10b981)" className="mono">
+        TARGET 2R · {formatCurrency(target2R)}
+      </text>
+
+      {/* Entry & Stop Lines */}
+      <line x1={PL} y1={yEntry} x2={PL + PW} y2={yEntry} stroke={zoneColor} strokeWidth={1.2} />
+      <text x={PL + PW + 8} y={yEntry + 3.5} fontSize="10" fontWeight="700" fill="var(--text-primary)" className="mono">
+        ENTRY · {formatCurrency(entry)}
+      </text>
+
+      <line x1={PL} y1={yStop} x2={PL + PW} y2={yStop} stroke="var(--loss-red, #ef4444)" strokeWidth={1.2} strokeDasharray="3 3" />
+      <text x={PL + PW + 8} y={yStop + 3.5} fontSize="10" fontWeight="700" fill="var(--loss-red, #ef4444)" className="mono">
+        STOP · {formatCurrency(stop)}
+      </text>
+
+      {/* VWAP Reference if present */}
+      {setup.vwap != null && setup.vwap > 0 && (
+        <g opacity={0.85}>
+          <line x1={PL} y1={toY(setup.vwap)} x2={PL + PW} y2={toY(setup.vwap)} stroke="#a78bfa" strokeWidth={1} strokeDasharray="2 4" />
+          <text x={PL + 12} y={toY(setup.vwap) - 4} fontSize="9" fontWeight="700" fill="#a78bfa" className="mono">
+            VWAP {formatCurrency(setup.vwap)}
+          </text>
+        </g>
+      )}
+
+      {/* Live LTP Marker */}
+      <line x1={PL} y1={yLtp} x2={PL + PW} y2={yLtp} stroke="var(--accent-cyan, #06b6d4)" strokeWidth={1.6} />
+      <circle cx={PL + PW * 0.72} cy={yLtp} r={5} fill="var(--accent-cyan, #06b6d4)" stroke="var(--bg-card, #0f172a)" strokeWidth={1.5} />
+      <rect x={PL + PW + 6} y={yLtp - 10} width="136" height="20" rx="5" fill="rgba(6, 182, 212, 0.16)" stroke="var(--accent-cyan, #06b6d4)" strokeWidth={0.9} />
+      <text x={PL + PW + 12} y={yLtp + 3.5} fontSize="10" fontWeight="800" fill="var(--accent-cyan, #06b6d4)" className="mono">
+        LTP {formatCurrency(setup.last_price)}
+      </text>
+    </svg>
+  );
+}
+
 interface SMCScannerProps {
   onSelectSymbol?: (symbol: string) => void;
   onOpenTrading?: (symbol: string) => void;
@@ -46,7 +163,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
   const [setupType, setSetupType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG' | 'SWEEP'>('ALL');
   const [minScore, setMinScore] = useState<number>(50);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>(isCockpit ? 'scatter' : 'table');
+  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>('scatter');
   const [hoveredSetup, setHoveredSetup] = useState<SMCSetup | null>(null);
   const scatterSvgRef = useRef<SVGSVGElement | null>(null);
 
@@ -1490,6 +1607,38 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               </div>
             )}
           </div>
+
+          {/* Live Selected Order Block / FVG Zone Architecture Visualizer */}
+          {(() => {
+            const activeVisualSetup = hoveredSetup || filteredSetups[0] || null;
+            if (!activeVisualSetup) return null;
+            const isBull = activeVisualSetup.direction === 'BULLISH';
+            return (
+              <div className="smc-zone-visualizer-card" data-testid="smc-zone-visualizer">
+                <div className="smc-zone-viz-head">
+                  <div>
+                    <div className="smc-zone-viz-eyebrow mono">
+                      ORDER BLOCK &amp; FVG PRICE ARCHITECTURE · {activeVisualSetup.timeframe.toUpperCase()}
+                    </div>
+                    <h4 className="smc-zone-viz-title">
+                      {activeVisualSetup.symbol} · {isBull ? 'Bullish Demand' : 'Bearish Supply'} {activeVisualSetup.setup_type.replace('_', ' ')}
+                    </h4>
+                  </div>
+                  <div className="smc-zone-viz-pills mono">
+                    <span className="smc-status-pill">Horizon: 5–15 Days</span>
+                    <button
+                      type="button"
+                      className="sft-trade-btn"
+                      onClick={() => handleLaunchTrade(activeVisualSetup)}
+                    >
+                      <Zap size={12} /> Stage Trade
+                    </button>
+                  </div>
+                </div>
+                <SmcZoneLadderSvg setup={activeVisualSetup} />
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1506,6 +1655,9 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
             </div>
 
             <div className="smc-modal-body">
+              <div style={{ marginBottom: '12px' }}>
+                <SmcZoneLadderSvg setup={previewSetup} />
+              </div>
               <div className="smc-spec-row">
                 <span className="smc-spec-label">Timeframe</span>
                 <span className="smc-spec-val font-mono">{previewSetup.timeframe.toUpperCase()}</span>

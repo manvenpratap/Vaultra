@@ -797,8 +797,13 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                 page.on("pageerror", lambda e, p=page: p._console_errors.append(f"PAGEERROR: {e}"))
 
                 page.goto(f"{BASE_URL}/lab/smc", wait_until="networkidle", timeout=30000)
-                page.locator(".smc-table-wrapper").wait_for(state="visible", timeout=15000)
+                page.locator(".smc-scatter-svg").wait_for(state="visible", timeout=15000)
+                page.locator('[data-testid="smc-zone-visualizer"]').wait_for(state="visible", timeout=15000)
                 page.wait_for_timeout(300)
+
+                page.locator("button[title='Data Table']").first.click()
+                page.locator(".smc-table-wrapper").wait_for(state="visible", timeout=15000)
+                page.wait_for_timeout(200)
 
                 tbl = page.evaluate("""() => {
                     const w = document.querySelector('.smc-table-wrapper');
