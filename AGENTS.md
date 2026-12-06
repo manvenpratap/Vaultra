@@ -2,7 +2,7 @@
 
 ## 1. Mandatory Context Reading
 - **ALWAYS** read `PROJECT_CONTEXT.md` at the start of every session before modifying code or proposing plans.
-- **ALWAYS** check `PRODUCT.md` and `DESIGN.md` for architectural constraints and design token consistency.
+- **ALWAYS** check `PRODUCT.md` for product and functional architecture.
 
 ## 2. Minimal Tokens Protocol (MANDATORY)
 - Do NOT run unbuffered commands that dump thousands of lines of compiler/test output into context.
