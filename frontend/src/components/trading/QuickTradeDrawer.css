@@ -39,8 +39,8 @@
   --otr-bg-modal: var(--color-accent-ink);
   --otr-bg-header: var(--color-accent-ink);
   --otr-bg-surface: #f7f9fb;
-  --otr-bg-subtle: var(--text-primary);
-  --otr-bg-hover: var(--text-primary);
+  --otr-bg-subtle: rgba(15, 23, 42, 0.04);
+  --otr-bg-hover: rgba(15, 23, 42, 0.08);
   --otr-border-modal: rgba(15, 23, 42, 0.12);
   --otr-border-subtle: rgba(15, 23, 42, 0.08);
   --otr-border-strong: rgba(15, 23, 42, 0.18);
@@ -642,7 +642,7 @@
 
 /* Opportunity #11: Non-tradable spot index warning banner ripple */
 .non-tradable-index-banner {
-  background: color-mix(in srgb, var(--otr-amber-border, #ffab00) 8%, rgba(15, 23, 42, 0.95));
+  background: color-mix(in srgb, var(--otr-amber-border, #ffab00) 8%, var(--otr-bg-modal));
   border: 1px solid color-mix(in srgb, var(--otr-amber-border, #ffab00) 30%, transparent);
   border-radius: var(--otr-radius-control, 8px);
   padding: 10px 14px;
