@@ -357,53 +357,63 @@ export function OpportunityCombinator() {
               <line x1="330" y1="20" x2="330" y2="274" stroke="var(--border-color, rgba(148,163,184,0.28))" strokeDasharray="3 3" />
               <rect x="48" y="20" width="568" height="254" rx="6" fill="none" stroke="var(--border-subtle, rgba(148,163,184,0.18))" />
 
-              {plotCandidates.map((item, idx) => {
-                const x = 48 + (Math.max(10, Math.min(98, item.easeScore)) / 100) * 568;
-                const y = 274 - (Math.max(10, Math.min(98, item.compositeScore)) / 100) * 254;
-                const r = item.methods.length >= 2 ? 9.5 : 6.2;
-                const col = methodColor(item);
-                const isSel = activeFocusSym === item.symbol;
-                const isDim = Boolean(activeFocusSym && !isSel);
-                const showLabel = idx < 10 || item.methods.length >= 2 || isSel;
-                const anchor = x > 520 ? 'end' : 'start';
-                const dx = anchor === 'end' ? -12 : 12;
+              {(() => {
+                const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+                return plotCandidates.map((item, idx) => {
+                  const x = 48 + (Math.max(10, Math.min(98, item.easeScore)) / 100) * 568;
+                  const y = 274 - (Math.max(10, Math.min(98, item.compositeScore)) / 100) * 254;
+                  const r = item.methods.length >= 2 ? 9.5 : 6.2;
+                  const col = methodColor(item);
+                  const isSel = activeFocusSym === item.symbol;
+                  const isDim = Boolean(activeFocusSym && !isSel);
+                  const anchor = x > 510 ? 'end' : 'start';
+                  const dx = anchor === 'end' ? -12 : 12;
+                  const lw = item.symbol.length * 6.2 + 6;
+                  const lx1 = anchor === 'end' ? x + dx - lw : x + dx;
+                  const lx2 = anchor === 'end' ? x + dx : x + dx + lw;
+                  const ly1 = y - 8;
+                  const ly2 = y + 6;
+                  const collides = placed.some(b => !(lx2 < b.x1 - 3 || lx1 > b.x2 + 3 || ly2 < b.y1 - 2 || ly1 > b.y2 + 2));
+                  const showLabel = isSel || (!collides && (idx < 10 || item.methods.length >= 2));
+                  if (showLabel) placed.push({ x1: lx1, y1: ly1, x2: lx2, y2: ly2 });
 
-                return (
-                  <g
-                    key={item.symbol}
-                    opacity={isDim ? 0.24 : 1}
-                    style={{ cursor: 'pointer', transition: 'opacity 0.16s ease' }}
-                    onMouseEnter={() => setHoveredSym(item.symbol)}
-                    onMouseLeave={() => setHoveredSym(null)}
-                    onClick={() => setPinnedSym(prev => (prev === item.symbol ? null : item.symbol))}
-                  >
-                    {item.methods.length >= 2 && (
-                      <circle cx={x} cy={y} r={r + 5} fill="none" stroke={col} strokeWidth={1.3} strokeOpacity={0.55} />
-                    )}
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r={isSel ? r + 2 : r}
-                      fill={col}
-                      stroke="var(--bg-card, #0f172a)"
-                      strokeWidth={1.6}
-                    />
-                    {showLabel && (
-                      <text
-                        x={x + dx}
-                        y={y + 3.5}
-                        textAnchor={anchor}
-                        fontSize={isSel ? '11' : '9.5'}
-                        fontWeight={isSel ? '800' : '700'}
-                        fill={isSel ? 'var(--text-primary)' : col}
-                        className="mono opp-svg-halo"
-                      >
-                        {item.symbol}
-                      </text>
-                    )}
-                  </g>
-                );
-              })}
+                  return (
+                    <g
+                      key={item.symbol}
+                      opacity={isDim ? 0.24 : 1}
+                      style={{ cursor: 'pointer', transition: 'opacity 0.16s ease' }}
+                      onMouseEnter={() => setHoveredSym(item.symbol)}
+                      onMouseLeave={() => setHoveredSym(null)}
+                      onClick={() => setPinnedSym(prev => (prev === item.symbol ? null : item.symbol))}
+                    >
+                      {item.methods.length >= 2 && (
+                        <circle cx={x} cy={y} r={r + 5} fill="none" stroke={col} strokeWidth={1.3} strokeOpacity={0.55} />
+                      )}
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={isSel ? r + 2 : r}
+                        fill={col}
+                        stroke="var(--bg-card, #0f172a)"
+                        strokeWidth={1.6}
+                      />
+                      {showLabel && (
+                        <text
+                          x={x + dx}
+                          y={y + 3.5}
+                          textAnchor={anchor}
+                          fontSize={isSel ? '11' : '9.5'}
+                          fontWeight={isSel ? '800' : '700'}
+                          fill={isSel ? 'var(--text-primary)' : col}
+                          className="mono opp-svg-halo"
+                        >
+                          {item.symbol}
+                        </text>
+                      )}
+                    </g>
+                  );
+                });
+              })()}
 
               <text x="332" y="298" textAnchor="middle" fontSize="10.5" fill="var(--text-muted)" className="mono">
                 Setup Simplicity &amp; Tight-Risk Ease Score →

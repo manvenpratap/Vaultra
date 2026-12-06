@@ -11,6 +11,7 @@ import { TablePagination } from '../common/TablePagination';
 import { fetchSectorReplayAndThemes } from '../../utils/api';
 import './SectorRotationRRG.css';
 import { SectionHelpButton } from '../common/SectionHelpModal';
+import { ProgressiveReveal } from '../common/ProgressiveReveal';
 
 interface RRGTrailPoint {
   date: string;
@@ -965,64 +966,74 @@ export function SectorRotationRRG() {
         </div>
       </div>
 
-      {/* ── Sector Rotation Quantitative Table ── */}
-      <div className="rrg-table-wrapper">
-        <table className="rrg-table">
-          <thead>
-            <tr>
-              <th>Sector Index</th>
-              <th>Group</th>
-              <th>Quadrant</th>
-              <th>LTP (₹)</th>
-              <th>1D Chg</th>
-              <th>RS-Ratio</th>
-              <th>RS-Momentum</th>
-              <th>vs 50-DMA</th>
-              <th>vs 200-DMA</th>
-              <th>Weeks Held</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rrgPagination.paginatedItems.map(sec => (
-              <tr key={sec.key}>
-                <td>
-                  <strong>{sec.label}</strong>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{sec.ticker}</div>
-                </td>
-                <td>
-                  <span style={{ textTransform: 'capitalize', color: 'var(--text-secondary)' }}>{sec.group}</span>
-                </td>
-                <td>
-                  <span className={`badge-quadrant ${sec.quadrant.toLowerCase()}`}>{sec.quadrant}</span>
-                </td>
-                <td>₹{sec.current_price.toLocaleString('en-IN')}</td>
-                <td style={{ color: sec.change_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 600 }}>
-                  {sec.change_pct >= 0 ? '+' : ''}{sec.change_pct}%
-                </td>
-                <td><strong>{sec.rs_ratio}</strong></td>
-                <td><strong>{sec.rs_momentum}</strong></td>
-                <td style={{ color: sec.dma50_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                  {sec.dma50_distance_pct >= 0 ? '+' : ''}{sec.dma50_distance_pct}%
-                </td>
-                <td style={{ color: sec.dma200_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                  {sec.dma200_distance_pct >= 0 ? '+' : ''}{sec.dma200_distance_pct}%
-                </td>
-                <td>{sec.weeks_in_quadrant} weeks</td>
+      {/* ── Sector Rotation Quantitative Table (2nd-Step Progressive Reveal) ── */}
+      <ProgressiveReveal
+        title="Sector Rotation Quantitative Table"
+        subtitle="Full LTP, 1D change, RS-Ratio, RS-Momentum, and 50/200-DMA distances across all tracked indices"
+        badge={`${rotationData?.sectors?.length || 0} Sectors`}
+        icon={<BarChart2 size={16} />}
+        buttonTestId="reveal-rrg-table-btn"
+        revealLabel="Reveal Data Table"
+        hideLabel="Hide Table"
+      >
+        <div className="rrg-table-wrapper">
+          <table className="rrg-table">
+            <thead>
+              <tr>
+                <th>Sector Index</th>
+                <th>Group</th>
+                <th>Quadrant</th>
+                <th>LTP (₹)</th>
+                <th>1D Chg</th>
+                <th>RS-Ratio</th>
+                <th>RS-Momentum</th>
+                <th>vs 50-DMA</th>
+                <th>vs 200-DMA</th>
+                <th>Weeks Held</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {(rotationData?.sectors?.length || 0) > 0 && (
-          <TablePagination
-            currentPage={rrgPagination.currentPage}
-            totalItems={rrgPagination.totalItems}
-            pageSize={rrgPagination.pageSize}
-            onPageChange={rrgPagination.setCurrentPage}
-            onPageSizeChange={rrgPagination.setPageSize}
-            pageSizeOptions={[10, 25, 50, 100]}
-          />
-        )}
-      </div>
+            </thead>
+            <tbody>
+              {rrgPagination.paginatedItems.map(sec => (
+                <tr key={sec.key}>
+                  <td>
+                    <strong>{sec.label}</strong>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{sec.ticker}</div>
+                  </td>
+                  <td>
+                    <span style={{ textTransform: 'capitalize', color: 'var(--text-secondary)' }}>{sec.group}</span>
+                  </td>
+                  <td>
+                    <span className={`badge-quadrant ${sec.quadrant.toLowerCase()}`}>{sec.quadrant}</span>
+                  </td>
+                  <td>₹{sec.current_price.toLocaleString('en-IN')}</td>
+                  <td style={{ color: sec.change_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 600 }}>
+                    {sec.change_pct >= 0 ? '+' : ''}{sec.change_pct}%
+                  </td>
+                  <td><strong>{sec.rs_ratio}</strong></td>
+                  <td><strong>{sec.rs_momentum}</strong></td>
+                  <td style={{ color: sec.dma50_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {sec.dma50_distance_pct >= 0 ? '+' : ''}{sec.dma50_distance_pct}%
+                  </td>
+                  <td style={{ color: sec.dma200_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {sec.dma200_distance_pct >= 0 ? '+' : ''}{sec.dma200_distance_pct}%
+                  </td>
+                  <td>{sec.weeks_in_quadrant} weeks</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(rotationData?.sectors?.length || 0) > 0 && (
+            <TablePagination
+              currentPage={rrgPagination.currentPage}
+              totalItems={rrgPagination.totalItems}
+              pageSize={rrgPagination.pageSize}
+              onPageChange={rrgPagination.setCurrentPage}
+              onPageSizeChange={rrgPagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100]}
+            />
+          )}
+        </div>
+      </ProgressiveReveal>
 
       {/* ── Market-Lab Intraday Sector Drift, Since-Open F&O Ribbons & Split Sector Map ── */}
       {replayData && (
