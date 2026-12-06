@@ -152,11 +152,11 @@
 
 .tac-item:hover,
 .tac-item.active {
-  background: color-mix(in srgb, var(--accent-cyan, #00f5d4) 12%, transparent);
+  background: color-mix(in srgb, var(--color-accent, #78b8c8) 14%, transparent);
 }
 
 .tac-item.active {
-  border-left: 2px solid var(--accent-cyan, #00f5d4);
+  outline: 1px solid color-mix(in srgb, var(--color-accent, #78b8c8) 45%, transparent);
 }
 
 .tac-item-left {

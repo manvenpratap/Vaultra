@@ -259,7 +259,7 @@ export function SessionMonitorBanner() {
               Your broadband IP changed to <strong style={{ color: 'var(--accent-cyan)' }}>{pubIp}</strong>. Upstox security policy requires updating your developer app whitelist.
             </div>
             {notice && (
-              <div className="banner-notice-badge" style={{ color: '#00e676' }}>
+              <div className="banner-notice-badge" style={{ color: 'var(--profit-green, #5eead4)' }}>
                 <CheckCircle2 size={12} /> {notice}
               </div>
             )}
@@ -436,7 +436,7 @@ export function SessionMonitorBanner() {
           </div>
           {notice && (
             <div className="banner-notice-badge" style={{
-              color: notice.includes('expired') || notice.includes('could not') || notice.includes('disconnected') || notice.includes('limit reached') ? '#ffb703' : '#00e676'
+              color: notice.includes('expired') || notice.includes('could not') || notice.includes('disconnected') || notice.includes('limit reached') ? '#ffb703' : 'var(--profit-green, #5eead4)'
             }}>
               {notice.includes('expired') || notice.includes('could not') || notice.includes('disconnected') || notice.includes('limit reached') ? (
                 <ShieldAlert size={12} color="#ffb703" />

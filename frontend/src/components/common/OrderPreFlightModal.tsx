@@ -358,7 +358,7 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
                 <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
                   Total Realized Advantage
                 </div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#00e676' }} className="mono">
+                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--profit-green, #5eead4)' }} className="mono">
                   +{formatCurrency(instruction.sorRecommendation.totalAdvantage || 0)}
                 </div>
               </div>

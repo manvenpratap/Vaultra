@@ -57,11 +57,16 @@ export function AICommand() {
   const [filterTab, setFilterTab] = useState<'active' | 'history' | 'desks'>('active');
   const [desksData, setDesksData] = useState<any>(null);
   const [desksLoading, setDesksLoading] = useState(false);
+  const [deskMinTurnover, setDeskMinTurnover] = useState<number>(10);
+  const [deskFilterMode, setDeskFilterMode] = useState<'ALL' | 'ACTIONABLE' | 'HIGH_ADX'>('ALL');
+  const [deskSearch, setDeskSearch] = useState<string>('');
+  const [selectedDeskId, setSelectedDeskId] = useState<string>('ALL');
+  const [deskChartHoverIdx, setDeskChartHoverIdx] = useState<number | null>(null);
 
-  const handleScanDesks = async () => {
+  const handleScanDesks = async (minTurnover = deskMinTurnover) => {
     setDesksLoading(true);
     try {
-      const res = await scanFiveMarketDesks(10.0);
+      const res = await scanFiveMarketDesks(minTurnover);
       if (res?.status === 'success') setDesksData(res);
     } catch (err) {
       console.error('5-desk scan failed:', err);
@@ -1266,72 +1271,224 @@ export function AICommand() {
                 5-Desk Parallel Indian Market &amp; Liquidity Scanner
               </h3>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Concurrently screens Nifty Bluechips, Banking F&amp;O, IT Export, Cyclicals/Defence &amp; Defensive Hedges (20D turnover &ge; ₹10 Cr/day)
+                Concurrently screens Nifty Bluechips, Banking F&amp;O, IT Export, Cyclicals/Defence &amp; Defensive Hedges (20D turnover &ge; ₹{deskMinTurnover} Cr/day)
               </span>
             </div>
-            <button
-              type="button"
-              className="ai-btn-primary"
-              onClick={handleScanDesks}
-              disabled={desksLoading}
-              style={{ padding: '8px 16px', fontSize: '12px' }}
-            >
-              <RefreshCw size={13} className={desksLoading ? 'spin' : ''} /> {desksLoading ? 'Scanning 5 Desks...' : 'Refresh 5 Desks'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div className="ai-desk-liq-group" role="group" aria-label="Minimum 20D turnover">
+                {[10, 100, 500].map((cr) => (
+                  <button
+                    key={cr}
+                    type="button"
+                    className={`ai-desk-pill-btn ${deskMinTurnover === cr ? 'active' : ''}`}
+                    onClick={() => {
+                      setDeskMinTurnover(cr);
+                      handleScanDesks(cr);
+                    }}
+                  >
+                    &ge; ₹{cr}Cr
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="ai-btn-primary"
+                onClick={() => handleScanDesks()}
+                disabled={desksLoading}
+                style={{ padding: '8px 14px', fontSize: '12px' }}
+              >
+                <RefreshCw size={13} className={desksLoading ? 'spin' : ''} /> {desksLoading ? 'Scanning 5 Desks...' : 'Refresh 5 Desks'}
+              </button>
+            </div>
           </div>
 
           {desksLoading && !desksData ? (
             <div className="glass-card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
               Running parallel 7-Agent liquidity &amp; momentum scan across 5 sector desks...
             </div>
-          ) : desksData?.desks ? (
-            <div className="ai-desks-grid">
-              {desksData.desks.map((desk: any) => (
-                <article key={desk.desk_id} className="ai-desk-card">
-                  <div className="ai-desk-head">
-                    <h3>{desk.label}</h3>
-                    <span className="ai-consensus-score-badge">
-                      {desk.actionable_count}/{desk.qualified_count} Active · Avg ₹{desk.avg_turnover_cr}Cr
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {(desk.tickers || []).map((t: any) => (
-                      <div key={t.symbol} className="ai-desk-row">
-                        <div className="ai-desk-row-left">
-                          <strong>
-                            {t.symbol} <span className="mono" style={{ fontWeight: 500 }}>₹{Number(t.cmp).toFixed(1)}</span>
-                          </strong>
-                          <span className="ai-desk-row-meta mono">
-                            ₹{t.avg_daily_turnover_cr}Cr · RSI {t.rsi} · ADX {t.adx} · {t.approvals}/{t.total_agents} Agents
-                          </span>
-                        </div>
-                        <div className="ai-desk-row-right">
-                          <span className={`ai-agent-vote ${String(t.action).includes('BUY') ? 'vote-approve' : String(t.action).includes('SELL') ? 'vote-reject' : ''}`}>
-                            {String(t.action).replace(/_/g, ' ')}
-                          </span>
-                          <button
-                            type="button"
-                            className="ai-btn-secondary"
-                            style={{ padding: '4px 8px', fontSize: '11px' }}
-                            onClick={() => openQuickTrade({
-                              symbol: t.symbol,
-                              initialTxType: String(t.action).includes('SELL') ? 'SELL' : 'BUY',
-                              initialPrice: t.cmp,
-                            })}
-                          >
-                            Trade
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                    {(desk.tickers || []).length === 0 && (
-                      <div className="ai-desk-row-meta">No tickers met minimum liquidity criteria.</div>
+          ) : desksData?.desks ? (() => {
+            const desks: any[] = desksData.desks;
+            const maxTurnover = Math.max(...desks.map((d) => Number(d.avg_turnover_cr) || 0), 1);
+            const deskSummaries = desks.map((d) => {
+              const tks: any[] = d.tickers || [];
+              const avgConf = tks.length ? tks.reduce((acc, t) => acc + (Number(t.confidence) || 0), 0) / tks.length : 0;
+              const top = tks[0]?.symbol || '—';
+              return { ...d, avgConf, top };
+            });
+
+            const q = deskSearch.trim().toUpperCase();
+            const visibleDesks = (selectedDeskId === 'ALL' ? desks : desks.filter((d) => d.desk_id === selectedDeskId)).map((d) => {
+              const filteredTickers = (d.tickers || []).filter((t: any) => {
+                if (q && !String(t.symbol || '').toUpperCase().includes(q)) return false;
+                if (deskFilterMode === 'ACTIONABLE') return String(t.action).includes('BUY') || String(t.action).includes('SELL');
+                if (deskFilterMode === 'HIGH_ADX') return Number(t.adx) >= 25;
+                return true;
+              });
+              return { ...d, filteredTickers };
+            });
+
+            const hoveredDesk = deskChartHoverIdx !== null ? deskSummaries[deskChartHoverIdx] : null;
+
+            return (
+              <>
+                {/* Visual 5-Desk Liquidity & Conviction Overview */}
+                <div className="glass-card ai-desk-visual-card">
+                  <div className="ai-desk-visual-head">
+                    <div>
+                      <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                        Cross-Desk Liquidity vs Agent Conviction
+                      </strong>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginLeft: '10px' }}>
+                        {desksData.total_qualified ?? 0} qualified · Click a desk bar to focus
+                      </span>
+                    </div>
+                    {selectedDeskId !== 'ALL' && (
+                      <button
+                        type="button"
+                        className="ai-btn-secondary"
+                        style={{ padding: '4px 10px', fontSize: '11px' }}
+                        onClick={() => setSelectedDeskId('ALL')}
+                      >
+                        Show All 5 Desks
+                      </button>
                     )}
                   </div>
-                </article>
-              ))}
-            </div>
-          ) : null}
+
+                  {hoveredDesk && (
+                    <div className="ai-desk-tooltip mono">
+                      <strong>{hoveredDesk.label}</strong> · Avg ₹{hoveredDesk.avg_turnover_cr}Cr/day · Avg Conf {hoveredDesk.avgConf.toFixed(0)}% · {hoveredDesk.actionable_count}/{hoveredDesk.qualified_count} Actionable · Top: {hoveredDesk.top}
+                    </div>
+                  )}
+
+                  <svg viewBox="0 0 720 156" className="ai-desk-svg" onMouseLeave={() => setDeskChartHoverIdx(null)}>
+                    {deskSummaries.map((d, idx) => {
+                      const rowY = 10 + idx * 28;
+                      const labelX = 185;
+                      const barStart = 195;
+                      const barMaxW = 340;
+                      const turnW = Math.max(6, (Number(d.avg_turnover_cr || 0) / maxTurnover) * barMaxW);
+                      const confW = Math.max(4, (d.avgConf / 100) * 110);
+                      const isSel = selectedDeskId === d.desk_id;
+                      const dim = selectedDeskId !== 'ALL' && !isSel;
+                      return (
+                        <g
+                          key={d.desk_id}
+                          opacity={dim ? 0.35 : 1}
+                          style={{ cursor: 'pointer' }}
+                          onMouseEnter={() => setDeskChartHoverIdx(idx)}
+                          onClick={() => setSelectedDeskId((prev) => (prev === d.desk_id ? 'ALL' : d.desk_id))}
+                        >
+                          <text x={labelX} y={rowY + 14} textAnchor="end" fontSize="10.5" fontWeight={isSel ? '700' : '600'} fill="var(--text-primary)">
+                            {String(d.label || '').replace(/^Desk \d+ · /, '')}
+                          </text>
+                          <rect x={barStart} y={rowY + 4} width={turnW} height={11} rx="4" fill="#78b8c8" opacity={0.85} />
+                          <text x={barStart + turnW + 6} y={rowY + 13} fontSize="10" fill="#78b8c8" className="mono">
+                            ₹{d.avg_turnover_cr}Cr
+                          </text>
+                          <rect x={600} y={rowY + 5} width={confW * 0.85} height={9} rx="4" fill="#5eead4" opacity={0.85} />
+                          <text x={600 + confW * 0.85 + 6} y={rowY + 13} fontSize="10" fill="#5eead4" className="mono">
+                            {d.avgConf.toFixed(0)}%
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+
+                {/* Filter & Search Bar */}
+                <div className="ai-desk-filter-bar">
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {([
+                      { id: 'ALL', label: 'All Tickers' },
+                      { id: 'ACTIONABLE', label: 'Actionable (BUY/SELL)' },
+                      { id: 'HIGH_ADX', label: 'Trending (ADX ≥ 25)' },
+                    ] as const).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        className={`ai-desk-pill-btn ${deskFilterMode === f.id ? 'active' : ''}`}
+                        onClick={() => setDeskFilterMode(f.id)}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    className="ai-desk-search-input mono"
+                    placeholder="Filter ticker..."
+                    value={deskSearch}
+                    onChange={(e) => setDeskSearch(e.target.value)}
+                  />
+                </div>
+
+                {/* 5-Desk Cards */}
+                <div className="ai-desks-grid">
+                  {visibleDesks.map((desk: any) => (
+                    <article key={desk.desk_id} className="ai-desk-card">
+                      <div className="ai-desk-head">
+                        <h3>{desk.label}</h3>
+                        <span className="ai-consensus-score-badge">
+                          {desk.actionable_count}/{desk.qualified_count} Active · Avg ₹{desk.avg_turnover_cr}Cr
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {desk.filteredTickers.map((t: any) => {
+                          const cmp = Number(t.cmp) || 0;
+                          const tgt = Number(t.target) || 0;
+                          const sl = Number(t.stop_loss) || 0;
+                          const tgtPct = cmp > 0 && tgt > 0 ? ((tgt - cmp) / cmp) * 100 : null;
+                          const slPct = cmp > 0 && sl > 0 ? ((sl - cmp) / cmp) * 100 : null;
+                          return (
+                            <div key={t.symbol} className="ai-desk-row">
+                              <div className="ai-desk-row-left">
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                                  <strong>
+                                    {t.symbol} <span className="mono" style={{ fontWeight: 500 }}>₹{cmp.toFixed(1)}</span>
+                                  </strong>
+                                  <span className="ai-desk-conf-pill mono">{Number(t.confidence || 0).toFixed(0)}%</span>
+                                </div>
+                                <span className="ai-desk-row-meta mono">
+                                  Tgt <span style={{ color: 'var(--profit-green)' }}>₹{tgt.toFixed(1)}</span>
+                                  {tgtPct !== null ? ` (${tgtPct >= 0 ? '+' : ''}${tgtPct.toFixed(1)}%)` : ''}
+                                  {' · '}SL <span style={{ color: 'var(--loss-red)' }}>₹{sl.toFixed(1)}</span>
+                                  {slPct !== null ? ` (${slPct.toFixed(1)}%)` : ''}
+                                  {' · '}1–3 Wks
+                                </span>
+                                <span className="ai-desk-row-meta mono">
+                                  ₹{t.avg_daily_turnover_cr}Cr · RSI {t.rsi} · ADX {t.adx} · HV {t.hv_20}% · {t.approvals}/{t.total_agents} Agents
+                                </span>
+                              </div>
+                              <div className="ai-desk-row-right">
+                                <span className={`ai-agent-vote ${String(t.action).includes('BUY') ? 'vote-approve' : String(t.action).includes('SELL') ? 'vote-reject' : ''}`}>
+                                  {String(t.action).replace(/_/g, ' ')}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="ai-btn-secondary"
+                                  style={{ padding: '5px 10px', fontSize: '11px' }}
+                                  onClick={() => openQuickTrade({
+                                    symbol: t.symbol,
+                                    initialTxType: String(t.action).includes('SELL') ? 'SELL' : 'BUY',
+                                    initialPrice: cmp,
+                                  })}
+                                >
+                                  Trade
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {desk.filteredTickers.length === 0 && (
+                          <div className="ai-desk-row-meta">No tickers match current liquidity/trend filter.</div>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
+            );
+          })() : null}
         </div>
       )}
 

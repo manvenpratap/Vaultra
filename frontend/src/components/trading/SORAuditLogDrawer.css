@@ -181,7 +181,7 @@
   color: var(--text-primary);
 }
 
-.sor-metric-val.green { color: #00e676; }
+.sor-metric-val.green { color: var(--profit-green, #5eead4); }
 .sor-metric-val.cyan { color: #00e5ff; }
 .sor-metric-val.gold { color: #ffb703; }
 
@@ -320,7 +320,7 @@
 
 .sor-side-pill.buy {
   background: rgba(0, 230, 118, 0.15);
-  color: #00e676;
+  color: var(--profit-green, #5eead4);
 }
 
 .sor-side-pill.sell {
@@ -362,7 +362,7 @@
   text-transform: uppercase;
 }
 
-.sor-td-num .green { color: #00e676; }
+.sor-td-num .green { color: var(--profit-green, #5eead4); }
 .sor-td-num .cyan { color: #00e5ff; }
 .sor-td-num .gold { color: #ffb703; }
 

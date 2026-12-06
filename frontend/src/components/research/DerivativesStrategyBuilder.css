@@ -1052,10 +1052,7 @@
 }
 
 .dsb-graph-paper {
-  background-image:
-    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background: var(--bg-card);
 }
 
 .dsb-waterfall-card {

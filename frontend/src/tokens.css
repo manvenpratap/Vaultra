@@ -517,7 +517,8 @@
   }
 }
 
-/* Disable all decorative ambient glow {
+/* Disable all decorative ambient glow */
+[data-theme="financial"] .dashboard-hero-ambient-glow {
   display: none !important;
 }
 

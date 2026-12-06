@@ -280,7 +280,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         path: '/lab/opportunities',
         label: 'Opportunity Finder',
         icon: Radar,
-        badge: 'Confluence',
+        badge: 'Hub',
         description: 'Combines VCP, Stockbee, Market-Lab Swing, Reversals & Pairs to spotlight high & easy returns.',
         keywords: ['opportunities', 'confluence', 'high return', 'easy return', 'combined scanner'],
       },
