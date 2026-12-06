@@ -851,6 +851,26 @@ class TestMobileFirstAudit(unittest.TestCase):
                             "contrastFailures": res["contrastFailures"][:3],
                             "crushed": res["crushedCards"][:3],
                         })
+                    if route == "/" and m_page.locator(".header-quicktrade-btn").count() > 0:
+                        m_page.locator(".header-quicktrade-btn").click()
+                        qt = m_page.locator(".quick-trade-drawer").first
+                        qt.wait_for(state="visible", timeout=5000)
+                        qt_res = m_page.evaluate(MOBILE_SCREEN_AUDIT_JS)
+                        if qt_res["contrastFailures"]:
+                            matrix_issues.append({
+                                "profile": label,
+                                "route": "/#QuickTradeDrawer",
+                                "overflowX": qt_res["rootOverflowX"],
+                                "scrollWidth": qt_res["scrollWidth"],
+                                "contrastFailures": qt_res["contrastFailures"][:5],
+                                "crushed": [],
+                            })
+                        close_qt = qt.locator("button[aria-label*='Close'], .qt-close-btn").first
+                        if close_qt.count() > 0:
+                            close_qt.click()
+                        else:
+                            m_page.keyboard.press("Escape")
+                        qt.wait_for(state="hidden", timeout=4000)
                 m_ctx.close()
 
             browser.close()
