@@ -282,6 +282,10 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
 
                     # Pixel-level visual confirmation that screen painted cleanly (non-blank / non-stuck)
                     px = _assert_png_visually_painted(shot_path)
+                    try:
+                        page.wait_for_function("Array.from(document.images).every(i => i.complete)", timeout=3000)
+                    except Exception:
+                        pass
                     res = page.evaluate(VISUAL_CONTENT_CHECK_JS)
                     pixel_stats.append({
                         "profile": profile_name,
@@ -421,6 +425,10 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
                         shot = INTERACTIVE_SHOTS_DIR / f"{slug}__s{sel_idx}_{idx}.png"
                         page.screenshot(path=str(shot), full_page=False, animations="disabled", timeout=8000)
                         px = _assert_png_visually_painted(shot)
+                        try:
+                            page.wait_for_function("Array.from(document.images).every(i => i.complete)", timeout=3000)
+                        except Exception:
+                            pass
                         res = page.evaluate(VISUAL_CONTENT_CHECK_JS)
 
                         clicked_features.append({

@@ -413,7 +413,7 @@
   }
 
   .banner-min-target {
-    max-width: 130px;
+    display: none;
   }
 
   .banner-min-actions {

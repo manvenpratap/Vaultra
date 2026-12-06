@@ -28,8 +28,11 @@ import { SectionHelpButton } from '../common/SectionHelpModal';
 
 type ViewMode = 'deep_dive' | 'portfolio_audit' | 'themes';
 
-const fmtVal = (v: number | null | undefined, suffix = '') =>
-  v === null || v === undefined ? 'N/A' : `${v}${suffix}`;
+const fmtVal = (v: number | null | undefined, suffix = '') => {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return 'N/A';
+  const decimals = suffix === 'x' ? 2 : 1;
+  return `${Number(v).toFixed(decimals)}${suffix}`;
+};
 
 const fmtCr = (v: number | null | undefined) => {
   if (v === null || v === undefined) return 'N/A';
@@ -590,12 +593,10 @@ export function MultibaggerResearchView() {
                 </div>
               </div>
 
-              <FinancialTrajectorySmallMultiples analysis={analysis} />
-
-              {/* Technical Setup & Entry/Target Plan */}
+              {/* Technical Setup & Entry/Target Plan (Paired Side-by-Side with Financial Health) */}
               <div className="glass-card mb-panel">
                 <h4 className="mb-panel-title"><Target size={15} /> Technical Setup &amp; Entry Plan</h4>
-                <div className="mb-metrics-grid" style={{ marginBottom: '14px' }}>
+                <div className="mb-metrics-grid-4" style={{ marginBottom: '14px' }}>
                   <div className="mb-metric"><span>50 DMA</span><strong className="mono">{analysis.technicals.sma_50 ? formatCurrency(analysis.technicals.sma_50) : 'N/A'}</strong></div>
                   <div className="mb-metric"><span>200 DMA</span><strong className="mono">{analysis.technicals.sma_200 ? formatCurrency(analysis.technicals.sma_200) : 'N/A'}</strong></div>
                   <div className="mb-metric"><span>14D RSI</span><strong className="mono">{fmtVal(analysis.technicals.rsi_14)}</strong></div>
@@ -623,7 +624,7 @@ export function MultibaggerResearchView() {
                         <div key={k} className="mb-target-row">
                           <span>Target ({t.horizon})</span>
                           <strong className="mono text-emerald">
-                            {formatCurrency(t.target)} (+{t.upside_pct}%)
+                            {formatCurrency(t.target)} (+{Number(t.upside_pct).toFixed(1)}%)
                           </strong>
                         </div>
                       );
@@ -631,6 +632,8 @@ export function MultibaggerResearchView() {
                   </div>
                 )}
               </div>
+
+              <FinancialTrajectorySmallMultiples analysis={analysis} />
 
               <div className="mb-disclaimer">
                 <AlertTriangle size={14} />
@@ -700,7 +703,7 @@ export function MultibaggerResearchView() {
                               }}
                             />
                           </span>
-                          <span><strong>{row.score}</strong>/80 ({row.score_pct}%)</span>
+                          <span><strong>{row.score}</strong>/80 ({Number(row.score_pct).toFixed(0)}%)</span>
                         </span>
                       </td>
                       <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
@@ -785,7 +788,7 @@ export function MultibaggerResearchView() {
                               }}
                             />
                           </span>
-                          <span><strong>{row.score}</strong>/80 ({row.score_pct}%)</span>
+                          <span><strong>{row.score}</strong>/80 ({Number(row.score_pct).toFixed(0)}%)</span>
                         </span>
                       </td>
                       <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>

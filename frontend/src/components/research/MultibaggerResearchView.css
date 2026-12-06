@@ -110,6 +110,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-items: start;
 }
 
 .mb-scorecard-hero {
@@ -304,6 +305,18 @@
   gap: 10px;
 }
 
+.mb-metrics-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .mb-metrics-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .mb-metric {
   padding: 8px 10px;
   border-radius: 8px;
@@ -351,33 +364,41 @@
 }
 
 .mb-theme-selector {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .mb-theme-btn {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text-primary, #f8fafc);
-  font-size: 12px;
+  gap: 3px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mb-theme-btn:hover {
+  border-color: var(--border-color);
+  background: var(--bg-card-hover);
 }
 
 .mb-theme-btn span {
-  font-size: 10.5px;
-  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
 .mb-theme-btn.active {
-  border-color: rgba(56, 189, 248, 0.45);
-  background: rgba(56, 189, 248, 0.12);
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
 }
 
 .mb-table-wrap {
@@ -442,14 +463,17 @@
 }
 
 .mb-score-track {
-  width: 44px;
-  height: 5px;
+  display: block;
+  flex-shrink: 0;
+  width: 48px;
+  height: 6px;
   border-radius: 999px;
   background: var(--border-subtle);
   overflow: hidden;
 }
 
 .mb-score-fill {
+  display: block;
   height: 100%;
   border-radius: 999px;
   background: var(--profit-green);
