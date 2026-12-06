@@ -18,7 +18,9 @@ import {
   fetchPairTradingSignals,
   fetchMarketLabSwingRadar,
   fetchMarkovRegime,
+  fetchHoldings,
 } from '../../utils/api';
+import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { InstrumentLogo } from '../common/InstrumentLogo';
 import { ProgressiveReveal } from '../common/ProgressiveReveal';
 import { SectionHelpButton } from '../common/SectionHelpModal';
@@ -43,20 +45,25 @@ interface UnifiedOpportunity {
   methodKeys: Array<'vcp' | 'stockbee' | 'swing' | 'exhaustion' | 'pairs'>;
   primarySetup: string;
   direction: 'LONG' | 'SHORT' | 'PAIR';
+  isHeld: boolean;
+  heldQty: number | null;
+  heldPnlPct: number | null;
 }
 
-type FilterMode = 'ALL' | 'CONFLUENCE' | 'EASY' | 'BREAKOUT' | 'MOMENTUM' | 'MEAN_REVERSION';
+type FilterMode = 'ALL' | 'HELD' | 'CONFLUENCE' | 'EASY' | 'BREAKOUT' | 'MOMENTUM' | 'MEAN_REVERSION';
 
 export function OpportunityCombinator() {
   useRegisterSectionGuide('labOpportunities');
   const navigate = useNavigate();
   const { openQuickTrade } = useQuickTrade();
+  const { selectedAccountId } = usePortfolioScope();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterMode, setFilterMode] = useState<FilterMode>('ALL');
   const [hoveredSym, setHoveredSym] = useState<string | null>(null);
   const [pinnedSym, setPinnedSym] = useState<string | null>(null);
+  const [heldMap, setHeldMap] = useState<Map<string, { qty: number; pnlPct: number }>>(new Map());
 
   const [vcpList, setVcpList] = useState<any[]>([]);
   const [stockbeeList, setStockbeeList] = useState<any[]>([]);
@@ -97,6 +104,30 @@ export function OpportunityCombinator() {
     loadAll(false);
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetchHoldings(selectedAccountId)
+      .then((res: any) => {
+        if (cancelled) return;
+        const items = Array.isArray(res) ? res : (res?.holdings || []);
+        const next = new Map<string, { qty: number; pnlPct: number }>();
+        for (const h of items) {
+          const sym = String(h.symbol || h.tradingsymbol || '').trim().toUpperCase().replace(/\.NS$|\.BO$/i, '');
+          if (!sym) continue;
+          const prev = next.get(sym);
+          const qty = Number(h.qty ?? h.quantity ?? h.total_qty ?? 0);
+          const pnlPct = Number(h.pnl_pct ?? h.pnlPct ?? 0);
+          next.set(sym, {
+            qty: (prev?.qty || 0) + qty,
+            pnlPct: prev ? prev.pnlPct : pnlPct,
+          });
+        }
+        setHeldMap(next);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [selectedAccountId]);
+
   const unified = useMemo<UnifiedOpportunity[]>(() => {
     const map = new Map<string, UnifiedOpportunity>();
 
@@ -120,16 +151,23 @@ export function OpportunityCombinator() {
       if (!sym) return;
       const existing = map.get(sym);
       const boundedScore = Math.max(10, Math.min(100, Number(score) || 50));
-      // Ease Score rewards tight stop-loss risk% and simplicity
+      const held = heldMap.get(sym);
+      const isHeld = Boolean(held && held.qty > 0);
+      // Low-Hanging Fruit / Easy Money Score: tight SL risk + near-trigger readiness + asymmetric R:R + already-held zero-friction bonus
+      const numPrice = Number(price) || 0;
       const riskEase = riskPct !== null && riskPct > 0
-        ? Math.max(20, Math.min(96, 100 - riskPct * 6.5))
-        : 62;
+        ? Math.max(20, Math.min(92, 98 - riskPct * 6.5))
+        : 56;
+      const nearTriggerBonus = pivot && numPrice > 0 && Math.abs(numPrice - pivot) / numPrice <= 0.035 ? 8 : 0;
+      const rrBonus = target && stop && numPrice > stop && (target - numPrice) / (numPrice - stop) >= 2.0 ? 8 : 0;
+      const heldBonus = isHeld ? 14 : 0;
+      const lowHangingScore = Math.min(100, riskEase + nearTriggerBonus + rrBonus + heldBonus);
 
       if (!existing) {
         map.set(sym, {
           symbol: sym,
           sector: sector || 'NSE Equity',
-          price: Number(price) || 0,
+          price: numPrice,
           changePct: Number(changePct) || 0,
           pivotPrice: pivot,
           targetPrice: target,
@@ -137,11 +175,14 @@ export function OpportunityCombinator() {
           riskPct,
           timePeriod,
           compositeScore: boundedScore,
-          easeScore: riskEase,
+          easeScore: lowHangingScore,
           methods: [methodLabel],
           methodKeys: [methodKey],
           primarySetup: setup,
           direction,
+          isHeld,
+          heldQty: held ? held.qty : null,
+          heldPnlPct: held ? held.pnlPct : null,
         });
       } else {
         if (!existing.methodKeys.includes(methodKey)) {
@@ -149,7 +190,7 @@ export function OpportunityCombinator() {
           existing.methodKeys.push(methodKey);
         }
         existing.compositeScore = Math.min(100, Math.max(existing.compositeScore, boundedScore) + (existing.methods.length - 1) * 7);
-        existing.easeScore = Math.min(100, Math.max(existing.easeScore, riskEase) + (existing.methods.length - 1) * 8);
+        existing.easeScore = Math.min(100, Math.max(existing.easeScore, lowHangingScore) + (existing.methods.length - 1) * 8);
         if (!existing.price && price) existing.price = Number(price);
         if (existing.pivotPrice === null && pivot !== null) existing.pivotPrice = pivot;
         if (existing.targetPrice === null && target !== null) existing.targetPrice = target;
@@ -263,13 +304,16 @@ export function OpportunityCombinator() {
     });
 
     return Array.from(map.values()).sort((a, b) => {
+      if (a.isHeld !== b.isHeld) return a.isHeld ? -1 : 1;
       if (b.methods.length !== a.methods.length) return b.methods.length - a.methods.length;
       return b.compositeScore - a.compositeScore;
     });
-  }, [vcpList, stockbeeList, swingList, exhaustionList, pairsList]);
+  }, [vcpList, stockbeeList, swingList, exhaustionList, pairsList, heldMap]);
 
   const filtered = useMemo(() => {
     switch (filterMode) {
+      case 'HELD':
+        return unified.filter(u => u.isHeld);
       case 'CONFLUENCE':
         return unified.filter(u => u.methods.length >= 2);
       case 'EASY':
@@ -288,6 +332,7 @@ export function OpportunityCombinator() {
   const activeFocusSym = hoveredSym ?? pinnedSym;
   const focusItem = filtered.find(i => i.symbol === activeFocusSym) || null;
   const confluenceCount = unified.filter(u => u.methods.length >= 2).length;
+  const heldCount = unified.filter(u => u.isHeld).length;
   const easyCount = unified.filter(u => u.easeScore >= 70).length;
   const plotCandidates = filtered.slice(0, 24);
 
@@ -335,8 +380,9 @@ export function OpportunityCombinator() {
       <div className="opp-filter-strip" role="tablist" aria-label="Opportunity filter modes">
         {([
           { id: 'ALL', label: `All Signals (${unified.length})` },
+          { id: 'HELD', label: `Held Positions (${heldCount})` },
           { id: 'CONFLUENCE', label: `Multi-Method 2+ (${confluenceCount})` },
-          { id: 'EASY', label: `High Ease / Tight Risk (${easyCount})` },
+          { id: 'EASY', label: `Low-Hanging Fruit (${easyCount})` },
           { id: 'BREAKOUT', label: 'Breakout & Swing' },
           { id: 'MOMENTUM', label: 'Momentum Bursts' },
           { id: 'MEAN_REVERSION', label: 'Reversals & Pairs' },
@@ -358,17 +404,29 @@ export function OpportunityCombinator() {
         <div className="opp-vis-card">
           <div className="opp-vis-head">
             <div>
-              <h2 className="opp-vis-title">Ease vs Upside Conviction Quadrant</h2>
+              <h2 className="opp-vis-title">Low-Hanging Fruit vs Upside Conviction</h2>
               <span className="mono opp-vis-sub">
                 {focusItem
-                  ? `${focusItem.symbol} · Score ${focusItem.compositeScore} · Ease ${Math.round(focusItem.easeScore)} · ${focusItem.methods.join(' + ')}`
-                  : 'Top-right quadrant highlights high-conviction, tight-risk setups'}
+                  ? `${focusItem.symbol}${focusItem.isHeld ? ' [HELD]' : ''} · Conviction ${focusItem.compositeScore} · Low-Hanging ${Math.round(focusItem.easeScore)} · ${focusItem.methods.join(' + ')}`
+                  : 'Easy-money setups · Held positions ringed in gold · Top-right = Prime Low-Hanging Fruit'}
               </span>
             </div>
+            <button
+              type="button"
+              className={`opp-filter-pill ${filterMode === 'HELD' ? 'active' : ''}`}
+              onClick={() => setFilterMode(prev => (prev === 'HELD' ? 'ALL' : 'HELD'))}
+              title="Filter quadrant to your held portfolio positions"
+            >
+              Held Only ({heldCount})
+            </button>
           </div>
 
           {loading && unified.length === 0 ? (
             <div className="opp-vis-loading mono">Scanning live NSE methods…</div>
+          ) : filterMode === 'HELD' && plotCandidates.length === 0 ? (
+            <div className="opp-vis-loading mono">
+              0 of {heldMap.size} held positions match active scanner triggers right now. Click &ldquo;Held Only&rdquo; to view all opportunities.
+            </div>
           ) : (() => {
             const W = 640;
             const H = 320;
@@ -490,13 +548,13 @@ export function OpportunityCombinator() {
 
                   {/* Quadrant Corner Labels */}
                   <text x={PL + PW - 8} y={PT + 15} textAnchor="end" fontSize="9.5" fontWeight="800" fill="var(--profit-green)" className="mono">
-                    PRIME EASY + HIGH UPSIDE ↗
+                    LOW-HANGING FRUIT ↗
                   </text>
                   <text x={PL + 8} y={PT + 15} textAnchor="start" fontSize="9" fontWeight="700" fill="var(--accent-amber)" opacity={0.85} className="mono">
-                    HIGH UPSIDE · WIDER RISK
+                    HIGH UPSIDE · HARDER ENTRY
                   </text>
                   <text x={PL + PW - 8} y={PT + PH - 7} textAnchor="end" fontSize="9" fontWeight="700" fill="var(--accent-cyan)" opacity={0.85} className="mono">
-                    TIGHT RISK · SWING
+                    EASY SCALP · MODEST UPSIDE
                   </text>
                   <text x={PL + 8} y={PT + PH - 7} textAnchor="start" fontSize="9" fontWeight="700" fill="var(--text-muted)" opacity={0.8} className="mono">
                     WATCHLIST
@@ -522,6 +580,9 @@ export function OpportunityCombinator() {
                         onMouseLeave={() => setHoveredSym(null)}
                         onClick={() => setPinnedSym(prev => (prev === item.symbol ? null : item.symbol))}
                       >
+                        {item.isHeld && (
+                          <circle cx={x} cy={y} r={r + 7.5} fill="none" stroke="#f59e0b" strokeWidth={1.6} strokeDasharray="3 2" />
+                        )}
                         {item.methods.length >= 2 && (
                           <circle cx={x} cy={y} r={r + 5} fill="none" stroke={col} strokeWidth={1.3} strokeOpacity={0.55} />
                         )}
@@ -551,10 +612,10 @@ export function OpportunityCombinator() {
                   })}
 
                   <text x={PL + PW / 2} y={H - 8} textAnchor="middle" fontSize="10.5" fill="var(--text-secondary)" className="mono">
-                    Setup Simplicity &amp; Tight-Risk Ease Score →
+                    Low-Hanging Fruit / Easy Money Score →
                   </text>
                   <text x={15} y={PT + PH / 2} textAnchor="middle" fontSize="10.5" fill="var(--text-secondary)" className="mono" transform={`rotate(-90 15 ${PT + PH / 2})`}>
-                    Composite Upside Score →
+                    Upside Conviction Score →
                   </text>
                 </svg>
 
@@ -788,7 +849,7 @@ export function OpportunityCombinator() {
                 <th className="right-align">Target</th>
                 <th className="right-align">Stop Loss</th>
                 <th className="right-align">Time Period</th>
-                <th className="right-align">Ease</th>
+                <th className="right-align">Easy Money</th>
                 <th className="right-align">Score</th>
               </tr>
             </thead>
@@ -797,6 +858,11 @@ export function OpportunityCombinator() {
                 <tr key={item.symbol}>
                   <td>
                     <strong className="mono">{item.symbol}</strong>
+                    {item.isHeld && (
+                      <span className="opp-method-tag" style={{ marginLeft: 6, color: '#f59e0b', borderColor: 'rgba(245,158,11,0.45)' }}>
+                        HELD{item.heldPnlPct !== null ? ` ${item.heldPnlPct >= 0 ? '+' : ''}${item.heldPnlPct.toFixed(1)}%` : ''}
+                      </span>
+                    )}
                     <div className="opp-table-sub">{item.sector}</div>
                   </td>
                   <td>
