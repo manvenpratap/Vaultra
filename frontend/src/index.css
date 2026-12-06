@@ -4391,7 +4391,7 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
   display: inline-block;
   padding: 1px 4px;
   border-radius: 4px;
-  transition: background-color 0.8s cubic-bezier(0.16, 1, 0.3, 1), color 0.4s ease;
+  transition: background-color 260ms cubic-bezier(0.16, 1, 0.3, 1), color 220ms ease;
   will-change: background-color, transform;
 }
 

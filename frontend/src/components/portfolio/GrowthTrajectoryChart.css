@@ -311,7 +311,7 @@
   color: var(--text-muted);
   cursor: not-allowed;
   opacity: 0.55;
-  transition: all var(--dur-micro, 120ms) var(--ease-standard, ease);
+  transition: opacity 120ms var(--emil-ease-out, ease-out), color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
 .trajectory-brush-reset-btn.active {

@@ -431,7 +431,7 @@
   user-select: none;
   display: flex;
   flex-direction: column;
-  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
   will-change: transform;
 }
 
@@ -1061,7 +1061,7 @@
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1),
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
               background-color 0.2s ease, 
               border-color 0.2s ease, 
               color 0.2s ease;
@@ -1084,7 +1084,7 @@
   background: var(--thm-btn-chip-bg);
   border: 1px solid var(--thm-btn-chip-border);
   flex-shrink: 0;
-  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .theme-card-shell:hover .theme-btn-icon-chip {

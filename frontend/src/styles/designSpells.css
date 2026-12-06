@@ -1,12 +1,17 @@
 /* ============================================================================
-   DESIGN SPELLS — 100+ Global Tactile Micro-Interactions, Mobile Physics &
-   Easter Eggs across MultiTrader / Vaultra.
-   GPU-accelerated (transform, opacity), zero layout shift, 60fps+.
+   DESIGN SPELLS + EMIL DESIGN ENGINEERING
+   Tactile micro-interactions, mobile physics, origin-aware popovers,
+   and GPU-only transitions across MultiTrader / Vaultra.
    ============================================================================ */
+
+:root {
+  --emil-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --emil-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --emil-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
 
 /* ── A. GLOBAL SHELL, SCROLL & NAVIGATION ────────────────────────────────── */
 
-/* 1. Top-of-Viewport Scroll Progress Hairline */
 .spell-scroll-progress {
   position: fixed;
   top: 0;
@@ -24,10 +29,9 @@
   transform-origin: left center;
   transform: scaleX(var(--spell-scroll, 0));
   opacity: calc(var(--spell-scroll-visible, 0));
-  transition: opacity 0.25s ease;
+  transition: opacity 180ms var(--emil-ease-out);
 }
 
-/* 2. Floating Back-to-Top Spring Pill (Desktop & Mobile Safe-Area Aware) */
 .spell-scroll-top-pill {
   position: fixed;
   bottom: 24px;
@@ -50,12 +54,12 @@
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(14px) scale(0.92);
+  transform: translateY(10px) scale(0.95);
   transition:
-    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    opacity 180ms var(--emil-ease-out),
+    transform 200ms var(--emil-ease-out),
+    border-color 160ms ease,
+    box-shadow 180ms ease;
 }
 
 .spell-scroll-top-pill.visible {
@@ -64,32 +68,19 @@
   transform: translateY(0) scale(1);
 }
 
-.spell-scroll-top-pill:hover {
-  transform: translateY(-2px) scale(1.03);
-  border-color: var(--accent-cyan, #38bdf8);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4), 0 0 16px color-mix(in srgb, var(--accent-cyan, #38bdf8) 25%, transparent);
-}
-
 .spell-scroll-top-pill:active {
-  transform: translateY(0) scale(0.95);
+  transform: scale(0.97);
 }
 
-/* 3. Sidebar Nav Item Spring Detent & Icon Nudge */
+/* Sidebar & Nav Items — fast, crisp, zero bounce */
 .nav-item,
 .sidebar-nav-item,
 .nav-sub-item {
   transition:
-    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.16s ease,
-    color 0.16s ease,
-    box-shadow 0.2s ease;
-}
-
-.nav-item:hover svg,
-.sidebar-nav-item:hover svg,
-.nav-sub-item:hover svg {
-  transform: translateX(2px) scale(1.06);
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform 150ms var(--emil-ease-out),
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 160ms ease;
 }
 
 .nav-item:active,
@@ -98,46 +89,18 @@
   transform: scale(0.97);
 }
 
-/* 4. Sidebar Active Pill Luminous Rail */
 .nav-item.active,
 .sidebar-nav-item.active,
 .nav-sub-item.active {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-cyan, #38bdf8) 22%, transparent);
 }
 
-/* 5. Sidebar Collapse Toggle Twist */
 .sidebar-toggle-btn svg,
 .sidebar-collapse-btn svg {
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 200ms var(--emil-ease-out);
 }
 
-.sidebar-toggle-btn:hover svg,
-.sidebar-collapse-btn:hover svg {
-  transform: scale(1.12);
-}
-
-/* 6. Header Notification Bell Swing */
-.notification-bell-btn:hover svg,
-.notif-btn:hover svg {
-  animation: spellBellSwing 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes spellBellSwing {
-  0% { transform: rotate(0deg); }
-  25% { transform: rotate(-14deg); }
-  55% { transform: rotate(12deg); }
-  80% { transform: rotate(-6deg); }
-  100% { transform: rotate(0deg); }
-}
-
-/* 7. Header Theme Switcher Prism Tilt */
-.theme-toggle-btn:hover svg,
-.header-theme-btn:hover svg {
-  transform: rotate(22deg) scale(1.1);
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* 8. Live Heartbeat Beacon Ping */
+/* Live Heartbeat Beacon Ping */
 .session-dot,
 .live-dot,
 .status-dot.online,
@@ -155,31 +118,27 @@
   border: 1.5px solid currentColor;
   opacity: 0;
   pointer-events: none;
-  animation: spellRadarPing 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: spellRadarPing 2.4s var(--emil-ease-out) infinite;
 }
 
 @keyframes spellRadarPing {
-  0% { transform: scale(0.9); opacity: 0.65; }
-  75%, 100% { transform: scale(2.2); opacity: 0; }
+  0% { transform: scale(0.95); opacity: 0.65; }
+  75%, 100% { transform: scale(2.1); opacity: 0; }
 }
 
-/* 9. Portfolio Scope & Vault Pill Bounce */
 .scope-pill,
 .vault-pill,
 .mobile-breadcrumb-back {
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, border-color 0.16s ease;
+  transition:
+    transform 150ms var(--emil-ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 
 .scope-pill:active,
 .vault-pill:active,
 .mobile-breadcrumb-back:active {
-  transform: scale(0.95);
-}
-
-.mobile-breadcrumb-back:hover svg,
-.mobile-breadcrumb-back:active svg {
-  transform: translateX(-3px);
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: scale(0.97);
 }
 
 /* ── B. MOBILE-FIRST & TOUCH PHYSICS ─────────────────────────────────────── */
@@ -190,57 +149,50 @@
     right: 14px;
   }
 
-  /* 10. Mobile Tab Dock Spring Bounce & Active Icon Pop */
   .mobile-tab-item {
     transition:
-      color 0.16s ease,
-      background 0.16s ease,
-      transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+      color 140ms ease,
+      background-color 140ms ease,
+      transform 160ms var(--emil-ease-out) !important;
   }
 
   .mobile-tab-item:active {
-    transform: scale(0.88) !important;
+    transform: scale(0.94) !important;
   }
 
   .mobile-tab-item.active .mobile-tab-icon-wrap {
-    transform: translateY(-2px) scale(1.08);
-    filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--accent-cyan, #38bdf8) 40%, transparent));
-    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+    transform: translateY(-2px);
+    filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--accent-cyan, #38bdf8) 38%, transparent));
+    transition: transform 200ms var(--emil-ease-out), filter 180ms ease;
   }
 
-  /* 11. Mobile Quick-Trade Center Arc Halo */
   .mobile-quick-arc,
   .mobile-fab {
-    transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease;
+    transition: transform 160ms var(--emil-ease-out), box-shadow 180ms ease;
   }
 
   .mobile-quick-arc:active,
   .mobile-fab:active {
-    transform: scale(0.91);
+    transform: scale(0.95);
   }
 
-  /* 12. Mobile Bottom Sheet Drag Pill Morph */
   .mobile-sheet-drag-pill,
   .drag-handle {
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+    transition: transform 160ms var(--emil-ease-out), background-color 150ms ease;
   }
 
-  .mobile-sheet-drag-handle:active .mobile-sheet-drag-pill,
-  .mobile-sheet-drag-handle:hover .mobile-sheet-drag-pill {
-    transform: scaleX(1.32);
+  .mobile-sheet-drag-handle:active .mobile-sheet-drag-pill {
+    transform: scaleX(1.28);
   }
 
-  /* 13. Smooth Touch Scroll Momentum & Overscroll Polish */
   .subpage-tabs-scroll,
   .filter-pills,
   .table-responsive {
     -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
   }
 }
 
 @media (pointer: coarse) {
-  /* 14. Coarse-Pointer Card Tap Detent */
   .card:active,
   .kpi-card:active,
   .desk-card:active,
@@ -250,7 +202,6 @@
   }
 }
 
-/* 15. Mobile Touch Tap Aura (Spawned by DesignSpellsLayer on pointerdown) */
 .spell-touch-aura {
   position: fixed;
   width: 34px;
@@ -260,24 +211,23 @@
   z-index: 9998;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--accent-cyan, #38bdf8) 34%, transparent) 0%,
+    color-mix(in srgb, var(--accent-cyan, #38bdf8) 32%, transparent) 0%,
     transparent 70%
   );
-  transform: translate(-50%, -50%) scale(0.45);
-  opacity: 0.9;
-  animation: spellTouchAura 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform: translate(-50%, -50%) scale(0.9);
+  opacity: 0.85;
+  animation: spellTouchAura 260ms var(--emil-ease-out) forwards;
 }
 
 @keyframes spellTouchAura {
   to {
-    transform: translate(-50%, -50%) scale(1.85);
+    transform: translate(-50%, -50%) scale(1.75);
     opacity: 0;
   }
 }
 
 /* ── C. CARDS, BENTO SURFACES & TELEMETRY ────────────────────────────────── */
 
-/* 16. Cursor-Tracked Radial Spotlight */
 .card,
 .glass-panel,
 .kpi-card,
@@ -295,9 +245,9 @@
   --spell-mx: -999px;
   --spell-my: -999px;
   transition:
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease,
-    box-shadow 0.24s ease;
+    transform 180ms var(--emil-ease-out),
+    border-color 160ms ease,
+    box-shadow 180ms ease;
 }
 
 .card::after,
@@ -320,44 +270,14 @@
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    360px circle at var(--spell-mx) var(--spell-my),
-    color-mix(in srgb, var(--accent-cyan, #38bdf8) 10%, transparent),
+    340px circle at var(--spell-mx) var(--spell-my),
+    color-mix(in srgb, var(--accent-cyan, #38bdf8) 9%, transparent),
     transparent 65%
   );
-  transition: opacity 0.28s ease;
+  transition: opacity 200ms var(--emil-ease-out);
   z-index: 1;
 }
 
-.card:hover::after,
-.glass-panel:hover::after,
-.kpi-card:hover::after,
-.mb-hero-card:hover::after,
-.desk-card:hover::after,
-.metric-card:hover::after,
-.bento-card:hover::after,
-.account-card:hover::after,
-.pattern-card:hover::after,
-.spectrum-card:hover::after,
-.sieve-card:hover::after,
-.tax-card:hover::after,
-.brain-note-card:hover::after {
-  opacity: 1;
-}
-
-/* 17. Interactive Card Micro-Elevation */
-.kpi-card:hover,
-.desk-card:hover,
-.mb-hero-card:hover,
-.account-card:hover,
-.pattern-card:hover,
-.spectrum-card:hover,
-.sieve-card:hover,
-.tax-card:hover,
-.brain-note-card:hover {
-  transform: translateY(-2px);
-}
-
-/* 18. Tabular Numerals Lock (Prevents Tick Jitter) */
 .kpi-value,
 .metric-value,
 .price-val,
@@ -369,27 +289,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 19. Empty / State Illustration Gentle Float */
-.state-view-icon,
-.empty-state-icon {
-  animation: spellGentleFloat 3.6s ease-in-out infinite;
-}
+/* ── D. BUTTONS, CONTROLS & KEYCAPS ──────────────────────────────────────── */
 
-@keyframes spellGentleFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-/* 20. GPU Skeleton Shimmer Wave */
-.skeleton,
-.shimmer-box {
-  position: relative;
-  overflow: hidden;
-}
-
-/* ── D. BUTTONS, CONTROLS, TOGGLES & KEYCAPS ─────────────────────────────── */
-
-/* 21. Spring Press Detent on Interactive Controls */
 .btn,
 .btn-primary,
 .btn-secondary,
@@ -410,11 +311,11 @@
 .page-btn,
 .quick-trade-trigger-btn {
   transition:
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.22s ease;
+    transform 150ms var(--emil-ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 160ms ease;
 }
 
 .btn:active,
@@ -436,10 +337,10 @@
 .pagination-btn:active,
 .page-btn:active,
 .quick-trade-trigger-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
-/* 22. Primary CTA Sheen Sweep */
+/* GPU-only primary CTA sheen (uses transform, <= 280ms) */
 .btn-primary,
 .btn-execute,
 .export-xlsx-btn,
@@ -454,135 +355,215 @@
 .export-json-btn::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: -75%;
-  width: 50%;
-  height: 100%;
+  inset: 0;
+  width: 45%;
   background: linear-gradient(
     115deg,
     transparent,
-    rgba(255, 255, 255, 0.22),
+    rgba(255, 255, 255, 0.2),
     transparent
   );
-  transform: skewX(-22deg);
+  transform: translateX(-140%) skewX(-22deg);
   pointer-events: none;
-  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.btn-primary:hover::before,
-.btn-execute:hover::before,
-.export-xlsx-btn:hover::before,
-.export-json-btn:hover::before {
-  left: 135%;
-}
-
-/* 23. Buy / Sell / Danger Polarity Aura */
-.btn-buy:hover,
-.buy-btn:hover {
-  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.28);
-}
-
-.btn-sell:hover,
-.sell-btn:hover,
-.btn-danger:hover,
-.kill-switch-btn:hover {
-  box-shadow: 0 6px 20px rgba(244, 63, 94, 0.28);
-}
-
-/* 24. SubPage Tab Icon Nudge & Active Glow */
-.subpage-tab-pill:hover .subpage-tab-icon {
-  transform: translateY(-1px) scale(1.08);
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 280ms var(--emil-ease-out);
 }
 
 .subpage-tab-pill.active {
   box-shadow: 0 2px 12px color-mix(in srgb, var(--color-accent, #38bdf8) 18%, transparent);
 }
 
-/* 25. Refresh Icon Spin Kick */
 .refresh-btn:active svg,
 [aria-label*="Refresh" i]:active svg {
   transform: rotate(180deg);
-  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 220ms var(--emil-ease-out);
 }
 
-/* 26. Physical 3D Keycap Feel for <kbd> */
 kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+  transition: transform 120ms var(--emil-ease-out), box-shadow 120ms ease;
 }
 
-kbd:hover {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-/* 27. Range Slider Thumb Spring */
 input[type="range"]::-webkit-slider-thumb {
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 150ms var(--emil-ease-out);
 }
 
-input[type="range"]:hover::-webkit-slider-thumb,
-input[type="range"]:active::-webkit-slider-thumb {
-  transform: scale(1.18);
+/* ── E. DESKTOP-ONLY HOVER RULES (Gated to avoid mobile tap false-hover) ──── */
+
+@media (hover: hover) and (pointer: fine) {
+  .spell-scroll-top-pill:hover {
+    transform: translateY(-2px) scale(1.02);
+    border-color: var(--accent-cyan, #38bdf8);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4), 0 0 16px color-mix(in srgb, var(--accent-cyan, #38bdf8) 25%, transparent);
+  }
+
+  .nav-item:hover svg,
+  .sidebar-nav-item:hover svg,
+  .nav-sub-item:hover svg {
+    transform: translateX(2px);
+  }
+
+  .sidebar-toggle-btn:hover svg,
+  .sidebar-collapse-btn:hover svg {
+    transform: scale(1.08);
+  }
+
+  .notification-bell-btn:hover svg,
+  .notif-btn:hover svg {
+    animation: spellBellSwing 280ms var(--emil-ease-out);
+  }
+
+  .theme-toggle-btn:hover svg,
+  .header-theme-btn:hover svg {
+    transform: rotate(18deg);
+  }
+
+  .mobile-breadcrumb-back:hover svg {
+    transform: translateX(-3px);
+  }
+
+  .card:hover::after,
+  .glass-panel:hover::after,
+  .kpi-card:hover::after,
+  .mb-hero-card:hover::after,
+  .desk-card:hover::after,
+  .metric-card:hover::after,
+  .bento-card:hover::after,
+  .account-card:hover::after,
+  .pattern-card:hover::after,
+  .spectrum-card:hover::after,
+  .sieve-card:hover::after,
+  .tax-card:hover::after,
+  .brain-note-card:hover::after {
+    opacity: 1;
+  }
+
+  .kpi-card:hover,
+  .desk-card:hover,
+  .mb-hero-card:hover,
+  .account-card:hover,
+  .pattern-card:hover,
+  .spectrum-card:hover,
+  .sieve-card:hover,
+  .tax-card:hover,
+  .brain-note-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .btn-primary:hover::before,
+  .btn-execute:hover::before,
+  .export-xlsx-btn:hover::before,
+  .export-json-btn:hover::before {
+    transform: translateX(260%) skewX(-22deg);
+  }
+
+  .btn-buy:hover,
+  .buy-btn:hover {
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.28);
+  }
+
+  .btn-sell:hover,
+  .sell-btn:hover,
+  .btn-danger:hover,
+  .kill-switch-btn:hover {
+    box-shadow: 0 6px 20px rgba(244, 63, 94, 0.28);
+  }
+
+  .subpage-tab-pill:hover .subpage-tab-icon {
+    transform: translateY(-1px);
+  }
+
+  kbd:hover {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  input[type="range"]:hover::-webkit-slider-thumb {
+    transform: scale(1.14);
+  }
+
+  .modal-close:hover svg,
+  .close-btn:hover svg,
+  .drawer-close:hover svg {
+    transform: rotate(90deg);
+  }
+
+  .notification-item:hover,
+  .autocomplete-item:hover,
+  .ticker-suggestion:hover {
+    transform: translateX(2px);
+  }
+
+  tr:hover .instrument-logo,
+  .card:hover .instrument-logo {
+    transform: scale(1.08);
+  }
+
+  .mb-score-badge:hover,
+  .mb-score-ring:hover,
+  .overlap-cell:hover,
+  .matrix-cell:hover {
+    transform: scale(1.05);
+  }
+
+  .vaultra-logo-container:hover svg {
+    transform: scale(1.05) rotate(-3deg);
+    filter: drop-shadow(0 0 14px rgba(0, 245, 212, 0.55)) !important;
+  }
 }
 
-/* ── E. MODALS, DRAWERS & COMMAND PALETTE ────────────────────────────────── */
+@keyframes spellBellSwing {
+  0% { transform: rotate(0deg); }
+  30% { transform: rotate(-10deg); }
+  70% { transform: rotate(8deg); }
+  100% { transform: rotate(0deg); }
+}
 
-/* 28. Modal Spring Entrance */
+/* ── F. MODALS, POPOVERS & INSTANT TOOLTIPS ──────────────────────────────── */
+
+/* Modals stay centered, start from scale(0.95) + opacity 0, under 250ms */
 .app-modal-content,
 .modal-content,
 .modal-dialog {
-  animation: spellModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes spellModalIn {
-  from {
+  transform-origin: center;
+  transition: opacity 200ms var(--emil-ease-out), transform 220ms var(--emil-ease-out);
+  @starting-style {
     opacity: 0;
-    transform: translateY(10px) scale(0.965);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(6px) scale(0.96);
   }
 }
 
-/* 29. Modal Close Button 90deg Spin */
 .modal-close svg,
 .close-btn svg,
 .drawer-close svg {
-  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.16s ease;
+  transition: transform 180ms var(--emil-ease-out), color 140ms ease;
 }
 
-.modal-close:hover svg,
-.close-btn:hover svg,
-.drawer-close:hover svg {
-  transform: rotate(90deg) scale(1.08);
-}
-
-/* 30. Notification & Command Palette Item Slide */
 .notification-item,
-.command-item,
-.cmd-palette-item,
 .autocomplete-item,
 .ticker-suggestion {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+  transition: transform 150ms var(--emil-ease-out), background-color 140ms ease;
 }
 
-.notification-item:hover,
-.command-item:hover,
-.cmd-palette-item:hover,
-.autocomplete-item:hover,
-.ticker-suggestion:hover {
-  transform: translateX(3px);
+/* Origin-aware popovers & dropdowns */
+.widget-ctx-menu {
+  transform-origin: var(--transform-origin, top left);
 }
 
-/* ── F. TRADING, TABLES, QUANT LAB & TELEMETRY ───────────────────────────── */
+.hdr-theme-popover {
+  transform-origin: top right;
+}
 
-/* 31. Live Price Telemetry Tick Aura (ShimmerPrice) */
+/* Skip tooltip animation on subsequent instant hovers */
+[data-tooltip][data-instant]::after,
+.tooltip[data-instant] {
+  transition-duration: 0ms !important;
+}
+
+/* ── G. TRADING, TABLES & QUANT TELEMETRY ────────────────────────────────── */
+
 .tick-shimmer-up,
 .tick-shimmer-down {
   display: inline-block;
@@ -590,17 +571,17 @@ input[type="range"]:active::-webkit-slider-thumb {
 }
 
 .tick-shimmer-up {
-  animation: spellTickUp 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: spellTickUp 280ms var(--emil-ease-out);
 }
 
 .tick-shimmer-down {
-  animation: spellTickDown 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: spellTickDown 280ms var(--emil-ease-out);
 }
 
 @keyframes spellTickUp {
   0% {
-    transform: translateY(-2px) scale(1.03);
-    text-shadow: 0 0 14px rgba(16, 185, 129, 0.65);
+    transform: translateY(-2px) scale(1.02);
+    text-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
   }
   100% {
     transform: translateY(0) scale(1);
@@ -610,8 +591,8 @@ input[type="range"]:active::-webkit-slider-thumb {
 
 @keyframes spellTickDown {
   0% {
-    transform: translateY(2px) scale(1.03);
-    text-shadow: 0 0 14px rgba(244, 63, 94, 0.65);
+    transform: translateY(2px) scale(1.02);
+    text-shadow: 0 0 12px rgba(244, 63, 94, 0.6);
   }
   100% {
     transform: translateY(0) scale(1);
@@ -619,78 +600,59 @@ input[type="range"]:active::-webkit-slider-thumb {
   }
 }
 
-/* 32. Table Row Focus Tint & Instrument Logo Pop */
 table tbody tr {
-  transition: background-color 0.14s ease;
+  transition: background-color 120ms ease;
 }
 
-tr:hover .instrument-logo,
-.card:hover .instrument-logo {
-  transform: scale(1.1);
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+.instrument-logo {
+  transition: transform 160ms var(--emil-ease-out);
 }
 
-/* 33. Market Depth (L2) GPU Bar Scale */
 .depth-bar,
 .bid-bar,
 .ask-bar,
 .stress-bar,
 .confidence-fill {
   transform-origin: left center;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 240ms var(--emil-ease-out);
 }
 
-/* 34. Multibagger Score Ring & Overlap Matrix Cell Pop */
 .mb-score-badge,
 .mb-score-ring,
 .overlap-cell,
 .matrix-cell {
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+  transition: transform 160ms var(--emil-ease-out), box-shadow 160ms ease;
 }
 
-.mb-score-badge:hover,
-.mb-score-ring:hover,
-.overlap-cell:hover,
-.matrix-cell:hover {
-  transform: scale(1.06);
-}
+/* ── H. BRAND LOGO & EASTER EGGS ─────────────────────────────────────────── */
 
-/* ── G. BRAND LOGO & EASTER EGGS ─────────────────────────────────────────── */
-
-/* 35. Vaultra Logo Orbital Hover & Double-Click Quant Pulse */
 .vaultra-logo-container {
   cursor: pointer;
   user-select: none;
 }
 
 .vaultra-logo-container svg {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
-}
-
-.vaultra-logo-container:hover svg {
-  transform: scale(1.06) rotate(-3deg);
-  filter: drop-shadow(0 0 14px rgba(0, 245, 212, 0.55)) !important;
+  transition: transform 220ms var(--emil-ease-out), filter 200ms ease;
 }
 
 .vaultra-logo-container.vaultra-logo-pulse svg {
-  animation: spellLogoPulse 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: spellLogoPulse 480ms var(--emil-ease-out);
 }
 
 @keyframes spellLogoPulse {
   0% { transform: scale(1) rotate(0deg); }
-  35% {
-    transform: scale(1.18) rotate(12deg);
+  40% {
+    transform: scale(1.14) rotate(10deg);
     filter: drop-shadow(0 0 22px rgba(0, 245, 212, 0.85));
   }
   100% { transform: scale(1) rotate(0deg); }
 }
 
-/* 36. Quant Aurora Easter Egg Toast */
 .spell-aurora-toast {
   position: fixed;
   bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   left: 50%;
-  transform: translateX(-50%) translateY(0);
+  transform: translateX(-50%);
   z-index: 9995;
   display: inline-flex;
   align-items: center;
@@ -704,12 +666,14 @@ tr:hover .instrument-logo,
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(0, 245, 212, 0.45);
-  box-shadow:
-    0 14px 38px rgba(0, 0, 0, 0.45),
-    0 0 24px rgba(0, 245, 212, 0.2);
-  animation: spellAuroraIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.45), 0 0 24px rgba(0, 245, 212, 0.2);
   pointer-events: none;
   white-space: nowrap;
+  transition: opacity 220ms var(--emil-ease-out), transform 240ms var(--emil-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateX(-50%) translateY(12px) scale(0.95);
+  }
 }
 
 @media (max-width: 768px) {
@@ -727,27 +691,9 @@ tr:hover .instrument-logo,
   border-radius: 50%;
   background: #00f5d4;
   box-shadow: 0 0 12px #00f5d4;
-  animation: spellDotPing 1.2s ease-in-out infinite;
   flex-shrink: 0;
 }
 
-@keyframes spellAuroraIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(16px) scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
-  }
-}
-
-@keyframes spellDotPing {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.4); opacity: 0.6; }
-}
-
-/* 37. Copy / Action Spark Micro-Pill */
 .spell-copy-spark {
   position: fixed;
   z-index: 9999;
@@ -760,43 +706,47 @@ tr:hover .instrument-logo,
   background: #5eead4;
   box-shadow: 0 4px 12px rgba(94, 234, 212, 0.4);
   transform: translate(-50%, -100%);
-  animation: spellSparkFloat 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: spellSparkFloat 560ms var(--emil-ease-out) forwards;
 }
 
 @keyframes spellSparkFloat {
-  0% { opacity: 0; transform: translate(-50%, -70%) scale(0.8); }
+  0% { opacity: 0; transform: translate(-50%, -75%) scale(0.92); }
   25% { opacity: 1; transform: translate(-50%, -120%) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -210%) scale(0.95); }
+  100% { opacity: 0; transform: translate(-50%, -195%) scale(0.96); }
 }
 
-/* 38. Consistent High-Contrast Keyboard Focus Halo */
 :focus-visible {
   outline: 2px solid var(--accent-cyan, #38bdf8);
   outline-offset: 2px;
 }
 
-/* 39. Accessibility Sanctuary: Respect Reduced Motion */
+/* ── I. REDUCED MOTION: KEEP OPACITY, REMOVE POSITION/SCALE MOTION ───────── */
+
 @media (prefers-reduced-motion: reduce) {
-  .spell-scroll-progress,
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
   .spell-scroll-top-pill,
   .spell-aurora-toast,
+  .app-modal-content,
+  .modal-content,
+  .modal-dialog {
+    transition: opacity 180ms ease !important;
+    transform: none !important;
+  }
+
   .spell-copy-spark,
   .spell-touch-aura,
   .tick-shimmer-up,
   .tick-shimmer-down,
   .vaultra-logo-container svg,
-  .state-view-icon,
-  .empty-state-icon,
   .session-dot::after,
   .live-dot::after,
-  .status-dot.online::after,
-  .app-modal-content,
-  .modal-content,
-  .modal-dialog,
-  .card::after,
-  .glass-panel::after,
-  .kpi-card::after {
+  .status-dot.online::after {
     animation: none !important;
-    transition: none !important;
+    transition: opacity 180ms ease !important;
   }
 }

@@ -1081,7 +1081,7 @@
   background: linear-gradient(90deg, #00f5d4 0%, var(--profit-green) 50%, #00f5d4 100%);
   background-size: 200% 100%;
   animation: shimmerBar 2.5s infinite linear;
-  transition: width 0.4s ease;
+  transition: width 220ms ease;
 }
 
 .signal-prices {

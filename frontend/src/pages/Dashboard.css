@@ -824,7 +824,7 @@
 .vault-row-alloc-bar-fill {
   height: 100%;
   border-radius: 3px;
-  transition: width 0.4s ease;
+  transition: width 220ms ease;
 }
 
 .vault-row-arrow-box {
@@ -1182,7 +1182,7 @@
 .cockpit-spectrum-segment {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease;
+  transition: width 260ms cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease;
   transform-origin: 0% 50%;
   animation: spectrumSegReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   will-change: width, transform;
@@ -1356,21 +1356,21 @@
   height: 100%;
   background: linear-gradient(90deg, var(--profit-green), var(--profit-green));
   border-radius: 999px;
-  transition: width 0.5s ease;
+  transition: width 260ms ease;
 }
 
 .tactical-cushion-bar .cushion-used {
   height: 100%;
   background: linear-gradient(90deg, #01f4ff, var(--accent-cyan));
   border-radius: 999px;
-  transition: width 0.5s ease;
+  transition: width 260ms ease;
 }
 
 .tactical-milestone-track .milestone-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--accent-amber), var(--accent-amber));
   border-radius: 999px;
-  transition: width 0.5s ease;
+  transition: width 260ms ease;
 }
 
 .tactical-footer-meta {
@@ -1411,7 +1411,7 @@
   height: 100%;
   border-radius: 999px;
   will-change: width, transform;
-  transition: width 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: width 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .bento-visual-bar.pnl-split .bento-bar-seg {
@@ -1475,7 +1475,7 @@
   height: 100%;
   background: linear-gradient(90deg, #8b5cf6, var(--accent-violet));
   border-radius: 999px;
-  transition: width 0.4s ease;
+  transition: width 220ms ease;
 }
 
 .bento-benchmark-marker {
@@ -1485,7 +1485,7 @@
   width: 2px;
   background: var(--bg-card);
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
-  transition: left 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: left 260ms cubic-bezier(0.16, 1, 0.3, 1);
   animation: bento-pin-snap 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -1664,7 +1664,7 @@
 .vault-margin-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease, box-shadow 0.3s ease;
+  transition: width 260ms cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease, box-shadow 0.3s ease;
   will-change: width;
 }
 

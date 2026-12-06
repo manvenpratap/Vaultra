@@ -961,13 +961,13 @@
 .om-delta-meter-call {
   background: var(--accent-rose, #f43f5e);
   height: 100%;
-  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .om-delta-meter-put {
   background: var(--accent-emerald, #10b981);
   height: 100%;
-  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .om-active-metrics-grid {

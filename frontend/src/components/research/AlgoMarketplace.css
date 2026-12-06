@@ -3772,7 +3772,7 @@
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 150ms var(--emil-ease-out, ease-out), color 150ms ease, background-color 150ms ease;
 }
 
 .algo-ai-example-chip:hover {

@@ -39,7 +39,7 @@
   height: 100%;
   border-radius: 999px;
   transform-origin: left center;
-  transition: width 0.35s ease;
+  transition: width 220ms ease;
 }
 
 .spec-movers-stack {
@@ -260,7 +260,7 @@
   border-radius: 999px;
   transform-origin: left center;
   background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 48%, #10b981 100%);
-  transition: width 0.4s ease;
+  transition: width 220ms ease;
 }
 
 .spec-mood-breadth-row {

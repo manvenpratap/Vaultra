@@ -384,7 +384,7 @@
 .settings-progress-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--color-accent), var(--profit-green));
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: left;
 }
 
@@ -948,14 +948,14 @@
 .settings-vault-entropy-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--profit-green), var(--color-accent));
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: left;
 }
 
 .settings-guardrail-status-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--profit-green), var(--color-accent));
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: left;
 }
 

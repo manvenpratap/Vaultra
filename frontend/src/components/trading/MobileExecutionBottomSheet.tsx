@@ -52,6 +52,8 @@ export function MobileExecutionBottomSheet({
 }: MobileExecutionBottomSheetProps) {
   const [orderBookFilter, setOrderBookFilter] = useState<'ALL' | 'OPEN' | 'COMPLETED' | 'CANCELLED'>('ALL');
   const touchStartY = useRef<number | null>(null);
+  const touchStartTime = useRef<number>(0);
+  const isDraggingRef = useRef<boolean>(false);
   const sheetRef = useRef<HTMLDivElement>(null);
 
   // Close on Escape
@@ -65,30 +67,41 @@ export function MobileExecutionBottomSheet({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Touch swipe-down to dismiss handler on drag handle
+  // Touch swipe-down to dismiss with multi-touch protection, upward damping & velocity flick
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length > 1 || isDraggingRef.current) return;
+    isDraggingRef.current = true;
     touchStartY.current = e.touches[0].clientY;
+    touchStartTime.current = performance.now();
+    if (sheetRef.current) {
+      sheetRef.current.style.transition = 'none';
+    }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartY.current === null) return;
+    if (!isDraggingRef.current || touchStartY.current === null || !sheetRef.current) return;
     const currentY = e.touches[0].clientY;
     const diff = currentY - touchStartY.current;
-    if (diff > 0 && sheetRef.current) {
-      sheetRef.current.style.transform = `translateY(${Math.min(diff, 180)}px)`;
-    }
+    // Boundary damping when dragging past top (friction instead of hard stop)
+    const offset = diff < 0 ? Math.max(-28, diff * 0.22) : diff;
+    sheetRef.current.style.transform = `translateY(${offset}px)`;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartY.current === null) return;
+    if (!isDraggingRef.current || touchStartY.current === null) return;
     const currentY = e.changedTouches[0].clientY;
     const diff = currentY - touchStartY.current;
+    const elapsed = Math.max(1, performance.now() - touchStartTime.current);
+    const velocity = diff / elapsed;
     touchStartY.current = null;
-    if (diff > 75) {
-      onClose();
-    }
+    isDraggingRef.current = false;
+
     if (sheetRef.current) {
+      sheetRef.current.style.transition = '';
       sheetRef.current.style.transform = '';
+    }
+    if (diff > 75 || velocity > 0.11) {
+      onClose();
     }
   };
 

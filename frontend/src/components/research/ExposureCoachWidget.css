@@ -173,7 +173,7 @@
 .exposure-bar-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.4s ease;
+  transition: width 220ms ease;
 }
 
 .bg-cyan { background: var(--accent-cyan, #06b6d4); }
