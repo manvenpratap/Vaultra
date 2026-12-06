@@ -1259,6 +1259,12 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             page.locator('[data-testid="opp-confluence-hub-node"]').click()
             self.assertEqual(page.locator('[data-testid="opp-confluence-hub-node"]').get_attribute("aria-pressed"), "false")
 
+            # Verify Target, Stop Loss, and Time Period appear on Opportunity Picks
+            pick_text = page.locator('.opp-pick-stats').first.inner_text()
+            self.assertIn("TARGET", pick_text)
+            self.assertIn("STOP LOSS", pick_text)
+            self.assertIn("TIME PERIOD", pick_text)
+
             # Reveal full matrix on 2nd-step demand
             page.locator('[data-testid="reveal-opportunity-matrix-btn"]').click()
             page.locator('.opp-table').wait_for(state="visible", timeout=10000)

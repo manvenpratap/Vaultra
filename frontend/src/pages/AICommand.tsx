@@ -652,6 +652,12 @@ export function AICommand() {
                   <div className="price-block-label">Stop Loss</div>
                   <div className="price-block-val mono text-danger">₹{searchResult.stop_loss?.toFixed(2)}</div>
                 </div>
+                <div>
+                  <div className="price-block-label">Time Period</div>
+                  <div className="price-block-val mono" style={{ color: 'var(--accent-cyan)' }}>
+                    {searchResult.suggested_holding_period || searchResult.investment_horizon || '1–3 Months'}
+                  </div>
+                </div>
               </div>
 
               <div style={{ marginBottom: '16px' }}>
@@ -1067,6 +1073,12 @@ export function AICommand() {
                       <div>
                         <div className="price-block-label">Stop Loss</div>
                         <div className="price-block-val mono text-danger">₹{sig.stop_loss?.toFixed(2)}</div>
+                      </div>
+                      <div>
+                        <div className="price-block-label">Time Period</div>
+                        <div className="price-block-val mono" style={{ color: 'var(--accent-cyan)' }}>
+                          {sig.suggested_holding_period || sig.investment_horizon || '1–3 Months'}
+                        </div>
                       </div>
                     </div>
 

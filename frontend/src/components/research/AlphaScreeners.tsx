@@ -902,16 +902,18 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                 {/* Key Execution Levels */}
                 <div className="alpha-levels-grid font-mono">
                   <div className="alpha-level-cell">
-                    <span className="alpha-lvl-label">Pivot Entry</span>
-                    <span className="alpha-lvl-val text-cyan">{formatCurrency(c.pivot_price)}</span>
+                    <span className="alpha-lvl-label">Target (2.5R)</span>
+                    <span className="alpha-lvl-val text-emerald">
+                      {formatCurrency(c.pivot_price + 2.5 * Math.max(0, c.pivot_price - c.stop_loss))}
+                    </span>
                   </div>
                   <div className="alpha-level-cell">
                     <span className="alpha-lvl-label">Stop Loss</span>
                     <span className="alpha-lvl-val text-rose">{formatCurrency(c.stop_loss)}</span>
                   </div>
                   <div className="alpha-level-cell">
-                    <span className="alpha-lvl-label">Risk %</span>
-                    <span className="alpha-lvl-val text-amber">{c.risk_pct}%</span>
+                    <span className="alpha-lvl-label">Time Period</span>
+                    <span className="alpha-lvl-val text-cyan">2–8 Weeks</span>
                   </div>
                 </div>
 
@@ -1019,16 +1021,18 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                 {/* Levels */}
                 <div className="alpha-levels-grid font-mono">
                   <div className="alpha-level-cell">
-                    <span className="alpha-lvl-label">Pivot / Trigger</span>
-                    <span className="alpha-lvl-val text-cyan">{formatCurrency(c.pivot_price)}</span>
+                    <span className="alpha-lvl-label">Target (2.0R)</span>
+                    <span className="alpha-lvl-val text-emerald">
+                      {formatCurrency(c.pivot_price + 2.0 * Math.max(0, c.pivot_price - c.stop_loss))}
+                    </span>
                   </div>
                   <div className="alpha-level-cell">
                     <span className="alpha-lvl-label">Day Low Stop</span>
                     <span className="alpha-lvl-val text-rose">{formatCurrency(c.stop_loss)}</span>
                   </div>
                   <div className="alpha-level-cell">
-                    <span className="alpha-lvl-label">Risk %</span>
-                    <span className="alpha-lvl-val text-amber">{c.risk_pct}%</span>
+                    <span className="alpha-lvl-label">Time Period</span>
+                    <span className="alpha-lvl-val text-cyan">5–15 Days</span>
                   </div>
                 </div>
 
@@ -1149,7 +1153,11 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                     </span>
                   </div>
                   <div className="alpha-level-cell">
-                    <span className="alpha-lvl-label">Half-Life (τ)</span>
+                    <span className="alpha-lvl-label">Target / Stop</span>
+                    <span className="alpha-lvl-val text-emerald">Z=0.0 / |Z|≥3.5</span>
+                  </div>
+                  <div className="alpha-level-cell">
+                    <span className="alpha-lvl-label">Time Period (τ)</span>
                     <span className="alpha-lvl-val text-amber">{p.half_life_days.toFixed(1)} Days</span>
                   </div>
                 </div>
@@ -1283,8 +1291,8 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                     <span className="alpha-lvl-val text-emerald">{formatCurrency(c.target_1)}</span>
                   </div>
                   <div className="alpha-level-cell">
-                    <span className="alpha-lvl-label">Risk/Reward</span>
-                    <span className="alpha-lvl-val text-amber">1:{c.risk_reward_ratio.toFixed(1)}</span>
+                    <span className="alpha-lvl-label">Time Period</span>
+                    <span className="alpha-lvl-val text-amber">3–10 Days (1:{c.risk_reward_ratio.toFixed(1)})</span>
                   </div>
                 </div>
 

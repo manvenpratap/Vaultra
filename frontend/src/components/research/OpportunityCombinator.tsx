@@ -33,8 +33,10 @@ interface UnifiedOpportunity {
   price: number;
   changePct: number;
   pivotPrice: number | null;
+  targetPrice: number | null;
   stopLoss: number | null;
   riskPct: number | null;
+  timePeriod: string;
   compositeScore: number;
   easeScore: number;
   methods: string[];
@@ -108,8 +110,10 @@ export function OpportunityCombinator() {
       sector: string,
       setup: string,
       pivot: number | null,
+      target: number | null,
       stop: number | null,
       riskPct: number | null,
+      timePeriod: string,
       direction: 'LONG' | 'SHORT' | 'PAIR' = 'LONG'
     ) => {
       const sym = String(rawSym || '').trim().toUpperCase().replace(/\.NS$|\.BO$/i, '');
@@ -128,8 +132,10 @@ export function OpportunityCombinator() {
           price: Number(price) || 0,
           changePct: Number(changePct) || 0,
           pivotPrice: pivot,
+          targetPrice: target,
           stopLoss: stop,
           riskPct,
+          timePeriod,
           compositeScore: boundedScore,
           easeScore: riskEase,
           methods: [methodLabel],
@@ -146,55 +152,77 @@ export function OpportunityCombinator() {
         existing.easeScore = Math.min(100, Math.max(existing.easeScore, riskEase) + (existing.methods.length - 1) * 8);
         if (!existing.price && price) existing.price = Number(price);
         if (existing.pivotPrice === null && pivot !== null) existing.pivotPrice = pivot;
+        if (existing.targetPrice === null && target !== null) existing.targetPrice = target;
         if (existing.stopLoss === null && stop !== null) existing.stopLoss = stop;
         if (existing.riskPct === null && riskPct !== null) existing.riskPct = riskPct;
       }
     };
 
-    vcpList.forEach(v => upsert(
-      v.symbol,
-      'VCP Breakout',
-      'vcp',
-      v.score || (v.valid_vcp ? 82 : 64),
-      v.current_price,
-      v.change_pct,
-      v.sector,
-      v.execution_state?.replace(/_/g, ' ') || 'VCP Contraction',
-      v.pivot_price ?? null,
-      v.stop_loss ?? null,
-      v.risk_pct ?? null,
-      'LONG'
-    ));
+    vcpList.forEach(v => {
+      const entry = v.pivot_price ?? v.current_price ?? null;
+      const sl = v.stop_loss ?? null;
+      const tgt = v.target_price ?? (entry && sl && entry > sl ? Number((entry + 2.5 * (entry - sl)).toFixed(2)) : null);
+      upsert(
+        v.symbol,
+        'VCP Breakout',
+        'vcp',
+        v.score || (v.valid_vcp ? 82 : 64),
+        v.current_price,
+        v.change_pct,
+        v.sector,
+        v.execution_state?.replace(/_/g, ' ') || 'VCP Contraction',
+        v.pivot_price ?? null,
+        tgt,
+        sl,
+        v.risk_pct ?? null,
+        '2–8 Weeks',
+        'LONG'
+      );
+    });
 
-    stockbeeList.forEach(s => upsert(
-      s.symbol,
-      'Stockbee Momentum',
-      'stockbee',
-      s.score || 75,
-      s.current_price,
-      s.change_pct,
-      s.sector,
-      s.setup_type?.replace(/_/g, ' ') || 'Momentum Burst',
-      s.pivot_price ?? null,
-      s.stop_loss ?? null,
-      s.risk_pct ?? null,
-      'LONG'
-    ));
+    stockbeeList.forEach(s => {
+      const entry = s.pivot_price ?? s.current_price ?? null;
+      const sl = s.stop_loss ?? null;
+      const tgt = s.target_price ?? (entry && sl && entry > sl ? Number((entry + 2.0 * (entry - sl)).toFixed(2)) : null);
+      upsert(
+        s.symbol,
+        'Stockbee Momentum',
+        'stockbee',
+        s.score || 75,
+        s.current_price,
+        s.change_pct,
+        s.sector,
+        s.setup_type?.replace(/_/g, ' ') || 'Momentum Burst',
+        s.pivot_price ?? null,
+        tgt,
+        sl,
+        s.risk_pct ?? null,
+        '5–15 Days',
+        'LONG'
+      );
+    });
 
-    swingList.forEach((sw: any) => upsert(
-      sw.symbol,
-      'Market-Lab Swing',
-      'swing',
-      sw.score || 78,
-      sw.ltp || sw.current_price || 0,
-      sw.change_pct || 0,
-      sw.sector || 'NSE',
-      sw.pattern || sw.stage || 'Swing Setup',
-      sw.pivot ?? sw.pivot_price ?? null,
-      sw.stop ?? sw.stop_loss ?? null,
-      sw.risk_pct ?? null,
-      'LONG'
-    ));
+    swingList.forEach((sw: any) => {
+      const entry = sw.pivot ?? sw.pivot_price ?? sw.ltp ?? sw.current_price ?? null;
+      const sl = sw.stop ?? sw.stop_loss ?? null;
+      const tgt = sw.target ?? sw.target_price ?? (entry && sl && entry > sl ? Number((entry + 2.0 * (entry - sl)).toFixed(2)) : null);
+      upsert(
+        sw.symbol,
+        'Market-Lab Swing',
+        'swing',
+        sw.score || 78,
+        sw.ltp || sw.current_price || 0,
+        sw.change_pct || 0,
+        sw.sector || 'NSE',
+        sw.pattern || sw.stage || 'Swing Setup',
+        sw.pivot ?? sw.pivot_price ?? null,
+        tgt,
+        sl,
+        sw.risk_pct ?? null,
+        sw.horizon || sw.holding_period || '5–20 Days',
+        'LONG'
+      );
+    });
 
     exhaustionList.forEach(ex => upsert(
       ex.symbol,
@@ -206,8 +234,10 @@ export function OpportunityCombinator() {
       'Mean Reversion',
       ex.pattern_label || ex.pattern_type,
       ex.trigger_price ?? null,
+      ex.target_1 ?? null,
       ex.stop_loss_price ?? null,
       ex.risk_reward_ratio ? Math.round((100 / Math.max(1, ex.risk_reward_ratio)) * 10) / 10 : null,
+      '3–10 Days',
       ex.pattern_type === 'CLIMAX_TOP' ? 'SHORT' : 'LONG'
     ));
 
@@ -226,6 +256,8 @@ export function OpportunityCombinator() {
         null,
         null,
         null,
+        null,
+        pr.half_life_days ? `~${Math.round(pr.half_life_days)} Days` : '5–20 Days',
         'PAIR'
       );
     });
@@ -532,8 +564,9 @@ export function OpportunityCombinator() {
                     <>
                       <span>
                         <strong style={{ color: 'var(--text-primary)' }}>{focusItem.symbol}</strong> · {focusItem.price > 0 ? formatCurrency(focusItem.price) : 'Spread'}
-                        {focusItem.pivotPrice !== null ? ` · Pivot ${formatCurrency(focusItem.pivotPrice)}` : ''}
-                        {focusItem.stopLoss !== null ? ` · SL ${formatCurrency(focusItem.stopLoss)}` : ''}
+                        {` · Target ${focusItem.targetPrice !== null ? formatCurrency(focusItem.targetPrice) : 'Z=0.0'}`}
+                        {` · SL ${focusItem.stopLoss !== null ? formatCurrency(focusItem.stopLoss) : '|Z|≥3.5'}`}
+                        {` · ${focusItem.timePeriod}`}
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                         {focusItem.direction !== 'PAIR' && (
@@ -690,16 +723,20 @@ export function OpportunityCombinator() {
 
               <div className="opp-pick-stats mono">
                 <div>
-                  <span className="opp-stat-lbl">PRICE</span>
-                  <strong>{item.price > 0 ? formatCurrency(item.price) : 'Spread'}</strong>
+                  <span className="opp-stat-lbl">TARGET</span>
+                  <strong style={{ color: 'var(--profit-green)' }}>
+                    {item.targetPrice !== null ? formatCurrency(item.targetPrice) : 'Z=0.0 Mean'}
+                  </strong>
                 </div>
                 <div>
-                  <span className="opp-stat-lbl">EASE</span>
-                  <strong style={{ color: 'var(--accent-cyan)' }}>{Math.round(item.easeScore)}/100</strong>
+                  <span className="opp-stat-lbl">STOP LOSS</span>
+                  <strong style={{ color: 'var(--loss-red)' }}>
+                    {item.stopLoss !== null ? formatCurrency(item.stopLoss) : '|Z| ≥ 3.5'}
+                  </strong>
                 </div>
                 <div>
-                  <span className="opp-stat-lbl">RISK</span>
-                  <strong>{item.riskPct !== null ? `${item.riskPct.toFixed(1)}%` : 'Bounded'}</strong>
+                  <span className="opp-stat-lbl">TIME PERIOD</span>
+                  <strong style={{ color: 'var(--accent-cyan)' }}>{item.timePeriod}</strong>
                 </div>
               </div>
 
@@ -748,8 +785,9 @@ export function OpportunityCombinator() {
                 <th>Methods Firing</th>
                 <th>Primary Setup</th>
                 <th className="right-align">Price</th>
-                <th className="right-align">Pivot / Trigger</th>
+                <th className="right-align">Target</th>
                 <th className="right-align">Stop Loss</th>
+                <th className="right-align">Time Period</th>
                 <th className="right-align">Ease</th>
                 <th className="right-align">Score</th>
               </tr>
@@ -770,8 +808,13 @@ export function OpportunityCombinator() {
                   </td>
                   <td>{item.primarySetup}</td>
                   <td className="right-align mono">{item.price > 0 ? formatCurrency(item.price) : '—'}</td>
-                  <td className="right-align mono">{item.pivotPrice !== null ? formatCurrency(item.pivotPrice) : '—'}</td>
-                  <td className="right-align mono">{item.stopLoss !== null ? formatCurrency(item.stopLoss) : '—'}</td>
+                  <td className="right-align mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>
+                    {item.targetPrice !== null ? formatCurrency(item.targetPrice) : 'Z=0.0'}
+                  </td>
+                  <td className="right-align mono" style={{ color: 'var(--loss-red)', fontWeight: 700 }}>
+                    {item.stopLoss !== null ? formatCurrency(item.stopLoss) : '|Z|≥3.5'}
+                  </td>
+                  <td className="right-align mono">{item.timePeriod}</td>
                   <td className="right-align mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>
                     {Math.round(item.easeScore)}
                   </td>

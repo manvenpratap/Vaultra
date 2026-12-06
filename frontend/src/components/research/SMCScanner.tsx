@@ -1567,6 +1567,10 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                 </span>
               </div>
               <div className="smc-spec-row">
+                <span className="smc-spec-label">Time Period</span>
+                <span className="smc-spec-val font-mono font-bold">5–15 Days (Retest Swing)</span>
+              </div>
+              <div className="smc-spec-row">
                 <span className="smc-spec-label">Volume Expansion</span>
                 <span className="smc-spec-val font-mono">{previewSetup.volume_ratio}x 20-bar SMA</span>
               </div>
