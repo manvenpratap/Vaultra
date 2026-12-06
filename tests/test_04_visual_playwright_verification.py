@@ -1239,6 +1239,8 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             page.locator('[data-testid="two-purpose-hub"]').wait_for(state="visible", timeout=20000)
             self.assertEqual(page.locator('.two-purpose-card').count(), 2)
             self.assertGreater(page.locator('[data-testid="two-purpose-hub"] svg').count(), 1)
+            page.locator('[data-testid="dashboard-six-patterns"]').wait_for(state="visible", timeout=20000)
+            self.assertGreaterEqual(page.locator('[data-testid="dashboard-six-patterns"] svg').count(), 6)
             self.assertEqual(page.locator('[data-widget-copy="vaultra-daily_pnl"]').count(), 0)
             self.assertEqual(page.locator('.dashboard-vault-rows').count(), 0)
             page.screenshot(path="tests/screenshots/home_two_purpose.png")

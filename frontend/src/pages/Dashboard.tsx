@@ -17,6 +17,7 @@ import { BrokerLogo } from '../components/accounts/BrokerLogo';
 import { ReturnBreakdownModal } from '../components/portfolio/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/DashboardDetailDrawer';
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
+import { DashboardSixPatterns } from '../components/portfolio/DashboardSixPatterns';
 import { WidgetContextMenu } from '../components/common/WidgetContextMenu';
 import { ProgressiveReveal } from '../components/common/ProgressiveReveal';
 import { EmptyState, LoadingState } from '../components/common/StateView';
@@ -620,6 +621,19 @@ export function Dashboard() {
           </div>
         </div>
       </section>
+
+      {/* ── 6 LIVE PORTFOLIO VISUAL PATTERNS (Line, Grouped Bars, Donut, Stacked Area, Sparklines, Heatmap) ── */}
+      <DashboardSixPatterns
+        trajectoryHistory={trajectoryHistory}
+        holdings={enrichedHoldings}
+        summaryTotalValue={summary?.totalValue ?? eqVal + mfVal}
+        summaryInvestedValue={totalInvested}
+        eqVal={eqVal}
+        mfVal={mfVal}
+        totalAvailableCash={totalAvailableCash}
+        totalUsedMargin={totalUsedMargin}
+        accountId={selectedAccountId}
+      />
 
       {/* ── 2ND-STEP DEMAND: DEEP INTELLIGENCE 12-WIDGET STUDIO ── */}
       <ProgressiveReveal

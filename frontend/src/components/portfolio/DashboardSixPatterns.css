@@ -1,0 +1,233 @@
+.six-patterns-section {
+  margin: 18px 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.six-patterns-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.six-patterns-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.015em;
+}
+
+.six-patterns-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ── 1. KPI Sparkline Strip (Number first, trend second) ── */
+.six-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.six-kpi-card {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.six-kpi-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-color);
+}
+
+.six-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.six-kpi-number {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.six-kpi-trend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.six-kpi-delta {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.six-kpi-delta.pos {
+  color: var(--profit-green, #5eead4);
+}
+
+.six-kpi-delta.neg {
+  color: var(--loss-red, #fb7185);
+}
+
+.six-spark-svg {
+  width: 96px;
+  height: 28px;
+  overflow: visible;
+  cursor: crosshair;
+}
+
+/* ── 2–6. Visual Grid ── */
+.six-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.six-chart-card {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.six-chart-card.wide {
+  grid-column: span 1;
+}
+
+.six-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.six-card-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.six-card-eyebrow {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.six-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.six-donut-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.six-donut-legend {
+  flex: 1;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.six-donut-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.six-donut-item:hover,
+.six-donut-item.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.six-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── Shared Floating Hover Tooltip ── */
+.six-tooltip {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  pointer-events: none;
+  z-index: 20;
+  background: var(--bg-card-hover, #262a31);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11px;
+  color: var(--text-primary);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  max-width: 240px;
+  line-height: 1.4;
+}
+
+.six-tooltip-muted {
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
+.six-empty {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 1024px) {
+  .six-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .six-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .six-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
