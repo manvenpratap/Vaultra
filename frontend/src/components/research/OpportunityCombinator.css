@@ -148,6 +148,32 @@
   display: block;
 }
 
+.opp-quad-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-surface, #0f172a) 74%, transparent);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.opp-hud-mini-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--accent-cyan) 15%, transparent);
+  color: var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 38%, transparent);
+}
+
 .opp-svg-halo {
   paint-order: stroke;
   stroke: var(--bg-card, #0f172a);

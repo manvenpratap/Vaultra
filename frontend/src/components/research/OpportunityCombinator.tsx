@@ -337,92 +337,234 @@ export function OpportunityCombinator() {
 
           {loading && unified.length === 0 ? (
             <div className="opp-vis-loading mono">Scanning live NSE methods…</div>
-          ) : (
-            <svg
-              className="opp-quad-svg"
-              viewBox="0 0 640 310"
-              preserveAspectRatio="xMidYMid meet"
-              role="img"
-              aria-label="Multi-method opportunity ease versus conviction quadrant"
-              data-testid="opp-quadrant-svg"
-            >
-              {/* Prime Zone highlight */}
-              <rect x="330" y="20" width="286" height="128" rx="8" fill="rgba(16, 185, 129, 0.07)" stroke="rgba(16, 185, 129, 0.25)" strokeDasharray="4 4" />
-              <text x="606" y="38" textAnchor="end" fontSize="10" fontWeight="800" fill="var(--profit-green)" className="mono">
-                PRIME EASY + HIGH RETURN ↗
-              </text>
+          ) : (() => {
+            const W = 640;
+            const H = 320;
+            const PL = 52;
+            const PR = 18;
+            const PT = 22;
+            const PB = 44;
+            const PW = W - PL - PR;
+            const PH = H - PT - PB;
 
-              {/* Axes */}
-              <line x1="48" y1="148" x2="616" y2="148" stroke="var(--border-color, rgba(148,163,184,0.28))" strokeDasharray="3 3" />
-              <line x1="330" y1="20" x2="330" y2="274" stroke="var(--border-color, rgba(148,163,184,0.28))" strokeDasharray="3 3" />
-              <rect x="48" y="20" width="568" height="254" rx="6" fill="none" stroke="var(--border-subtle, rgba(148,163,184,0.18))" />
+            const eases = plotCandidates.map(c => c.easeScore);
+            const scores = plotCandidates.map(c => c.compositeScore);
+            const rawMinX = eases.length ? Math.min(...eases) : 40;
+            const rawMaxX = eases.length ? Math.max(...eases) : 100;
+            const rawMinY = scores.length ? Math.min(...scores) : 40;
+            const rawMaxY = scores.length ? Math.max(...scores) : 100;
 
-              {(() => {
-                const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-                return plotCandidates.map((item, idx) => {
-                  const x = 48 + (Math.max(10, Math.min(98, item.easeScore)) / 100) * 568;
-                  const y = 274 - (Math.max(10, Math.min(98, item.compositeScore)) / 100) * 254;
-                  const r = item.methods.length >= 2 ? 9.5 : 6.2;
-                  const col = methodColor(item);
-                  const isSel = activeFocusSym === item.symbol;
-                  const isDim = Boolean(activeFocusSym && !isSel);
-                  const anchor = x > 510 ? 'end' : 'start';
-                  const dx = anchor === 'end' ? -12 : 12;
-                  const lw = item.symbol.length * 6.2 + 6;
-                  const lx1 = anchor === 'end' ? x + dx - lw : x + dx;
-                  const lx2 = anchor === 'end' ? x + dx : x + dx + lw;
-                  const ly1 = y - 8;
-                  const ly2 = y + 6;
-                  const collides = placed.some(b => !(lx2 < b.x1 - 3 || lx1 > b.x2 + 3 || ly2 < b.y1 - 2 || ly1 > b.y2 + 2));
-                  const showLabel = isSel || (!collides && (idx < 10 || item.methods.length >= 2));
-                  if (showLabel) placed.push({ x1: lx1, y1: ly1, x2: lx2, y2: ly2 });
+            const xMin = Math.max(0, Math.floor((rawMinX - 6) / 10) * 10);
+            const xMax = Math.min(105, Math.max(xMin + 20, Math.ceil((rawMaxX + 4) / 5) * 5));
+            const yMin = Math.max(0, Math.floor((rawMinY - 6) / 10) * 10);
+            const yMax = Math.min(105, Math.max(yMin + 20, Math.ceil((rawMaxY + 4) / 5) * 5));
 
-                  return (
-                    <g
-                      key={item.symbol}
-                      opacity={isDim ? 0.24 : 1}
-                      style={{ cursor: 'pointer', transition: 'opacity 0.16s ease' }}
-                      onMouseEnter={() => setHoveredSym(item.symbol)}
-                      onMouseLeave={() => setHoveredSym(null)}
-                      onClick={() => setPinnedSym(prev => (prev === item.symbol ? null : item.symbol))}
-                    >
-                      {item.methods.length >= 2 && (
-                        <circle cx={x} cy={y} r={r + 5} fill="none" stroke={col} strokeWidth={1.3} strokeOpacity={0.55} />
-                      )}
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r={isSel ? r + 2 : r}
-                        fill={col}
-                        stroke="var(--bg-card, #0f172a)"
-                        strokeWidth={1.6}
-                      />
-                      {showLabel && (
-                        <text
-                          x={x + dx}
-                          y={y + 3.5}
-                          textAnchor={anchor}
-                          fontSize={isSel ? '11' : '9.5'}
-                          fontWeight={isSel ? '800' : '700'}
-                          fill={isSel ? 'var(--text-primary)' : col}
-                          className="mono opp-svg-halo"
-                        >
-                          {item.symbol}
-                        </text>
-                      )}
+            const toX = (val: number) => PL + ((Math.max(xMin, Math.min(xMax, val)) - xMin) / (xMax - xMin)) * PW;
+            const toY = (val: number) => PT + PH - ((Math.max(yMin, Math.min(yMax, val)) - yMin) / (yMax - yMin)) * PH;
+
+            const splitXVal = 70 >= xMin + 8 && 70 <= xMax - 8 ? 70 : (xMin + xMax) / 2;
+            const splitYVal = 75 >= yMin + 8 && 75 <= yMax - 8 ? 75 : (yMin + yMax) / 2;
+            const splitX = toX(splitXVal);
+            const splitY = toY(splitYVal);
+
+            const makeTicks = (lo: number, hi: number) => {
+              const step = hi - lo <= 35 ? 10 : 15;
+              const arr: number[] = [];
+              for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) arr.push(v);
+              return arr;
+            };
+            const xTicks = makeTicks(xMin, xMax);
+            const yTicks = makeTicks(yMin, yMax);
+
+            const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+            const pts = plotCandidates.map((item, idx) => {
+              const x = toX(item.easeScore);
+              const y = toY(item.compositeScore);
+              const r = item.methods.length >= 2 ? 9.5 : 6.2;
+              const col = methodColor(item);
+              const isSel = activeFocusSym === item.symbol;
+              const lw = item.symbol.length * 6.2 + 8;
+
+              const cands: Array<{ dx: number; dy: number; anchor: 'start' | 'end' }> = [
+                { dx: 12, dy: 3.5, anchor: 'start' },
+                { dx: -12, dy: 3.5, anchor: 'end' },
+                { dx: 10, dy: -12, anchor: 'start' },
+                { dx: -10, dy: -12, anchor: 'end' },
+                { dx: 10, dy: 16, anchor: 'start' },
+                { dx: -10, dy: 16, anchor: 'end' },
+              ];
+
+              let chosen = cands[0];
+              let collidesAll = true;
+              for (const c of cands) {
+                const lx1 = c.anchor === 'start' ? x + c.dx : x + c.dx - lw;
+                const lx2 = c.anchor === 'start' ? x + c.dx + lw : x + c.dx;
+                const ly1 = y + c.dy - 10;
+                const ly2 = y + c.dy + 4;
+                if (lx1 < PL + 4 || lx2 > PL + PW - 4 || ly1 < PT + 18 || ly2 > PT + PH - 16) continue;
+                const hit = placed.some(b => !(lx2 < b.x1 - 3 || lx1 > b.x2 + 3 || ly2 < b.y1 - 2 || ly1 > b.y2 + 2));
+                if (!hit) {
+                  chosen = c;
+                  collidesAll = false;
+                  break;
+                }
+              }
+
+              const showLabel = isSel || (!collidesAll && (idx < 14 || item.methods.length >= 2));
+              if (showLabel) {
+                const lx1 = chosen.anchor === 'start' ? x + chosen.dx : x + chosen.dx - lw;
+                const lx2 = chosen.anchor === 'start' ? x + chosen.dx + lw : x + chosen.dx;
+                placed.push({ x1: lx1, y1: y + chosen.dy - 10, x2: lx2, y2: y + chosen.dy + 4 });
+              }
+              return { item, x, y, r, col, isSel, showLabel, chosen };
+            });
+
+            const focusPt = pts.find(p => p.isSel) || null;
+
+            return (
+              <>
+                <svg
+                  className="opp-quad-svg"
+                  viewBox={`0 0 ${W} ${H}`}
+                  preserveAspectRatio="xMidYMid meet"
+                  role="img"
+                  aria-label="Multi-method opportunity ease versus conviction quadrant"
+                  data-testid="opp-quadrant-svg"
+                >
+                  {/* 4 Quadrant Fills */}
+                  <rect x={splitX} y={PT} width={PL + PW - splitX} height={splitY - PT} fill="rgba(16, 185, 129, 0.075)" />
+                  <rect x={PL} y={PT} width={splitX - PL} height={splitY - PT} fill="rgba(245, 158, 11, 0.05)" />
+                  <rect x={splitX} y={splitY} width={PL + PW - splitX} height={PT + PH - splitY} fill="rgba(6, 182, 212, 0.05)" />
+                  <rect x={PL} y={splitY} width={splitX - PL} height={PT + PH - splitY} fill="rgba(148, 163, 184, 0.04)" />
+
+                  {/* Fine Gridlines & Numeric Scale Ticks */}
+                  {xTicks.map(t => (
+                    <g key={`xg-${t}`}>
+                      <line x1={toX(t)} y1={PT} x2={toX(t)} y2={PT + PH} stroke="var(--border-subtle, rgba(148,163,184,0.14))" strokeDasharray="2 4" />
+                      <text x={toX(t)} y={PT + PH + 14} textAnchor="middle" fontSize="9.5" fill="var(--text-muted)" className="mono">{t}</text>
                     </g>
-                  );
-                });
-              })()}
+                  ))}
+                  {yTicks.map(t => (
+                    <g key={`yg-${t}`}>
+                      <line x1={PL} y1={toY(t)} x2={PL + PW} y2={toY(t)} stroke="var(--border-subtle, rgba(148,163,184,0.14))" strokeDasharray="2 4" />
+                      <text x={PL - 7} y={toY(t) + 3.5} textAnchor="end" fontSize="9.5" fill="var(--text-muted)" className="mono">{t}</text>
+                    </g>
+                  ))}
 
-              <text x="332" y="298" textAnchor="middle" fontSize="10.5" fill="var(--text-muted)" className="mono">
-                Setup Simplicity &amp; Tight-Risk Ease Score →
-              </text>
-              <text x="16" y="148" textAnchor="middle" fontSize="10.5" fill="var(--text-muted)" className="mono" transform="rotate(-90 16 148)">
-                Composite Upside Score →
-              </text>
-            </svg>
-          )}
+                  {/* Quadrant Crosshairs & Frame */}
+                  <line x1={PL} y1={splitY} x2={PL + PW} y2={splitY} stroke="var(--border-strong, rgba(148,163,184,0.34))" strokeDasharray="4 3" />
+                  <line x1={splitX} y1={PT} x2={splitX} y2={PT + PH} stroke="var(--border-strong, rgba(148,163,184,0.34))" strokeDasharray="4 3" />
+                  <rect x={PL} y={PT} width={PW} height={PH} rx="6" fill="none" stroke="var(--border-color, rgba(148,163,184,0.22))" />
+
+                  {/* Quadrant Corner Labels */}
+                  <text x={PL + PW - 8} y={PT + 15} textAnchor="end" fontSize="9.5" fontWeight="800" fill="var(--profit-green)" className="mono">
+                    PRIME EASY + HIGH UPSIDE ↗
+                  </text>
+                  <text x={PL + 8} y={PT + 15} textAnchor="start" fontSize="9" fontWeight="700" fill="var(--accent-amber)" opacity={0.85} className="mono">
+                    HIGH UPSIDE · WIDER RISK
+                  </text>
+                  <text x={PL + PW - 8} y={PT + PH - 7} textAnchor="end" fontSize="9" fontWeight="700" fill="var(--accent-cyan)" opacity={0.85} className="mono">
+                    TIGHT RISK · SWING
+                  </text>
+                  <text x={PL + 8} y={PT + PH - 7} textAnchor="start" fontSize="9" fontWeight="700" fill="var(--text-muted)" opacity={0.8} className="mono">
+                    WATCHLIST
+                  </text>
+
+                  {/* Active Focus Crosshair Guides */}
+                  {focusPt && (
+                    <g pointerEvents="none">
+                      <line x1={focusPt.x} y1={PT} x2={focusPt.x} y2={PT + PH} stroke={focusPt.col} strokeWidth={1} strokeDasharray="3 3" opacity={0.6} />
+                      <line x1={PL} y1={focusPt.y} x2={PL + PW} y2={focusPt.y} stroke={focusPt.col} strokeWidth={1} strokeDasharray="3 3" opacity={0.6} />
+                    </g>
+                  )}
+
+                  {/* Plot Bubbles & Collision-Free Labels */}
+                  {pts.map(({ item, x, y, r, col, isSel, showLabel, chosen }) => {
+                    const isDim = Boolean(activeFocusSym && !isSel);
+                    return (
+                      <g
+                        key={item.symbol}
+                        opacity={isDim ? 0.24 : 1}
+                        style={{ cursor: 'pointer', transition: 'opacity 0.16s ease' }}
+                        onMouseEnter={() => setHoveredSym(item.symbol)}
+                        onMouseLeave={() => setHoveredSym(null)}
+                        onClick={() => setPinnedSym(prev => (prev === item.symbol ? null : item.symbol))}
+                      >
+                        {item.methods.length >= 2 && (
+                          <circle cx={x} cy={y} r={r + 5} fill="none" stroke={col} strokeWidth={1.3} strokeOpacity={0.55} />
+                        )}
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r={isSel ? r + 2.5 : r}
+                          fill={col}
+                          stroke="var(--bg-card, #0f172a)"
+                          strokeWidth={1.6}
+                        />
+                        {showLabel && (
+                          <text
+                            x={x + chosen.dx}
+                            y={y + chosen.dy}
+                            textAnchor={chosen.anchor}
+                            fontSize={isSel ? '11' : '9.5'}
+                            fontWeight={isSel ? '800' : '700'}
+                            fill={isSel ? 'var(--text-primary)' : col}
+                            className="mono opp-svg-halo"
+                          >
+                            {item.symbol}
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
+
+                  <text x={PL + PW / 2} y={H - 8} textAnchor="middle" fontSize="10.5" fill="var(--text-secondary)" className="mono">
+                    Setup Simplicity &amp; Tight-Risk Ease Score →
+                  </text>
+                  <text x={15} y={PT + PH / 2} textAnchor="middle" fontSize="10.5" fill="var(--text-secondary)" className="mono" transform={`rotate(-90 15 ${PT + PH / 2})`}>
+                    Composite Upside Score →
+                  </text>
+                </svg>
+
+                {/* Docked Actionable Focus Telemetry Bar */}
+                <div className="opp-quad-hud mono">
+                  {focusItem ? (
+                    <>
+                      <span>
+                        <strong style={{ color: 'var(--text-primary)' }}>{focusItem.symbol}</strong> · {focusItem.price > 0 ? formatCurrency(focusItem.price) : 'Spread'}
+                        {focusItem.pivotPrice !== null ? ` · Pivot ${formatCurrency(focusItem.pivotPrice)}` : ''}
+                        {focusItem.stopLoss !== null ? ` · SL ${formatCurrency(focusItem.stopLoss)}` : ''}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                        {focusItem.direction !== 'PAIR' && (
+                          <button
+                            type="button"
+                            className="opp-hud-mini-btn"
+                            onClick={() => openQuickTrade({
+                              symbol: focusItem.symbol,
+                              initialTxType: focusItem.direction === 'SHORT' ? 'SELL' : 'BUY',
+                              initialPrice: focusItem.price || 0,
+                            })}
+                          >
+                            Stage Trade
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="opp-hud-mini-btn"
+                          onClick={() => navigate(`/lab/backtest?symbol=${encodeURIComponent(focusItem.symbol.split('/')[0])}`)}
+                        >
+                          Backtest →
+                        </button>
+                      </span>
+                    </>
+                  ) : (
+                    <span>Hover or click any bubble to lock crosshairs, inspect pivot/SL levels &amp; stage execution</span>
+                  )}
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* Right: Animated Method Confluence Pipeline Diagram */}
