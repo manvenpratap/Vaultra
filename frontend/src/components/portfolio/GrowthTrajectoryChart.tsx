@@ -812,7 +812,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   }, [viewMode, scenarioMode, historyPoints, sampledData, currentAssets, isLight, isBrushed, activeBrushStart, activeBrushEnd]);
 
   const chartOptions: any = useMemo(() => {
-    const gridColor = isLight ? 'rgba(15, 23, 42, 0.07)' : isZen ? 'rgba(10, 132, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)';
+    const gridColor = isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(255, 255, 255, 0.07)';
     const tickColor = isLight ? '#475569' : '#94a3b8';
     const tooltipBg = isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(10, 15, 30, 0.95)';
 
@@ -848,8 +848,8 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         }
       },
       scales: {
-        x: { grid: { color: gridColor, drawTicks: false }, ticks: { color: tickColor, maxTicksLimit: sampledData.isLongHorizon ? 12 : 10 } },
-        y: { grid: { color: gridColor, drawTicks: false }, ticks: { color: tickColor, callback: (val: any) => formatShortINR(Number(val)) } }
+        x: { grid: { display: false, drawTicks: false }, ticks: { color: tickColor, maxTicksLimit: sampledData.isLongHorizon ? 12 : 10 } },
+        y: { grid: { color: gridColor, drawTicks: false }, border: { display: false }, ticks: { color: tickColor, callback: (val: any) => formatShortINR(Number(val)) } }
       }
     };
   }, [historyPoints.length, sampledData.isLongHorizon, currentAssets, isLight, isZen, isBrushed, activeBrushStart]);

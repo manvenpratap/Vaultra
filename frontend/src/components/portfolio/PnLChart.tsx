@@ -455,7 +455,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
       },
       y: {
         grid: {
-          color: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)',
+          color: isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(255, 255, 255, 0.07)',
           drawBorder: false
         },
         ticks: {

@@ -339,8 +339,7 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                       x2={SCATTER_WIDTH - SCATTER_MARGIN.right}
                       y1={y}
                       y2={y}
-                      stroke="var(--border-subtle)"
-                      strokeDasharray={tick === 0 ? undefined : '3 3'}
+                      stroke="var(--chart-grid-h, rgba(255,255,255,0.07))"
                       strokeWidth={1}
                     />
                     <text
@@ -355,21 +354,11 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                 );
               })}
 
-              {/* Vertical Gridlines & X-Axis Ticks */}
+              {/* X-Axis Ticks (vertical gridlines dropped so data leads) */}
               {scatterPlot.xTicks.map((tick) => {
                 const x = scatterPlot.xScale(tick);
                 return (
                   <g key={`x-${tick}`}>
-                    <line
-                      x1={x}
-                      x2={x}
-                      y1={SCATTER_MARGIN.top}
-                      y2={SCATTER_HEIGHT - SCATTER_MARGIN.bottom}
-                      stroke="var(--border-subtle)"
-                      strokeDasharray={tick === 0 ? undefined : '3 3'}
-                      strokeWidth={1}
-                      opacity={0.7}
-                    />
                     <text
                       x={x}
                       y={SCATTER_HEIGHT - SCATTER_MARGIN.bottom + 15}

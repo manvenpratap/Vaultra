@@ -84,12 +84,13 @@
   --accent-rose:         #fb7185;
   --accent-emerald:      #10b981;
 
-  --profit-green:        #10b981;
+  --profit-green:        #5eead4;
   --profit-green-soft:   color-mix(in srgb, var(--profit-green) 12%, transparent);
-  --profit-glow:         rgba(16, 185, 129, 0.25);
+  --profit-glow:         rgba(94, 234, 212, 0.22);
   --loss-red:            #fb7185;
   --loss-red-soft:       color-mix(in srgb, var(--loss-red) 12%, transparent);
-  --loss-glow:           rgba(244, 63, 94, 0.25);
+  --loss-glow:           rgba(251, 113, 133, 0.22);
+  --chart-grid-h:        rgba(255, 255, 255, 0.07);
 
   /* Dual-Vocabulary Aliases */
   --color-paper:         var(--bg-primary);
@@ -237,10 +238,11 @@
   --accent-rose:         #ff6961;
   --accent-emerald:      #30d158;
 
-  --profit-green:        #30d158;
-  --profit-glow:         rgba(48, 209, 88, 0.25);
-  --loss-red:            #ff453a;
-  --loss-glow:           rgba(255, 69, 58, 0.25);
+  --profit-green:        #5eead4;
+  --profit-glow:         rgba(94, 234, 212, 0.22);
+  --loss-red:            #fb7185;
+  --loss-glow:           rgba(251, 113, 133, 0.22);
+  --chart-grid-h:        rgba(255, 255, 255, 0.07);
 
   --color-paper-3:       #1c1c1e;
   --color-shade:         #000000;
@@ -376,6 +378,7 @@
   --profit-glow:         rgba(4, 120, 87, 0.14);
   --loss-red:            #b91c1c;
   --loss-glow:           rgba(185, 28, 28, 0.14);
+  --chart-grid-h:        rgba(15, 23, 42, 0.07);
 
   --fin-white:           #ffffff;
   --fin-ink:             #0f172a;

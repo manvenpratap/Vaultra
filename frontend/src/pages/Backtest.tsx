@@ -2587,8 +2587,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                                 y1={t.y}
                                 x2="1000"
                                 y2={t.y}
-                                stroke="var(--border-subtle, rgba(148,163,184,0.14))"
-                                strokeDasharray="4 4"
+                                stroke="var(--chart-grid-h, rgba(255,255,255,0.07))"
                               />
                               <text
                                 x="992"
@@ -2626,6 +2625,27 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                             strokeWidth="3"
                             points={morphedStratPts || mainChartData.stratPts}
                           />
+
+                          {/* Direct End-of-Line Labels */}
+                          {mainChartData.points.length > 0 && (() => {
+                            const lastPt = mainChartData.points[mainChartData.points.length - 1];
+                            const endX = mainChartData.getX(mainChartData.points.length - 1);
+                            const yStrat = mainChartData.getY(chartScaleMode === 'value' ? lastPt.portfolioValue : lastPt.portfolioReturn);
+                            const yBm = mainChartData.getY(chartScaleMode === 'value' ? lastPt.benchmarkValue : lastPt.benchmarkReturn);
+                            const tooClose = Math.abs(yStrat - yBm) < 14;
+                            const sY = tooClose ? (yStrat <= yBm ? yStrat - 7 : yStrat + 12) : yStrat - 6;
+                            const bY = tooClose ? (yBm > yStrat ? yBm + 12 : yBm - 7) : yBm + 12;
+                            return (
+                              <g pointerEvents="none" className="mono">
+                                <text x={endX - 6} y={sY} textAnchor="end" fontSize="11" fontWeight="700" fill="var(--accent-amber)">
+                                  Strategy
+                                </text>
+                                <text x={endX - 6} y={bY} textAnchor="end" fontSize="10.5" fontWeight="700" fill="var(--accent-cyan)">
+                                  Benchmark
+                                </text>
+                              </g>
+                            );
+                          })()}
 
                           {/* Hover Tracking Crosshair & Dots */}
                           {hoveredPointIdx !== null && (
@@ -4596,12 +4616,12 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                             padding: '12px 10px',
                             textAlign: 'center',
                             borderRadius: '4px',
-                            background: m.return_pct >= 0 ? `rgba(0, 230, 118, ${Math.min(Math.abs(m.return_pct) / 15 + 0.1, 0.4)})` : `rgba(255, 23, 68, ${Math.min(Math.abs(m.return_pct) / 15 + 0.1, 0.4)})`,
-                            border: m.return_pct >= 0 ? '1px solid rgba(0, 230, 118, 0.3)' : '1px solid rgba(255, 23, 68, 0.3)'
+                            background: m.return_pct >= 0 ? `rgba(94, 234, 212, ${Math.min(Math.abs(m.return_pct) / 15 + 0.08, 0.28)})` : `rgba(251, 113, 133, ${Math.min(Math.abs(m.return_pct) / 15 + 0.08, 0.28)})`,
+                            border: m.return_pct >= 0 ? '1px solid rgba(94, 234, 212, 0.3)' : '1px solid rgba(251, 113, 133, 0.3)'
                           }}
                         >
                           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>{m.month} {m.year}</div>
-                          <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: m.return_pct >= 0 ? '#00e676' : '#ff1744' }}>
+                          <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: m.return_pct >= 0 ? '#5eead4' : '#fb7185' }}>
                             {m.return_pct >= 0 ? '+' : ''}{m.return_pct}%
                           </div>
                         </div>

@@ -527,16 +527,15 @@ export function OpportunityCombinator() {
                   <rect x={splitX} y={splitY} width={PL + PW - splitX} height={PT + PH - splitY} fill="rgba(6, 182, 212, 0.05)" />
                   <rect x={PL} y={splitY} width={splitX - PL} height={PT + PH - splitY} fill="rgba(148, 163, 184, 0.04)" />
 
-                  {/* Fine Gridlines & Numeric Scale Ticks */}
+                  {/* Horizontal Gridlines (~7% white) & Numeric Scale Ticks */}
                   {xTicks.map(t => (
                     <g key={`xg-${t}`}>
-                      <line x1={toX(t)} y1={PT} x2={toX(t)} y2={PT + PH} stroke="var(--border-subtle, rgba(148,163,184,0.14))" strokeDasharray="2 4" />
                       <text x={toX(t)} y={PT + PH + 14} textAnchor="middle" fontSize="9.5" fill="var(--text-muted)" className="mono">{t}</text>
                     </g>
                   ))}
                   {yTicks.map(t => (
                     <g key={`yg-${t}`}>
-                      <line x1={PL} y1={toY(t)} x2={PL + PW} y2={toY(t)} stroke="var(--border-subtle, rgba(148,163,184,0.14))" strokeDasharray="2 4" />
+                      <line x1={PL} y1={toY(t)} x2={PL + PW} y2={toY(t)} stroke="var(--chart-grid-h, rgba(255,255,255,0.07))" />
                       <text x={PL - 7} y={toY(t) + 3.5} textAnchor="end" fontSize="9.5" fill="var(--text-muted)" className="mono">{t}</text>
                     </g>
                   ))}

@@ -646,9 +646,8 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
                             y1={y}
                             x2={payoffChartGeom.W - payoffChartGeom.PAD.r}
                             y2={y}
-                            stroke="var(--border-subtle, rgba(255,255,255,0.08))"
-                            strokeDasharray="2 3"
-                            strokeWidth="0.9"
+                            stroke="var(--chart-grid-h, rgba(255,255,255,0.07))"
+                            strokeWidth="1"
                           />
                           <text
                             x={payoffChartGeom.PAD.l - 8}
@@ -664,20 +663,22 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
                       );
                     })}
 
-                    {/* Vertical X-Axis Ticks (-20% .. +20%) */}
+                    {/* X-Axis Ticks (-20% .. +20%, only 0% spot anchor line) */}
                     {payoffChartGeom.xTicks.map((mv) => {
                       const x = payoffChartGeom.xOf(mv);
                       return (
                         <g key={mv}>
-                          <line
-                            x1={x}
-                            y1={payoffChartGeom.PAD.t}
-                            x2={x}
-                            y2={payoffChartGeom.H - payoffChartGeom.PAD.b}
-                            stroke={mv === 0 ? 'var(--border-strong, rgba(255,255,255,0.2))' : 'var(--border-subtle, rgba(255,255,255,0.06))'}
-                            strokeDasharray={mv === 0 ? '4 3' : '2 4'}
-                            strokeWidth={mv === 0 ? '1.1' : '0.8'}
-                          />
+                          {mv === 0 && (
+                            <line
+                              x1={x}
+                              y1={payoffChartGeom.PAD.t}
+                              x2={x}
+                              y2={payoffChartGeom.H - payoffChartGeom.PAD.b}
+                              stroke="var(--border-strong, rgba(255,255,255,0.16))"
+                              strokeDasharray="4 3"
+                              strokeWidth="1"
+                            />
+                          )}
                           <text
                             x={x}
                             y={payoffChartGeom.H - payoffChartGeom.PAD.b + 16}
@@ -724,9 +725,30 @@ export function DerivativesHedgingConsole({ accountId: propAccountId, onDeployOr
                     <path
                       d={payoffChartGeom.hedgedPath}
                       fill="none"
-                      stroke="var(--accent-cyan, #00f5d4)"
+                      stroke="var(--accent-cyan, #22d3ee)"
                       strokeWidth="2.4"
                     />
+
+                    {/* Direct End-of-Line Labels (no legend matching needed) */}
+                    {payoffChartGeom.points.length > 0 && (() => {
+                      const lastPt = payoffChartGeom.points[payoffChartGeom.points.length - 1];
+                      const endX = payoffChartGeom.xOf(lastPt.movePct);
+                      const yH = payoffChartGeom.yOf(lastPt.hedgedPnl);
+                      const yU = payoffChartGeom.yOf(lastPt.unhedgedPnl);
+                      const tooClose = Math.abs(yH - yU) < 13;
+                      const labelHY = tooClose ? (yH <= yU ? yH - 6 : yH + 10) : yH - 6;
+                      const labelUY = tooClose ? (yU > yH ? yU + 10 : yU - 6) : yU + 12;
+                      return (
+                        <g pointerEvents="none" className="mono">
+                          <text x={endX - 4} y={labelHY} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--accent-cyan, #22d3ee)">
+                            Hedged
+                          </text>
+                          <text x={endX - 4} y={labelUY} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--loss-red, #fb7185)">
+                            Unhedged
+                          </text>
+                        </g>
+                      );
+                    })()}
 
                     {/* Hover Crosshair */}
                     {payoffHoverIdx !== null && payoffChartGeom.points[payoffHoverIdx] && (() => {
