@@ -38,65 +38,65 @@
   /* Modern CSS Color Scheme */
   color-scheme:          dark light;
 
-  /* Three distinct luminance tiers: ground < recessed band < card */
-  --bg-primary:          #0a0e17;
-  --bg-section:          #0f1524;
-  --bg-secondary:        #111726;
-  --bg-card:             rgba(17, 23, 38, 0.90);
+  /* Three distinct luminance tiers: #121417 ground < #1c1f24 card < #262a31 elevated */
+  --bg-primary:          #121417;
+  --bg-section:          #171a1e;
+  --bg-secondary:        #1c1f24;
+  --bg-card:             #1c1f24;
   --card-bg:             var(--bg-card);
-  --bg-card-hover:       #182036;
-  --bg-surface:          rgba(255, 255, 255, 0.04);
+  --bg-card-hover:       #262a31;
+  --bg-surface:          #21252c;
   --bg-subtle:           rgba(255, 255, 255, 0.04);
-  --glass:               rgba(17, 23, 38, 0.88);
-  --glass-opaque:        #111726;
-  --sidebar-bg:          linear-gradient(180deg, rgba(13, 19, 33, 0.92) 0%, rgba(9, 13, 24, 0.96) 100%);
+  --glass:               rgba(28, 31, 36, 0.92);
+  --glass-opaque:        #1c1f24;
+  --sidebar-bg:          linear-gradient(180deg, #171a1e 0%, #121417 100%);
   --track-bg:            rgba(255, 255, 255, 0.08);
   --skeleton-base:       rgba(255, 255, 255, 0.05);
 
   /* Borders */
   --border-subtle:       rgba(255, 255, 255, 0.07);
   --border-color:        rgba(255, 255, 255, 0.11);
-  --border-strong:       rgba(255, 255, 255, 0.22);
-  --glass-border:        rgba(255, 255, 255, 0.11);
-  --glass-border-bright: rgba(255, 255, 255, 0.22);
+  --border-strong:       rgba(255, 255, 255, 0.20);
+  --glass-border:        rgba(255, 255, 255, 0.08);
+  --glass-border-bright: rgba(255, 255, 255, 0.16);
 
-  /* WCAG AA Typography (>= 4.5:1 on both --bg-section and --bg-card) */
-  --text-primary:        #f1f5f9;
-  --text-secondary:      #cbd5e1;
-  --text-muted:          #94a3b8;
+  /* WCAG AA Typography (>= 4.5:1 on #121417, #1c1f24, and #262a31) */
+  --text-primary:        #e6e8eb;
+  --text-secondary:      #a0a6ae;
+  --text-muted:          #989fa8;
 
-  /* Accents & Semantic Financial Signals */
-  --accent:              #818cf8;
-  --color-accent:        #818cf8;
+  /* Desaturated Brand & Semantic Signals (~45% saturation, >= 4.5:1 AA on #1c1f24/#262a31) */
+  --accent:              #93a1d1;
+  --color-accent:        #93a1d1;
   --color-accent-ink:    #ffffff;
-  --color-accent-hi:     #a5b4fc;
-  --color-accent-soft:   rgba(99, 102, 241, 0.14);
-  --color-accent-deep:   #4f46e5;
-  --color-accent-2:      #f59e0b;
-  --color-accent-2-soft: rgba(245, 158, 11, 0.14);
-  --color-focus:         #818cf8;
+  --color-accent-hi:     #aeb9de;
+  --color-accent-soft:   rgba(147, 161, 209, 0.14);
+  --color-accent-deep:   #5a6999;
+  --color-accent-2:      #c9a263;
+  --color-accent-2-soft: rgba(201, 162, 99, 0.14);
+  --color-focus:         #93a1d1;
 
-  --accent-cyan:         #22d3ee;
-  --accent-amber:        #f59e0b;
-  --accent-lime:         #10b981;
-  --accent-violet:       #a5b4fc;
-  --accent-blue:         #818cf8;
-  --accent-rose:         #fb7185;
-  --accent-emerald:      #10b981;
+  --accent-cyan:         #78b8c8;
+  --accent-amber:        #c9a263;
+  --accent-lime:         #6db89b;
+  --accent-violet:       #a59ed1;
+  --accent-blue:         #93a1d1;
+  --accent-rose:         #d98290;
+  --accent-emerald:      #6db89b;
 
   --profit-green:        #5eead4;
   --profit-green-soft:   color-mix(in srgb, var(--profit-green) 12%, transparent);
-  --profit-glow:         rgba(94, 234, 212, 0.22);
+  --profit-glow:         rgba(94, 234, 212, 0.14);
   --loss-red:            #fb7185;
   --loss-red-soft:       color-mix(in srgb, var(--loss-red) 12%, transparent);
-  --loss-glow:           rgba(251, 113, 133, 0.22);
+  --loss-glow:           rgba(251, 113, 133, 0.14);
   --chart-grid-h:        rgba(255, 255, 255, 0.07);
 
   /* Dual-Vocabulary Aliases */
   --color-paper:         var(--bg-primary);
   --color-paper-2:       var(--bg-section);
-  --color-paper-3:       #182036;
-  --color-shade:         #050811;
+  --color-paper-3:       #262a31;
+  --color-shade:         #0e1013;
   --color-ink:           var(--text-primary);
   --color-ink-2:         var(--text-secondary);
   --color-muted:         var(--text-muted);
@@ -111,20 +111,20 @@
   --surface-card-hover:  var(--bg-card-hover);
   --surface-bg:          var(--bg-primary);
 
-  /* Elevation, Surface & Motion */
-  --glass-blur:          24px;
-  --glass-saturate:      180%;
-  --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-card:         0 4px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  /* Elevation via stepped surfaces, not glowing shadows */
+  --glass-blur:          16px;
+  --glass-saturate:      140%;
+  --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-card:         0 0 0 1px rgba(255, 255, 255, 0.06);
   --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   0 10px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --shadow-dropdown:     0 16px 40px -8px rgba(5, 8, 17, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
-  --bg-pattern:          radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.08) 0%, transparent 60%);
+  --card-shadow-hover:   0 0 0 1px rgba(255, 255, 255, 0.12);
+  --shadow-dropdown:     0 12px 28px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --bg-pattern:          none;
   --bg-pattern-size:     100% 100%;
 
-  --btn-primary-bg:      linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
-  --btn-primary-border:  1px solid rgba(255, 255, 255, 0.14);
-  --btn-primary-shadow:  0 2px 10px rgba(79, 70, 229, 0.35);
+  --btn-primary-bg:      linear-gradient(135deg, #5a6999 0%, #4b5882 100%);
+  --btn-primary-border:  1px solid rgba(255, 255, 255, 0.12);
+  --btn-primary-shadow:  none;
 
   /* Typography */
   --font-display:        "Wix Madefor Display", -apple-system, BlinkMacSystemFont, "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
@@ -197,70 +197,70 @@
 
 /* ── 4. APPLE CUPERTINO VAULT [data-theme="zen"] ─────────────────────────── */
 [data-theme="zen"] {
-  --bg-primary:          #000000;
-  --bg-section:          #0a0a0c;
-  --bg-secondary:        #121215;
-  --bg-card:             rgba(28, 28, 30, 0.72);
-  --bg-card-hover:       rgba(44, 44, 46, 0.82);
-  --bg-surface:          rgba(255, 255, 255, 0.06);
-  --bg-subtle:           rgba(255, 255, 255, 0.06);
-  --glass:               rgba(30, 30, 34, 0.75);
-  --glass-opaque:        #1c1c1e;
-  --sidebar-bg:          linear-gradient(180deg, rgba(20, 20, 24, 0.96) 0%, rgba(10, 10, 12, 0.98) 100%);
+  --bg-primary:          #121417;
+  --bg-section:          #171a1e;
+  --bg-secondary:        #1c1f24;
+  --bg-card:             #1c1f24;
+  --bg-card-hover:       #262a31;
+  --bg-surface:          #21252c;
+  --bg-subtle:           rgba(255, 255, 255, 0.04);
+  --glass:               rgba(28, 31, 36, 0.92);
+  --glass-opaque:        #1c1f24;
+  --sidebar-bg:          linear-gradient(180deg, #171a1e 0%, #121417 100%);
   --track-bg:            rgba(255, 255, 255, 0.08);
-  --skeleton-base:       rgba(255, 255, 255, 0.06);
+  --skeleton-base:       rgba(255, 255, 255, 0.05);
 
-  --border-subtle:       rgba(255, 255, 255, 0.08);
-  --border-color:        rgba(255, 255, 255, 0.14);
-  --border-strong:       rgba(255, 255, 255, 0.28);
-  --glass-border:        rgba(255, 255, 255, 0.14);
-  --glass-border-bright: rgba(255, 255, 255, 0.32);
+  --border-subtle:       rgba(255, 255, 255, 0.07);
+  --border-color:        rgba(255, 255, 255, 0.11);
+  --border-strong:       rgba(255, 255, 255, 0.20);
+  --glass-border:        rgba(255, 255, 255, 0.08);
+  --glass-border-bright: rgba(255, 255, 255, 0.16);
 
-  --text-primary:        #ffffff;
-  --text-secondary:      #c7c7cc;
-  --text-muted:          #a1a1a6;
+  --text-primary:        #e6e8eb;
+  --text-secondary:      #a0a6ae;
+  --text-muted:          #989fa8;
 
-  /* Apple System Blue & VisionOS Ambient Accents */
-  --color-accent:        #409cff;
+  /* Desaturated Brand & Semantic Accents (~45% saturation, >= 4.5:1 AA on #1c1f24/#262a31) */
+  --color-accent:        #82a0cc;
   --color-accent-ink:    #ffffff;
-  --color-accent-hi:     #66b0ff;
-  --color-accent-soft:   rgba(10, 132, 255, 0.15);
-  --color-accent-deep:   #0066cc;
-  --color-accent-2:      #64d2ff;
-  --color-accent-2-soft: rgba(100, 210, 255, 0.15);
-  --color-focus:         #409cff;
+  --color-accent-hi:     #9eb6d9;
+  --color-accent-soft:   rgba(130, 160, 204, 0.15);
+  --color-accent-deep:   #4b658c;
+  --color-accent-2:      #78b8c8;
+  --color-accent-2-soft: rgba(120, 184, 200, 0.14);
+  --color-focus:         #82a0cc;
 
-  --accent-cyan:         #64d2ff;
-  --accent-amber:        #ffd60a;
-  --accent-lime:         #30d158;
-  --accent-violet:       #bf5af2;
-  --accent-blue:         #409cff;
-  --accent-rose:         #ff6961;
-  --accent-emerald:      #30d158;
+  --accent-cyan:         #78b8c8;
+  --accent-amber:        #c9a263;
+  --accent-lime:         #6db89b;
+  --accent-violet:       #a59ed1;
+  --accent-blue:         #82a0cc;
+  --accent-rose:         #d98290;
+  --accent-emerald:      #6db89b;
 
   --profit-green:        #5eead4;
-  --profit-glow:         rgba(94, 234, 212, 0.22);
+  --profit-glow:         rgba(94, 234, 212, 0.14);
   --loss-red:            #fb7185;
-  --loss-glow:           rgba(251, 113, 133, 0.22);
+  --loss-glow:           rgba(251, 113, 133, 0.14);
   --chart-grid-h:        rgba(255, 255, 255, 0.07);
 
-  --color-paper-3:       #1c1c1e;
-  --color-shade:         #000000;
+  --color-paper-3:       #262a31;
+  --color-shade:         #0e1013;
   --surface-card:        var(--bg-card);
   --surface-card-hover:  var(--bg-card-hover);
   --surface-bg:          var(--bg-primary);
 
-  --glass-blur:          24px;
-  --glass-saturate:      190%;
-  --shadow-card:         0 4px 24px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --glass-blur:          16px;
+  --glass-saturate:      140%;
+  --shadow-card:         0 0 0 1px rgba(255, 255, 255, 0.06);
   --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   0 12px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --card-shadow-hover:   0 0 0 1px rgba(255, 255, 255, 0.12);
   --bg-pattern:          none;
   --bg-pattern-size:     100% 100%;
 
-  --btn-primary-bg:      linear-gradient(180deg, #0066cc 0%, #0052a3 100%);
-  --btn-primary-border:  1px solid rgba(255, 255, 255, 0.25);
-  --btn-primary-shadow:  0 2px 12px rgba(0, 102, 204, 0.35);
+  --btn-primary-bg:      linear-gradient(180deg, #4b658c 0%, #3d5475 100%);
+  --btn-primary-border:  1px solid rgba(255, 255, 255, 0.14);
+  --btn-primary-shadow:  none;
 
   --font-display:        -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Helvetica Neue", sans-serif;
   --font-body:           -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Helvetica Neue", sans-serif;
