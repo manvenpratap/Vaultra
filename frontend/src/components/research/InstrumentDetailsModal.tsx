@@ -724,7 +724,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
 
                       {Array.isArray(dossierData.results) && dossierData.results.length > 0 && (
                         <div style={{ overflowX: 'auto' }}>
-                          <table>
+                          <table className="standard-table">
                             <thead>
                               <tr>
                                 <th>Quarter</th>
@@ -934,7 +934,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
 
                       {Array.isArray(swingData.recent_trades) && swingData.recent_trades.length > 0 && (
                         <div style={{ overflowX: 'auto' }}>
-                          <table>
+                          <table className="standard-table">
                             <thead>
                               <tr>
                                 <th>Entry Date</th>
@@ -978,7 +978,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
               {/* ── TAB 5: DAILY OHLC HISTORY ── */}
               {activeTab === 'history' && (
                 <div style={{ overflowX: 'auto' }}>
-                  <table>
+                  <table className="standard-table">
                     <thead>
                       <tr>
                         <th>Date</th>

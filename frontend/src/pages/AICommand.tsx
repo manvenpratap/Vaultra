@@ -1160,7 +1160,7 @@ export function AICommand() {
         <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
           {/* Desktop Table View */}
           <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <table className="standard-table" style={{ textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                   <th style={{ padding: '14px 16px' }}>Ticket ID</th>

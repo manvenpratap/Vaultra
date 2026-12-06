@@ -3180,7 +3180,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
                   {Array.isArray(walkForward.rolling_folds) && walkForward.rolling_folds.length > 0 && (
                     <div style={{ overflowX: 'auto', marginTop: '16px' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                      <table className="standard-table" style={{ fontSize: '12px' }}>
                         <thead>
                           <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
                             <th style={{ padding: '8px' }}>Fold</th>
@@ -3291,7 +3291,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
                     {Array.isArray(swingRadarData?.setups) && swingRadarData.setups.length > 0 ? (
                       <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                        <table className="standard-table" style={{ fontSize: '12px' }}>
                           <thead>
                             <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
                               <th style={{ padding: '8px' }}>Symbol</th>
@@ -3489,7 +3489,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
                       {/* Top 10 Parameter Combinations */}
                       <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                        <table className="standard-table" style={{ fontSize: '12px' }}>
                           <thead>
                             <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
                               <th style={{ padding: '8px' }}>#</th>
@@ -3615,7 +3615,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                       </div>
                       {directionCompareData?.directions && (
                         <div style={{ overflowX: 'auto' }}>
-                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                          <table className="standard-table" style={{ fontSize: '12px' }}>
                             <thead>
                               <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', textAlign: 'left' }}>
                                 <th style={{ padding: '7px' }}>Direction</th>
@@ -3910,7 +3910,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
                             {/* Desktop Table View */}
                             <div className="desktop-table-view" style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-                              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                              <table className="standard-table" style={{ textAlign: 'left' }}>
                                 <thead>
                                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '12px 14px' }}>Rank</th>
@@ -4092,7 +4092,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                             </div>
 
                             <div style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-                              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+                              <table className="standard-table" style={{ fontSize: '11px' }}>
                                 <thead>
                                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '10px 12px', textAlign: 'left', minWidth: '110px' }}>Instrument</th>
@@ -4171,7 +4171,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                         <>
                           {/* Desktop Table View */}
                           <div className="desktop-table-view" style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                            <table className="standard-table" style={{ textAlign: 'left' }}>
                               <thead>
                                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
                                   <th style={{ padding: '12px 14px' }}>Rank</th>
@@ -4469,7 +4469,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   </div>
                   {/* Desktop Table View */}
                   <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <table className="standard-table" style={{ textAlign: 'left' }}>
                       <thead>
                         <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                           <th style={{ padding: '14px 16px' }}>Trade ID</th>

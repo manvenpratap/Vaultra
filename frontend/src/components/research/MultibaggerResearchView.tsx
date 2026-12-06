@@ -660,12 +660,12 @@ export function MultibaggerResearchView() {
                 <thead>
                   <tr>
                     <th>Stock</th>
-                    <th>CMP</th>
-                    <th>Score (/80)</th>
+                    <th className="right-align">CMP</th>
+                    <th className="right-align">Score (/80)</th>
                     <th>Conviction</th>
-                    <th>ROCE</th>
-                    <th>P/E</th>
-                    <th>Red Flags</th>
+                    <th className="right-align">ROCE</th>
+                    <th className="right-align">P/E</th>
+                    <th className="right-align">Red Flags</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -680,20 +680,37 @@ export function MultibaggerResearchView() {
                       }}
                     >
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <InstrumentLogo symbol={row.symbol} name={row.company_name} type="equity" size={22} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <InstrumentLogo symbol={row.symbol} name={row.company_name} type="equity" size={24} />
                           <div>
                             <strong className="mono">{row.symbol}</strong>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.sector}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="mono">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
-                      <td className="mono"><strong>{row.score}</strong>/80 ({row.score_pct}%)</td>
+                      <td className="right-align mono">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
+                      <td className="right-align mono">
+                        <span className="mb-score-cell">
+                          <span className="mb-score-track">
+                            <span
+                              className="mb-score-fill"
+                              style={{
+                                width: `${Math.min(100, Math.max(0, row.score_pct))}%`,
+                                background: row.score_pct >= 70 ? 'var(--profit-green)' : row.score_pct >= 50 ? 'var(--accent-cyan)' : 'var(--accent-amber)',
+                              }}
+                            />
+                          </span>
+                          <span><strong>{row.score}</strong>/80 ({row.score_pct}%)</span>
+                        </span>
+                      </td>
                       <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
-                      <td className="mono">{fmtVal(row.financials.roce_pct, '%')}</td>
-                      <td className="mono">{fmtVal(row.financials.pe_ratio, 'x')}</td>
-                      <td className="mono">{row.red_flags.length}</td>
+                      <td className="right-align mono">{fmtVal(row.financials.roce_pct, '%')}</td>
+                      <td className="right-align mono">{fmtVal(row.financials.pe_ratio, 'x')}</td>
+                      <td className="right-align mono">
+                        <span className={`mb-flag-pill ${row.red_flags.length === 0 ? 'clean' : 'warn'}`}>
+                          {row.red_flags.length === 0 ? '0 Clean' : `${row.red_flags.length} Flag${row.red_flags.length > 1 ? 's' : ''}`}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -728,12 +745,12 @@ export function MultibaggerResearchView() {
                 <thead>
                   <tr>
                     <th>Stock</th>
-                    <th>CMP</th>
-                    <th>Score (/80)</th>
+                    <th className="right-align">CMP</th>
+                    <th className="right-align">Score (/80)</th>
                     <th>Conviction</th>
-                    <th>Rev 3Y CAGR</th>
-                    <th>ROCE</th>
-                    <th>6M RS vs Nifty</th>
+                    <th className="right-align">Rev 3Y CAGR</th>
+                    <th className="right-align">ROCE</th>
+                    <th className="right-align">6M RS vs Nifty</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -748,20 +765,33 @@ export function MultibaggerResearchView() {
                       }}
                     >
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <InstrumentLogo symbol={row.symbol} name={row.company_name} type="equity" size={22} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <InstrumentLogo symbol={row.symbol} name={row.company_name} type="equity" size={24} />
                           <div>
                             <strong className="mono">{row.symbol}</strong>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.company_name}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="mono">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
-                      <td className="mono"><strong>{row.score}</strong>/80 ({row.score_pct}%)</td>
+                      <td className="right-align mono">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
+                      <td className="right-align mono">
+                        <span className="mb-score-cell">
+                          <span className="mb-score-track">
+                            <span
+                              className="mb-score-fill"
+                              style={{
+                                width: `${Math.min(100, Math.max(0, row.score_pct))}%`,
+                                background: row.score_pct >= 70 ? 'var(--profit-green)' : row.score_pct >= 50 ? 'var(--accent-cyan)' : 'var(--accent-amber)',
+                              }}
+                            />
+                          </span>
+                          <span><strong>{row.score}</strong>/80 ({row.score_pct}%)</span>
+                        </span>
+                      </td>
                       <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
-                      <td className="mono">{fmtVal(row.financials.rev_cagr_3y, '%')}</td>
-                      <td className="mono">{fmtVal(row.financials.roce_pct, '%')}</td>
-                      <td className="mono">{fmtVal(row.technicals.rs_6m_vs_nifty, '%')}</td>
+                      <td className="right-align mono">{fmtVal(row.financials.rev_cagr_3y, '%')}</td>
+                      <td className="right-align mono">{fmtVal(row.financials.roce_pct, '%')}</td>
+                      <td className="right-align mono">{fmtVal(row.technicals.rs_6m_vs_nifty, '%')}</td>
                     </tr>
                   ))}
                 </tbody>

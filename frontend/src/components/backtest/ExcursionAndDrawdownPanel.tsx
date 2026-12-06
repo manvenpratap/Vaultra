@@ -199,7 +199,7 @@ export function ExcursionAndDrawdownPanel({
           />
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', textAlign: 'left' }}>
+            <table className="standard-table" style={{ fontSize: '11.5px', textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.08))', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   <th style={{ padding: '7px 8px' }}>#</th>

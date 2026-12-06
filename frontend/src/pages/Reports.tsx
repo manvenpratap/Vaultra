@@ -4720,7 +4720,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                     </h3>
                     {/* Desktop Table View */}
                     <div className="table-responsive desktop-table-view">
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                      <table className="standard-table" style={{ textAlign: 'left' }}>
                         <thead>
                           <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
                             <th style={{ padding: '10px' }}>Ex-Date</th>

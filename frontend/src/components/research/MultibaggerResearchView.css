@@ -382,27 +382,96 @@
 
 .mb-table-wrap {
   overflow-x: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
 }
 
 .mb-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 
-.mb-table th,
+.mb-table th {
+  text-align: left;
+  padding: 11px 14px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
 .mb-table td {
   text-align: left;
-  padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 11px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent);
+  color: var(--text-primary);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.mb-table th.right-align,
+.mb-table td.right-align {
+  text-align: right;
+}
+
+.mb-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .mb-clickable-row {
   cursor: pointer;
+  transition: background 0.14s ease;
 }
 
-.mb-clickable-row:hover {
-  background: rgba(255, 255, 255, 0.04);
+.mb-clickable-row:hover td {
+  background: color-mix(in srgb, var(--bg-surface) 60%, transparent);
+}
+
+.mb-score-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.mb-score-track {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.mb-score-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--profit-green);
+}
+
+.mb-flag-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.mb-flag-pill.clean {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--profit-green);
+}
+
+.mb-flag-pill.warn {
+  background: rgba(244, 63, 94, 0.14);
+  color: var(--loss-red);
 }
 
 .mb-tier-pill {

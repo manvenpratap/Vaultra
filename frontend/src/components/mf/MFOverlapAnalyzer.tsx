@@ -1534,7 +1534,7 @@ export function MFOverlapAnalyzer({
                       </div>
 
                       <div className="shared-table-wrapper">
-                        <table>
+                        <table className="standard-table">
                           <thead>
                             <tr>
                               <th>Stock Constituent</th>
@@ -1762,7 +1762,7 @@ export function MFOverlapAnalyzer({
           </div>
 
           <div className="table-wrapper">
-            <table>
+            <table className="standard-table">
               <thead>
                 <tr>
                   <th>Stock Constituent</th>

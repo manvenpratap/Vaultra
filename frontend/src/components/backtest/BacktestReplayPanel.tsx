@@ -450,7 +450,7 @@ export function BacktestReplayPanel({
           </strong>
         </div>
         <div style={{ maxHeight: '220px', overflowY: 'auto', border: '1px solid var(--border-subtle, rgba(255,255,255,0.08))', borderRadius: '8px' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', textAlign: 'left' }}>
+          <table className="standard-table" style={{ fontSize: '11.5px', textAlign: 'left' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.08))', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                 <th style={{ padding: '8px 12px' }}>Entry</th>

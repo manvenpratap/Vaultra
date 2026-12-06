@@ -828,7 +828,7 @@ export function GTTManager({ embedded = false }: GTTManagerProps = {}) {
 
       {/* Orders Table */}
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', minWidth: '850px' }}>
+        <table className="standard-table" style={{ minWidth: '850px' }}>
           <thead>
             <tr>
               <th>ID</th>
