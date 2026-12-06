@@ -57,7 +57,24 @@ interface ExecutionRecord {
   accountId?: string;
   exchangeOrderId?: string;
   is_paper?: boolean;
+  isToday?: boolean;
+  dateLabel?: string;
 }
+
+const isLocalToday = (rawTs?: string): { isToday: boolean; dateLabel?: string } => {
+  if (!rawTs) return { isToday: true };
+  const parsed = new Date(rawTs);
+  if (Number.isNaN(parsed.getTime())) return { isToday: true };
+  const now = new Date();
+  const sameDay =
+    parsed.getFullYear() === now.getFullYear() &&
+    parsed.getMonth() === now.getMonth() &&
+    parsed.getDate() === now.getDate();
+  return {
+    isToday: sameDay,
+    dateLabel: sameDay ? undefined : parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+  };
+};
 
 type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
 type DockTab = 'terminal' | 'popout' | 'order_form' | 'charts' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log';
@@ -234,7 +251,7 @@ export function Trading({ section }: TradingProps = {}) {
   const [panicToast, setPanicToast] = useState<{ msg: string; type: 'success' | 'error' | 'warning' } | null>(null);
 
   // Unified Order Book Sub-Views & Filters
-  type OrderBookSubView = 'all' | 'open' | 'executed' | 'failed';
+  type OrderBookSubView = 'all' | 'open' | 'executed' | 'failed' | 'history';
   const [orderBookSubView, setOrderBookSubView] = useState<OrderBookSubView>('all');
   const [orderBookSearch, setOrderBookSearch] = useState<string>('');
   const [orderBookAccountFilter, setOrderBookAccountFilter] = useState<string>('ALL');
@@ -283,24 +300,33 @@ export function Trading({ section }: TradingProps = {}) {
     return filterByExecutionFilter(executionLogs, tradeExecutionFilter);
   }, [tradeExecutionFilter, executionLogs]);
 
+  const todayExecutionLogs = useMemo(() => {
+    return activeExecutionLogs.filter(o => o.isToday !== false);
+  }, [activeExecutionLogs]);
+
+  const historicalOrdersList = useMemo(() => {
+    return activeExecutionLogs.filter(o => o.isToday === false);
+  }, [activeExecutionLogs]);
+
   // ── Derived Order Book Views & Metrics ──
   const openOrdersList = useMemo(() => {
-    return activeExecutionLogs.filter(o => ['OPEN', 'TRIGGER PENDING', 'PENDING', 'SUBMITTED'].includes((o.status || '').toUpperCase()));
-  }, [activeExecutionLogs]);
+    return todayExecutionLogs.filter(o => ['OPEN', 'TRIGGER PENDING', 'PENDING', 'SUBMITTED'].includes((o.status || '').toUpperCase()));
+  }, [todayExecutionLogs]);
 
   const executedOrdersList = useMemo(() => {
-    return activeExecutionLogs.filter(o => ['COMPLETE', 'COMPLETED', 'FILLED'].includes((o.status || '').toUpperCase()));
-  }, [activeExecutionLogs]);
+    return todayExecutionLogs.filter(o => ['COMPLETE', 'COMPLETED', 'FILLED'].includes((o.status || '').toUpperCase()));
+  }, [todayExecutionLogs]);
 
   const failedOrdersList = useMemo(() => {
-    return activeExecutionLogs.filter(o => ['CANCELLED', 'CANCELED', 'REJECTED'].includes((o.status || '').toUpperCase()));
-  }, [activeExecutionLogs]);
+    return todayExecutionLogs.filter(o => ['CANCELLED', 'CANCELED', 'REJECTED'].includes((o.status || '').toUpperCase()));
+  }, [todayExecutionLogs]);
 
   const displayedOrders = useMemo(() => {
-    let list = activeExecutionLogs;
+    let list = todayExecutionLogs;
     if (orderBookSubView === 'open') list = openOrdersList;
     else if (orderBookSubView === 'executed') list = executedOrdersList;
     else if (orderBookSubView === 'failed') list = failedOrdersList;
+    else if (orderBookSubView === 'history') list = historicalOrdersList;
 
     if (orderBookAccountFilter !== 'ALL') {
       list = list.filter(o => (o.accountId || '') === orderBookAccountFilter);
@@ -314,7 +340,7 @@ export function Trading({ section }: TradingProps = {}) {
       );
     }
     return list;
-  }, [activeExecutionLogs, orderBookSubView, orderBookAccountFilter, orderBookSearch, openOrdersList, executedOrdersList, failedOrdersList]);
+  }, [todayExecutionLogs, orderBookSubView, orderBookAccountFilter, orderBookSearch, openOrdersList, executedOrdersList, failedOrdersList, historicalOrdersList]);
 
   // ── Blotter & Positions Sorting ──
   const [orderSortCol, setOrderSortCol] = useState<'time' | 'id' | 'symbol' | 'side' | 'qty' | 'price' | 'value' | 'status' | 'account'>('time');
@@ -481,9 +507,13 @@ export function Trading({ section }: TradingProps = {}) {
           const filled = Number(o.filled_quantity || o.filled_qty || (st === 'COMPLETE' ? qty : 0));
           const orderIdStr = String(o.order_id || o.orderId || '');
           const isPaper = isPaperRecord(o);
+          const rawTs = o.timestamp || o.order_timestamp;
+          const { isToday, dateLabel } = isLocalToday(rawTs);
           return {
             id: orderIdStr || `ORD-${Date.now().toString().slice(-6)}`,
             time: o.timestamp ? new Date(o.timestamp).toLocaleTimeString('en-US', { hour12: false }) : (o.order_timestamp || new Date().toLocaleTimeString('en-US', { hour12: false })),
+            isToday,
+            dateLabel,
             symbol: (o.symbol || o.tradingsymbol || '').toUpperCase(),
             txType: (o.transaction_type || o.transactionType || o.tx_type || 'BUY').toUpperCase() as 'BUY' | 'SELL',
             qty,
@@ -922,7 +952,7 @@ export function Trading({ section }: TradingProps = {}) {
               onClick={() => setOrderBookSubView('all')}
             >
               <span>All Orders (Today)</span>
-              <span className="order-book-pill-count mono">{activeExecutionLogs.length}</span>
+              <span className="order-book-pill-count mono">{todayExecutionLogs.length}</span>
             </button>
 
             <button
@@ -959,6 +989,16 @@ export function Trading({ section }: TradingProps = {}) {
               <span className="order-book-pill-count mono" style={{ color: failedOrdersList.length > 0 ? 'var(--accent-rose)' : undefined }}>
                 {failedOrdersList.length}
               </span>
+            </button>
+
+            <button
+              type="button"
+              className={`order-book-subnav-btn ${orderBookSubView === 'history' ? 'active' : ''}`}
+              onClick={() => setOrderBookSubView('history')}
+            >
+              <Clock size={12} />
+              <span>Historical</span>
+              <span className="order-book-pill-count mono">{historicalOrdersList.length}</span>
             </button>
           </div>
 
@@ -1222,7 +1262,7 @@ export function Trading({ section }: TradingProps = {}) {
                   return (
                     <tr key={ord.id} className="terminal-pos-row">
                       <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        {ord.time}
+                        {ord.dateLabel ? `${ord.dateLabel} · ` : ''}{ord.time}
                       </td>
                       <td className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>
                         <span title={ord.exchangeOrderId ? `Exchange ID: ${ord.exchangeOrderId}` : undefined}>
@@ -2666,7 +2706,7 @@ export function Trading({ section }: TradingProps = {}) {
                 <BookOpen size={14} color="var(--accent-cyan)" />
               </div>
               <div className="mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--accent-cyan)', lineHeight: 1.15, marginBottom: '6px' }}>
-                {activeExecutionLogs.length} Orders Today
+                {todayExecutionLogs.length} Orders Today
               </div>
               <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>
                 Open ({openOrdersList.length}) · Fills ({executedOrdersList.length}) →
