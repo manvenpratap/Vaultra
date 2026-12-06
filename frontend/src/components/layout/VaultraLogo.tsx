@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 interface VaultraLogoProps {
   size?: number;
   className?: string;
@@ -5,8 +7,25 @@ interface VaultraLogoProps {
 }
 
 export function VaultraLogo({ size = 28, className = '', showText = false }: VaultraLogoProps) {
+  const [pulsing, setPulsing] = useState(false);
+
+  const handleDoubleClick = () => {
+    setPulsing(true);
+    window.dispatchEvent(
+      new CustomEvent('vaultra:aurora', {
+        detail: { message: 'Vaultra Core Calibrated · Zero-Drift Telemetry' },
+      }),
+    );
+    window.setTimeout(() => setPulsing(false), 900);
+  };
+
   return (
-    <div className={`vaultra-logo-container ${className}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+    <div
+      className={`vaultra-logo-container ${pulsing ? 'vaultra-logo-pulse' : ''} ${className}`}
+      onDoubleClick={handleDoubleClick}
+      title="Vaultra · Double-click for Quant Pulse"
+      style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}
+    >
       <svg
         width={size}
         height={size}

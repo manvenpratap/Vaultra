@@ -1,0 +1,366 @@
+/* ============================================================================
+   DESIGN SPELLS — Global Tactile Micro-Interactions & Delight Layer
+   GPU-accelerated (transform, opacity), zero layout shift, 60fps+.
+   ============================================================================ */
+
+/* 1. Top-of-Viewport Scroll Progress Hairline */
+.spell-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 9990;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--accent-cyan, #38bdf8),
+    var(--accent-primary, #818cf8),
+    var(--accent-emerald, #34d399)
+  );
+  transform-origin: left center;
+  transform: scaleX(var(--spell-scroll, 0));
+  opacity: calc(var(--spell-scroll-visible, 0));
+  transition: opacity 0.25s ease;
+}
+
+/* 2. Floating Back-to-Top Pill */
+.spell-scroll-top-pill {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-primary, #f8fafc);
+  background: color-mix(in srgb, var(--bg-card, #181c24) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #38bdf8) 28%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.92);
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.spell-scroll-top-pill.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.spell-scroll-top-pill:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: var(--accent-cyan, #38bdf8);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4), 0 0 16px color-mix(in srgb, var(--accent-cyan, #38bdf8) 25%, transparent);
+}
+
+.spell-scroll-top-pill:active {
+  transform: translateY(0) scale(0.96);
+}
+
+@media (max-width: 768px) {
+  .spell-scroll-top-pill {
+    bottom: 82px;
+    right: 16px;
+  }
+}
+
+/* 3. Cursor-Tracked Radial Spotlight on Cards & Bento Surfaces */
+.card,
+.glass-panel,
+.kpi-card,
+.mb-hero-card,
+.desk-card,
+.metric-card,
+.bento-card {
+  position: relative;
+  --spell-mx: -999px;
+  --spell-my: -999px;
+}
+
+.card::after,
+.glass-panel::after,
+.kpi-card::after,
+.mb-hero-card::after,
+.desk-card::after,
+.metric-card::after,
+.bento-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--spell-mx) var(--spell-my),
+    color-mix(in srgb, var(--accent-cyan, #38bdf8) 10%, transparent),
+    transparent 65%
+  );
+  transition: opacity 0.28s ease;
+  z-index: 1;
+}
+
+.card:hover::after,
+.glass-panel:hover::after,
+.kpi-card:hover::after,
+.mb-hero-card:hover::after,
+.desk-card:hover::after,
+.metric-card:hover::after,
+.bento-card:hover::after {
+  opacity: 1;
+}
+
+/* 4. Tactile Spring Press & Hover Micro-Detents on Interactive Controls */
+.btn,
+.btn-primary,
+.btn-secondary,
+.action-btn,
+.subpage-tab-pill,
+.mb-tab,
+.tab-btn,
+.quick-trade-trigger-btn {
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.22s ease;
+}
+
+.btn:active,
+.btn-primary:active,
+.btn-secondary:active,
+.action-btn:active,
+.subpage-tab-pill:active,
+.mb-tab:active,
+.tab-btn:active,
+.quick-trade-trigger-btn:active {
+  transform: scale(0.965);
+}
+
+.subpage-tab-pill:hover .subpage-tab-icon {
+  transform: translateY(-1px) scale(1.08);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.subpage-tab-pill.active {
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--color-accent, #38bdf8) 18%, transparent);
+}
+
+/* 5. Physical 3D Keycap Feel for <kbd> Elements */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+}
+
+kbd:hover {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* 6. Live Price Telemetry Tick Aura (ShimmerPrice) */
+.tick-shimmer-up,
+.tick-shimmer-down {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.tick-shimmer-up {
+  animation: spellTickUp 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tick-shimmer-down {
+  animation: spellTickDown 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes spellTickUp {
+  0% {
+    transform: translateY(-2px) scale(1.03);
+    text-shadow: 0 0 14px rgba(16, 185, 129, 0.65);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    text-shadow: none;
+  }
+}
+
+@keyframes spellTickDown {
+  0% {
+    transform: translateY(2px) scale(1.03);
+    text-shadow: 0 0 14px rgba(244, 63, 94, 0.65);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    text-shadow: none;
+  }
+}
+
+/* 7. Route Content Smooth Entrance */
+@keyframes spellRouteEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.spell-route-frame {
+  animation: spellRouteEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 8. Vaultra Logo Orbital Hover & Easter-Egg Pulse */
+.vaultra-logo-container {
+  cursor: pointer;
+  user-select: none;
+}
+
+.vaultra-logo-container svg {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+}
+
+.vaultra-logo-container:hover svg {
+  transform: scale(1.06) rotate(-3deg);
+  filter: drop-shadow(0 0 14px rgba(0, 245, 212, 0.55)) !important;
+}
+
+.vaultra-logo-container.vaultra-logo-pulse svg {
+  animation: spellLogoPulse 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes spellLogoPulse {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.18) rotate(12deg);
+    filter: drop-shadow(0 0 22px rgba(0, 245, 212, 0.85));
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* 9. Quant Aurora Easter Egg Toast */
+.spell-aurora-toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  z-index: 9995;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  background: color-mix(in srgb, var(--bg-card, #141821) 88%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(0, 245, 212, 0.45);
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(0, 245, 212, 0.2);
+  animation: spellAuroraIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+
+.spell-aurora-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00f5d4;
+  box-shadow: 0 0 12px #00f5d4;
+  animation: spellDotPing 1.2s ease-in-out infinite;
+}
+
+@keyframes spellAuroraIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(16px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes spellDotPing {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0.6;
+  }
+}
+
+/* 10. Copy / Action Spark Micro-Pill */
+.spell-copy-spark {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #042f2e;
+  background: #5eead4;
+  box-shadow: 0 4px 12px rgba(94, 234, 212, 0.4);
+  transform: translate(-50%, -100%);
+  animation: spellSparkFloat 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes spellSparkFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -70%) scale(0.8);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -120%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -210%) scale(0.95);
+  }
+}
+
+/* 11. Accessibility: Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .spell-scroll-progress,
+  .spell-scroll-top-pill,
+  .spell-route-frame,
+  .spell-aurora-toast,
+  .spell-copy-spark,
+  .tick-shimmer-up,
+  .tick-shimmer-down,
+  .vaultra-logo-container svg,
+  .card::after,
+  .glass-panel::after,
+  .kpi-card::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

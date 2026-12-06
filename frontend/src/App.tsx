@@ -15,6 +15,8 @@ import { Header } from './components/layout/Header';
 import { SessionMonitorBanner } from './components/layout/SessionMonitorBanner';
 import { NoInternetBanner, LoadingState } from './components/common/StateView';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { DesignSpellsLayer } from './components/common/DesignSpellsLayer';
+import './styles/designSpells.css';
 
 const InvestmentProfileWizard = lazy(() =>
   import('./components/accounts/InvestmentProfileWizard').then(m => ({ default: m.InvestmentProfileWizard })),
@@ -290,6 +292,7 @@ function AppInner() {
         </Suspense>
       )}
       <CommandPalette onQuickTrade={() => openQuickTrade()} />
+      <DesignSpellsLayer />
     </>
   );
 }
