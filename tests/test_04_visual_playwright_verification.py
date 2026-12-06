@@ -1253,6 +1253,12 @@ class TestVisualPlaywrightVerification(unittest.TestCase):
             self.assertEqual(page.locator('.opp-table').count(), 0)
             page.screenshot(path="tests/screenshots/opportunities_hub.png")
 
+            # Clicking CONFLUENCE HUB toggles 2+ overlap filter
+            page.locator('[data-testid="opp-confluence-hub-node"]').click()
+            self.assertEqual(page.locator('[data-testid="opp-confluence-hub-node"]').get_attribute("aria-pressed"), "true")
+            page.locator('[data-testid="opp-confluence-hub-node"]').click()
+            self.assertEqual(page.locator('[data-testid="opp-confluence-hub-node"]').get_attribute("aria-pressed"), "false")
+
             # Reveal full matrix on 2nd-step demand
             page.locator('[data-testid="reveal-opportunity-matrix-btn"]').click()
             page.locator('.opp-table').wait_for(state="visible", timeout=10000)

@@ -618,26 +618,42 @@ export function OpportunityCombinator() {
               </g>
             ))}
 
-            {/* Convergence Output Hub */}
-            <rect
-              x="290"
-              y="98"
-              width="136"
-              height="104"
-              rx="14"
-              fill="color-mix(in srgb, var(--accent-cyan, #06b6d4) 14%, var(--bg-card))"
-              stroke="var(--accent-cyan, #06b6d4)"
-              strokeWidth="1.6"
-            />
-            <text x="358" y="130" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--accent-cyan)" className="mono">
-              CONFLUENCE HUB
-            </text>
-            <text x="358" y="160" textAnchor="middle" fontSize="24" fontWeight="800" fill="var(--text-primary)" className="mono">
-              {confluenceCount}
-            </text>
-            <text x="358" y="182" textAnchor="middle" fontSize="10.5" fill="var(--text-muted)">
-              2+ Method Overlaps
-            </text>
+            {/* Convergence Output Hub (clickable filter toggle) */}
+            <g
+              role="button"
+              tabIndex={0}
+              aria-pressed={filterMode === 'CONFLUENCE'}
+              aria-label={`Filter 2+ Method Overlaps (${confluenceCount})`}
+              data-testid="opp-confluence-hub-node"
+              style={{ cursor: 'pointer' }}
+              onClick={() => setFilterMode(prev => (prev === 'CONFLUENCE' ? 'ALL' : 'CONFLUENCE'))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setFilterMode(prev => (prev === 'CONFLUENCE' ? 'ALL' : 'CONFLUENCE'));
+                }
+              }}
+            >
+              <rect
+                x="290"
+                y="98"
+                width="136"
+                height="104"
+                rx="14"
+                fill={`color-mix(in srgb, var(--accent-cyan, #06b6d4) ${filterMode === 'CONFLUENCE' ? '26%' : '14%'}, var(--bg-card))`}
+                stroke="var(--accent-cyan, #06b6d4)"
+                strokeWidth={filterMode === 'CONFLUENCE' ? '2.4' : '1.6'}
+              />
+              <text x="358" y="128" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--accent-cyan)" className="mono">
+                CONFLUENCE HUB
+              </text>
+              <text x="358" y="158" textAnchor="middle" fontSize="24" fontWeight="800" fill="var(--text-primary)" className="mono">
+                {confluenceCount}
+              </text>
+              <text x="358" y="180" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
+                {filterMode === 'CONFLUENCE' ? 'Filtered · Click for All' : '2+ Overlaps · Click'}
+              </text>
+            </g>
           </svg>
         </div>
       </section>
