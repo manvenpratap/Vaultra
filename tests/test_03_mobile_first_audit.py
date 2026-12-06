@@ -641,6 +641,10 @@ class TestMobileFirstAudit(unittest.TestCase):
             for route in self.routes:
                 page._console_errors.clear()
                 _spa_navigate(page, route)
+                try:
+                    page.wait_for_function("Array.from(document.images).every(i => i.complete)", timeout=3000)
+                except Exception:
+                    pass
                 res = page.evaluate(MOBILE_SCREEN_AUDIT_JS)
                 route_errors = list(page._console_errors)
 

@@ -52,11 +52,11 @@ function SmcZoneLadderSvg({ setup }: { setup: SMCSetup }) {
   const hi = maxRaw + pad;
 
   const W = 640;
-  const H = 205;
+  const H = 220;
   const PL = 22;
-  const PR = 148;
-  const PT = 16;
-  const PB = 18;
+  const PR = 176;
+  const PT = 22;
+  const PB = 20;
   const PW = W - PL - PR;
   const PH = H - PT - PB;
   const toY = (p: number) => PT + PH - ((p - lo) / Math.max(0.0001, hi - lo)) * PH;
@@ -64,13 +64,45 @@ function SmcZoneLadderSvg({ setup }: { setup: SMCSetup }) {
   const yHigh = toY(setup.zone_high);
   const yLow = toY(setup.zone_low);
   const yZoneTop = Math.min(yHigh, yLow);
-  const yZoneH = Math.max(10, Math.abs(yLow - yHigh));
+  const yZoneH = Math.max(14, Math.abs(yLow - yHigh));
   const yLtp = toY(setup.last_price);
   const yTarget = toY(target2R);
   const yEntry = toY(entry);
   const yStop = toY(stop);
-  const zoneColor = isBull ? 'var(--profit-green, #10b981)' : 'var(--loss-red, #ef4444)';
-  const zoneFill = isBull ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.18)';
+  const zoneColor = isBull ? 'var(--profit-green, #5eead4)' : 'var(--loss-red, #fb7185)';
+  const zoneFill = isBull ? 'rgba(94, 234, 212, 0.14)' : 'rgba(251, 113, 133, 0.14)';
+
+  // Collision-free Y placement for right-side price tags (minimum 20px vertical separation)
+  const rawTags = [
+    { key: 'target', rawY: yTarget, label: `TARGET 2R · ${formatCurrency(target2R)}`, color: 'var(--profit-green, #5eead4)' },
+    { key: 'entry', rawY: yEntry, label: `ENTRY · ${formatCurrency(entry)}`, color: 'var(--text-primary)' },
+    { key: 'stop', rawY: yStop, label: `STOP · ${formatCurrency(stop)}`, color: 'var(--loss-red, #fb7185)' },
+  ].sort((a, b) => a.rawY - b.rawY);
+
+  const minGap = 20;
+  const placedTags = rawTags.map((t) => ({ ...t, labelY: t.rawY }));
+  for (let i = 1; i < placedTags.length; i++) {
+    if (placedTags[i].labelY - placedTags[i - 1].labelY < minGap) {
+      placedTags[i].labelY = placedTags[i - 1].labelY + minGap;
+    }
+  }
+  const maxAllowedY = H - PB;
+  if (placedTags[placedTags.length - 1].labelY > maxAllowedY) {
+    const shift = placedTags[placedTags.length - 1].labelY - maxAllowedY;
+    for (let i = placedTags.length - 1; i >= 0; i--) {
+      placedTags[i].labelY -= shift;
+      if (i > 0 && placedTags[i].labelY - placedTags[i - 1].labelY < minGap) {
+        placedTags[i - 1].labelY = placedTags[i].labelY - minGap;
+      }
+    }
+  }
+
+  // Place LTP badge cleanly on the live price marker inside the plot (never colliding with right tags)
+  const ltpMarkerX = PL + PW * 0.72;
+  const ltpPillW = 122;
+  const ltpPillX = Math.max(PL + 8, ltpMarkerX - ltpPillW / 2);
+  const ltpPillAbove = yLtp - PT > 30;
+  const ltpPillY = ltpPillAbove ? yLtp - 26 : yLtp + 8;
 
   return (
     <svg
@@ -80,6 +112,12 @@ function SmcZoneLadderSvg({ setup }: { setup: SMCSetup }) {
       role="img"
       aria-label={`${setup.symbol} ${setup.setup_type} price zone ladder`}
     >
+      {/* Subtle 7% Horizontal Price Gridlines */}
+      {[0.2, 0.5, 0.8].map((frac) => {
+        const gy = PT + PH * frac;
+        return <line key={frac} x1={PL} y1={gy} x2={PL + PW} y2={gy} stroke="var(--chart-grid-h, rgba(255,255,255,0.07))" />;
+      })}
+
       {/* Subtle 1:2 Target Corridor */}
       <rect
         x={PL}
@@ -87,7 +125,7 @@ function SmcZoneLadderSvg({ setup }: { setup: SMCSetup }) {
         width={PW}
         height={Math.max(4, Math.abs(yTarget - yEntry))}
         rx={4}
-        fill="rgba(16, 185, 129, 0.06)"
+        fill={isBull ? 'rgba(94, 234, 212, 0.06)' : 'rgba(251, 113, 133, 0.06)'}
       />
 
       {/* Order Block / FVG / Sweep Zone Box */}
@@ -102,8 +140,8 @@ function SmcZoneLadderSvg({ setup }: { setup: SMCSetup }) {
         strokeWidth={1.4}
       />
       <text
-        x={PL + 12}
-        y={yZoneTop + yZoneH / 2 + 3.5}
+        x={PL + 10}
+        y={yZoneH >= 18 ? yZoneTop + yZoneH / 2 + 3.5 : (isBull ? yZoneTop + yZoneH + 13 : yZoneTop - 5)}
         fontSize="10"
         fontWeight="800"
         fill={zoneColor}
@@ -112,38 +150,42 @@ function SmcZoneLadderSvg({ setup }: { setup: SMCSetup }) {
         {isBull ? 'DEMAND' : 'SUPPLY'} {setup.setup_type.replace('_', ' ')} ({formatCurrency(setup.zone_low)} – {formatCurrency(setup.zone_high)})
       </text>
 
-      {/* Target 1:2 Line */}
-      <line x1={PL} y1={yTarget} x2={PL + PW} y2={yTarget} stroke="var(--profit-green, #10b981)" strokeWidth={1.3} strokeDasharray="5 3" />
-      <text x={PL + PW + 8} y={yTarget + 3.5} fontSize="10" fontWeight="700" fill="var(--profit-green, #10b981)" className="mono">
-        TARGET 2R · {formatCurrency(target2R)}
-      </text>
-
-      {/* Entry & Stop Lines */}
+      {/* Target 1:2, Entry & Stop Horizontal Levels */}
+      <line x1={PL} y1={yTarget} x2={PL + PW} y2={yTarget} stroke="var(--profit-green, #5eead4)" strokeWidth={1.3} strokeDasharray="5 3" />
       <line x1={PL} y1={yEntry} x2={PL + PW} y2={yEntry} stroke={zoneColor} strokeWidth={1.2} />
-      <text x={PL + PW + 8} y={yEntry + 3.5} fontSize="10" fontWeight="700" fill="var(--text-primary)" className="mono">
-        ENTRY · {formatCurrency(entry)}
-      </text>
+      <line x1={PL} y1={yStop} x2={PL + PW} y2={yStop} stroke="var(--loss-red, #fb7185)" strokeWidth={1.2} strokeDasharray="3 3" />
 
-      <line x1={PL} y1={yStop} x2={PL + PW} y2={yStop} stroke="var(--loss-red, #ef4444)" strokeWidth={1.2} strokeDasharray="3 3" />
-      <text x={PL + PW + 8} y={yStop + 3.5} fontSize="10" fontWeight="700" fill="var(--loss-red, #ef4444)" className="mono">
-        STOP · {formatCurrency(stop)}
-      </text>
+      {/* Collision-Free Right-Side Price Tags with Leader Elbows */}
+      {placedTags.map((t) => (
+        <g key={t.key}>
+          <path
+            d={`M ${PL + PW} ${t.rawY.toFixed(1)} L ${PL + PW + 10} ${t.labelY.toFixed(1)}`}
+            fill="none"
+            stroke={t.color}
+            strokeWidth={1}
+            opacity={0.65}
+          />
+          <text x={PL + PW + 14} y={t.labelY + 3.5} fontSize="10" fontWeight="700" fill={t.color} className="mono">
+            {t.label}
+          </text>
+        </g>
+      ))}
 
       {/* VWAP Reference if present */}
       {setup.vwap != null && setup.vwap > 0 && (
         <g opacity={0.85}>
-          <line x1={PL} y1={toY(setup.vwap)} x2={PL + PW} y2={toY(setup.vwap)} stroke="#a78bfa" strokeWidth={1} strokeDasharray="2 4" />
-          <text x={PL + 12} y={toY(setup.vwap) - 4} fontSize="9" fontWeight="700" fill="#a78bfa" className="mono">
+          <line x1={PL} y1={toY(setup.vwap)} x2={PL + PW} y2={toY(setup.vwap)} stroke="var(--accent-violet, #a59ed1)" strokeWidth={1} strokeDasharray="2 4" />
+          <text x={PL + 10} y={toY(setup.vwap) - 4} fontSize="9" fontWeight="700" fill="var(--accent-violet, #a59ed1)" className="mono">
             VWAP {formatCurrency(setup.vwap)}
           </text>
         </g>
       )}
 
-      {/* Live LTP Marker */}
-      <line x1={PL} y1={yLtp} x2={PL + PW} y2={yLtp} stroke="var(--accent-cyan, #06b6d4)" strokeWidth={1.6} />
-      <circle cx={PL + PW * 0.72} cy={yLtp} r={5} fill="var(--accent-cyan, #06b6d4)" stroke="var(--bg-card, #0f172a)" strokeWidth={1.5} />
-      <rect x={PL + PW + 6} y={yLtp - 10} width="136" height="20" rx="5" fill="rgba(6, 182, 212, 0.16)" stroke="var(--accent-cyan, #06b6d4)" strokeWidth={0.9} />
-      <text x={PL + PW + 12} y={yLtp + 3.5} fontSize="10" fontWeight="800" fill="var(--accent-cyan, #06b6d4)" className="mono">
+      {/* Live LTP Marker & Inline Plot Pill */}
+      <line x1={PL} y1={yLtp} x2={PL + PW} y2={yLtp} stroke="var(--accent-cyan, #78b8c8)" strokeWidth={1.5} />
+      <circle cx={ltpMarkerX} cy={yLtp} r={4.5} fill="var(--accent-cyan, #78b8c8)" stroke="var(--bg-card, #1c1f24)" strokeWidth={1.5} />
+      <rect x={ltpPillX} y={ltpPillY} width={ltpPillW} height="19" rx="5" fill="var(--bg-card, #1c1f24)" stroke="var(--accent-cyan, #78b8c8)" strokeWidth={1} />
+      <text x={ltpPillX + ltpPillW / 2} y={ltpPillY + 13} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--accent-cyan, #78b8c8)" className="mono">
         LTP {formatCurrency(setup.last_price)}
       </text>
     </svg>
