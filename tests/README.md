@@ -8,6 +8,7 @@ Old UI/layout/theme visual audit modules (`test_02`–`test_05`, `test_mobile_ve
 | :--- | :--- |
 | [test_01_workstation_guides.py](./test_01_workstation_guides.py) | Verifies contextual documentation guide registry, workflow/architecture diagrams, numerical formulas, worked INR calculations, and live inline/header guide modals. |
 | [test_02_mobile_tab_bar.py](./test_02_mobile_tab_bar.py) | Verifies `.mobile-tab-bar` mounts outside `.app-layout` (`position: fixed`, `bottom: 0`, full viewport width) and remains visible and fixed to the bottom of the screen during scroll. |
+| [test_03_watchlist_progressive_disclosure.py](./test_03_watchlist_progressive_disclosure.py) | Verifies `WatchlistManager` collapses category filters, watchlist switcher grid, search box, column view modes (`Price/Range/Volume/52W`), sort dropdown, and list actions by default, reveals them on demand, and dismisses cleanly on `Escape` / outside click. |
 
 ## Backend Quantitative, Execution & Statutory Compliance Tests (`backend/tests/`)
 

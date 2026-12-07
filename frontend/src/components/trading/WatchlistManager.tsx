@@ -3,7 +3,8 @@ import {
   Plus, Trash2, TrendingUp, TrendingDown, Search, X, Info,
   RefreshCw, ShieldCheck, BarChart3, Flame, Cpu,
   Landmark, Bookmark, ArrowUpRight, ArrowDownRight, Pin, PinOff,
-  Copy, Edit2, Download, UploadCloud, Layers, BarChart2
+  Copy, Edit2, Download, UploadCloud, Layers, BarChart2,
+  SlidersHorizontal, ChevronDown, RotateCcw
 } from 'lucide-react';
 import {
   fetchWatchlists, createWatchlist, addSymbolToWatchlist,
@@ -116,6 +117,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
   const [selectedSymbolAnalytics, setSelectedSymbolAnalytics] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('default');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isListsOpen, setIsListsOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   // Price Tick Flash state and previous quotes cache
   const [tickFlashes, setTickFlashes] = useState<Record<string, 'up' | 'down'>>({});
@@ -127,6 +131,33 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
       if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isListsOpen && !isSettingsOpen && !isCreatingNew && !isRenaming && !isBulkImportOpen) {
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsListsOpen(false);
+        setIsSettingsOpen(false);
+        setIsCreatingNew(false);
+        setIsRenaming(false);
+        setIsBulkImportOpen(false);
+      }
+    };
+    const handlePointerDown = (e: MouseEvent) => {
+      if (cardRef.current && !cardRef.current.contains(e.target as Node)) {
+        setIsListsOpen(false);
+        setIsSettingsOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [isListsOpen, isSettingsOpen, isCreatingNew, isRenaming, isBulkImportOpen]);
 
   useEffect(() => {
     loadWatchlists();
@@ -594,113 +625,296 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
     };
   }, [activeWatchlist, quotes]);
 
+  const activeSettingsCount =
+    (filterQuery.trim() ? 1 : 0) +
+    (viewMode !== 'standard' ? 1 : 0) +
+    (sortMode !== 'default' ? 1 : 0);
+
+  const handleResetFilters = () => {
+    setFilterQuery('');
+    setViewMode('standard');
+    setSortMode('default');
+  };
+
   return (
-    <div className="glass-card watchlist-manager-card">
-      {/* ── Top Header Section ── */}
+    <div ref={cardRef} className="glass-card watchlist-manager-card">
+      {/* ── Top Header Section (Compact Default State) ── */}
       <div className="wl-header">
         <div className="wl-title-row">
           <div className="wl-title-left">
-            <span className="section-tag" style={{ margin: 0 }}>Market Surveillance</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="section-tag wl-eyebrow" style={{ margin: 0 }}>Market Surveillance</span>
+            <div className="wl-title-switcher-line">
               <h3 className="wl-main-title">Watchlist Engine</h3>
-              <span className="wl-universe-badge mono">
-                {activeWatchlist ? cleanWatchlistName(activeWatchlist.name) : 'Terminal'}
-              </span>
+              <button
+                type="button"
+                className={`wl-list-switcher-btn ${isListsOpen ? 'open' : ''}`}
+                onClick={() => {
+                  setIsListsOpen(prev => {
+                    const next = !prev;
+                    if (next) setIsSettingsOpen(false);
+                    return next;
+                  });
+                }}
+                aria-expanded={isListsOpen}
+                aria-label="Switch Watchlist or Category"
+                data-tooltip="Switch watchlist or filter by category (Portfolios, Indices, Sectors, Custom)"
+              >
+                <span className="wl-switcher-icon">
+                  {activeWatchlist ? getWatchlistIcon(activeWatchlist) : <Bookmark size={12} />}
+                </span>
+                <span className="wl-switcher-name">
+                  {activeWatchlist ? cleanWatchlistName(activeWatchlist.name) : 'Terminal'}
+                </span>
+                {activeWatchlist && (
+                  <span className="wl-switcher-count mono">{activeWatchlist.symbols.length}</span>
+                )}
+                <ChevronDown size={12} className={`wl-switcher-chevron ${isListsOpen ? 'open' : ''}`} />
+              </button>
             </div>
           </div>
           <div className="wl-title-right">
             <button
+              type="button"
               className="wl-action-icon-btn"
               onClick={refreshQuotes}
               disabled={isRefreshing}
-              title="Refresh Quotes"
+              aria-label="Refresh Quotes"
+              data-tooltip="Refresh live watchlist quotes"
             >
               <RefreshCw size={13} className={isRefreshing ? 'spin' : ''} />
             </button>
             <button
-              className="wl-action-icon-btn"
-              onClick={handleExportCSV}
-              title="Export Watchlist to CSV"
+              type="button"
+              className={`wl-action-icon-btn wl-settings-toggle-btn ${isSettingsOpen || activeSettingsCount > 0 ? 'active' : ''}`}
+              onClick={() => {
+                setIsSettingsOpen(prev => {
+                  const next = !prev;
+                  if (next) setIsListsOpen(false);
+                  return next;
+                });
+              }}
+              aria-expanded={isSettingsOpen}
+              aria-label="Toggle Watchlist Filters and Settings"
+              data-tooltip="Reveal symbol search, display view (Price / Range / Volume / 52W), sort order & list tools"
             >
-              <Download size={13} />
-            </button>
-            {activeWatchlist && !activeWatchlist.is_auto && (
-              <button
-                className="wl-action-icon-btn"
-                onClick={() => setIsBulkImportOpen(!isBulkImportOpen)}
-                title="Bulk Import Symbols"
-              >
-                <UploadCloud size={13} />
-              </button>
-            )}
-            <button
-              className="wl-action-icon-btn"
-              onClick={handleCloneWatchlist}
-              title="Clone to Editable Custom List"
-            >
-              <Copy size={13} />
+              <SlidersHorizontal size={13} />
+              <span className="wl-settings-btn-label">Filters</span>
+              {activeSettingsCount > 0 && (
+                <span className="wl-active-count-badge mono">{activeSettingsCount}</span>
+              )}
             </button>
             <button
+              type="button"
               className="btn-primary wl-new-btn"
-              onClick={() => setIsCreatingNew(!isCreatingNew)}
-              title="Create New Custom Watchlist"
+              onClick={() => {
+                setIsCreatingNew(prev => !prev);
+                setIsListsOpen(false);
+              }}
+              aria-label="Create New Custom Watchlist"
+              data-tooltip="Create a new custom watchlist"
             >
               <Plus size={13} /> New List
             </button>
           </div>
         </div>
 
-        {/* ── Category Filter Pills ── */}
-        <div className="wl-category-pills">
-          {[
-            { id: 'all' as CategoryFilter, label: 'All' },
-            { id: 'holdings' as CategoryFilter, label: 'Portfolios' },
-            { id: 'indices' as CategoryFilter, label: 'Indices' },
-            { id: 'sector' as CategoryFilter, label: 'Sectors' },
-            { id: 'custom' as CategoryFilter, label: 'Custom' },
-          ].map(c => (
-            <button
-              key={c.id}
-              className={`wl-cat-btn ${activeCategory === c.id ? 'active' : ''}`}
-              onClick={() => setActiveCategory(c.id)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-
-        {/* ── Watchlist Tabs / Switcher ── */}
-        <div
-          className="wl-tabs-container"
-          onWheel={(e) => {
-            if (e.deltaY !== 0) {
-              e.currentTarget.scrollLeft += e.deltaY;
-            }
-          }}
-        >
-          <div className="wl-tabs-scroll">
-            {filteredWatchlists.map(w => {
-              const isActive = w.id === activeWatchlistId;
-              const displayName = cleanWatchlistName(w.name);
-              return (
+        {/* ── Collapsible Watchlist & Category Switcher Drawer ── */}
+        {isListsOpen && (
+          <div className="wl-disclosure-panel wl-lists-panel" role="region" aria-label="Watchlist Selector">
+            <div className="wl-category-pills">
+              {[
+                { id: 'all' as CategoryFilter, label: 'All' },
+                { id: 'holdings' as CategoryFilter, label: 'Portfolios' },
+                { id: 'indices' as CategoryFilter, label: 'Indices' },
+                { id: 'sector' as CategoryFilter, label: 'Sectors' },
+                { id: 'custom' as CategoryFilter, label: 'Custom' },
+              ].map(c => (
                 <button
-                  key={w.id}
-                  className={`wl-tab-btn ${isActive ? 'active' : ''}`}
-                  onClick={(e) => {
-                    setActiveWatchlistId(w.id);
-                    setFilterQuery('');
-                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-                  }}
-                  title={w.description || displayName}
+                  key={c.id}
+                  type="button"
+                  className={`wl-cat-btn ${activeCategory === c.id ? 'active' : ''}`}
+                  onClick={() => setActiveCategory(c.id)}
                 >
-                  <span className="wl-tab-icon">{getWatchlistIcon(w)}</span>
-                  <span className="wl-tab-name">{displayName}</span>
-                  <span className="wl-tab-count mono">{w.symbols.length}</span>
+                  {c.label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+
+            <div
+              className="wl-tabs-container"
+              onWheel={(e) => {
+                if (e.deltaY !== 0) {
+                  e.currentTarget.scrollLeft += e.deltaY;
+                }
+              }}
+            >
+              <div className="wl-tabs-scroll">
+                {filteredWatchlists.map(w => {
+                  const isActive = w.id === activeWatchlistId;
+                  const displayName = cleanWatchlistName(w.name);
+                  return (
+                    <button
+                      key={w.id}
+                      type="button"
+                      className={`wl-tab-btn ${isActive ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveWatchlistId(w.id);
+                        setFilterQuery('');
+                        setIsListsOpen(false);
+                      }}
+                      title={w.description || displayName}
+                    >
+                      <span className="wl-tab-icon">{getWatchlistIcon(w)}</span>
+                      <span className="wl-tab-name">{displayName}</span>
+                      <span className="wl-tab-count mono">{w.symbols.length}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* ── Collapsible Filters, Display View & List Settings Drawer ── */}
+        {isSettingsOpen && (
+          <div className="wl-disclosure-panel wl-settings-panel" role="region" aria-label="Watchlist Filters and Settings">
+            <div className="wl-toolbar">
+              <div className="wl-search-box">
+                <Search size={13} className="wl-search-icon" />
+                <input
+                  type="text"
+                  placeholder="Filter symbols..."
+                  value={filterQuery}
+                  onChange={e => setFilterQuery(e.target.value)}
+                  className="mono"
+                  autoFocus
+                />
+                {filterQuery && (
+                  <button type="button" className="wl-clear-btn" onClick={() => setFilterQuery('')} aria-label="Clear filter">
+                    <X size={11} />
+                  </button>
+                )}
+              </div>
+
+              {/* View Mode Toggle */}
+              <div className="wl-view-modes">
+                <button
+                  type="button"
+                  className={`wl-view-btn ${viewMode === 'standard' ? 'active' : ''}`}
+                  onClick={() => setViewMode('standard')}
+                  title="Standard Price & Change View"
+                >
+                  Price
+                </button>
+                <button
+                  type="button"
+                  className={`wl-view-btn ${viewMode === 'range' ? 'active' : ''}`}
+                  onClick={() => setViewMode('range')}
+                  title="Intraday Range Bar View"
+                >
+                  Range
+                </button>
+                <button
+                  type="button"
+                  className={`wl-view-btn ${viewMode === 'volume' ? 'active' : ''}`}
+                  onClick={() => setViewMode('volume')}
+                  title="Volume & Turnover View"
+                >
+                  Volume
+                </button>
+                <button
+                  type="button"
+                  className={`wl-view-btn ${viewMode === 'spread52w' ? 'active' : ''}`}
+                  onClick={() => setViewMode('spread52w')}
+                  title="52-Week Range & Distance View"
+                >
+                  52W
+                </button>
+              </div>
+
+              {/* Sort Dropdown */}
+              <div className="wl-sort-wrapper">
+                <select
+                  value={sortMode}
+                  onChange={e => setSortMode(e.target.value as SortMode)}
+                  className="wl-sort-select mono"
+                  title="Sort Watchlist"
+                  aria-label="Sort Watchlist"
+                >
+                  <option value="default">Sort: Default</option>
+                  <option value="gainers">Top Gainers %</option>
+                  <option value="losers">Top Losers %</option>
+                  <option value="price">Highest Price</option>
+                  <option value="volume">Highest Volume</option>
+                  <option value="az">Symbol (A-Z)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="wl-drawer-actions">
+              <div className="wl-drawer-actions-group">
+                <button
+                  type="button"
+                  className="wl-drawer-tool-btn"
+                  onClick={handleExportCSV}
+                  data-tooltip="Export current watchlist quotes to CSV"
+                >
+                  <Download size={12} /> Export CSV
+                </button>
+                <button
+                  type="button"
+                  className="wl-drawer-tool-btn"
+                  onClick={handleCloneWatchlist}
+                  data-tooltip="Clone active list into an editable custom watchlist"
+                >
+                  <Copy size={12} /> Clone List
+                </button>
+                {activeWatchlist && !activeWatchlist.is_auto && (
+                  <button
+                    type="button"
+                    className={`wl-drawer-tool-btn ${isBulkImportOpen ? 'active' : ''}`}
+                    onClick={() => setIsBulkImportOpen(prev => !prev)}
+                    data-tooltip="Bulk paste comma or space separated symbols"
+                  >
+                    <UploadCloud size={12} /> Bulk Import
+                  </button>
+                )}
+              </div>
+              {activeSettingsCount > 0 && (
+                <button
+                  type="button"
+                  className="wl-drawer-reset-btn"
+                  onClick={handleResetFilters}
+                  data-tooltip="Reset search, column view, and sort order to default"
+                >
+                  <RotateCcw size={11} /> Reset
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── Quiet Active Filter Strip (Only shown when Settings Drawer is collapsed and filters differ from default) ── */}
+        {!isSettingsOpen && activeSettingsCount > 0 && (
+          <div className="wl-active-summary-strip">
+            <span className="wl-active-summary-text mono">
+              {[
+                filterQuery.trim() ? `Query: "${filterQuery.trim()}"` : null,
+                viewMode !== 'standard' ? `View: ${viewMode === 'spread52w' ? '52W' : viewMode.toUpperCase()}` : null,
+                sortMode !== 'default' ? `Sort: ${sortMode.toUpperCase()}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            <button
+              type="button"
+              className="wl-active-reset-link"
+              onClick={handleResetFilters}
+            >
+              Reset
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── Create New Watchlist Modal/Input Panel ── */}
@@ -801,78 +1015,6 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
           </div>
         </form>
       )}
-
-      {/* ── Control Bar: Search Filter & Sort & View Mode ── */}
-      <div className="wl-toolbar">
-        <div className="wl-search-box">
-          <Search size={13} className="wl-search-icon" />
-          <input
-            type="text"
-            placeholder="Filter symbols..."
-            value={filterQuery}
-            onChange={e => setFilterQuery(e.target.value)}
-            className="mono"
-          />
-          {filterQuery && (
-            <button className="wl-clear-btn" onClick={() => setFilterQuery('')}>
-              <X size={11} />
-            </button>
-          )}
-        </div>
-
-        {/* View Mode Toggle */}
-        <div className="wl-view-modes">
-          <button
-            type="button"
-            className={`wl-view-btn ${viewMode === 'standard' ? 'active' : ''}`}
-            onClick={() => setViewMode('standard')}
-            title="Standard Price & Change View"
-          >
-            Price
-          </button>
-          <button
-            type="button"
-            className={`wl-view-btn ${viewMode === 'range' ? 'active' : ''}`}
-            onClick={() => setViewMode('range')}
-            title="Intraday Range Bar View"
-          >
-            Range
-          </button>
-          <button
-            type="button"
-            className={`wl-view-btn ${viewMode === 'volume' ? 'active' : ''}`}
-            onClick={() => setViewMode('volume')}
-            title="Volume & Turnover View"
-          >
-            Volume
-          </button>
-          <button
-            type="button"
-            className={`wl-view-btn ${viewMode === 'spread52w' ? 'active' : ''}`}
-            onClick={() => setViewMode('spread52w')}
-            title="52-Week Range & Distance View"
-          >
-            52W
-          </button>
-        </div>
-
-        {/* Sort Dropdown */}
-        <div className="wl-sort-wrapper">
-          <select
-            value={sortMode}
-            onChange={e => setSortMode(e.target.value as SortMode)}
-            className="wl-sort-select mono"
-            title="Sort Watchlist"
-          >
-            <option value="default">Sort: Default</option>
-            <option value="gainers">Top Gainers %</option>
-            <option value="losers">Top Losers %</option>
-            <option value="price">Highest Price</option>
-            <option value="volume">Highest Volume</option>
-            <option value="az">Symbol (A-Z)</option>
-          </select>
-        </div>
-      </div>
 
       {/* ── Quick Add Bar (For Custom Watchlists) ── */}
       {activeWatchlist && !activeWatchlist.is_auto && (

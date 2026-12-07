@@ -2728,6 +2728,14 @@
     gap: 4px;
   }
 
+  .kite-pane-body .wl-settings-btn-label {
+    display: none;
+  }
+
+  .kite-pane-body .wl-switcher-name {
+    max-width: 115px;
+  }
+
   .kite-pane-body .wl-category-pills {
     flex-wrap: wrap !important;
     gap: 3px;
