@@ -160,19 +160,24 @@
 
 /* ── Expanded Mode (Desktop & Base) ──────────────────────────────────────── */
 .session-monitor-banner.is-expanded {
-  padding: 12px 20px;
+  padding: 10px 20px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px 16px;
 }
 
 .banner-exp-main {
   display: flex;
   align-items: center;
   gap: 12px;
-  flex: 1;
+  flex: 1 1 420px;
   min-width: 0;
+}
+
+.banner-mobile-top-controls {
+  display: none;
 }
 
 .banner-icon-bubble {
@@ -240,8 +245,10 @@
 .banner-exp-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  max-width: 100%;
 }
 
 /* ── Buttons (Cohesive Institutional Design) ─────────────────────────────── */
@@ -443,6 +450,7 @@
     gap: 8px;
     position: relative;
     padding-right: 96px;
+    flex: 0 0 auto;
     min-height: 44px;
   }
 
