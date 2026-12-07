@@ -847,6 +847,11 @@
     gap: 8px;
   }
 
+  .session-monitor-banner ~ .header {
+    padding-top: 0;
+    height: 52px;
+  }
+
   .mobile-hamburger-btn {
     display: flex !important;
   }
