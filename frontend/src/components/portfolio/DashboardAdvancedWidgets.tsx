@@ -769,7 +769,7 @@ export function DashboardAdvancedWidgets({
       Bear: { color: '#f43f5e', x: 208, y: 114, selfLabelX: 208, selfLabelY: 144, titleY: 88 },
     };
 
-    const ringGen = d3.arc<number>().innerRadius(18).outerRadius(22).startAngle(0).cornerRadius(2);
+    const ringGen = d3.arc<number>().innerRadius(18).outerRadius(22).startAngle(0).endAngle((d) => d).cornerRadius(2);
     const nodes = states.map((st, idx) => {
       const cfg = STATE_STYLE[st] || { color: '#6366f1', x: 130, y: 74, selfLabelX: 130, selfLabelY: 48, titleY: 100 };
       const prob = Math.max(0, Math.min(1, Number(probsObj[st] ?? 0)));

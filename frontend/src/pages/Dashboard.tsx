@@ -7,8 +7,6 @@ import {
   TrendingUp,
   ShieldCheck,
   Sparkles,
-  Layers,
-  Users,
 } from 'lucide-react';
 import { MarketTicker } from '../components/research/MarketTicker';
 import { PnLChart } from '../components/portfolio/PnLChart';
@@ -19,7 +17,6 @@ import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/Dashb
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
 import { DashboardSixPatterns } from '../components/portfolio/DashboardSixPatterns';
 import { WidgetContextMenu } from '../components/common/WidgetContextMenu';
-import { ProgressiveReveal } from '../components/common/ProgressiveReveal';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 
 import { useAccounts } from '../hooks/useAccounts';
@@ -203,7 +200,6 @@ export function Dashboard() {
 
   const { quotes } = useMarketData(tickerSymbols);
 
-  const [section3Open, setSection3Open] = useState(false);
   const [showManagerialStmt, setShowManagerialStmt] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
 
@@ -213,7 +209,7 @@ export function Dashboard() {
   const vaultSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!vaultSectionRef.current || !section3Open || accounts.length === 0) return;
+    if (!vaultSectionRef.current || accounts.length === 0) return;
     const targets = vaultSectionRef.current.querySelectorAll('.vault-spectrum-seg, .dashboard-vault-row-card');
     if (targets.length === 0) return;
     anime.remove(targets);
@@ -225,7 +221,7 @@ export function Dashboard() {
       duration: 420,
       easing: 'easeOutCubic',
     });
-  }, [accounts, section3Open]);
+  }, [accounts]);
 
   useEffect(() => {
     let cancelled = false;
@@ -635,37 +631,27 @@ export function Dashboard() {
         accountId={selectedAccountId}
       />
 
-      {/* ── 2ND-STEP DEMAND: DEEP INTELLIGENCE 12-WIDGET STUDIO ── */}
-      <ProgressiveReveal
-        title="Deep Portfolio & Regime Visuals (12 Live Charts)"
-        subtitle="Daily Gain & Loss, Holdings Heatmap, Alpha Sunburst, Markov Regime, Vault Margin Matrix & Yield/Tax Hub"
-        badge="12 Visuals"
-        icon={<Layers size={16} />}
-        buttonTestId="reveal-deep-intelligence-btn"
-        revealLabel="Reveal 12 Visuals"
-        hideLabel="Hide Visuals"
-      >
-        <div style={{ paddingTop: '14px' }}>
-          <DashboardAdvancedWidgets
-            holdings={enrichedHoldings}
-            accounts={accounts}
-            margins={margins}
-            algoStatus={algoStatus}
-            paperPositions={paperPositions}
-            markovRegime={markovRegime}
-            analyzerData={analyzerData}
-            taxHarvestData={taxHarvestData}
-            dailySummary={dailySummary}
-            eqVal={eqVal}
-            mfVal={mfVal}
-            totalAvailableCash={totalAvailableCash}
-            totalUsedMargin={totalUsedMargin}
-            fiiDiiData={fiiDiiData}
-            marketMoodData={marketMoodData}
-          />
-          <WidgetContextMenu />
-        </div>
-      </ProgressiveReveal>
+      {/* ── UNIFIED LIVE WIDGET DECK (Directly Visible on Dashboard) ── */}
+      <div style={{ marginTop: '14px' }}>
+        <DashboardAdvancedWidgets
+          holdings={enrichedHoldings}
+          accounts={accounts}
+          margins={margins}
+          algoStatus={algoStatus}
+          paperPositions={paperPositions}
+          markovRegime={markovRegime}
+          analyzerData={analyzerData}
+          taxHarvestData={taxHarvestData}
+          dailySummary={dailySummary}
+          eqVal={eqVal}
+          mfVal={mfVal}
+          totalAvailableCash={totalAvailableCash}
+          totalUsedMargin={totalUsedMargin}
+          fiiDiiData={fiiDiiData}
+          marketMoodData={marketMoodData}
+        />
+        <WidgetContextMenu />
+      </div>
 
       {/* ── FINANCIAL STATEMENT VIEW (Light / Managerial Accounting Theme — Concise Expandable Entry) ── */}
       {theme === 'light' && (
@@ -697,7 +683,7 @@ export function Dashboard() {
         </section>
       )}
 
-      {/* ── 2ND-STEP DEMAND: CONNECTED FAMILY ACCOUNTS ── */}
+      {/* ── CONNECTED FAMILY ACCOUNTS (Directly Visible on Dashboard) ── */}
       <section
         ref={vaultSectionRef}
         className="dashboard-vault-section"
@@ -705,18 +691,17 @@ export function Dashboard() {
         data-widget-label="Connected Family Accounts"
         style={{ marginTop: '14px' }}
       >
-        <ProgressiveReveal
-          title="Connected Family Accounts"
-          subtitle={`Unified margin pooling and execution identities across ${accounts.length} demat accounts`}
-          badge={`${connectedAccountsCount}/${accounts.length} Live`}
-          icon={<Users size={16} />}
-          open={section3Open}
-          onToggle={setSection3Open}
-          buttonTestId="reveal-vault-accounts-btn"
-          revealLabel="Reveal Vaults"
-          hideLabel="Hide Vaults"
-        >
-          {accountsLoading && accounts.length === 0 ? (
+        <div className="dashboard-section-header">
+          <div>
+            <span className="dashboard-section-badge">Multi-Vault Horizon</span>
+            <h2 className="dashboard-section-heading">Connected Family Accounts</h2>
+            <p className="dashboard-section-desc">
+              Unified margin pooling and execution identities across {accounts.length} demat accounts ·{' '}
+              <span className="mono">{connectedAccountsCount}/{accounts.length} Live</span>
+            </p>
+          </div>
+        </div>
+        {accountsLoading && accounts.length === 0 ? (
             <div style={{ padding: '12px 0' }}>
               <LoadingState compact title="Syncing Family Vaults" telemetrySteps={['Loading connected accounts…', 'Fetching pooled margin limits…']} />
             </div>
@@ -811,7 +796,6 @@ export function Dashboard() {
             </>
           )
         }
-        </ProgressiveReveal>
       </section>
 
       {/* Return Breakdown Modal (legacy / direct diagnostic) */}
