@@ -473,11 +473,10 @@ async def get_quotes(symbols: str, request: Request):
         for s in sym_list:
             su = s.upper()
             val = result.get(su, QUOTE_CACHE.get(su))
-            if val is None:
-                val = {}
-                QUOTE_CACHE[su] = {}
-                QUOTE_TIMESTAMPS[su] = now
-            payload[su] = val
+            if val:
+                payload[su] = val
+            else:
+                payload[su] = {}
         if not fut.done():
             fut.set_result(payload)
         return payload
@@ -523,16 +522,26 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
 
     # 1. Attempt to fetch live quote & depth from active authenticated broker
     live_quote = None
+    has_authenticated_client = False
     if orchestrator:
         clients = getattr(orchestrator, "clients", {})
         client_list = list(clients.values()) if isinstance(clients, dict) else (clients or [])
         for client in client_list:
             if getattr(client, "is_authenticated", False):
+                has_authenticated_client = True
                 try:
                     q_res = await client.get_quotes([clean_sym])
-                    if q_res and clean_sym in q_res:
-                        live_quote = q_res[clean_sym]
-                        break
+                    cand = (q_res or {}).get(clean_sym)
+                    if cand:
+                        if live_quote is None:
+                            live_quote = cand
+                        cand_depth = getattr(cand, "depth", None)
+                        if isinstance(cand_depth, dict) and any(
+                            float(r.get("price", 0) or 0) > 0 or int(r.get("quantity", 0) or 0) > 0
+                            for r in (cand_depth.get("buy") or []) + (cand_depth.get("sell") or [])
+                        ):
+                            live_quote = cand
+                            break
                 except Exception as exc:
                     logger.debug("Depth quote fetch error from broker: %s", exc)
 
@@ -556,25 +565,34 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
 
     bids = []
     asks = []
-    source = "UNAVAILABLE"
     raw_depth = getattr(live_quote, "depth", None) if live_quote else None
 
-    if raw_depth and isinstance(raw_depth, dict) and raw_depth.get("buy") and raw_depth.get("sell"):
+    if raw_depth and isinstance(raw_depth, dict):
+        for b in (raw_depth.get("buy") or [])[:levels]:
+            px = round(float(b.get("price", 0.0) or 0.0), 2)
+            qty = int(b.get("quantity", 0) or 0)
+            if px > 0 or qty > 0:
+                bids.append({
+                    "price": px,
+                    "qty": qty,
+                    "orders": int(b.get("orders", 1) or 0),
+                })
+        for a in (raw_depth.get("sell") or [])[:levels]:
+            px = round(float(a.get("price", 0.0) or 0.0), 2)
+            qty = int(a.get("quantity", 0) or 0)
+            if px > 0 or qty > 0:
+                asks.append({
+                    "price": px,
+                    "qty": qty,
+                    "orders": int(a.get("orders", 1) or 0),
+                })
+
+    if bids or asks:
         source = "LIVE_BROKER"
-        raw_bids = raw_depth.get("buy", [])
-        raw_asks = raw_depth.get("sell", [])
-        for b in raw_bids[:levels]:
-            bids.append({
-                "price": round(float(b.get("price", 0.0)), 2),
-                "qty": int(b.get("quantity", 0)),
-                "orders": int(b.get("orders", 1))
-            })
-        for a in raw_asks[:levels]:
-            asks.append({
-                "price": round(float(a.get("price", 0.0)), 2),
-                "qty": int(a.get("quantity", 0)),
-                "orders": int(a.get("orders", 1))
-            })
+    elif has_authenticated_client and (live_quote is not None or ltp > 0):
+        source = "MARKET_CLOSED"
+    else:
+        source = "UNAVAILABLE"
 
     # Compute Cumulative ladder & detect institutional blocks
     avg_bid_qty = (sum(b["qty"] for b in bids) / max(1, len(bids))) if bids else 1
@@ -610,19 +628,29 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
         a["fill_pct"] = round((a["qty"] / max(1, total_ask_qty)) * 100, 1)
         a["cum_pct"] = round((a["cum_qty"] / max(1, total_ask_qty)) * 100, 1)
 
-    best_bid_p = bids[0]["price"] if bids else ltp
-    best_ask_p = asks[0]["price"] if asks else (ltp + tick_size)
-    spread = round(max(0.0, best_ask_p - best_bid_p), 2)
-    mid_price = round((best_bid_p + best_ask_p) / 2.0, 2)
-    spread_bps = round((spread / max(0.01, mid_price)) * 10000, 2)
+    if bids and asks:
+        best_bid_p = bids[0]["price"]
+        best_ask_p = asks[0]["price"]
+        spread = round(max(0.0, best_ask_p - best_bid_p), 2)
+        mid_price = round((best_bid_p + best_ask_p) / 2.0, 2)
+        spread_bps = round((spread / max(0.01, mid_price)) * 10000, 2)
+        q_b0 = bids[0]["qty"]
+        q_a0 = asks[0]["qty"]
+        micro_price = round(((best_bid_p * q_a0) + (best_ask_p * q_b0)) / max(1, (q_b0 + q_a0)), 2)
+    else:
+        spread = 0.0
+        mid_price = round(ltp, 2)
+        spread_bps = 0.0
+        micro_price = round(ltp, 2)
 
-    q_b0 = bids[0]["qty"] if bids else 1
-    q_a0 = asks[0]["qty"] if asks else 1
-    micro_price = round(((best_bid_p * q_a0) + (best_ask_p * q_b0)) / max(1, (q_b0 + q_a0)), 2)
-
-    bid_ratio = round((total_bid_qty / max(1, total_volume_in_book)) * 100, 1)
-    ask_ratio = round(100.0 - bid_ratio, 1)
-    imbalance_pct = round(abs(bid_ratio - ask_ratio), 1)
+    if total_volume_in_book > 0:
+        bid_ratio = round((total_bid_qty / total_volume_in_book) * 100, 1)
+        ask_ratio = round(100.0 - bid_ratio, 1)
+        imbalance_pct = round(abs(bid_ratio - ask_ratio), 1)
+    else:
+        bid_ratio = 50.0
+        ask_ratio = 50.0
+        imbalance_pct = 0.0
 
     if bid_ratio >= 55.0:
         imbalance_side = "BUYERS_DOMINANT"

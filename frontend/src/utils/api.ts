@@ -425,7 +425,7 @@ export interface MarketDepthData {
   symbol: string;
   ltp: number;
   tick_size: number;
-  source: 'LIVE_BROKER' | 'SIMULATED_ORDER_FLOW';
+  source: 'LIVE_BROKER' | 'MARKET_CLOSED' | 'UNAVAILABLE' | 'SIMULATED_ORDER_FLOW';
   levels: number;
   bids: DepthTier[];
   asks: DepthTier[];

@@ -19,9 +19,10 @@ import csv
 import json
 import logging
 import os
+import time
 from io import StringIO
 from typing import Any, Dict, List, Optional
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 import dateutil.parser
 import requests
@@ -847,11 +848,19 @@ class VaultraKiteSession:
         from kiteconnect import KiteTicker
         if not self.enc_token or not self.user_id:
             raise TokenException("Not authenticated. Call login() first.")
-        return KiteTicker(
+        ticker = KiteTicker(
             api_key="kitefront",
-            access_token=f"{self.enc_token}&user_id={self.user_id}",
+            access_token=self.enc_token,
             root="wss://ws.zerodha.com",
         )
+        ticker.socket_url = (
+            f"wss://ws.zerodha.com/?api_key=kitefront"
+            f"&user_id={quote(str(self.user_id), safe='')}"
+            f"&enctoken={quote(self.enc_token, safe='')}"
+            f"&uid={int(time.time() * 1000)}"
+            f"&user-agent=kite3-web&version=3.0.0"
+        )
+        return ticker
 
     # ── Internal HTTP helpers ────────────────────────────────────────────────
 

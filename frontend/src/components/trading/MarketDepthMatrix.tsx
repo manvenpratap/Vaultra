@@ -114,6 +114,26 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
 
   const bestBid = bids[0]?.price || 0;
   const bestAsk = asks[0]?.price || 0;
+  const hasBook = bids.length > 0 || asks.length > 0;
+  const isMarketClosed = depthData?.source === 'MARKET_CLOSED';
+
+  const renderEmptyDepthNotice = () => (
+    <div className="depth-chart-empty depth-table-empty mono" role="status">
+      <Activity size={16} />
+      <span>
+        {loading && !depthData
+          ? `Connecting live broker L2 feed for ${cleanSym}...`
+          : isMarketClosed
+            ? `Exchange order book is closed for ${cleanSym}`
+            : `Live L2 depth unavailable for ${cleanSym}`}
+      </span>
+      <small>
+        {isMarketClosed
+          ? 'Live 5-level bids and asks stream automatically from KiteTicker during NSE/BSE sessions (09:00–15:30 IST).'
+          : 'Connect an active broker session to stream real Level-2 order book tiers.'}
+      </small>
+    </div>
+  );
 
   const handlePriceClick = (price: number, side: 'BUY' | 'SELL') => {
     if (onSelectPrice) {
@@ -125,8 +145,8 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
   const domChart = useMemo(() => {
     if (viewMode !== 'chart') return null;
 
-    const visibleBids = bids.slice(0, depthLevels);
-    const visibleAsks = asks.slice(0, depthLevels);
+    const visibleBids = bids.slice(0, depthLevels).filter(b => b.price > 0);
+    const visibleAsks = asks.slice(0, depthLevels).filter(a => a.price > 0);
     if (!visibleBids.length || !visibleAsks.length) return null;
 
     const bidPoints: DomPoint[] = [...visibleBids]
@@ -273,7 +293,11 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
             <span className="section-tag mono">ORDER BOOK L2/L3</span>
             <span className={`depth-source-badge ${depthData?.source === 'LIVE_BROKER' ? 'live' : 'simulated'}`}>
               <Activity size={10} />
-              {depthData?.source === 'LIVE_BROKER' ? 'LIVE BROKER FEED' : 'LIVE DEPTH UNAVAILABLE'}
+              {depthData?.source === 'LIVE_BROKER'
+                ? 'LIVE BROKER FEED'
+                : isMarketClosed
+                  ? 'EXCHANGE BOOK CLOSED'
+                  : 'LIVE DEPTH UNAVAILABLE'}
             </span>
           </div>
 
@@ -329,6 +353,7 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
             type="button"
             className="depth-refresh-btn"
             onClick={() => loadDepth(false)}
+            data-tooltip={`Last updated ${lastUpdated || 'never'}. Refresh Level-2 market depth.`}
             title={`Last updated ${lastUpdated}. Click to refresh.`}
           >
             <RefreshCw size={11} className={loading ? 'spin-icon' : ''} />
@@ -462,108 +487,114 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
       {/* ── View 1: 5/10/20-Depth Side-by-Side Dual Order Book Table ── */}
       {viewMode === 'table' && (
         <div className="depth-dual-table-container">
-          <div className="depth-grid">
-            {/* BUY COLUMN (Bids) */}
-            <div className="depth-column bids">
-              <div className="depth-table-header">
-                <span className="th-orders">ORDS</span>
-                <span className="th-qty right-align">QTY</span>
-                <span className="th-cum right-align">CUM QTY</span>
-                <span className="th-price right-align">BID PRICE</span>
+          {!hasBook ? (
+            renderEmptyDepthNotice()
+          ) : (
+            <div className="depth-grid">
+              {/* BUY COLUMN (Bids) */}
+              <div className="depth-column bids">
+                <div className="depth-table-header">
+                  <span className="th-orders">ORDS</span>
+                  <span className="th-qty right-align">QTY</span>
+                  <span className="th-cum right-align">CUM QTY</span>
+                  <span className="th-price right-align">BID PRICE</span>
+                </div>
+
+                <div className="depth-table-body">
+                  {bids.slice(0, depthLevels).map((bid, i) => {
+                    const fillPct = bid.fill_pct || Math.round((bid.qty / Math.max(1, totalBidQty)) * 100);
+                    const isHovered = hoveredTier?.price === bid.price && hoveredTier?.side === 'SELL';
+
+                    return (
+                      <div
+                        key={`bid-${i}`}
+                        className={`depth-row bid-row ${bid.is_large_block ? 'large-block' : ''} ${isHovered ? 'hovered' : ''}`}
+                        onClick={() => handlePriceClick(bid.price, 'SELL')}
+                        onMouseEnter={() => setHoveredTier({ price: bid.price, side: 'SELL' })}
+                        onMouseLeave={() => setHoveredTier(null)}
+                        title={`Click to SELL into Bid at ${formatCurrency(bid.price)}`}
+                      >
+                        <div className="depth-bar-fill-bid" style={{ width: `${fillPct}%` }} />
+
+                        <div className="depth-cell-content mono">
+                          <span className="col-orders">
+                            {bid.orders}
+                            {bid.is_large_block && <span className="block-tag">BLOCK</span>}
+                          </span>
+                          <span className="col-qty right-align bold">{bid.qty.toLocaleString()}</span>
+                          <span className="col-cum right-align text-muted">{bid.cum_qty.toLocaleString()}</span>
+                          <span className="col-price right-align bold bid-price">
+                            {formatCurrency(bid.price)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="depth-table-body">
-                {bids.slice(0, depthLevels).map((bid, i) => {
-                  const fillPct = bid.fill_pct || Math.round((bid.qty / totalBidQty) * 100);
-                  const isHovered = hoveredTier?.price === bid.price && hoveredTier?.side === 'SELL';
+              {/* SELL COLUMN (Asks) */}
+              <div className="depth-column asks">
+                <div className="depth-table-header">
+                  <span className="th-price">ASK PRICE</span>
+                  <span className="th-cum">CUM QTY</span>
+                  <span className="th-qty right-align">QTY</span>
+                  <span className="th-orders right-align">ORDS</span>
+                </div>
 
-                  return (
-                    <div
-                      key={`bid-${i}`}
-                      className={`depth-row bid-row ${bid.is_large_block ? 'large-block' : ''} ${isHovered ? 'hovered' : ''}`}
-                      onClick={() => handlePriceClick(bid.price, 'SELL')}
-                      onMouseEnter={() => setHoveredTier({ price: bid.price, side: 'SELL' })}
-                      onMouseLeave={() => setHoveredTier(null)}
-                      title={`Click to SELL into Bid at ${formatCurrency(bid.price)}`}
-                    >
-                      <div className="depth-bar-fill-bid" style={{ width: `${fillPct}%` }} />
+                <div className="depth-table-body">
+                  {asks.slice(0, depthLevels).map((ask, i) => {
+                    const fillPct = ask.fill_pct || Math.round((ask.qty / Math.max(1, totalAskQty)) * 100);
+                    const isHovered = hoveredTier?.price === ask.price && hoveredTier?.side === 'BUY';
 
-                      <div className="depth-cell-content mono">
-                        <span className="col-orders">
-                          {bid.orders}
-                          {bid.is_large_block && <span className="block-tag">BLOCK</span>}
-                        </span>
-                        <span className="col-qty right-align bold">{bid.qty.toLocaleString()}</span>
-                        <span className="col-cum right-align text-muted">{bid.cum_qty.toLocaleString()}</span>
-                        <span className="col-price right-align bold bid-price">
-                          {formatCurrency(bid.price)}
-                        </span>
+                    return (
+                      <div
+                        key={`ask-${i}`}
+                        className={`depth-row ask-row ${ask.is_large_block ? 'large-block' : ''} ${isHovered ? 'hovered' : ''}`}
+                        onClick={() => handlePriceClick(ask.price, 'BUY')}
+                        onMouseEnter={() => setHoveredTier({ price: ask.price, side: 'BUY' })}
+                        onMouseLeave={() => setHoveredTier(null)}
+                        title={`Click to BUY from Ask at ${formatCurrency(ask.price)}`}
+                      >
+                        <div className="depth-bar-fill-ask" style={{ width: `${fillPct}%` }} />
+
+                        <div className="depth-cell-content mono">
+                          <span className="col-price bold ask-price">
+                            {formatCurrency(ask.price)}
+                          </span>
+                          <span className="col-cum text-muted">{ask.cum_qty.toLocaleString()}</span>
+                          <span className="col-qty right-align bold">{ask.qty.toLocaleString()}</span>
+                          <span className="col-orders right-align">
+                            {ask.is_large_block && <span className="block-tag ask">BLOCK</span>}
+                            {ask.orders}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
-
-            {/* SELL COLUMN (Asks) */}
-            <div className="depth-column asks">
-              <div className="depth-table-header">
-                <span className="th-price">ASK PRICE</span>
-                <span className="th-cum">CUM QTY</span>
-                <span className="th-qty right-align">QTY</span>
-                <span className="th-orders right-align">ORDS</span>
-              </div>
-
-              <div className="depth-table-body">
-                {asks.slice(0, depthLevels).map((ask, i) => {
-                  const fillPct = ask.fill_pct || Math.round((ask.qty / totalAskQty) * 100);
-                  const isHovered = hoveredTier?.price === ask.price && hoveredTier?.side === 'BUY';
-
-                  return (
-                    <div
-                      key={`ask-${i}`}
-                      className={`depth-row ask-row ${ask.is_large_block ? 'large-block' : ''} ${isHovered ? 'hovered' : ''}`}
-                      onClick={() => handlePriceClick(ask.price, 'BUY')}
-                      onMouseEnter={() => setHoveredTier({ price: ask.price, side: 'BUY' })}
-                      onMouseLeave={() => setHoveredTier(null)}
-                      title={`Click to BUY from Ask at ${formatCurrency(ask.price)}`}
-                    >
-                      <div className="depth-bar-fill-ask" style={{ width: `${fillPct}%` }} />
-
-                      <div className="depth-cell-content mono">
-                        <span className="col-price bold ask-price">
-                          {formatCurrency(ask.price)}
-                        </span>
-                        <span className="col-cum text-muted">{ask.cum_qty.toLocaleString()}</span>
-                        <span className="col-qty right-align bold">{ask.qty.toLocaleString()}</span>
-                        <span className="col-orders right-align">
-                          {ask.is_large_block && <span className="block-tag ask">BLOCK</span>}
-                          {ask.orders}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Book Midpoint & Spread Indicator Anchor */}
           <div className="depth-midpoint-bar mono">
             <div className="midpoint-item">
               <span className="text-muted">Best Bid: </span>
-              <strong style={{ color: 'var(--profit-green)' }}>{formatCurrency(bestBid)}</strong>
+              <strong style={{ color: 'var(--profit-green)' }}>{bestBid > 0 ? formatCurrency(bestBid) : '—'}</strong>
             </div>
             <div className="midpoint-item center">
               <span className="text-muted">Spread: </span>
-              <strong style={{ color: 'var(--text-primary)' }}>₹{spread.toFixed(2)}</strong>
-              <span style={{ fontSize: '10px', color: 'var(--accent-cyan)', marginLeft: '4px' }}>
-                ({spreadBps.toFixed(2)} bps)
-              </span>
+              <strong style={{ color: 'var(--text-primary)' }}>{hasBook ? `₹${spread.toFixed(2)}` : '—'}</strong>
+              {hasBook && (
+                <span style={{ fontSize: '10px', color: 'var(--accent-cyan)', marginLeft: '4px' }}>
+                  ({spreadBps.toFixed(2)} bps)
+                </span>
+              )}
             </div>
             <div className="midpoint-item right-align">
               <span className="text-muted">Best Ask: </span>
-              <strong style={{ color: 'var(--accent-rose)' }}>{formatCurrency(bestAsk)}</strong>
+              <strong style={{ color: 'var(--accent-rose)' }}>{bestAsk > 0 ? formatCurrency(bestAsk) : '—'}</strong>
             </div>
           </div>
         </div>
@@ -572,52 +603,58 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
       {/* ── View 2: Cumulative Liquidity Ladder ── */}
       {viewMode === 'ladder' && (
         <div className="depth-ladder-container">
-          <div className="ladder-header mono">
-            <span>PRICE</span>
-            <span>SIDE</span>
-            <span>TIER VOL</span>
-            <span>CUM QTY</span>
-            <span>CUM VAL</span>
-            <span className="right-align">ACTION</span>
-          </div>
-
-          <div className="ladder-scroll-list">
-            {/* Asks (reversed so highest ask is at top) */}
-            {[...asks.slice(0, depthLevels)].reverse().map((ask, i) => (
-              <div 
-                key={`l-ask-${i}`} 
-                className="ladder-row ask"
-                onClick={() => handlePriceClick(ask.price, 'BUY')}
-              >
-                <span className="mono bold ask-price">{formatCurrency(ask.price)}</span>
-                <span className="mono tag-ask">ASK</span>
-                <span className="mono bold">{ask.qty.toLocaleString()}</span>
-                <span className="mono text-muted">{ask.cum_qty.toLocaleString()}</span>
-                <span className="mono text-muted">₹{(ask.cum_val / 1e5).toFixed(2)}L</span>
-                <button type="button" className="ladder-action-btn buy">BUY @ ASK</button>
+          {!hasBook ? (
+            renderEmptyDepthNotice()
+          ) : (
+            <>
+              <div className="ladder-header mono">
+                <span>PRICE</span>
+                <span>SIDE</span>
+                <span>TIER VOL</span>
+                <span>CUM QTY</span>
+                <span>CUM VAL</span>
+                <span className="right-align">ACTION</span>
               </div>
-            ))}
 
-            <div className="ladder-spread-divider mono">
-              <span>SPREAD GAP: ₹{spread.toFixed(2)} · MIDPOINT: {formatCurrency(midPrice)}</span>
-            </div>
+              <div className="ladder-scroll-list">
+                {/* Asks (reversed so highest ask is at top) */}
+                {[...asks.slice(0, depthLevels)].reverse().map((ask, i) => (
+                  <div
+                    key={`l-ask-${i}`}
+                    className="ladder-row ask"
+                    onClick={() => handlePriceClick(ask.price, 'BUY')}
+                  >
+                    <span className="mono bold ask-price">{formatCurrency(ask.price)}</span>
+                    <span className="mono tag-ask">ASK</span>
+                    <span className="mono bold">{ask.qty.toLocaleString()}</span>
+                    <span className="mono text-muted">{ask.cum_qty.toLocaleString()}</span>
+                    <span className="mono text-muted">₹{(ask.cum_val / 1e5).toFixed(2)}L</span>
+                    <button type="button" className="ladder-action-btn buy">BUY @ ASK</button>
+                  </div>
+                ))}
 
-            {/* Bids */}
-            {bids.slice(0, depthLevels).map((bid, i) => (
-              <div 
-                key={`l-bid-${i}`} 
-                className="ladder-row bid"
-                onClick={() => handlePriceClick(bid.price, 'SELL')}
-              >
-                <span className="mono bold bid-price">{formatCurrency(bid.price)}</span>
-                <span className="mono tag-bid">BID</span>
-                <span className="mono bold">{bid.qty.toLocaleString()}</span>
-                <span className="mono text-muted">{bid.cum_qty.toLocaleString()}</span>
-                <span className="mono text-muted">₹{(bid.cum_val / 1e5).toFixed(2)}L</span>
-                <button type="button" className="ladder-action-btn sell">SELL @ BID</button>
+                <div className="ladder-spread-divider mono">
+                  <span>SPREAD GAP: ₹{spread.toFixed(2)} · MIDPOINT: {formatCurrency(midPrice)}</span>
+                </div>
+
+                {/* Bids */}
+                {bids.slice(0, depthLevels).map((bid, i) => (
+                  <div
+                    key={`l-bid-${i}`}
+                    className="ladder-row bid"
+                    onClick={() => handlePriceClick(bid.price, 'SELL')}
+                  >
+                    <span className="mono bold bid-price">{formatCurrency(bid.price)}</span>
+                    <span className="mono tag-bid">BID</span>
+                    <span className="mono bold">{bid.qty.toLocaleString()}</span>
+                    <span className="mono text-muted">{bid.cum_qty.toLocaleString()}</span>
+                    <span className="mono text-muted">₹{(bid.cum_val / 1e5).toFixed(2)}L</span>
+                    <button type="button" className="ladder-action-btn sell">SELL @ BID</button>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </div>
       )}
 

@@ -4,6 +4,8 @@ from typing import List, Dict, Any, Optional
 import datetime
 import logging
 import asyncio
+import threading
+import time
 from enum import Enum
 from .base import (
     BrokerClient, Holding, Position, Order, MarginInfo, Quote,
@@ -29,6 +31,14 @@ class ZerodhaClient(BrokerClient):
         self._console = None      # VaultraConsole instance after login (optional)
         self._lock = None
         self._last_auth_time = 0.0
+        self._ticker = None
+        self._ticker_lock = threading.Lock()
+        self._ticker_connected = False
+        self._ticker_subscribed: set[int] = set()
+        self._ticker_ticks: Dict[int, Dict[str, Any]] = {}
+        self._ticker_tick_event = threading.Event()
+        self._token_cache: Dict[str, Dict[str, int]] = {}
+        self._token_cache_ts: Dict[str, float] = {}
 
     @property
     def auth_lock(self) -> asyncio.Lock:
@@ -77,6 +87,8 @@ class ZerodhaClient(BrokerClient):
                     session.login(user_id=user_id, password=password, totp_value=totp_code)
                     return session
 
+                # Reset any prior KiteTicker connection without stopping the global Twisted reactor
+                self._reset_ticker()
                 self.kite = await asyncio.to_thread(_login)
                 self.state = ZerodhaAuthState.AUTHENTICATED
                 self._authenticated = True
@@ -576,42 +588,216 @@ class ZerodhaClient(BrokerClient):
             logger.error(f"Error fetching Zerodha orders for {self.account_id}: {e}")
             return []
 
+    def _reset_ticker(self) -> None:
+        """Close the current KiteTicker WebSocket without stopping Twisted's global reactor."""
+        with self._ticker_lock:
+            t = self._ticker
+            self._ticker = None
+            self._ticker_connected = False
+            self._ticker_subscribed.clear()
+            self._ticker_ticks.clear()
+        if t:
+            try:
+                t.close()
+            except Exception:
+                pass
+
+    def _resolve_exchange_tokens_sync(self, exchange: str) -> Dict[str, int]:
+        """Load and cache {TRADINGSYMBOL: instrument_token} map for an exchange."""
+        now = time.time()
+        cached = self._token_cache.get(exchange)
+        if cached and (now - self._token_cache_ts.get(exchange, 0.0)) < 3600.0:
+            return cached
+        if not self.kite:
+            return cached or {}
+        try:
+            rows = self.kite.instruments(exchange) or []
+            sym_map: Dict[str, int] = {}
+            for r in rows:
+                tsym = str(r.get("tradingsymbol", "")).upper().strip()
+                tok = r.get("instrument_token")
+                if tsym and tok:
+                    sym_map[tsym] = int(tok)
+            if sym_map:
+                self._token_cache[exchange] = sym_map
+                self._token_cache_ts[exchange] = now
+            return sym_map
+        except Exception as e:
+            logger.debug(f"Instrument token load failed for {exchange}: {e}")
+            return cached or {}
+
+    def _fetch_ticker_quotes_sync(self, resolved_pairs: List[tuple]) -> Dict[str, Quote]:
+        """Lazy Kite WebSocket (MODE_FULL) quote & L2 depth fallback for enctoken sessions."""
+        if not self.kite or not getattr(self.kite, "enc_token", None):
+            return {}
+
+        token_by_req: List[tuple] = []
+        for orig_s, exch, sym in resolved_pairs:
+            tok_map = self._resolve_exchange_tokens_sync(exch)
+            tok = tok_map.get(sym.upper())
+            if tok:
+                token_by_req.append((orig_s, exch, sym, tok))
+
+        if not token_by_req:
+            return {}
+
+        tokens = [item[3] for item in token_by_req]
+        ticker_to_start = None
+        newly_added: List[int] = []
+
+        with self._ticker_lock:
+            if self._ticker is None:
+                ticker = self.kite.get_ticker()
+                # KiteTicker runs callbacks on Twisted's daemon thread
+                def _on_connect(ws, _resp):
+                    with self._ticker_lock:
+                        self._ticker_connected = True
+                        sub = list(self._ticker_subscribed)
+                    if sub:
+                        ws.subscribe(sub)
+                        ws.set_mode(ws.MODE_FULL, sub)
+
+                def _on_ticks(_ws, ticks):
+                    if not ticks:
+                        return
+                    with self._ticker_lock:
+                        for tk in ticks:
+                            itok = tk.get("instrument_token")
+                            if itok is not None:
+                                self._ticker_ticks[int(itok)] = tk
+                    self._ticker_tick_event.set()
+
+                def _on_close(_ws, _code, _reason):
+                    with self._ticker_lock:
+                        self._ticker_connected = False
+
+                def _on_error(_ws, code, reason):
+                    logger.debug(f"KiteTicker error ({self.account_id}): {code} {reason}")
+                    with self._ticker_lock:
+                        self._ticker_connected = False
+
+                ticker.on_connect = _on_connect
+                ticker.on_ticks = _on_ticks
+                ticker.on_close = _on_close
+                ticker.on_error = _on_error
+                self._ticker = ticker
+                ticker_to_start = ticker
+
+            for tok in tokens:
+                if tok not in self._ticker_subscribed:
+                    self._ticker_subscribed.add(tok)
+                    newly_added.append(tok)
+
+            active_ticker = self._ticker
+            is_conn = self._ticker_connected
+
+        if ticker_to_start is not None:
+            try:
+                ticker_to_start.connect(threaded=True)
+            except Exception as e:
+                logger.debug(f"KiteTicker connect error ({self.account_id}): {e}")
+                self._reset_ticker()
+                return {}
+        elif newly_added and active_ticker and is_conn:
+            try:
+                active_ticker.subscribe(newly_added)
+                active_ticker.set_mode(active_ticker.MODE_FULL, newly_added)
+            except Exception as e:
+                logger.debug(f"KiteTicker subscribe error ({self.account_id}): {e}")
+
+        # Wait briefly (<= 2.5s) if any requested token has no cached tick yet
+        with self._ticker_lock:
+            missing = [t for t in tokens if t not in self._ticker_ticks]
+        if missing:
+            deadline = time.time() + 2.5
+            while time.time() < deadline:
+                self._ticker_tick_event.clear()
+                with self._ticker_lock:
+                    if all(t in self._ticker_ticks for t in tokens):
+                        break
+                self._ticker_tick_event.wait(timeout=0.25)
+
+        result: Dict[str, Quote] = {}
+        with self._ticker_lock:
+            for orig_s, _exch, sym, tok in token_by_req:
+                tk = self._ticker_ticks.get(tok)
+                if not tk:
+                    continue
+                ltp = float(tk.get("last_price", 0.0) or 0.0)
+                ohlc = tk.get("ohlc", {}) or {}
+                close_p = float(ohlc.get("close", 0.0) or 0.0)
+                raw_chg = tk.get("change")
+                if raw_chg is not None:
+                    chg_pct = float(raw_chg)
+                elif close_p > 0:
+                    chg_pct = ((ltp - close_p) / close_p) * 100.0
+                else:
+                    chg_pct = 0.0
+
+                q_obj = Quote(
+                    symbol=sym.upper(),
+                    ltp=ltp,
+                    open=float(ohlc.get("open", 0.0) or 0.0),
+                    high=float(ohlc.get("high", 0.0) or 0.0),
+                    low=float(ohlc.get("low", 0.0) or 0.0),
+                    close=close_p,
+                    volume=int(tk.get("volume_traded", 0) or tk.get("volume", 0) or 0),
+                    change_pct=round(chg_pct, 2),
+                    depth=tk.get("depth"),
+                    buy_quantity=int(tk.get("total_buy_quantity", 0) or 0),
+                    sell_quantity=int(tk.get("total_sell_quantity", 0) or 0),
+                )
+                result[sym.upper()] = q_obj
+                orig_u = orig_s.split(":")[-1].upper()
+                if orig_u and orig_u not in result:
+                    result[orig_u] = q_obj
+        return result
+
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:
         if not symbols:
             return {}
+        from market_data.symbols import resolve_symbol_exchange
+
+        resolved_pairs = [(s, *resolve_symbol_exchange(s)) for s in symbols]
+        nse_symbols = [f"{exch}:{sym}" for _, exch, sym in resolved_pairs]
+        result: Dict[str, Quote] = {}
         try:
-            nse_symbols = [s if ":" in s else f"NSE:{s.upper()}" for s in symbols]
             raw_quotes = await self._execute_kite("quote", *nse_symbols)
-            if not raw_quotes:
-                return {}
-            result = {}
-            for sym in symbols:
-                base_sym = sym.split(":")[-1].upper()
-                matched_key = next((k for k in raw_quotes if k.split(":")[-1].upper() == base_sym), None)
-                if matched_key and matched_key in raw_quotes:
-                    q = raw_quotes[matched_key]
-                    ltp = float(q.get("last_price", 0.0))
-                    ohlc = q.get("ohlc", {})
-                    open_p = float(ohlc.get("open", 0.0))
-                    high_p = float(ohlc.get("high", 0.0))
-                    low_p  = float(ohlc.get("low", 0.0))
-                    close_p = float(ohlc.get("close", 0.0))
-                    chg_pct = ((ltp - close_p) / close_p * 100) if close_p > 0 else 0.0
-                    result[base_sym] = Quote(
-                        symbol=base_sym, ltp=ltp,
-                        open=open_p, high=high_p, low=low_p, close=close_p,
-                        volume=int(q.get("volume", 0)),
-                        change_pct=round(chg_pct, 2),
-                        depth=q.get("depth"),
-                        buy_quantity=int(q.get("buy_quantity", 0)),
-                        sell_quantity=int(q.get("sell_quantity", 0)),
-                        lower_circuit_limit=float(q.get("lower_circuit_limit", 0.0)),
-                        upper_circuit_limit=float(q.get("upper_circuit_limit", 0.0))
-                    )
-            return result
+            if raw_quotes:
+                for orig_s, _, base_sym in resolved_pairs:
+                    matched_key = next((k for k in raw_quotes if k.split(":")[-1].upper() == base_sym), None)
+                    if matched_key and matched_key in raw_quotes:
+                        q = raw_quotes[matched_key]
+                        ltp = float(q.get("last_price", 0.0))
+                        ohlc = q.get("ohlc", {})
+                        open_p = float(ohlc.get("open", 0.0))
+                        high_p = float(ohlc.get("high", 0.0))
+                        low_p  = float(ohlc.get("low", 0.0))
+                        close_p = float(ohlc.get("close", 0.0))
+                        chg_pct = ((ltp - close_p) / close_p * 100) if close_p > 0 else 0.0
+                        q_obj = Quote(
+                            symbol=base_sym, ltp=ltp,
+                            open=open_p, high=high_p, low=low_p, close=close_p,
+                            volume=int(q.get("volume", 0)),
+                            change_pct=round(chg_pct, 2),
+                            depth=q.get("depth"),
+                            buy_quantity=int(q.get("buy_quantity", 0)),
+                            sell_quantity=int(q.get("sell_quantity", 0)),
+                            lower_circuit_limit=float(q.get("lower_circuit_limit", 0.0)),
+                            upper_circuit_limit=float(q.get("upper_circuit_limit", 0.0))
+                        )
+                        result[base_sym] = q_obj
+                        orig_u = orig_s.split(":")[-1].upper()
+                        if orig_u and orig_u not in result:
+                            result[orig_u] = q_obj
         except Exception as e:
-            logger.error(f"Error fetching Zerodha quotes for {self.account_id}: {e}")
-            return {}
+            logger.debug(f"Kite REST quote unavailable for {self.account_id} ({e}); falling back to KiteTicker MODE_FULL")
+
+        missing_pairs = [p for p in resolved_pairs if p[2] not in result and p[0].split(":")[-1].upper() not in result]
+        if missing_pairs and self.is_authenticated and self.kite:
+            ticker_quotes = await asyncio.to_thread(self._fetch_ticker_quotes_sync, missing_pairs)
+            result.update(ticker_quotes)
+        return result
 
     # ── Extended capabilities via kite_ext ───────────────────────────────────
 
