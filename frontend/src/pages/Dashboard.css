@@ -110,7 +110,7 @@
 }
 
 .dashboard-hero-title {
-  font-family: "Outfit", var(--font-display, sans-serif);
+  font-family: var(--font-display, "Outfit", sans-serif);
   font-size: clamp(19px, 2vw, 24px);
   font-weight: 800;
   line-height: 1.15;
@@ -301,7 +301,7 @@
 }
 
 .dashboard-section-heading {
-  font-family: "Outfit", var(--font-display, sans-serif);
+  font-family: var(--font-display, "Outfit", sans-serif);
   font-size: 20px;
   font-weight: 700;
   color: var(--text-primary, #f1f5f9);

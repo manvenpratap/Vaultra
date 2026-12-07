@@ -97,7 +97,7 @@
 }
 
 .reports-hero-title {
-  font-family: "Outfit", var(--font-display, sans-serif);
+  font-family: var(--font-display, "Outfit", sans-serif);
   font-size: clamp(19px, 2vw, 24px);
   font-weight: 800;
   line-height: 1.15;

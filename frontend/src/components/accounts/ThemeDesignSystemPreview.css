@@ -3,17 +3,17 @@
 /* Hallmark · answered F7 · distinct architectural geometric radius profiles per philosophy */
 
 :root {
-  --prev-dusk-bg-top: #0e1524;
-  --prev-dusk-bg-bot: #080c14;
-  --prev-dusk-border: rgba(99, 102, 241, 0.28);
-  --prev-dusk-text: #f1f5f9;
-  --prev-dusk-border-subtle: rgba(255, 255, 255, 0.06);
-  --prev-dusk-muted: #94a3b8;
-  --prev-dusk-dim: #94a3b8;
-  --prev-dusk-cyan: #22d3ee;
-  --prev-dusk-accent: #818cf8;
-  --prev-dusk-accent-hi: #a5b4fc;
-  --prev-dusk-accent-bg: rgba(99, 102, 241, 0.12);
+  --prev-dusk-bg-top: #15172a;
+  --prev-dusk-bg-bot: #0d0f1c;
+  --prev-dusk-border: rgba(245, 158, 11, 0.30);
+  --prev-dusk-text: #f4f3ff;
+  --prev-dusk-border-subtle: rgba(165, 164, 194, 0.12);
+  --prev-dusk-muted: #b3b2d1;
+  --prev-dusk-dim: #9695b8;
+  --prev-dusk-cyan: #93a8e8;
+  --prev-dusk-accent: #f59e0b;
+  --prev-dusk-accent-hi: #fbbf24;
+  --prev-dusk-accent-bg: rgba(245, 158, 11, 0.14);
   --prev-dusk-gain: #34d399;
   --prev-dusk-gain-bg: rgba(16, 185, 129, 0.12);
   --prev-dusk-gain-border: rgba(16, 185, 129, 0.28);
@@ -38,14 +38,14 @@
   --prev-bbg-loss: #ff3333;
   --prev-bbg-key-border: rgba(255, 183, 3, 0.4);
 
-  --prev-zen-bg: #000000;
-  --prev-zen-surface: #141416;
-  --prev-zen-border: rgba(255, 255, 255, 0.14);
-  --prev-zen-accent: #0066cc;
-  --prev-zen-accent-hi: #409cff;
-  --prev-zen-accent-deep: #0062cc;
-  --prev-zen-accent-bg: rgba(10, 132, 255, 0.14);
-  --prev-zen-accent-border: rgba(10, 132, 255, 0.35);
+  --prev-zen-bg: rgba(10, 16, 28, 0.72);
+  --prev-zen-surface: rgba(255, 255, 255, 0.075);
+  --prev-zen-border: rgba(255, 255, 255, 0.18);
+  --prev-zen-accent: #5ac8fa;
+  --prev-zen-accent-hi: #8ad9fc;
+  --prev-zen-accent-deep: #0a84ff;
+  --prev-zen-accent-bg: rgba(90, 200, 250, 0.16);
+  --prev-zen-accent-border: rgba(90, 200, 250, 0.36);
   --prev-zen-secondary: #64d2ff;
   --prev-zen-text: #f5f5f7;
   --prev-zen-gain: #30d158;
@@ -75,24 +75,24 @@
   --prev-shadow-swiss: none;
   --prev-swiss-grid: none;
 
-  --prev-light-bg: #fcfdfe;
-  --prev-light-surface: #f9fafc;
-  --prev-light-border: #cbd5e1;
-  --prev-light-border-subtle: #e2e8f0;
-  --prev-light-text: #0e172a;
-  --prev-light-muted: #475569;
-  --prev-light-body: #334155;
-  --prev-light-accent: #1d4ed8;
-  --prev-light-accent-bg: #eff6ff;
-  --prev-light-accent-border: #bfdbfe;
-  --prev-light-gain: #047857;
-  --prev-light-gain-bg: #ecfdf5;
-  --prev-light-gain-border: #a7f3d0;
-  --prev-shadow-light: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 24px -4px rgba(15, 23, 42, 0.08);
-  --prev-light-btn-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+  --prev-light-bg: #f4ede2;
+  --prev-light-surface: #fbf8f2;
+  --prev-light-border: rgba(28, 25, 23, 0.22);
+  --prev-light-border-subtle: rgba(28, 25, 23, 0.12);
+  --prev-light-text: #1c1917;
+  --prev-light-muted: #665c53;
+  --prev-light-body: #4a423b;
+  --prev-light-accent: #7c1d26;
+  --prev-light-accent-bg: rgba(124, 29, 38, 0.10);
+  --prev-light-accent-border: rgba(124, 29, 38, 0.28);
+  --prev-light-gain: #1b6b47;
+  --prev-light-gain-bg: rgba(27, 107, 71, 0.10);
+  --prev-light-gain-border: rgba(27, 107, 71, 0.28);
+  --prev-shadow-light: 0 1px 3px rgba(28, 25, 23, 0.08), 0 8px 18px -4px rgba(28, 25, 23, 0.09);
+  --prev-light-btn-shadow: 0 2px 6px rgba(124, 29, 38, 0.25);
 
-  --prev-font-display: var(--font-display, "Wix Madefor Display", sans-serif);
-  --prev-font-body: var(--font-body, "Wix Madefor Text", sans-serif);
+  --prev-font-display: var(--font-display, "Newsreader", Georgia, serif);
+  --prev-font-body: var(--font-body, "Newsreader", Georgia, serif);
   --prev-font-mono: var(--font-mono, "JetBrains Mono", monospace);
   --prev-font-terminal: 'IBM Plex Mono', monospace;
   --prev-font-swiss: "Helvetica Neue", Helvetica, Arial, sans-serif;

@@ -21,7 +21,7 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
           {/* Mini App Nav */}
           <div className="dusk-chrome-bar">
             <div className="dusk-branch-tag">
-              <Zap size={compact ? 9 : 11} style={{ color: '#818cf8' }} />
+              <Zap size={compact ? 9 : 11} style={{ color: '#f59e0b' }} />
               <span>VAULTRA // COCKPIT</span>
             </div>
             <span className="dusk-pr-badge">5 VAULTS</span>
@@ -43,12 +43,12 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             <svg viewBox="0 0 160 28" className="sys-spark-svg" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="dusk-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
               <path d="M 0 24 Q 40 22 75 14 T 160 4 L 160 28 L 0 28 Z" fill="url(#dusk-grad)" />
-              <path d="M 0 24 Q 40 22 75 14 T 160 4" fill="none" stroke="#6366f1" strokeWidth="1.75" />
+              <path d="M 0 24 Q 40 22 75 14 T 160 4" fill="none" stroke="#f59e0b" strokeWidth="1.75" />
             </svg>
           </div>
 
@@ -98,12 +98,12 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             <svg viewBox="0 0 160 28" className="sys-spark-svg" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="zen-apple-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0a84ff" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#0a84ff" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#5ac8fa" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#5ac8fa" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
               <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4 L 160 28 L 0 28 Z" fill="url(#zen-apple-grad)" />
-              <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4" fill="none" stroke="#0a84ff" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4" fill="none" stroke="#5ac8fa" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
           </div>
 
@@ -151,12 +151,12 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             <svg viewBox="0 0 160 28" className="sys-spark-svg" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="light-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#7c1d26" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#7c1d26" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
               <path d="M 0 24 C 35 22, 60 16, 95 16 C 125 16, 140 8, 160 5 L 160 28 L 0 28 Z" fill="url(#light-grad)" />
-              <path d="M 0 24 C 35 22, 60 16, 95 16 C 125 16, 140 8, 160 5" fill="none" stroke="#2563eb" strokeWidth="2" />
+              <path d="M 0 24 C 35 22, 60 16, 95 16 C 125 16, 140 8, 160 5" fill="none" stroke="#7c1d26" strokeWidth="2" />
             </svg>
           </div>
 

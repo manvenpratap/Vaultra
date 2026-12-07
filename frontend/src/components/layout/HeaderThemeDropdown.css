@@ -34,33 +34,33 @@
   --hdr-light-card-selected-border: var(--color-accent);
   --hdr-font-mono: var(--font-mono, monospace);
 
-  --hdr-specimen-dusk-bg: #0d131f;
-  --hdr-specimen-dusk-border: rgba(99, 102, 241, 0.28);
-  --hdr-specimen-dusk-active: #5b5ff0;
-  --hdr-specimen-dusk-shadow: 0 0 12px rgba(99, 102, 241, 0.35);
+  --hdr-specimen-dusk-bg: #15172a;
+  --hdr-specimen-dusk-border: rgba(245, 158, 11, 0.30);
+  --hdr-specimen-dusk-active: #f59e0b;
+  --hdr-specimen-dusk-shadow: 0 0 14px rgba(245, 158, 11, 0.28);
 
-  --hdr-specimen-zen-bg: #000000;
-  --hdr-specimen-zen-border: rgba(255, 255, 255, 0.14);
-  --hdr-specimen-zen-shadow: 0 4px 20px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --hdr-specimen-zen-active: #0a84ff;
-  --hdr-specimen-zen-active-shadow: 0 0 18px rgba(10, 132, 255, 0.45);
+  --hdr-specimen-zen-bg: rgba(16, 22, 36, 0.72);
+  --hdr-specimen-zen-border: rgba(255, 255, 255, 0.18);
+  --hdr-specimen-zen-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  --hdr-specimen-zen-active: #5ac8fa;
+  --hdr-specimen-zen-active-shadow: 0 0 18px rgba(90, 200, 250, 0.38);
 
   --hdr-font-swiss: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
-  --hdr-specimen-light-bg: #fcfdfe;
-  --hdr-specimen-light-surface: #f6f8fb;
-  --hdr-specimen-light-border: var(--text-primary);
-  --hdr-specimen-light-text: #111827;
-  --hdr-specimen-light-body: var(--text-secondary);
-  --hdr-specimen-light-muted: var(--text-muted);
-  --hdr-specimen-light-dim: #637286;
-  --hdr-specimen-light-active: var(--color-accent);
-  --hdr-specimen-light-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
-  --hdr-specimen-light-active-shadow: 0 0 14px rgba(37, 99, 235, 0.25);
+  --hdr-specimen-light-bg: #fbf8f2;
+  --hdr-specimen-light-surface: #f4ede2;
+  --hdr-specimen-light-border: rgba(28, 25, 23, 0.25);
+  --hdr-specimen-light-text: #1c1917;
+  --hdr-specimen-light-body: #4a423b;
+  --hdr-specimen-light-muted: #665c53;
+  --hdr-specimen-light-dim: #665c53;
+  --hdr-specimen-light-active: #7c1d26;
+  --hdr-specimen-light-shadow: 0 4px 16px rgba(28, 25, 23, 0.10);
+  --hdr-specimen-light-active-shadow: 0 0 12px rgba(124, 29, 38, 0.22);
 
   --hdr-font-terminal: 'IBM Plex Mono', monospace;
   --hdr-font-swiss: 'Space Grotesk', sans-serif;
-  --hdr-font-display: 'Wix Madefor Display', Georgia, serif;
+  --hdr-font-display: 'Newsreader', Georgia, serif;
 }
 
 .header-theme-dropdown-wrap {

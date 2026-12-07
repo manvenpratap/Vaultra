@@ -23,9 +23,9 @@ const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
 };
 
 const PHILOSOPHY_STREAM = [
-  { id: 'dusk', tag: 'LINEAR QUANT', role: 'Systematic Algo Desk', focus: 'Hairline 8px Micro-Radii & Pro-Rata Apportionment' },
-  { id: 'zen', tag: 'APPLE HIG', role: 'Cupertino Design System', focus: 'Liquid Specular Glass, SF Pro Optical Typography & Continuous Squircles' },
-  { id: 'light', tag: 'DAYLIGHT & CFO', role: 'Statutory Audit & Accounting', focus: 'Crisp Paper Surfaces, Tabular Numerics & Cash-Flow Statements' }
+  { id: 'dusk', tag: 'LINEAR AMBER', role: 'Cosmic Indigo Desk', focus: 'Midnight Indigo Surfaces, Solar Amber Signals & Precision Grid' },
+  { id: 'zen', tag: 'APPLE GLASS', role: 'Liquid Glassmorphism', focus: 'Frosted Translucent Materials, Specular Catchlights & Continuous Squircles' },
+  { id: 'light', tag: 'FT PRESS', role: 'Broadsheet & Statutory Print', focus: 'Cotton Vellum Paper, Imperial Claret & Newsreader Newspaper Typography' }
 ];
 
 const THEME_ORDER: ThemeMode[] = ['dusk', 'zen', 'light'];
