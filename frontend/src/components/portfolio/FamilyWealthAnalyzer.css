@@ -64,11 +64,18 @@
   border-radius: var(--card-radius, 14px);
   padding: 24px;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 24px;
   align-items: center;
   position: relative;
   overflow: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.fa-hero-card > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .fa-hero-card::before {
@@ -133,6 +140,8 @@
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
   padding: 10px 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .fa-stat-label {
@@ -1229,13 +1238,25 @@
     grid-template-columns: 1fr;
   }
   .fa-hero-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 16px;
   }
   .fa-hero-val {
-    font-size: 28px;
+    font-size: 26px;
   }
   .fa-hero-substats {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .fa-hero-card {
+    padding: 14px;
+  }
+  .fa-hero-substats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

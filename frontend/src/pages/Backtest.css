@@ -639,9 +639,12 @@
 
 .monthly-matrix-grid {
   display: grid;
-  grid-template-columns: repeat(13, 1fr);
+  grid-template-columns: minmax(52px, 1fr) repeat(12, minmax(38px, 1fr));
   gap: 4px;
   margin-top: 8px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .matrix-cell {
@@ -3166,5 +3169,8 @@
 @media (max-width: 768px) {
   .bt-meta-audit-strip {
     flex-direction: column;
+  }
+  .inferred-noise-metrics {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

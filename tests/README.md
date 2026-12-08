@@ -9,6 +9,7 @@ Old UI/layout/theme visual audit modules (`test_02`–`test_05`, `test_mobile_ve
 | [test_01_workstation_guides.py](./test_01_workstation_guides.py) | Verifies contextual documentation guide registry, workflow/architecture diagrams, numerical formulas, worked INR calculations, and live inline/header guide modals. |
 | [test_02_mobile_tab_bar.py](./test_02_mobile_tab_bar.py) | Verifies `.mobile-tab-bar` mounts outside `.app-layout` (`position: fixed`, `bottom: 0`, full viewport width) and remains visible and fixed to the bottom of the screen during scroll. |
 | [test_03_watchlist_progressive_disclosure.py](./test_03_watchlist_progressive_disclosure.py) | Verifies `WatchlistManager` collapses category filters, watchlist switcher grid, search box, column view modes (`Price/Range/Volume/52W`), sort dropdown, and list actions by default, reveals them on demand, and dismisses cleanly on `Escape` / outside click. |
+| [test_04_responsive_layout_guard.py](./test_04_responsive_layout_guard.py) | Verifies zero horizontal overflow (`documentElement`/`.main-content`), zero clipped `.glass-card`/`.mf-overlap-card`/`.fa-hero-card`/`.vault-state-card`, zero squashed header breadcrumbs, and zero console errors across `375×812`, `390×844`, `820×1024`, and `1280×800` viewports. |
 
 ## Backend Quantitative, Execution & Statutory Compliance Tests (`backend/tests/`)
 
@@ -22,8 +23,8 @@ Organized across **26 targeted pytest modules** runnable via `.venv/bin/pytest` 
 # Compact pipeline summary test run
 ./pipeline.sh test --summary
 
-# Frontend Playwright suite (tests 01..05)
-.venv/bin/python -m unittest tests/test_01_workstation_guides.py tests/test_02_sidebar_fold_collapse.py tests/test_03_mobile_first_audit.py tests/test_04_visual_playwright_verification.py tests/test_05_daily_pnl_summary.py -v
+# Frontend Playwright suite (tests 01..04)
+.venv/bin/python -m unittest tests/test_01_workstation_guides.py tests/test_02_mobile_tab_bar.py tests/test_03_watchlist_progressive_disclosure.py tests/test_04_responsive_layout_guard.py -v
 
 # Backend Awesome-Quant & core quant pytest suite
 .venv/bin/pytest backend/tests/test_awesome_quant_upgrades.py backend/tests/test_quant_analytics.py backend/tests/test_options_suite.py backend/tests/test_algo_guardrails.py backend/tests/test_algo_scheduler.py backend/tests/test_markov_regime.py backend/tests/test_quant_features_and_brain.py -q

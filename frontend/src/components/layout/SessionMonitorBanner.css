@@ -519,6 +519,12 @@
   }
 }
 
+@media (max-width: 440px) {
+  .banner-min-actions .banner-btn-secondary {
+    display: none;
+  }
+}
+
 /* ── Touch Target Sizing (Coarse Pointer & Mobile) ───────────────────────── */
 @media (pointer: coarse), (max-width: 768px) {
   .banner-min-trigger,

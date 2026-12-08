@@ -1036,6 +1036,11 @@
     display: none;
   }
 
+  .drawer-telemetry-banner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
   .drawer-actions-row {
     width: 100%;
     display: flex;

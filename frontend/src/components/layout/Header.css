@@ -228,6 +228,10 @@
 }
 
 .pulse-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-primary, #ffffff);
@@ -828,9 +832,39 @@
 }
 
 /* ── 7. Responsive Breakpoints ────────────────────────────────────────────── */
+@media (max-width: 1320px) {
+  .header-scope-badge {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .header-guide-btn {
+    width: 32px;
+    padding: 0;
+  }
+  .header-guide-label {
+    display: none;
+  }
+  .header-utility-btn[aria-label="Connect Mobile Safari"] {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) {
   .header-scope-badge {
     display: none;
+  }
+  .pulse-market-label,
+  .pulse-score-pill {
+    display: none;
+  }
+  .header-quicktrade-btn .quicktrade-text {
+    display: none;
+  }
+  .header-quicktrade-btn {
+    width: 32px;
+    padding: 0;
   }
   .pulse-popover-grid {
     grid-template-columns: 1fr;
@@ -920,7 +954,7 @@
   .header-page-title {
     font-size: 13.5px;
     flex-shrink: 1;
-    min-width: 0;
+    min-width: 48px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -939,6 +973,7 @@
     padding: 0 7px;
     gap: 4px;
     font-size: 10.5px;
+    max-width: 108px;
   }
 
   .pulse-score-pill {
@@ -967,6 +1002,29 @@
 
   .header-quicktrade-btn svg {
     margin: auto;
+  }
+}
+
+@media (max-width: 440px) {
+  .header-page-title {
+    font-size: 13px;
+  }
+  .header-pulse-capsule {
+    padding: 0 6px;
+    gap: 3px;
+    max-width: 92px;
+  }
+  .pulse-chevron {
+    display: none;
+  }
+  .header-utility-btn,
+  .header-guide-btn {
+    width: 26px;
+    height: 26px;
+  }
+  .header-quicktrade-btn {
+    width: 28px;
+    height: 28px;
   }
 }
 

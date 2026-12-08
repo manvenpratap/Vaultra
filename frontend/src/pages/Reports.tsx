@@ -4277,7 +4277,8 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '8px', alignItems: 'flex-end', height: '148px', padding: '10px 0' }}>
+                    <div style={{ width: '100%', overflowX: 'auto', paddingBottom: '4px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(42px, 1fr))', minWidth: '560px', gap: '8px', alignItems: 'flex-end', height: '148px', padding: '10px 0' }}>
                       {dividendData.monthly_schedule.map((m: any, idx: number) => {
                         const maxAmt = Math.max(...dividendData.monthly_schedule.map((s: any) => s.projected_amount || 1), 1000);
                         const heightPct = Math.max(8, Math.round(((m.projected_amount || 0) / maxAmt) * 100));
@@ -4321,6 +4322,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                           </div>
                         );
                       })}
+                      </div>
                     </div>
                   </div>
                 )}

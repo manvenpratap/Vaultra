@@ -204,7 +204,7 @@
 
 .alpha-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 16px;
 }
 
@@ -805,6 +805,12 @@
 .alpha-johansen-sub {
   font-size: 11px;
   color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .alpha-levels-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 

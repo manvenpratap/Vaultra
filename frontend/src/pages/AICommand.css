@@ -936,7 +936,7 @@
 /* ── Active AI Signal Cards Grid & Component Styles ── */
 .signal-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 16px;
   margin-bottom: 28px;
   width: 100%;
@@ -1404,7 +1404,7 @@
 
 .ai-desks-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 14px;
 }
 

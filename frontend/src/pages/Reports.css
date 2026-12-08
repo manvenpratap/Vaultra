@@ -708,7 +708,7 @@
 /* ── Account Break-Up Cards Grid ─────────────────────────────────────────── */
 .harvest-account-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 20px;
 }
 
@@ -1008,6 +1008,8 @@
 .harvest-filter-group {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 6px;
 }
 
@@ -1021,6 +1023,8 @@
 
 .harvest-filter-pills {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 3px;
   background: var(--bg-surface);
   padding: 2px;
@@ -2317,4 +2321,11 @@
 .trade-mode-notice-banner button:hover {
   background: rgba(245, 158, 11, 0.22);
   border-color: var(--accent-amber);
+}
+
+@media (max-width: 640px) {
+  .harvest-card-stats-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
 }

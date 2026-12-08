@@ -762,7 +762,7 @@
 /* ── Cards Grid ─────────────────────────────────────────────────────────── */
 .algo-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 16px;
 }
 
@@ -1458,6 +1458,12 @@
   }
   .modal-stats-bar {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .card-stats-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .algo-style-segmented {
+    grid-template-columns: minmax(0, 1fr);
   }
   .regime-cols {
     grid-template-columns: 1fr;
