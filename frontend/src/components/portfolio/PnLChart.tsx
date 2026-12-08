@@ -153,8 +153,11 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
         highDate: todayLabel,
         low: liveVal,
         lowDate: todayLabel,
+        highIdx: 0,
         investedBasis: liveInv,
         unrealizedAlpha: livePnl,
+        alphaPct: livePct,
+        rangePosPct: 100,
         cagr: 0,
         startDate: todayLabel,
         endDate: todayLabel
@@ -170,13 +173,15 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
 
     let high = -Infinity;
     let highDate = '';
+    let highIdx = 0;
     let low = Infinity;
     let lowDate = '';
 
-    filteredPoints.forEach(pt => {
+    filteredPoints.forEach((pt, idx) => {
       if (pt.total > high) {
         high = pt.total;
         highDate = pt.date;
+        highIdx = idx;
       }
       if (pt.total < low) {
         low = pt.total;
@@ -186,6 +191,9 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
 
     const investedBasis = endPt.invested || (summary?.totalInvested) || 0;
     const unrealizedAlpha = currentVal - investedBasis;
+    const alphaPct = investedBasis > 0 ? (unrealizedAlpha / investedBasis) * 100 : 0;
+    const rangeSpan = high > low ? high - low : 0;
+    const rangePosPct = rangeSpan > 0 ? Math.min(100, Math.max(0, ((currentVal - low) / rangeSpan) * 100)) : 50;
 
     // Real elapsed-days CAGR (only when span >= 365 days)
     let cagr = 0;
@@ -214,10 +222,13 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
       gainPct,
       high: high === -Infinity ? currentVal : high,
       highDate: formatDateStr(highDate),
+      highIdx,
       low: low === Infinity ? currentVal : low,
       lowDate: formatDateStr(lowDate),
       investedBasis,
       unrealizedAlpha,
+      alphaPct,
+      rangePosPct,
       cagr,
       startDate: formatDateStr(startPt.date),
       endDate: formatDateStr(endPt.date)
@@ -242,10 +253,14 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
     return { val: diff, pct, isPos: diff >= 0 };
   }, [activePt, filteredPoints]);
 
-  // Theme-aware palette colors
-  const primaryColor = isLight ? '#2563eb' : isZen ? '#0a84ff' : '#9ba1ff';
-  const secondaryColor = isLight ? '#059669' : '#10b981'; // Direct Equities
-  const benchmarkColor = isLight ? '#94a3b8' : '#64748b'; // Cost Basis
+  // Theme-aware luminous palette matching the live widgets deck
+  const primaryColor = isLight ? '#7c1d26' : isZen ? '#38bdf8' : '#818cf8';
+  const secondaryColor = isLight ? '#059669' : '#10b981'; // Direct Equities (Emerald)
+  const cyanColor = isLight ? '#0284c7' : '#22d3ee';      // Luminous Cyan
+  const violetColor = isLight ? '#6d28d9' : '#a855f7';    // Violet
+  const peakAmberColor = isLight ? '#b45309' : '#f59e0b'; // Sovereign Amber Peak / Cost
+  const lossRoseColor = isLight ? '#be123c' : '#fb7185';
+  const isGainPeriod = metrics.gain >= 0;
 
   // Chart Labels
   const chartLabels = useMemo(() => {
@@ -260,128 +275,214 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
     });
   }, [filteredPoints]);
 
-  // Build Chart.js datasets based on view mode
+  // Build Chart.js datasets with rich horizontal & vertical multi-stop gradients matching live widgets
   const datasets = useMemo(() => {
     if (filteredPoints.length === 0) return [];
+    const lastIdx = filteredPoints.length - 1;
+    const peakIdx = metrics.highIdx;
 
     if (viewMode === 'split') {
-      // Direct Equities vs Mutual Funds
       return [
         {
           label: 'Direct Equities',
           data: filteredPoints.map(p => p.equity || 0),
-          borderColor: secondaryColor,
-          borderWidth: 2.2,
+          borderColor: (context: any) => {
+            const { ctx, chartArea } = context.chart;
+            if (!chartArea) return secondaryColor;
+            const g = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+            g.addColorStop(0, secondaryColor);
+            g.addColorStop(1, cyanColor);
+            return g;
+          },
+          borderWidth: 2.5,
           backgroundColor: (context: any) => {
-            const ctx = context.chart.ctx;
-            const grad = ctx.createLinearGradient(0, 0, 0, 260);
-            grad.addColorStop(0, 'rgba(16, 185, 129, 0.20)');
-            grad.addColorStop(0.7, 'rgba(16, 185, 129, 0.02)');
+            const { ctx, chartArea } = context.chart;
+            const topY = chartArea ? chartArea.top : 0;
+            const botY = chartArea ? chartArea.bottom : 240;
+            const grad = ctx.createLinearGradient(0, topY, 0, botY);
+            grad.addColorStop(0, isLight ? 'rgba(5, 150, 105, 0.24)' : 'rgba(16, 185, 129, 0.28)');
+            grad.addColorStop(0.55, isLight ? 'rgba(2, 132, 199, 0.09)' : 'rgba(6, 182, 212, 0.10)');
             grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
             return grad;
           },
           fill: true,
-          pointRadius: (ctx: any) => (ctx.dataIndex === filteredPoints.length - 1 ? 5 : 0),
-          pointHoverRadius: 6,
-          pointBackgroundColor: secondaryColor,
-          pointBorderColor: '#ffffff',
+          pointRadius: (ctx: any) => (ctx.dataIndex === lastIdx ? 5.5 : 0),
+          pointHoverRadius: 6.5,
+          pointBackgroundColor: cyanColor,
+          pointBorderColor: isLight ? '#ffffff' : '#0f172a',
           pointBorderWidth: 2,
-          tension: 0.35,
+          tension: 0.36,
           order: 2
         },
         {
           label: 'Mutual Funds',
           data: filteredPoints.map(p => p.mutual_fund || 0),
-          borderColor: primaryColor,
-          borderWidth: 2.2,
+          borderColor: (context: any) => {
+            const { ctx, chartArea } = context.chart;
+            if (!chartArea) return primaryColor;
+            const g = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+            g.addColorStop(0, primaryColor);
+            g.addColorStop(1, violetColor);
+            return g;
+          },
+          borderWidth: 2.5,
           backgroundColor: (context: any) => {
-            const ctx = context.chart.ctx;
-            const grad = ctx.createLinearGradient(0, 0, 0, 260);
-            grad.addColorStop(0, 'rgba(155, 161, 255, 0.20)');
-            grad.addColorStop(0.7, 'rgba(155, 161, 255, 0.02)');
-            grad.addColorStop(1, 'rgba(155, 161, 255, 0)');
+            const { ctx, chartArea } = context.chart;
+            const topY = chartArea ? chartArea.top : 0;
+            const botY = chartArea ? chartArea.bottom : 240;
+            const grad = ctx.createLinearGradient(0, topY, 0, botY);
+            grad.addColorStop(0, isLight ? 'rgba(124, 29, 38, 0.18)' : 'rgba(168, 85, 247, 0.26)');
+            grad.addColorStop(0.55, isLight ? 'rgba(109, 40, 217, 0.08)' : 'rgba(99, 102, 241, 0.10)');
+            grad.addColorStop(1, 'rgba(129, 140, 248, 0)');
             return grad;
           },
           fill: true,
-          pointRadius: (ctx: any) => (ctx.dataIndex === filteredPoints.length - 1 ? 5 : 0),
-          pointHoverRadius: 6,
-          pointBackgroundColor: primaryColor,
-          pointBorderColor: '#ffffff',
+          pointRadius: (ctx: any) => (ctx.dataIndex === lastIdx ? 5.5 : 0),
+          pointHoverRadius: 6.5,
+          pointBackgroundColor: violetColor,
+          pointBorderColor: isLight ? '#ffffff' : '#0f172a',
           pointBorderWidth: 2,
-          tension: 0.35,
+          tension: 0.36,
           order: 1
         }
       ];
     }
 
     if (viewMode === 'alpha') {
-      // Valuation vs Cost Basis Benchmark
       return [
         {
           label: 'Consolidated Valuation',
           data: filteredPoints.map(p => p.total),
-          borderColor: primaryColor,
-          borderWidth: 2.5,
+          borderColor: (context: any) => {
+            const { ctx, chartArea } = context.chart;
+            if (!chartArea) return cyanColor;
+            const g = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+            g.addColorStop(0, primaryColor);
+            g.addColorStop(0.5, cyanColor);
+            g.addColorStop(1, secondaryColor);
+            return g;
+          },
+          borderWidth: 2.75,
           backgroundColor: (context: any) => {
-            const ctx = context.chart.ctx;
-            const grad = ctx.createLinearGradient(0, 0, 0, 260);
-            grad.addColorStop(0, 'rgba(155, 161, 255, 0.25)');
-            grad.addColorStop(0.7, 'rgba(155, 161, 255, 0.04)');
-            grad.addColorStop(1, 'rgba(155, 161, 255, 0)');
+            const { ctx, chartArea } = context.chart;
+            const topY = chartArea ? chartArea.top : 0;
+            const botY = chartArea ? chartArea.bottom : 240;
+            const grad = ctx.createLinearGradient(0, topY, 0, botY);
+            grad.addColorStop(0, isLight ? 'rgba(5, 150, 105, 0.24)' : 'rgba(16, 185, 129, 0.28)');
+            grad.addColorStop(0.65, isLight ? 'rgba(2, 132, 199, 0.10)' : 'rgba(56, 189, 248, 0.10)');
+            grad.addColorStop(1, 'rgba(99, 102, 241, 0.02)');
             return grad;
           },
-          fill: '+1', // Fill down to dataset index 1 (Cost basis)
-          pointRadius: (ctx: any) => (ctx.dataIndex === filteredPoints.length - 1 ? 5 : 0),
-          pointHoverRadius: 6,
-          pointBackgroundColor: primaryColor,
-          pointBorderColor: '#ffffff',
+          fill: '+1',
+          pointRadius: (ctx: any) => (ctx.dataIndex === lastIdx ? 5.5 : 0),
+          pointHoverRadius: 6.5,
+          pointBackgroundColor: secondaryColor,
+          pointBorderColor: isLight ? '#ffffff' : '#0f172a',
           pointBorderWidth: 2,
-          tension: 0.35,
+          tension: 0.36,
           order: 1
         },
         {
           label: 'Cost Basis (Capital Invested)',
           data: filteredPoints.map(p => p.invested || 0),
-          borderColor: benchmarkColor,
-          borderWidth: 1.8,
+          borderColor: peakAmberColor,
+          borderWidth: 2,
           borderDash: [5, 4],
-          backgroundColor: 'transparent',
-          fill: false,
+          backgroundColor: isLight ? 'rgba(180, 83, 9, 0.05)' : 'rgba(245, 158, 11, 0.06)',
+          fill: true,
           pointRadius: 0,
           pointHoverRadius: 5,
-          pointBackgroundColor: benchmarkColor,
-          tension: 0.2,
+          pointBackgroundColor: peakAmberColor,
+          tension: 0.25,
           order: 2
         }
       ];
     }
 
-    // Default: Total Valuation
+    // Default: Total Valuation — Multi-stop Indigo -> Cyan -> Emerald (or Amber -> Rose) curve
     return [
       {
         label: 'Consolidated Valuation',
         data: filteredPoints.map(p => p.total),
-        borderColor: primaryColor,
-        borderWidth: 2.5,
+        borderColor: (context: any) => {
+          const { ctx, chartArea } = context.chart;
+          if (!chartArea) return cyanColor;
+          const g = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+          if (isLight) {
+            g.addColorStop(0, '#7c1d26');
+            g.addColorStop(0.5, '#0284c7');
+            g.addColorStop(1, isGainPeriod ? '#059669' : '#be123c');
+          } else if (isGainPeriod) {
+            g.addColorStop(0, '#818cf8');
+            g.addColorStop(0.45, '#22d3ee');
+            g.addColorStop(1, '#10b981');
+          } else {
+            g.addColorStop(0, '#818cf8');
+            g.addColorStop(0.5, '#f59e0b');
+            g.addColorStop(1, '#fb7185');
+          }
+          return g;
+        },
+        borderWidth: 2.8,
         backgroundColor: (context: any) => {
-          const ctx = context.chart.ctx;
-          const grad = ctx.createLinearGradient(0, 0, 0, 260);
-          grad.addColorStop(0, isLight ? 'rgba(37, 99, 235, 0.22)' : 'rgba(155, 161, 255, 0.24)');
-          grad.addColorStop(0.7, isLight ? 'rgba(37, 99, 235, 0.03)' : 'rgba(155, 161, 255, 0.04)');
-          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          const { ctx, chartArea } = context.chart;
+          const topY = chartArea ? chartArea.top : 0;
+          const botY = chartArea ? chartArea.bottom : 240;
+          const grad = ctx.createLinearGradient(0, topY, 0, botY);
+          if (isLight) {
+            grad.addColorStop(0, 'rgba(2, 132, 199, 0.24)');
+            grad.addColorStop(0.55, 'rgba(124, 29, 38, 0.08)');
+            grad.addColorStop(1, 'rgba(5, 150, 105, 0)');
+          } else if (isGainPeriod) {
+            grad.addColorStop(0, 'rgba(34, 211, 238, 0.30)');
+            grad.addColorStop(0.48, 'rgba(99, 102, 241, 0.14)');
+            grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          } else {
+            grad.addColorStop(0, 'rgba(245, 158, 11, 0.26)');
+            grad.addColorStop(0.55, 'rgba(251, 113, 133, 0.10)');
+            grad.addColorStop(1, 'rgba(251, 113, 133, 0)');
+          }
           return grad;
         },
         fill: true,
-        pointRadius: (ctx: any) => (ctx.dataIndex === filteredPoints.length - 1 ? 5 : 0),
-        pointHoverRadius: 6,
-        pointBackgroundColor: primaryColor,
-        pointBorderColor: '#ffffff',
+        pointRadius: (ctx: any) => {
+          if (ctx.dataIndex === lastIdx) return 5.5;
+          if (ctx.dataIndex === peakIdx && peakIdx !== lastIdx) return 4.5;
+          return 0;
+        },
+        pointHoverRadius: 7,
+        pointBackgroundColor: (ctx: any) =>
+          ctx.dataIndex === peakIdx && ctx.dataIndex !== lastIdx
+            ? peakAmberColor
+            : isGainPeriod
+              ? secondaryColor
+              : lossRoseColor,
+        pointBorderColor: isLight ? '#ffffff' : '#0f172a',
         pointBorderWidth: 2,
-        tension: 0.35,
+        tension: 0.36,
         order: 1
       }
     ];
-  }, [filteredPoints, viewMode, primaryColor, secondaryColor, benchmarkColor, isLight]);
+  }, [filteredPoints, viewMode, primaryColor, secondaryColor, cyanColor, violetColor, peakAmberColor, lossRoseColor, isGainPeriod, isLight, metrics.highIdx]);
+
+  // Subtle luminous glow behind curves to match D3 live widget neon warmth
+  const lineGlowPlugin = useMemo(() => ({
+    id: 'vaultraLineGlow',
+    beforeDatasetsDraw: (chart: any) => {
+      const { ctx } = chart;
+      ctx.save();
+      ctx.shadowColor = isLight
+        ? 'rgba(2, 132, 199, 0.18)'
+        : isGainPeriod
+          ? 'rgba(34, 211, 238, 0.38)'
+          : 'rgba(245, 158, 11, 0.34)';
+      ctx.shadowBlur = isLight ? 6 : 12;
+      ctx.shadowOffsetY = 2;
+    },
+    afterDatasetsDraw: (chart: any) => {
+      chart.ctx.restore();
+    }
+  }), [isLight, isGainPeriod]);
 
   // Chart configuration options
   const options = useMemo(() => ({
@@ -549,12 +650,14 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
     const days = d3.utcDays(gridStart, d3.utcDay.offset(lastDataUtc, 1));
 
     const safeMax = Math.max(maxAbs, 1);
-    const lossStop = isLight ? '#e11d48' : '#fb7185';
-    const neutralStop = isLight ? '#e2e8f0' : '#263042';
+    const lossDeep = isLight ? '#9f1239' : '#f43f5e';
+    const lossSoft = isLight ? '#e11d48' : '#fb7185';
+    const neutralStop = isLight ? '#e7dfd3' : '#253147';
+    const profitTeal = isLight ? '#0d9488' : '#22d3ee';
     const profitStop = isLight ? '#059669' : '#10b981';
 
     const colorScale = d3
-      .scaleDiverging<string>(d3.piecewise(d3.interpolateRgb, [lossStop, neutralStop, profitStop]))
+      .scaleDiverging<string>(d3.piecewise(d3.interpolateRgb, [lossDeep, lossSoft, neutralStop, profitTeal, profitStop]))
       .domain([-safeMax, 0, safeMax])
       .clamp(true);
 
@@ -632,7 +735,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
   }, []);
 
   return (
-    <div className="valuation-growth-card">
+    <div className={`valuation-growth-card ${isGainPeriod ? 'is-gain' : 'is-drawdown'}`} data-mode={viewMode}>
       {/* ── Top Bar: Title, Context Tag & View Switchers ── */}
       <div className="valuation-card-header">
         <div className="valuation-title-group">
@@ -658,6 +761,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
               role="tab"
               aria-selected={viewMode === 'total'}
               className={`mode-pill-btn ${viewMode === 'total' ? 'active' : ''}`}
+              data-mode="total"
               onClick={() => setViewMode('total')}
               title="Consolidated total portfolio valuation"
             >
@@ -668,6 +772,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
               role="tab"
               aria-selected={viewMode === 'split'}
               className={`mode-pill-btn ${viewMode === 'split' ? 'active' : ''}`}
+              data-mode="split"
               onClick={() => setViewMode('split')}
               title="Split direct equities vs mutual funds"
             >
@@ -678,6 +783,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
               role="tab"
               aria-selected={viewMode === 'alpha'}
               className={`mode-pill-btn ${viewMode === 'alpha' ? 'active' : ''}`}
+              data-mode="alpha"
               onClick={() => setViewMode('alpha')}
               title="Valuation vs invested capital spread"
             >
@@ -688,6 +794,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
               role="tab"
               aria-selected={viewMode === 'calendar'}
               className={`mode-pill-btn ${viewMode === 'calendar' ? 'active' : ''}`}
+              data-mode="calendar"
               onClick={() => setViewMode('calendar')}
               title="Daily P&L calendar heatmap"
             >
@@ -719,9 +826,12 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
       {/* ── Interactive Telemetry HUD Strip ── */}
       <div className="valuation-hud-strip">
         {/* Metric 1: Valuation at Inspected Point */}
-        <div className="hud-metric-tile">
-          <div className="hud-tile-label">
-            {hoveredIndex !== null ? 'Inspected Point' : 'Live Portfolio Valuation'}
+        <div className="hud-metric-tile hud-cyan">
+          <div className="hud-tile-top">
+            <span className="hud-tile-dot" aria-hidden="true" />
+            <span className="hud-tile-label">
+              {hoveredIndex !== null ? 'Inspected NAV' : 'Portfolio NAV'}
+            </span>
           </div>
           <div className="hud-tile-value mono">
             {formatCurrency(activePt ? activePt.total : metrics.currentVal)}
@@ -732,9 +842,15 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
         </div>
 
         {/* Metric 2: Period Delta */}
-        <div className="hud-metric-tile">
-          <div className="hud-tile-label">
-            {timeframe} Trajectory Return
+        <div className={`hud-metric-tile ${activeDelta.isPos ? 'hud-emerald' : 'hud-rose'}`}>
+          <div className="hud-tile-top">
+            <span className="hud-tile-dot" aria-hidden="true" />
+            <span className="hud-tile-label">
+              {timeframe} Return
+            </span>
+            <span className={`hud-tile-pill mono ${activeDelta.isPos ? 'profit' : 'loss'}`}>
+              {activeDelta.isPos ? '+' : ''}{activeDelta.pct.toFixed(2)}%
+            </span>
           </div>
           <div className={`hud-tile-value mono ${activeDelta.isPos ? 'profit' : 'loss'}`}>
             {activeDelta.isPos ? (
@@ -745,33 +861,48 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
             {activeDelta.isPos ? '+' : ''}{formatCurrency(activeDelta.val)}
           </div>
           <div className={`hud-tile-subtext ${activeDelta.isPos ? 'profit' : 'loss'}`}>
-            {activeDelta.isPos ? '+' : ''}{activeDelta.pct.toFixed(2)}% over period
+            Period net delta
           </div>
         </div>
 
         {/* Metric 3: Unrealized Wealth Creation (Alpha) */}
-        <div className="hud-metric-tile hide-mobile">
-          <div className="hud-tile-label">Unrealized Capital Wealth</div>
-          <div className="hud-tile-value mono" style={{ color: metrics.unrealizedAlpha >= 0 ? 'var(--color-accent-2)' : 'var(--loss-red, #ef4444)' }}>
+        <div className={`hud-metric-tile hide-mobile ${metrics.unrealizedAlpha >= 0 ? 'hud-violet' : 'hud-rose'}`}>
+          <div className="hud-tile-top">
+            <span className="hud-tile-dot" aria-hidden="true" />
+            <span className="hud-tile-label">Total Gain</span>
+            {metrics.investedBasis > 0 && (
+              <span className={`hud-tile-pill mono ${metrics.alphaPct >= 0 ? 'violet' : 'loss'}`}>
+                {metrics.alphaPct >= 0 ? '+' : ''}{metrics.alphaPct.toFixed(1)}%
+              </span>
+            )}
+          </div>
+          <div className={`hud-tile-value mono ${metrics.unrealizedAlpha >= 0 ? 'violet' : 'loss'}`}>
             {metrics.unrealizedAlpha >= 0 ? '+' : ''}{formatCurrency(metrics.unrealizedAlpha)}
           </div>
           <div className="hud-tile-subtext mono">
-            Invested Basis: {formatCurrency(metrics.investedBasis)}
+            Basis: {formatCurrency(metrics.investedBasis)}
           </div>
         </div>
 
         {/* Metric 4: Watermark Band & Peak */}
-        <div className="hud-metric-tile hide-mobile">
-          <div className="hud-tile-label">Trajectory Range &amp; Peak</div>
-          <div className="hud-tile-value mono" style={{ color: 'var(--text-secondary)' }}>
-            ₹{(metrics.low / 100000).toFixed(1)}L to ₹{(metrics.high / 100000).toFixed(1)}L
+        <div className="hud-metric-tile hide-mobile hud-amber">
+          <div className="hud-tile-top">
+            <span className="hud-tile-dot" aria-hidden="true" />
+            <span className="hud-tile-label">Range</span>
+            <span className="hud-tile-pill amber mono">
+              Peak ₹{(metrics.high / 100000).toFixed(1)}L
+            </span>
           </div>
-          <div className="hud-tile-subtext">
-            {metrics.cagr > 0 ? (
-              <span style={{ color: 'var(--color-accent)' }}>{metrics.cagr.toFixed(1)}% p.a. CAGR</span>
-            ) : (
-              <span>Peak: ₹{(metrics.high / 100000).toFixed(1)}L ({metrics.highDate})</span>
-            )}
+          <div className="hud-tile-value mono amber">
+            ₹{(metrics.low / 100000).toFixed(1)}L – ₹{(metrics.high / 100000).toFixed(1)}L
+          </div>
+          <div className="hud-range-bar-row">
+            <div className="hud-range-track" aria-hidden="true">
+              <div className="hud-range-fill" style={{ width: `${Math.max(8, metrics.rangePosPct)}%` }} />
+            </div>
+            <span className="hud-tile-subtext">
+              {metrics.cagr > 0 ? `${metrics.cagr.toFixed(1)}% CAGR` : metrics.highDate}
+            </span>
           </div>
         </div>
       </div>
@@ -926,7 +1057,8 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
           <Line 
             ref={chartRef} 
             options={options} 
-            data={chartDataObj} 
+            data={chartDataObj}
+            plugins={[lineGlowPlugin]}
           />
         )}
       </div>
@@ -935,10 +1067,18 @@ export function PnLChart({ data = [], labels = [], history = [], summary, loadin
       <div className="valuation-footer-strip">
         <div className="valuation-legend-group">
           {viewMode === 'total' && (
-            <div className="legend-chip">
-              <span className="legend-dot total" />
-              <span className="legend-txt">Combined Multi-Vault Net Worth</span>
-            </div>
+            <>
+              <div className="legend-chip">
+                <span className="legend-dot total-grad" />
+                <span className="legend-txt">Combined Multi-Vault Net Worth</span>
+              </div>
+              {filteredPoints.length >= 2 && (
+                <div className="legend-chip">
+                  <span className="legend-dot peak" />
+                  <span className="legend-txt mono">Peak: ₹{(metrics.high / 100000).toFixed(1)}L ({metrics.highDate})</span>
+                </div>
+              )}
+            </>
           )}
           {viewMode === 'split' && (
             <>
