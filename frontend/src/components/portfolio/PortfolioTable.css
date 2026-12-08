@@ -15,12 +15,12 @@
 /* ── 1. TABLE TOOLBAR ──────────────────────────────────────────────────────── */
 
 .table-toolbar {
-  padding: 8px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px 12px;
   flex-wrap: wrap;
   background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
 }
@@ -28,8 +28,10 @@
 .toolbar-left-group {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: 1 1 auto;
+  gap: 8px;
+  flex: 1 1 250px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .search-box {
@@ -37,11 +39,14 @@
   align-items: center;
   gap: 6px;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  padding: 5px 10px;
-  border-radius: 6px;
+  padding: 0 10px;
+  height: 34px;
+  box-sizing: border-box;
+  border-radius: var(--control-radius, 8px);
   border: 1px solid var(--border-subtle);
-  width: 240px;
-  max-width: 100%;
+  flex: 1 1 180px;
+  min-width: 150px;
+  max-width: 280px;
   color: var(--text-secondary);
   transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -100,7 +105,7 @@
   border-radius: 4px;
   padding: 1px 6px;
   flex-shrink: 0;
-  display: inline-flex;
+  display: none;
   align-items: center;
 }
 
@@ -110,11 +115,14 @@
   gap: 5px;
   font-size: 11.5px;
   color: var(--text-muted);
-  padding: 4px 10px;
-  border-radius: 6px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: var(--control-radius, 8px);
   background: color-mix(in srgb, var(--text-primary) 3%, transparent);
   border: 1px solid var(--border-subtle);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .filtered-tag {
@@ -130,19 +138,24 @@
 .toolbar-right-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 1 auto;
   flex-wrap: wrap;
+  margin-left: auto;
+  max-width: 100%;
 }
 
 .mode-toggle-group {
   display: flex;
   align-items: center;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  border-radius: 8px;
+  border-radius: var(--control-radius, 8px);
   padding: 3px;
-  height: 32px;
+  height: 34px;
   box-sizing: border-box;
   border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .mode-btn {
@@ -151,7 +164,7 @@
   gap: 5px;
   font-size: 11.5px;
   font-weight: 600;
-  height: 24px;
+  height: 26px;
   min-height: 0 !important;
   padding: 0 10px;
   line-height: 1;
@@ -160,6 +173,7 @@
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -173,20 +187,28 @@
   color: var(--text-primary);
 }
 
-.collapse-toggle-all-btn {
+.collapse-toggle-all-btn,
+.table-toolbar .toolbar-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 5px;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 8px;
+  height: 34px;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border-radius: var(--control-radius, 8px);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.collapse-toggle-all-btn {
   border: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--text-secondary);
-  cursor: pointer;
   transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-  white-space: nowrap;
 }
 
 .collapse-toggle-all-btn:hover {
@@ -199,11 +221,12 @@
   display: flex;
   align-items: center;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
-  border-radius: 20px;
+  border-radius: var(--control-radius, 8px);
   padding: 3px;
-  height: 32px;
+  height: 34px;
   box-sizing: border-box;
   border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .density-btn {
@@ -211,15 +234,24 @@
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  height: 24px;
+  height: 26px;
   min-height: 0 !important;
   padding: 0 8px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
+  border-radius: 6px;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.table-toolbar .section-help-trigger-btn {
+  height: 34px;
+  width: 34px;
+  min-height: 34px;
+  box-sizing: border-box;
+  border-radius: var(--control-radius, 8px);
+  flex-shrink: 0;
 }
 
 .density-btn.active {
@@ -256,10 +288,40 @@
 
 .table-wrapper table {
   width: 100%;
-  min-width: 860px;
+  min-width: 720px;
   border-collapse: collapse;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 769px) and (max-width: 1080px) {
+  .table-toolbar {
+    gap: 8px 10px;
+  }
+
+  .toolbar-left-group {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .search-box {
+    max-width: 340px;
+  }
+
+  .toolbar-right-group {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .toolbar-right-group .density-toggle-group {
+    margin-left: auto;
+  }
+
+  .table-wrapper table th,
+  .table-wrapper table td {
+    padding: 8px 7px;
+  }
 }
 
 .table-wrapper table th {
@@ -1033,10 +1095,16 @@
   }
 
   .search-box {
-    flex: 1;
+    flex: 1 1 100%;
     width: 100%;
-    padding: 6px 10px;
-    min-height: 36px;
+    max-width: none;
+    padding: 0 10px;
+    height: 38px;
+    min-height: 38px;
+  }
+
+  .search-count-pill {
+    display: inline-flex;
   }
 
   .toolbar-count-badge {
@@ -1046,11 +1114,16 @@
   .toolbar-right-group {
     flex: none;
     width: 100%;
+    margin-left: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 6px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+  }
+
+  .table-toolbar .section-help-trigger-btn {
+    margin-left: auto;
   }
 
   .mode-toggle-group {
@@ -1627,8 +1700,11 @@
 [data-theme="zen"] .mode-toggle-group,
 [data-theme="zen"] .density-toggle-group,
 [data-theme="zen"] .search-box,
+[data-theme="zen"] .toolbar-count-badge,
 [data-theme="zen"] .btn-table-action,
 [data-theme="zen"] .collapse-toggle-all-btn,
+[data-theme="zen"] .table-toolbar .toolbar-action-btn,
+[data-theme="zen"] .table-toolbar .section-help-trigger-btn,
 [data-theme="zen"] .mode-btn,
 [data-theme="zen"] .density-btn {
   border-radius: 980px !important;
@@ -1645,7 +1721,7 @@
 [data-theme="zen"] .mode-btn.active,
 [data-theme="zen"] .density-btn.active {
   background: rgba(255, 255, 255, 0.2) !important;
-  color: var(--color-accent-ink) !important;
+  color: var(--text-primary) !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
 }
 

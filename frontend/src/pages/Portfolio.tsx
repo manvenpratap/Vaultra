@@ -1778,30 +1778,26 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
 
                     {/* Action Modals */}
                     <button
-                      className="btn-primary"
-                      style={{ padding: '5px 12px', fontSize: '11px' }}
+                      className="btn-primary toolbar-action-btn"
                       onClick={() => { setMfModalState({ isOpen: true, mode: 'buy' }); setMfForm(prev => ({ ...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || '' })); }}
                     >
                       <Plus size={13} /> Invest
                     </button>
                     <button
-                      className="btn-secondary"
-                      style={{ padding: '5px 12px', fontSize: '11px' }}
+                      className="btn-secondary toolbar-action-btn"
                       onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({ ...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || '' })); }}
                     >
                       <RefreshCw size={13} /> New SIP
                     </button>
                     <button
-                      className="btn-secondary"
-                      style={{ padding: '5px 12px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                      className="btn-secondary toolbar-action-btn"
                       onClick={() => setIsCasModalOpen(true)}
                       title="Import CAMS / KFintech CAS Mutual Fund Statement"
                     >
                       <UploadCloud size={13} color="var(--accent-cyan)" /> Import CAS
                     </button>
                     <button
-                      className="btn-secondary"
-                      style={{ padding: '5px 12px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                      className="btn-secondary toolbar-action-btn"
                       onClick={() => setIsSwitchModalOpen(true)}
                       title="1-Click Regular-to-Direct Switch Engine (Tax & Exit Load Optimized)"
                     >
@@ -2454,16 +2450,15 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                   {/* Action Modals */}
                   <button
                     type="button"
-                    className="btn-secondary sip-sweep-btn"
-                    style={{ padding: '5px 12px', fontSize: '11px', color: 'var(--accent-amber)', borderColor: 'color-mix(in srgb, var(--accent-amber) 40%, transparent)', background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)', fontWeight: 600 }}
+                    className="btn-secondary toolbar-action-btn sip-sweep-btn"
+                    style={{ color: 'var(--accent-amber)', borderColor: 'color-mix(in srgb, var(--accent-amber) 40%, transparent)', background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)' }}
                     onClick={() => handleOpenSweepModal()}
                     title="Smart SIP Sweep: Pause high-cost active funds and reallocate into low-expense index ETFs"
                   >
                     <Zap size={13} color="var(--accent-amber)" /> Smart SIP Sweep
                   </button>
                   <button
-                    className="btn-primary"
-                    style={{ padding: '5px 12px', fontSize: '11px' }}
+                    className="btn-primary toolbar-action-btn"
                     onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({ ...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || '' })); }}
                   >
                     <Plus size={13} /> New SIP
