@@ -593,6 +593,25 @@
   flex-wrap: wrap;
 }
 
+.accounts-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 18px;
+  width: 100%;
+  margin-bottom: 2.5rem;
+}
+
+.accounts-cards-grid > * {
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .accounts-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
 /* ── Pair Mobile Modal ────────────────────────────────────────── */
 .accounts-pair-modal-backdrop {
   position: fixed;

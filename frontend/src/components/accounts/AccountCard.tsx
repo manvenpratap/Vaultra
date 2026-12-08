@@ -158,7 +158,7 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
           <BrokerLogo broker={account.broker} size="sm" />
         </div>
 
-        <div className="account-status-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div className="account-status-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
           <div className="status-indicator" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div className={`status-dot ${isConnected ? 'connected' : 'disconnected'}`}></div>
             <span className="status-text" style={{ fontSize: '13px', textTransform: 'capitalize', fontWeight: '600', color: isConnected ? 'var(--profit-green)' : 'var(--loss-red)' }}>
@@ -221,14 +221,14 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
           </span>
         </div>
 
-        <div className="margin-info" style={{ background: 'rgba(255,255,255,0.03)', padding: '14px 16px', borderRadius: '12px', marginBottom: '16px', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
-          <div className="margin-item" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+        <div className="margin-info" style={{ background: 'rgba(255,255,255,0.03)', padding: '14px 16px', borderRadius: '12px', marginBottom: '16px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
+          <div className="margin-item" style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
             <span className="margin-label" style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>Available Cash</span>
             <span className="margin-val mono" style={{ fontSize: '15px', fontWeight: '800', color: 'var(--accent-cyan)' }}>
               {formatCurrency(margin?.availableCash)}
             </span>
           </div>
-          <div className="margin-item" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <div className="margin-item" style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
             <span className="margin-label" style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>Used Margin</span>
             <span className="margin-val mono" style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>
               {formatCurrency(margin?.usedMargin)}
@@ -237,8 +237,8 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
         </div>
 
         <div className="allocation-section">
-          <div className="allocation-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', fontWeight: '600', marginBottom: '6px' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div className="allocation-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', fontSize: '12px', fontWeight: '600', marginBottom: '6px' }}>
+            <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 6px', minWidth: 0 }}>
               <span>Holdings Allocation</span>
               {account.holdingsValue !== undefined && account.holdingsValue > 0 && (
                 <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 'normal' }}>

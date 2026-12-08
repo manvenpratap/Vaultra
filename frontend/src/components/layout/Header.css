@@ -829,6 +829,9 @@
 
 /* ── 7. Responsive Breakpoints ────────────────────────────────────────────── */
 @media (max-width: 960px) {
+  .header-scope-badge {
+    display: none;
+  }
   .pulse-popover-grid {
     grid-template-columns: 1fr;
   }

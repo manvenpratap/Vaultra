@@ -635,7 +635,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
               />
             </div>
           ) : (
-            <div className="grid grid-cols-3" style={{ marginBottom: '2.5rem' }}>
+            <div className="accounts-cards-grid">
               {accounts.map(acc => (
                 <AccountCard
                   key={acc.id}
