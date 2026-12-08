@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Activity, BarChart3, Coins, Layers, PieChart, TrendingUp, Wallet } from 'lucide-react';
 import { fetchAllOrders, type OrderItem } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './DashboardSixPatterns.css';
@@ -23,9 +24,16 @@ interface DashboardSixPatternsProps {
   accountId?: string;
 }
 
-const SLICE_COLORS = ['#93a1d1', '#5eead4', '#78b8c8', '#c9a263', '#a59ed1'];
+const SLICE_COLORS = ['#06b6d4', '#6366f1', '#10b981', '#f59e0b', '#ec4899'];
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const MARKET_HOURS = [9, 10, 11, 12, 13, 14, 15];
+
+function heatCellFill(intensity: number): string {
+  if (intensity <= 0.25) return 'rgba(8, 145, 178, 0.78)';
+  if (intensity <= 0.55) return 'rgba(5, 150, 105, 0.84)';
+  if (intensity <= 0.8) return 'rgba(217, 119, 6, 0.88)';
+  return 'rgba(219, 39, 119, 0.92)';
+}
 
 function shortInr(val: number): string {
   const abs = Math.abs(val);
@@ -99,7 +107,9 @@ export function DashboardSixPatterns({
         delta: `${totalRetPct >= 0 ? '+' : ''}${totalRetPct.toFixed(1)}% vs cost`,
         isPos: totalRetPct >= 0,
         points: series.map((s) => ({ xLabel: s.date, val: s.total })),
-        color: '#93a1d1',
+        color: '#6366f1',
+        colorEnd: '#06b6d4',
+        icon: <Wallet size={13} />,
       },
       {
         label: 'Unrealized + Realized Gain',
@@ -107,7 +117,9 @@ export function DashboardSixPatterns({
         delta: `${totalGain >= 0 ? 'Net Profit' : 'Net Drawdown'}`,
         isPos: totalGain >= 0,
         points: series.map((s) => ({ xLabel: s.date, val: s.gain })),
-        color: totalGain >= 0 ? '#5eead4' : '#fb7185',
+        color: totalGain >= 0 ? '#10b981' : '#f43f5e',
+        colorEnd: totalGain >= 0 ? '#06b6d4' : '#ec4899',
+        icon: <TrendingUp size={13} />,
       },
       {
         label: 'Equity Portfolio',
@@ -115,7 +127,9 @@ export function DashboardSixPatterns({
         delta: `${eqShare.toFixed(1)}% of assets`,
         isPos: true,
         points: series.map((s) => ({ xLabel: s.date, val: s.equity })),
-        color: '#78b8c8',
+        color: '#06b6d4',
+        colorEnd: '#3b82f6',
+        icon: <BarChart3 size={13} />,
       },
       {
         label: 'Mutual Funds + Cash',
@@ -123,7 +137,9 @@ export function DashboardSixPatterns({
         delta: `MF ${mfShare.toFixed(0)}% · Cash ${cashShare.toFixed(0)}%`,
         isPos: true,
         points: series.map((s) => ({ xLabel: s.date, val: s.mf + totalAvailableCash })),
-        color: '#c9a263',
+        color: '#f59e0b',
+        colorEnd: '#ec4899',
+        icon: <Coins size={13} />,
       },
     ];
   }, [series, summaryTotalValue, summaryInvestedValue, eqVal, mfVal, totalAvailableCash]);
@@ -167,6 +183,8 @@ export function DashboardSixPatterns({
     const counts = Array.from({ length: WEEKDAYS.length }, () =>
       Array.from({ length: MARKET_HOURS.length }, () => ({ count: 0, value: 0 }))
     );
+    let totalOrders = 0;
+    let totalTurnover = 0;
     for (const o of orders) {
       const ts = o.timestamp;
       if (!ts) continue;
@@ -181,20 +199,30 @@ export function DashboardSixPatterns({
       const val = Number(o.qty || 0) * Number(o.average_price || o.price || 0);
       counts[dayIdx][hrIdx].count += 1;
       counts[dayIdx][hrIdx].value += val;
+      totalOrders += 1;
+      totalTurnover += val;
     }
     let maxCount = 0;
-    for (const row of counts) {
-      for (const cell of row) {
-        if (cell.count > maxCount) maxCount = cell.count;
+    let peakSlot = '—';
+    for (let d = 0; d < WEEKDAYS.length; d++) {
+      for (let h = 0; h < MARKET_HOURS.length; h++) {
+        const cell = counts[d][h];
+        if (cell.count > maxCount) {
+          maxCount = cell.count;
+          peakSlot = `${WEEKDAYS[d]} ${MARKET_HOURS[h]}:00`;
+        }
       }
     }
-    return { counts, maxCount };
+    return { counts, maxCount, totalOrders, totalTurnover, peakSlot };
   }, [orders]);
 
   return (
     <section className="six-patterns-section" data-testid="dashboard-six-patterns">
       <div className="six-patterns-head">
-        <h2 className="six-patterns-title">Portfolio Visual Intelligence (6 Live Patterns)</h2>
+        <div className="six-patterns-title-group">
+          <span className="six-patterns-pill mono">VISUAL INTELLIGENCE</span>
+          <h2 className="six-patterns-title">Portfolio Visual Intelligence (6 Live Patterns)</h2>
+        </div>
         <span className="six-patterns-sub mono">
           Hover any point, bar, slice, area, or cell for exact live telemetry
         </span>
@@ -216,11 +244,23 @@ export function DashboardSixPatterns({
             ...p,
           }));
           const poly = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+          const areaPath = coords.length > 1
+            ? `M ${coords[0].x.toFixed(1)},${H} L ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')} L ${coords[coords.length - 1].x.toFixed(1)},${H} Z`
+            : '';
+          const lastCoord = coords[coords.length - 1];
           const activePt = sparkHover?.kpiIdx === kpiIdx ? coords[sparkHover.ptIdx] : null;
+          const gradId = `sixSparkGrad-${kpiIdx}`;
 
           return (
-            <div key={card.label} className="six-kpi-card">
-              <span className="six-kpi-label">{card.label}</span>
+            <div
+              key={card.label}
+              className="six-kpi-card"
+              style={{ '--sp-accent': card.color } as CSSProperties}
+            >
+              <div className="six-kpi-top">
+                <span className="six-kpi-label">{card.label}</span>
+                <span className="six-kpi-icon">{card.icon}</span>
+              </div>
               <div className="six-kpi-number mono">{card.value}</div>
               <div className="six-kpi-trend-row">
                 <span className={`six-kpi-delta ${card.isPos ? 'pos' : 'neg'}`}>
@@ -232,14 +272,24 @@ export function DashboardSixPatterns({
                     className="six-spark-svg"
                     onMouseLeave={() => setSparkHover(null)}
                   >
+                    <defs>
+                      <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={card.color} stopOpacity="0.34" />
+                        <stop offset="100%" stopColor={card.color} stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+                    {areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
                     <polyline
                       fill="none"
                       stroke={card.color}
-                      strokeWidth="1.8"
+                      strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       points={poly}
                     />
+                    {lastCoord && (
+                      <circle cx={lastCoord.x} cy={lastCoord.y} r="2.6" fill={card.colorEnd} />
+                    )}
                     {coords.map((c, ptIdx) => (
                       <g key={ptIdx}>
                         <rect
@@ -251,7 +301,7 @@ export function DashboardSixPatterns({
                           onMouseEnter={() => setSparkHover({ kpiIdx, ptIdx })}
                         />
                         {sparkHover?.kpiIdx === kpiIdx && sparkHover.ptIdx === ptIdx && (
-                          <circle cx={c.x} cy={c.y} r="3" fill={card.color} />
+                          <circle cx={c.x} cy={c.y} r="3.4" fill={card.colorEnd} stroke="var(--bg-card)" strokeWidth="1" />
                         )}
                       </g>
                     ))}
@@ -266,12 +316,23 @@ export function DashboardSixPatterns({
       {/* ── 2–6. Five Interactive Chart Cards ── */}
       <div className="six-charts-grid">
         {/* 2. Line Chart: Trends Over Time */}
-        <div className="six-chart-card">
+        <div className="six-chart-card" style={{ '--sp-accent': '#10b981' } as CSSProperties}>
           <div className="six-card-head">
-            <div>
-              <div className="six-card-eyebrow mono">2 · LINE CHART</div>
-              <h3 className="six-card-title">Portfolio Value vs Invested Trend</h3>
+            <div className="six-card-title-row">
+              <span className="six-card-badge-icon"><TrendingUp size={13} /></span>
+              <div>
+                <div className="six-card-eyebrow mono">2 · LINE CHART</div>
+                <h3 className="six-card-title">Portfolio Value vs Invested Trend</h3>
+              </div>
             </div>
+            {series.length >= 2 && (
+              <span className="six-card-pill mono">
+                {series[series.length - 1].gain >= 0 ? '+' : ''}
+                {series[series.length - 1].invested > 0
+                  ? `${((series[series.length - 1].gain / series[series.length - 1].invested) * 100).toFixed(1)}%`
+                  : shortInr(series[series.length - 1].gain)}
+              </span>
+            )}
           </div>
 
           {series.length < 2 ? (
@@ -292,6 +353,7 @@ export function DashboardSixPatterns({
             const toX = (i: number) => PL + (i / (series.length - 1)) * PW;
             const toY = (v: number) => PT + PH - ((v - minV) / span) * PH;
             const totalPoly = series.map((s, i) => `${toX(i).toFixed(1)},${toY(s.total).toFixed(1)}`).join(' ');
+            const totalArea = `M ${PL},${PT + PH} L ${series.map((s, i) => `${toX(i).toFixed(1)},${toY(s.total).toFixed(1)}`).join(' L ')} L ${toX(series.length - 1).toFixed(1)},${PT + PH} Z`;
             const invPoly = series.map((s, i) => `${toX(i).toFixed(1)},${toY(s.invested).toFixed(1)}`).join(' ');
             const yTicks = [minV, minV + span * 0.5, maxV];
             const last = series[series.length - 1];
@@ -306,11 +368,21 @@ export function DashboardSixPatterns({
                 {hovered && (
                   <div className="six-tooltip mono">
                     <div><strong>{hovered.date}</strong></div>
-                    <div style={{ color: '#5eead4' }}>NAV: {formatCurrency(hovered.total)}</div>
-                    <div className="six-tooltip-muted">Invested: {formatCurrency(hovered.invested)}</div>
+                    <div style={{ color: '#10b981' }}>NAV: {formatCurrency(hovered.total)}</div>
+                    <div style={{ color: '#818cf8' }}>Invested: {formatCurrency(hovered.invested)}</div>
                   </div>
                 )}
                 <svg viewBox={`0 0 ${W} ${H}`} className="six-svg" onMouseLeave={() => setLineHoverIdx(null)}>
+                  <defs>
+                    <linearGradient id="sixNavLineGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#06b6d4" />
+                      <stop offset="100%" stopColor="#10b981" />
+                    </linearGradient>
+                    <linearGradient id="sixNavAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
                   {yTicks.map((tv, idx) => (
                     <g key={idx}>
                       <line x1={PL} y1={toY(tv)} x2={PL + PW} y2={toY(tv)} stroke="var(--chart-grid-h, rgba(255,255,255,0.07))" />
@@ -319,20 +391,22 @@ export function DashboardSixPatterns({
                       </text>
                     </g>
                   ))}
-                  <polyline fill="none" stroke="#93a1d1" strokeWidth="1.8" strokeDasharray="4 3" points={invPoly} />
-                  <polyline fill="none" stroke="#5eead4" strokeWidth="2.4" points={totalPoly} />
+                  <path d={totalArea} fill="url(#sixNavAreaGrad)" />
+                  <polyline fill="none" stroke="#6366f1" strokeWidth="1.9" strokeDasharray="4 3" points={invPoly} />
+                  <polyline fill="none" stroke="url(#sixNavLineGrad)" strokeWidth="2.6" strokeLinecap="round" points={totalPoly} />
+                  <circle cx={endX} cy={yTot} r="3.5" fill="#10b981" />
                   {/* Direct end-of-line labels */}
-                  <text x={endX + 6} y={closeY ? yTot - 6 : yTot + 3.5} fontSize="10" fontWeight="700" fill="#5eead4" className="mono">
+                  <text x={endX + 7} y={closeY ? yTot - 6 : yTot + 3.5} fontSize="10" fontWeight="700" fill="#10b981" className="mono">
                     NAV
                   </text>
-                  <text x={endX + 6} y={closeY ? yInv + 10 : yInv + 3.5} fontSize="10" fontWeight="700" fill="#93a1d1" className="mono">
+                  <text x={endX + 7} y={closeY ? yInv + 10 : yInv + 3.5} fontSize="10" fontWeight="700" fill="#6366f1" className="mono">
                     Cost
                   </text>
                   {lineHoverIdx !== null && (
                     <g pointerEvents="none">
                       <line x1={toX(lineHoverIdx)} y1={PT} x2={toX(lineHoverIdx)} y2={PT + PH} stroke="var(--border-strong)" strokeDasharray="3 3" />
-                      <circle cx={toX(lineHoverIdx)} cy={toY(series[lineHoverIdx].total)} r="4" fill="#5eead4" />
-                      <circle cx={toX(lineHoverIdx)} cy={toY(series[lineHoverIdx].invested)} r="3.5" fill="#93a1d1" />
+                      <circle cx={toX(lineHoverIdx)} cy={toY(series[lineHoverIdx].total)} r="4.5" fill="#10b981" stroke="var(--bg-card)" strokeWidth="1.2" />
+                      <circle cx={toX(lineHoverIdx)} cy={toY(series[lineHoverIdx].invested)} r="3.8" fill="#6366f1" stroke="var(--bg-card)" strokeWidth="1.2" />
                     </g>
                   )}
                   {series.map((s, i) => (
@@ -359,11 +433,18 @@ export function DashboardSixPatterns({
         </div>
 
         {/* 3. Grouped Bar Chart: Compare Categories (Top 5 Sectors) */}
-        <div className="six-chart-card">
+        <div className="six-chart-card" style={{ '--sp-accent': '#06b6d4' } as CSSProperties}>
           <div className="six-card-head">
-            <div>
-              <div className="six-card-eyebrow mono">3 · GROUPED BARS</div>
-              <h3 className="six-card-title">Category Cost vs Current Value</h3>
+            <div className="six-card-title-row">
+              <span className="six-card-badge-icon"><BarChart3 size={13} /></span>
+              <div>
+                <div className="six-card-eyebrow mono">3 · GROUPED BARS</div>
+                <h3 className="six-card-title">Category Cost vs Current Value</h3>
+              </div>
+            </div>
+            <div className="six-inline-legend mono">
+              <span><i className="six-dot" style={{ background: '#6366f1' }} /> Cost</span>
+              <span><i className="six-dot" style={{ background: '#10b981' }} /> Current</span>
             </div>
           </div>
 
@@ -389,14 +470,28 @@ export function DashboardSixPatterns({
                 {hovered && (
                   <div className="six-tooltip mono">
                     <div><strong>{hovered.name}</strong></div>
-                    <div className="six-tooltip-muted">Invested: {formatCurrency(hovered.invested)}</div>
-                    <div style={{ color: '#5eead4' }}>Current: {formatCurrency(hovered.current)}</div>
-                    <div style={{ color: hovered.current >= hovered.invested ? '#5eead4' : '#fb7185' }}>
+                    <div style={{ color: '#818cf8' }}>Invested: {formatCurrency(hovered.invested)}</div>
+                    <div style={{ color: '#06b6d4' }}>Current: {formatCurrency(hovered.current)}</div>
+                    <div style={{ color: hovered.current >= hovered.invested ? '#10b981' : '#f43f5e' }}>
                       P&amp;L: {hovered.current >= hovered.invested ? '+' : ''}{formatCurrency(hovered.current - hovered.invested)}
                     </div>
                   </div>
                 )}
                 <svg viewBox={`0 0 ${W} ${H}`} className="six-svg" onMouseLeave={() => setBarHoverIdx(null)}>
+                  <defs>
+                    <linearGradient id="sixCostBarGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8b5cf6" />
+                      <stop offset="100%" stopColor="#6366f1" />
+                    </linearGradient>
+                    <linearGradient id="sixGainBarGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#06b6d4" />
+                      <stop offset="100%" stopColor="#10b981" />
+                    </linearGradient>
+                    <linearGradient id="sixLossBarGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fb7185" />
+                      <stop offset="100%" stopColor="#f43f5e" />
+                    </linearGradient>
+                  </defs>
                   {[0, 0.5, 1].map((frac, idx) => {
                     const v = maxV * frac;
                     return (
@@ -420,14 +515,14 @@ export function DashboardSixPatterns({
                         style={{ cursor: 'pointer', transition: 'opacity 0.14s ease' }}
                         onMouseEnter={() => setBarHoverIdx(idx)}
                       >
-                        <rect x={cx - barW - 2} y={yInv} width={barW} height={Math.max(2, PT + PH - yInv)} rx="3" fill="#93a1d1" />
+                        <rect x={cx - barW - 2} y={yInv} width={barW} height={Math.max(2, PT + PH - yInv)} rx="3.5" fill="url(#sixCostBarGrad)" />
                         <rect
                           x={cx + 2}
                           y={yCur}
                           width={barW}
                           height={Math.max(2, PT + PH - yCur)}
-                          rx="3"
-                          fill={g.current >= g.invested ? '#5eead4' : '#fb7185'}
+                          rx="3.5"
+                          fill={g.current >= g.invested ? 'url(#sixGainBarGrad)' : 'url(#sixLossBarGrad)'}
                         />
                         <text x={cx} y={H - 8} textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)" className="mono">
                           {g.name.length > 10 ? `${g.name.slice(0, 9)}…` : g.name}
@@ -442,12 +537,16 @@ export function DashboardSixPatterns({
         </div>
 
         {/* 4. Donut Chart: Parts of a Whole (5 Slices Max) */}
-        <div className="six-chart-card">
+        <div className="six-chart-card" style={{ '--sp-accent': '#8b5cf6' } as CSSProperties}>
           <div className="six-card-head">
-            <div>
-              <div className="six-card-eyebrow mono">4 · DONUT (MAX 5 SLICES)</div>
-              <h3 className="six-card-title">Capital Composition</h3>
+            <div className="six-card-title-row">
+              <span className="six-card-badge-icon"><PieChart size={13} /></span>
+              <div>
+                <div className="six-card-eyebrow mono">4 · DONUT (MAX 5 SLICES)</div>
+                <h3 className="six-card-title">Capital Composition</h3>
+              </div>
             </div>
+            <span className="six-card-pill mono">{donutSlices.length} Buckets</span>
           </div>
 
           {donutSlices.length === 0 ? (
@@ -505,6 +604,7 @@ export function DashboardSixPatterns({
                     <div
                       key={s.label}
                       className={`six-donut-item ${donutHoverIdx === idx ? 'active' : ''}`}
+                      style={{ '--item-color': s.color } as CSSProperties}
                       onMouseEnter={() => setDonutHoverIdx(idx)}
                       onMouseLeave={() => setDonutHoverIdx(null)}
                     >
@@ -512,7 +612,7 @@ export function DashboardSixPatterns({
                         <span className="six-dot" style={{ background: s.color }} />
                         <span>{s.label}</span>
                       </span>
-                      <span className="mono" style={{ fontWeight: 700 }}>{s.pct.toFixed(1)}%</span>
+                      <span className="mono" style={{ fontWeight: 700, color: s.color }}>{s.pct.toFixed(1)}%</span>
                     </div>
                   ))}
                 </div>
@@ -522,12 +622,24 @@ export function DashboardSixPatterns({
         </div>
 
         {/* 5. Stacked Area Chart: How Each Part Adds Up */}
-        <div className="six-chart-card">
+        <div className="six-chart-card" style={{ '--sp-accent': '#ec4899' } as CSSProperties}>
           <div className="six-card-head">
-            <div>
-              <div className="six-card-eyebrow mono">5 · STACKED AREA</div>
-              <h3 className="six-card-title">Equity + Mutual Fund Cumulative Stack</h3>
+            <div className="six-card-title-row">
+              <span className="six-card-badge-icon"><Layers size={13} /></span>
+              <div>
+                <div className="six-card-eyebrow mono">5 · STACKED AREA</div>
+                <h3 className="six-card-title">Equity + Mutual Fund Cumulative Stack</h3>
+              </div>
             </div>
+            {series.length > 0 && (() => {
+              const latest = series[series.length - 1];
+              const tot = Math.max(1, latest.equity + latest.mf);
+              return (
+                <span className="six-card-pill mono">
+                  EQ {Math.round((latest.equity / tot) * 100)}% · MF {Math.round((latest.mf / tot) * 100)}%
+                </span>
+              );
+            })()}
           </div>
 
           {series.length < 2 ? (
@@ -558,12 +670,22 @@ export function DashboardSixPatterns({
                 {hovered && (
                   <div className="six-tooltip mono">
                     <div><strong>{hovered.date}</strong></div>
-                    <div style={{ color: '#78b8c8' }}>Equity: {formatCurrency(hovered.equity)}</div>
-                    <div style={{ color: '#a59ed1' }}>Mutual Funds: {formatCurrency(hovered.mf)}</div>
-                    <div style={{ color: '#5eead4' }}>Combined: {formatCurrency(hovered.equity + hovered.mf)}</div>
+                    <div style={{ color: '#06b6d4' }}>Equity: {formatCurrency(hovered.equity)}</div>
+                    <div style={{ color: '#ec4899' }}>Mutual Funds: {formatCurrency(hovered.mf)}</div>
+                    <div style={{ color: '#10b981' }}>Combined: {formatCurrency(hovered.equity + hovered.mf)}</div>
                   </div>
                 )}
                 <svg viewBox={`0 0 ${W} ${H}`} className="six-svg" onMouseLeave={() => setAreaHoverIdx(null)}>
+                  <defs>
+                    <linearGradient id="sixStackEqGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.46" />
+                      <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.12" />
+                    </linearGradient>
+                    <linearGradient id="sixStackMfGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#ec4899" stopOpacity="0.42" />
+                      <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.24" />
+                    </linearGradient>
+                  </defs>
                   {[0, 0.5, 1].map((frac, idx) => {
                     const v = maxV * frac;
                     return (
@@ -575,13 +697,13 @@ export function DashboardSixPatterns({
                       </g>
                     );
                   })}
-                  <path d={eqArea} fill="rgba(120, 184, 200, 0.28)" stroke="#78b8c8" strokeWidth="1.8" />
-                  <path d={mfArea} fill="rgba(165, 158, 209, 0.28)" stroke="#a59ed1" strokeWidth="1.8" />
+                  <path d={eqArea} fill="url(#sixStackEqGrad)" stroke="#06b6d4" strokeWidth="2" />
+                  <path d={mfArea} fill="url(#sixStackMfGrad)" stroke="#ec4899" strokeWidth="2" />
                   {/* Direct end-of-area labels */}
-                  <text x={endX + 6} y={toY(last.equity + last.mf * 0.5) + 3} fontSize="10" fontWeight="700" fill="#a59ed1" className="mono">
+                  <text x={endX + 7} y={toY(last.equity + last.mf * 0.5) + 3} fontSize="10" fontWeight="700" fill="#ec4899" className="mono">
                     MF
                   </text>
-                  <text x={endX + 6} y={toY(last.equity * 0.5) + 3} fontSize="10" fontWeight="700" fill="#78b8c8" className="mono">
+                  <text x={endX + 7} y={toY(last.equity * 0.5) + 3} fontSize="10" fontWeight="700" fill="#06b6d4" className="mono">
                     Equity
                   </text>
                   {areaHoverIdx !== null && (
@@ -612,37 +734,46 @@ export function DashboardSixPatterns({
           })()}
         </div>
 
-        {/* 6. Heatmap: Activity by Day & Hour */}
-        <div className="six-chart-card">
+        {/* 6. Heatmap: Activity by Day & Hour (Full-width row card to avoid orphan gap) */}
+        <div className="six-chart-card six-card-full" style={{ '--sp-accent': '#f59e0b' } as CSSProperties}>
           <div className="six-card-head">
-            <div>
-              <div className="six-card-eyebrow mono">6 · DAY × HOUR HEATMAP</div>
-              <h3 className="six-card-title">Order Execution Activity (IST)</h3>
+            <div className="six-card-title-row">
+              <span className="six-card-badge-icon"><Activity size={13} /></span>
+              <div>
+                <div className="six-card-eyebrow mono">6 · DAY × HOUR HEATMAP</div>
+                <h3 className="six-card-title">Order Execution Activity (IST)</h3>
+              </div>
+            </div>
+            <div className="six-inline-legend mono">
+              <span><i className="six-heat-swatch" style={{ background: 'rgba(6, 182, 212, 0.45)' }} /> Low</span>
+              <span><i className="six-heat-swatch" style={{ background: 'rgba(16, 185, 129, 0.65)' }} /> Med</span>
+              <span><i className="six-heat-swatch" style={{ background: 'rgba(245, 158, 11, 0.78)' }} /> High</span>
+              <span><i className="six-heat-swatch" style={{ background: 'rgba(236, 72, 153, 0.85)' }} /> Peak</span>
             </div>
           </div>
 
           {(() => {
-            const W = 480;
-            const H = 190;
-            const PL = 42;
+            const W = 540;
+            const H = 178;
+            const PL = 44;
             const PT = 22;
-            const PB = 16;
-            const cellW = (W - PL - 14) / MARKET_HOURS.length;
+            const PB = 14;
+            const cellW = (W - PL - 12) / MARKET_HOURS.length;
             const cellH = (H - PT - PB) / WEEKDAYS.length;
             const hoveredCell = heatHover ? heatmapGrid.counts[heatHover.dayIdx][heatHover.hrIdx] : null;
 
             return (
-              <>
+              <div className="six-heatmap-split">
                 {heatHover && hoveredCell && (
                   <div className="six-tooltip mono">
                     <div>
                       <strong>{WEEKDAYS[heatHover.dayIdx]} · {MARKET_HOURS[heatHover.hrIdx]}:00–{MARKET_HOURS[heatHover.hrIdx]}:59</strong>
                     </div>
-                    <div style={{ color: '#5eead4' }}>{hoveredCell.count} order{hoveredCell.count === 1 ? '' : 's'}</div>
+                    <div style={{ color: '#f59e0b' }}>{hoveredCell.count} order{hoveredCell.count === 1 ? '' : 's'}</div>
                     {hoveredCell.value > 0 && <div className="six-tooltip-muted">Turnover: {formatCurrency(hoveredCell.value)}</div>}
                   </div>
                 )}
-                <svg viewBox={`0 0 ${W} ${H}`} className="six-svg" onMouseLeave={() => setHeatHover(null)}>
+                <svg viewBox={`0 0 ${W} ${H}`} className="six-svg six-heatmap-svg" onMouseLeave={() => setHeatHover(null)}>
                   {MARKET_HOURS.map((hr, hrIdx) => (
                     <text
                       key={hr}
@@ -671,9 +802,7 @@ export function DashboardSixPatterns({
                       {MARKET_HOURS.map((hr, hrIdx) => {
                         const cell = heatmapGrid.counts[dayIdx][hrIdx];
                         const intensity = heatmapGrid.maxCount > 0 ? cell.count / heatmapGrid.maxCount : 0;
-                        const fill = cell.count === 0
-                          ? 'var(--bg-surface)'
-                          : `rgba(94, 234, 212, ${(0.22 + intensity * 0.68).toFixed(2)})`;
+                        const fill = cell.count === 0 ? 'var(--bg-surface)' : heatCellFill(intensity);
                         const isSel = heatHover?.dayIdx === dayIdx && heatHover.hrIdx === hrIdx;
                         return (
                           <g
@@ -686,19 +815,19 @@ export function DashboardSixPatterns({
                               y={PT + dayIdx * cellH + 2}
                               width={cellW - 4}
                               height={cellH - 4}
-                              rx="4"
+                              rx="5"
                               fill={fill}
-                              stroke={isSel ? '#5eead4' : 'var(--border-subtle)'}
-                              strokeWidth={isSel ? 1.5 : 1}
+                              stroke={isSel ? '#f59e0b' : 'var(--border-subtle)'}
+                              strokeWidth={isSel ? 1.6 : 1}
                             />
                             {cell.count > 0 && (
                               <text
                                 x={PL + hrIdx * cellW + cellW / 2}
                                 y={PT + dayIdx * cellH + cellH / 2 + 3.5}
                                 textAnchor="middle"
-                                fontSize="9.5"
-                                fontWeight="700"
-                                fill="var(--text-primary)"
+                                fontSize="10"
+                                fontWeight="800"
+                                fill="#ffffff"
                                 className="mono"
                                 pointerEvents="none"
                               >
@@ -711,7 +840,22 @@ export function DashboardSixPatterns({
                     </g>
                   ))}
                 </svg>
-              </>
+
+                <div className="six-heatmap-summary">
+                  <div className="six-heat-stat">
+                    <span className="six-heat-stat-lbl">Indexed Executions</span>
+                    <strong className="six-heat-stat-val mono">{heatmapGrid.totalOrders}</strong>
+                  </div>
+                  <div className="six-heat-stat">
+                    <span className="six-heat-stat-lbl">Peak Hour Window</span>
+                    <strong className="six-heat-stat-val mono">{heatmapGrid.peakSlot}</strong>
+                  </div>
+                  <div className="six-heat-stat">
+                    <span className="six-heat-stat-lbl">Logged Turnover</span>
+                    <strong className="six-heat-stat-val mono">{shortInr(heatmapGrid.totalTurnover)}</strong>
+                  </div>
+                </div>
+              </div>
             );
           })()}
         </div>

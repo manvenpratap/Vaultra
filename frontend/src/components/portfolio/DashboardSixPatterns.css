@@ -7,10 +7,28 @@
 
 .six-patterns-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.six-patterns-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.six-patterns-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 14%, transparent);
+  color: var(--accent-cyan, #06b6d4);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #06b6d4) 30%, transparent);
 }
 
 .six-patterns-title {
@@ -26,7 +44,7 @@
   color: var(--text-muted);
 }
 
-/* ── 1. KPI Sparkline Strip (Number first, trend second) ── */
+/* ── 1. KPI Sparkline Strip (Accent Glow Matching Live Widgets) ── */
 .six-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -35,19 +53,30 @@
 
 .six-kpi-card {
   position: relative;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--sp-accent, #6366f1) 14%, transparent), transparent 62%),
+    var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--sp-accent, #6366f1) 24%, var(--border-subtle));
+  border-top: 2px solid color-mix(in srgb, var(--sp-accent, #6366f1) 68%, transparent);
   border-radius: 12px;
-  padding: 14px 16px 12px;
+  padding: 13px 15px 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .six-kpi-card:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-color);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--sp-accent, #6366f1) 48%, transparent);
+}
+
+.six-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .six-kpi-label {
@@ -55,7 +84,20 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text-muted);
+  color: var(--sp-ink, var(--sp-accent, var(--text-muted)));
+}
+
+.six-kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--sp-accent, #6366f1) 14%, transparent);
+  color: var(--sp-ink, var(--sp-accent, #6366f1));
+  border: 1px solid color-mix(in srgb, var(--sp-accent, #6366f1) 28%, transparent);
+  flex-shrink: 0;
 }
 
 .six-kpi-number {
@@ -80,11 +122,11 @@
 }
 
 .six-kpi-delta.pos {
-  color: var(--profit-green, #5eead4);
+  color: var(--profit-green, #10b981);
 }
 
 .six-kpi-delta.neg {
-  color: var(--loss-red, #fb7185);
+  color: var(--loss-red, #f43f5e);
 }
 
 .six-spark-svg {
@@ -94,7 +136,7 @@
   cursor: crosshair;
 }
 
-/* ── 2–6. Visual Grid ── */
+/* ── 2–6. Visual Grid (Colorful Accents Matching Live Widgets) ── */
 .six-charts-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -103,25 +145,55 @@
 
 .six-chart-card {
   position: relative;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--sp-accent, #6366f1) 11%, transparent), transparent 56%),
+    var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--sp-accent, #6366f1) 24%, var(--border-subtle));
+  border-top: 2px solid color-mix(in srgb, var(--sp-accent, #6366f1) 66%, transparent);
   border-radius: 12px;
-  padding: 16px;
+  padding: 15px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  transition: transform 0.18s ease, border-color 0.18s ease;
 }
 
-.six-chart-card.wide {
-  grid-column: span 1;
+.six-chart-card:hover {
+  border-color: color-mix(in srgb, var(--sp-accent, #6366f1) 46%, transparent);
+}
+
+.six-chart-card.six-card-full {
+  grid-column: 1 / -1;
 }
 
 .six-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.six-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.six-card-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sp-accent, #6366f1) 14%, transparent);
+  color: var(--sp-ink, var(--sp-accent, #6366f1));
+  border: 1px solid color-mix(in srgb, var(--sp-accent, #6366f1) 30%, transparent);
+  flex-shrink: 0;
 }
 
 .six-card-title {
@@ -132,10 +204,44 @@
 }
 
 .six-card-eyebrow {
-  font-size: 10.5px;
-  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--sp-ink, var(--sp-accent, var(--text-muted)));
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+}
+
+.six-card-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sp-accent, #6366f1) 13%, var(--bg-surface));
+  color: var(--sp-ink, var(--sp-accent, var(--text-primary)));
+  border: 1px solid color-mix(in srgb, var(--sp-accent, #6366f1) 28%, transparent);
+  white-space: nowrap;
+}
+
+.six-inline-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.six-inline-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.six-heat-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
 }
 
 .six-svg {
@@ -145,6 +251,49 @@
   overflow: visible;
 }
 
+/* ── Heatmap Split (fills full row cleanly on desktop) ── */
+.six-heatmap-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(170px, 0.75fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.six-heatmap-svg {
+  max-height: 195px;
+}
+
+.six-heatmap-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.six-heat-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sp-accent, #f59e0b) 8%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--sp-accent, #f59e0b) 24%, var(--border-subtle));
+}
+
+.six-heat-stat-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.six-heat-stat-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--sp-ink, var(--text-primary));
+}
+
+/* ── Donut Layout ── */
 .six-donut-wrap {
   display: flex;
   align-items: center;
@@ -168,15 +317,18 @@
   gap: 8px;
   font-size: 11.5px;
   color: var(--text-secondary);
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--item-color, var(--border-subtle)) 16%, transparent);
+  background: color-mix(in srgb, var(--item-color, transparent) 5%, transparent);
   cursor: pointer;
-  transition: background 0.14s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .six-donut-item:hover,
 .six-donut-item.active {
-  background: var(--bg-surface);
+  background: color-mix(in srgb, var(--item-color, var(--bg-surface)) 14%, var(--bg-surface));
+  border-color: color-mix(in srgb, var(--item-color, var(--border-color)) 42%, transparent);
   color: var(--text-primary);
 }
 
@@ -185,6 +337,7 @@
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
+  display: inline-block;
 }
 
 /* ── Shared Floating Hover Tooltip ── */
@@ -195,7 +348,7 @@
   pointer-events: none;
   z-index: 20;
   background: var(--bg-card-hover, #262a31);
-  border: 1px solid var(--border-color);
+  border: 1px solid color-mix(in srgb, var(--sp-accent, #6366f1) 35%, var(--border-color));
   border-radius: 8px;
   padding: 7px 10px;
   font-size: 11px;
@@ -217,6 +370,16 @@
   color: var(--text-muted);
 }
 
+/* ── Daylight (FT Vellum & Claret) WCAG AA Ink Hardening ── */
+[data-theme="light"] .six-kpi-card,
+[data-theme="light"] .six-chart-card {
+  --sp-ink: color-mix(in srgb, var(--sp-accent, #7c1d26) 66%, #0f172a);
+}
+
+[data-theme="light"] .six-patterns-pill {
+  color: color-mix(in srgb, var(--accent-cyan, #0ea5e9) 64%, #0f172a);
+}
+
 @media (max-width: 1024px) {
   .six-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -224,10 +387,20 @@
   .six-charts-grid {
     grid-template-columns: 1fr;
   }
+  .six-heatmap-split {
+    grid-template-columns: 1fr;
+  }
+  .six-heatmap-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 560px) {
   .six-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .six-heatmap-summary {
     grid-template-columns: 1fr;
   }
 }
