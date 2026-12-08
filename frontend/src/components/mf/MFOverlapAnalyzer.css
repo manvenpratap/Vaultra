@@ -2528,14 +2528,15 @@
 
 /* 1. Technical Radar Panel */
 .dip-radar-panel {
-  background: var(--bg-card);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  border-radius: var(--radius-card, 12px);
-  padding: 20px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 20px 0 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -2768,10 +2769,11 @@
 
 /* 2. Simulator Panel */
 .sim-panel-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-card, 12px);
-  padding: 20px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 20px 0 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -2831,16 +2833,22 @@
   .sim-dashboard-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  .sim-controls-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0 0 16px 0;
+  }
 }
 
 .sim-controls-sidebar {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 16px;
-  background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
+  padding: 0 20px 0 0;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border-subtle);
+  border-radius: 0;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -3069,10 +3077,11 @@
 
 /* 3. SIP Roster Panel */
 .sip-roster-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-card, 12px);
-  padding: 20px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 20px 0 0;
   display: flex;
   flex-direction: column;
   gap: 16px;

@@ -30,7 +30,7 @@
 @media (min-width: 769px) {
   .header {
     width: calc(100% - 36px);
-    max-width: 1440px;
+    max-width: 100%;
     margin: 8px auto 8px auto;
     border-radius: var(--radius-card, 14px);
     border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));

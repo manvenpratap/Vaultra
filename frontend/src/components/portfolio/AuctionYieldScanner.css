@@ -569,10 +569,12 @@
 
 .asc-bond-panel {
   margin-bottom: 16px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
+  padding: 14px 0;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
 }
 
 .asc-bond-head {

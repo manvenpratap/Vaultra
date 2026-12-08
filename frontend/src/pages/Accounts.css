@@ -245,7 +245,7 @@
 
 .accounts-bento-container {
   width: 100%;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -555,14 +555,14 @@
 /* ── Interactive Workspace (Desire) ───────────────────────────── */
 .accounts-workspace-section {
   width: 100%;
-  padding: 3.5rem 1.5rem;
+  padding: 20px 0 28px;
   background: var(--acc-bg);
   box-sizing: border-box;
 }
 
 .accounts-workspace-container {
   width: 100%;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -654,7 +654,7 @@
 }
 .accounts-launchpad-section {
   width: 100%;
-  padding: 4rem 1.5rem 5rem;
+  padding: 24px 0 32px;
   background: radial-gradient(circle at 50% 80%, rgba(0, 245, 212, 0.05) 0%, transparent 60%);
   border-top: 1px solid var(--acc-border-subtle);
   box-sizing: border-box;
@@ -662,7 +662,7 @@
 
 .accounts-launchpad-container {
   width: 100%;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 

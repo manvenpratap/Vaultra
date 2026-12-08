@@ -219,10 +219,12 @@
 
 /* Inter-Broker Basis & Carry Scatter Panel */
 .arb-scatter-panel {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-inner, 8px);
-  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 16px 0;
   margin-bottom: 18px;
 }
 

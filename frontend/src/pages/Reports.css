@@ -229,7 +229,7 @@
 }
 
 .reports-section-header {
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto 8px;
   display: flex;
   justify-content: space-between;
@@ -265,7 +265,7 @@
   grid-template-columns: repeat(12, 1fr);
   grid-auto-flow: dense;
   gap: 10px;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -322,7 +322,7 @@
 }
 
 .reports-workspace-container {
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
@@ -331,7 +331,7 @@
 /* ── Launchpad Section (Action) ────────────────────────────────── */
 .reports-action-launchpad {
   width: 100%;
-  padding: 16px 18px;
+  padding: 16px 0;
   background: radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 60%);
   border-top: 1px solid var(--border-subtle);
   border-radius: var(--radius-card, 10px);
@@ -342,7 +342,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 

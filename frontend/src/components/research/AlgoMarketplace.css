@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  max-width: 1440px;
+  max-width: 100%;
   margin: 0 auto;
   padding-bottom: 40px;
   color: var(--text-primary, #e2e8f0);
@@ -979,10 +979,10 @@
 .algo-corr-group-box {
   display: flex;
   flex-direction: column;
-  padding: 18px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
 }
 
 .corr-group-header {
@@ -3976,7 +3976,6 @@
 
 [data-theme="light"] .modal-stats-bar,
 [data-theme="light"] .modal-regime-box,
-[data-theme="light"] .algo-corr-group-box,
 [data-theme="light"] .corr-pair-card,
 [data-theme="light"] .standalone-item,
 [data-theme="light"] .spec-step-card {

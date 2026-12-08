@@ -198,7 +198,7 @@
 
 /* ── Section Header General ───────────────────────────────────── */
 .settings-section-header {
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto 18px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--border-subtle);
@@ -242,11 +242,11 @@
 .settings-bento-section {
   width: 100%;
   scroll-margin-top: 140px;
-  padding: var(--space-card-pad, 20px);
+  padding: 0;
   box-sizing: border-box;
-  background: var(--bg-section);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card, 10px);
+  background: transparent;
+  border: none;
+  border-radius: 0;
 }
 
 .settings-bento-grid {
@@ -254,7 +254,7 @@
   grid-template-columns: repeat(12, 1fr);
   grid-auto-flow: dense;
   gap: var(--space-grid-gap, 16px);
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -619,11 +619,11 @@
 
 /* ── Persona Archetype Banner & Dynamic Pillars ── */
 .settings-persona-archetype-banner {
-  background: var(--color-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 26%, transparent);
-  background: color-mix(in srgb, var(--color-accent) 7%, transparent); border-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
-  border-radius: var(--radius-inner, 8px);
-  padding: 12px 14px;
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  border: none;
+  border-left: 3px solid color-mix(in srgb, var(--color-accent) 65%, transparent);
+  border-radius: 0 6px 6px 0;
+  padding: 10px 14px;
   margin-bottom: 14px;
 }
 
@@ -673,10 +673,12 @@
 }
 
 .settings-persona-reaction-rule {
-  background: var(--bg-section);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-inner, 8px);
-  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 12px 0;
   margin-bottom: 14px;
   display: flex;
   flex-direction: column;
@@ -819,10 +821,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background: var(--bg-card);
-  padding: 7px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
+  background: var(--bg-section);
+  padding: 6px 10px;
+  border-radius: 4px;
+  border: none;
 }
 
 .settings-path-text {
@@ -1140,7 +1142,7 @@
 }
 
 .settings-workspace-container {
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -1237,7 +1239,7 @@
 /* ── Launchpad Section (Action) ────────────────────────────────── */
 .settings-action-launchpad {
   width: 100%;
-  padding: 16px 18px;
+  padding: 16px 0;
   background: transparent;
   border-top: 1px solid var(--border-subtle);
   box-sizing: border-box;
@@ -1247,7 +1249,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -1397,13 +1399,9 @@
     margin-top: 4px !important;
   }
 
-  /* Flatten nested card inception inside Settings bento */
+  /* Keep flat archetype banner alignment on mobile */
   .settings-persona-archetype-banner {
-    background: transparent !important;
-    border: none !important;
-    background: color-mix(in srgb, var(--set-cyan) 7%, transparent); border-color: color-mix(in srgb, var(--set-cyan) 28%, transparent);
-    border-radius: 0 !important;
-    padding: 4px 10px !important;
+    padding: 8px 12px !important;
     margin-bottom: 10px !important;
   }
 

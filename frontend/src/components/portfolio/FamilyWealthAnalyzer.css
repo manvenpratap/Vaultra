@@ -1086,10 +1086,12 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-card) 75%, var(--border-subtle) 25%);
-  border: 1px solid var(--border-subtle);
+  padding: 8px 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .fa-holding-val {

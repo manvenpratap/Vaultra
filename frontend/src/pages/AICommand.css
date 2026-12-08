@@ -224,7 +224,7 @@
 
 .ai-bento-container {
   width: 100%;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -503,7 +503,7 @@
 
 .ai-workspace-container {
   width: 100%;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -589,7 +589,7 @@
 /* ── Action Launchpad (Action) ────────────────────────────────── */
 .ai-launchpad-section {
   width: 100%;
-  padding: 16px 18px;
+  padding: 16px 0;
   background: var(--bg-card);
   border-top: 1px solid var(--ai-border-subtle);
   box-sizing: border-box;
@@ -597,7 +597,7 @@
 
 .ai-launchpad-container {
   width: 100%;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 

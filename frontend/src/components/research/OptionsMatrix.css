@@ -187,9 +187,11 @@
 }
 
 .options-matrix-shell.is-cockpit .om-clock-active-detail-card {
-  padding: 12px 14px;
+  padding: 12px 0 0;
   gap: 10px;
   min-width: 0;
+  border-left: none;
+  border-top: 1px solid var(--border-subtle, #242b3d);
 }
 
 .options-matrix-shell.is-cockpit .om-active-phase-title {
@@ -903,10 +905,11 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
-  background: var(--bg-surface, #1a202c);
-  border: 1px solid var(--border-subtle, #242b3d);
-  border-radius: 12px;
-  padding: 24px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 0;
+  padding: 4px 0 4px 20px;
 }
 
 .om-active-detail-header {
@@ -1035,6 +1038,11 @@
   .om-radial-clock-arena {
     grid-template-columns: 1fr;
     padding: 16px;
+  }
+  .om-clock-active-detail-card {
+    border-left: none;
+    border-top: 1px solid var(--border-subtle, #242b3d);
+    padding: 14px 0 0;
   }
   .om-header {
     flex-direction: column;

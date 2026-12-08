@@ -199,10 +199,10 @@
 
 /* ── Bento Grid Section (Interest) ────────────────────────────── */
 .risk-bento-section {
-  max-width: 1400px;
+  max-width: 100%;
   width: 100%;
   margin: 0 auto 24px auto;
-  padding: 0 20px;
+  padding: 0;
   box-sizing: border-box;
 }
 
@@ -365,7 +365,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
-  max-width: 1280px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -525,7 +525,7 @@
 }
 
 .risk-center {
-  padding: 24px 32px;
+  padding: 0;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
