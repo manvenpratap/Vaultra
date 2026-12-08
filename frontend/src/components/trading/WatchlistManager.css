@@ -1120,6 +1120,57 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
+/* Apple Liquid Glass (zen): reduce button transparency so action buttons & hover dock stay crisp */
+[data-theme="zen"] .wl-action-icon-btn,
+[data-theme="zen"] .wl-list-switcher-btn,
+[data-theme="zen"] .wl-drawer-tool-btn,
+[data-theme="zen"] .wl-cat-btn {
+  background: rgba(28, 30, 38, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(241, 245, 249, 0.88);
+}
+
+[data-theme="zen"] .wl-action-icon-btn:hover,
+[data-theme="zen"] .wl-list-switcher-btn:hover,
+[data-theme="zen"] .wl-drawer-tool-btn:hover {
+  background: rgba(44, 48, 60, 0.9);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
+[data-theme="zen"] .wl-action-btn {
+  background: rgba(34, 38, 48, 0.92);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: rgba(241, 245, 249, 0.9);
+}
+
+[data-theme="zen"] .wl-action-btn.buy-btn {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #6ee7b7;
+}
+
+[data-theme="zen"] .wl-action-btn.buy-btn:hover {
+  background: rgba(16, 185, 129, 0.45);
+}
+
+[data-theme="zen"] .wl-action-btn.sell-btn {
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fca5a5;
+}
+
+[data-theme="zen"] .wl-action-btn.sell-btn:hover {
+  background: rgba(239, 68, 68, 0.45);
+}
+
+[data-theme="zen"] .wl-action-btn.pin-btn.active,
+[data-theme="zen"] .wl-action-btn.pin-btn:hover {
+  background: rgba(245, 158, 11, 0.3);
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fde68a;
+}
+
 /* ── Footer ── */
 .wl-footer {
   margin-top: 8px;
