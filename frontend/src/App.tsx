@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { hydratePreferencesFromBackend } from './utils/preferencesSync';
 import { initGlobalTableSorting } from './utils/tableSort';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
 import { PortfolioScopeProvider } from './context/PortfolioScopeContext';
@@ -77,10 +77,13 @@ import { MobileTabBar } from './components/layout/MobileTabBar';
 import { MobileBreadcrumbBack } from './components/layout/MobileBreadcrumbBack';
 import { CommandPalette } from './components/layout/CommandPalette';
 
+const ROUTE_SCROLL_POSITIONS = new Map<string, number>();
+
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();
   const { isOpen, params, openQuickTrade, closeQuickTrade } = useQuickTrade();
   const location = useLocation();
+  const navType = useNavigationType();
 
   useEffect(() => {
     hydratePreferencesFromBackend();
@@ -88,14 +91,26 @@ function AppInner() {
   }, []);
 
   useEffect(() => {
-    if (location.pathname === '/trading/audit_log') return;
+    const scrollTarget = location.pathname;
     const main = document.querySelector('.main-content');
-    if (main) {
-      main.scrollTo({ top: 0, behavior: 'auto' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+    const getTop = () => (main ? main.scrollTop : window.scrollY);
+    const setTop = (top: number) => {
+      if (main) main.scrollTo({ top, behavior: 'auto' });
+      else window.scrollTo({ top, behavior: 'auto' });
+    };
+
+    if (location.pathname !== '/trading/audit_log') {
+      if (navType === 'POP') {
+        const saved = ROUTE_SCROLL_POSITIONS.get(scrollTarget) ?? 0;
+        requestAnimationFrame(() => setTop(saved));
+      } else {
+        setTop(0);
+      }
     }
-  }, [location.pathname]);
+    return () => {
+      ROUTE_SCROLL_POSITIONS.set(scrollTarget, getTop());
+    };
+  }, [location.pathname, navType]);
 
   const isPopout = location.pathname.startsWith('/trading/popout/');
 

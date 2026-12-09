@@ -29,6 +29,11 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: opacity var(--craft-shortcut-ms, 75ms) var(--emil-ease-out), transform var(--craft-shortcut-ms, 75ms) var(--emil-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
 }
 
 /* ── Search Input ────────────────────────────────────────────────────────── */

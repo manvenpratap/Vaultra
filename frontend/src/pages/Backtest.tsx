@@ -191,6 +191,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   // Multi-Strategy Comparison State
   const [comparisonData, setComparisonData] = useState<any>(null);
   const [comparingLoading, setComparingLoading] = useState(false);
+  const [compareDiffOnly, setCompareDiffOnly] = useState(false);
 
   // 2D Parameter Optimization State
   const [optimizeData, setOptimizeData] = useState<any>(null);
@@ -4172,22 +4173,44 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                             Direct comparison with identical initial capital (₹{capital.toLocaleString()}) and SEBI statutory costs
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={handleRunComparison}
-                          disabled={comparingLoading}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 14px' }}
-                        >
-                          <Activity size={13} /> {comparingLoading ? 'Re-evaluating...' : 'Refresh Leaderboard'}
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)', cursor: 'pointer', userSelect: 'none' }}>
+                            <input
+                              type="checkbox"
+                              checked={compareDiffOnly}
+                              onChange={(e) => setCompareDiffOnly(e.target.checked)}
+                            />
+                            <span>Differences only</span>
+                          </label>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={handleRunComparison}
+                            disabled={comparingLoading}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 14px' }}
+                          >
+                            <Activity size={13} /> {comparingLoading ? 'Re-evaluating...' : 'Refresh Leaderboard'}
+                          </button>
+                        </div>
                       </div>
 
                       {comparingLoading ? (
                         <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
                           Running side-by-side backtest across 13 quantitative models on {symbol}…
                         </div>
-                      ) : comparisonData?.leaderboard?.length > 0 ? (
+                      ) : comparisonData?.leaderboard?.length > 0 ? (() => {
+                        const lbRows = comparisonData.leaderboard as any[];
+                        const hasVariance = (key: string) =>
+                          !compareDiffOnly || new Set(lbRows.map(r => String(r?.[key] ?? ''))).size > 1;
+                        const showRet = hasVariance('total_return_pct');
+                        const showCagr = hasVariance('cagr');
+                        const showCalmar = hasVariance('calmar_ratio');
+                        const showSharpe = hasVariance('sharpe_ratio');
+                        const showMaxDd = hasVariance('max_drawdown_pct');
+                        const showWin = hasVariance('win_rate');
+                        const showRw = hasVariance('romano_wolf_pvalue');
+                        const showRob = hasVariance('robustness');
+                        return (
                         <>
                           {/* Desktop Table View */}
                           <div className="desktop-table-view" style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
@@ -4196,14 +4219,14 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
                                   <th style={{ padding: '12px 14px' }}>Rank</th>
                                   <th style={{ padding: '12px 14px' }}>Strategy</th>
-                                  <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Return</th>
-                                  <th style={{ padding: '12px 14px', textAlign: 'right' }}>CAGR</th>
-                                  <th style={{ padding: '12px 14px', textAlign: 'right' }}>Calmar</th>
-                                  <th style={{ padding: '12px 14px', textAlign: 'right' }}>Sharpe</th>
-                                  <th style={{ padding: '12px 14px', textAlign: 'right' }}>Max DD</th>
-                                  <th style={{ padding: '12px 14px', textAlign: 'right' }}>Win Rate</th>
-                                  <th style={{ padding: '12px 14px', textAlign: 'right' }} title="Romano-Wolf Multiple-Testing Stepdown p-value">RW p-val</th>
-                                  <th style={{ padding: '12px 14px', textAlign: 'center' }}>Robustness</th>
+                                  {showRet && <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Return</th>}
+                                  {showCagr && <th style={{ padding: '12px 14px', textAlign: 'right' }}>CAGR</th>}
+                                  {showCalmar && <th style={{ padding: '12px 14px', textAlign: 'right' }}>Calmar</th>}
+                                  {showSharpe && <th style={{ padding: '12px 14px', textAlign: 'right' }}>Sharpe</th>}
+                                  {showMaxDd && <th style={{ padding: '12px 14px', textAlign: 'right' }}>Max DD</th>}
+                                  {showWin && <th style={{ padding: '12px 14px', textAlign: 'right' }}>Win Rate</th>}
+                                  {showRw && <th style={{ padding: '12px 14px', textAlign: 'right' }} title="Romano-Wolf Multiple-Testing Stepdown p-value">RW p-val</th>}
+                                  {showRob && <th style={{ padding: '12px 14px', textAlign: 'center' }}>Robustness</th>}
                                   <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
                                 </tr>
                               </thead>
@@ -4215,32 +4238,48 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                                       <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{row.strategy_name}</div>
                                       <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.total_trades} trades</div>
                                     </td>
+                                    {showRet && (
                                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className={`mono ${row.total_return_pct >= 0 ? 'text-success' : 'text-danger'}`}>
                                       {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
                                     </td>
+                                    )}
+                                    {showCagr && (
                                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono bold">
                                       {row.cagr}%
                                     </td>
+                                    )}
+                                    {showCalmar && (
                                     <td style={{ padding: '12px 14px', textAlign: 'right', color: row.calmar_ratio >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }} className="mono bold">
                                       {row.calmar_ratio}
                                     </td>
+                                    )}
+                                    {showSharpe && (
                                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
                                       {row.sharpe_ratio}
                                     </td>
+                                    )}
+                                    {showMaxDd && (
                                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono text-danger">
                                       -{row.max_drawdown_pct}%
                                     </td>
+                                    )}
+                                    {showWin && (
                                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
                                       {row.win_rate}%
                                     </td>
+                                    )}
+                                    {showRw && (
                                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className={`mono ${(row.romano_wolf_pvalue ?? 1) < 0.1 ? 'text-success' : ''}`}>
                                       {row.romano_wolf_pvalue !== undefined ? Number(row.romano_wolf_pvalue).toFixed(3) : '—'}
                                     </td>
+                                    )}
+                                    {showRob && (
                                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                                       <span className={`badge ${row.robustness === 'ROBUST' ? 'badge-success' : row.robustness === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '10px' }}>
                                         {row.robustness}
                                       </span>
                                     </td>
+                                    )}
                                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                                       <button
                                         type="button"
@@ -4304,7 +4343,8 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                             ))}
                           </div>
                         </>
-                      ) : (
+                        );
+                      })() : (
                         <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
                           Click "Refresh Leaderboard" above to benchmark all 13 strategies on {symbol}.
                         </div>

@@ -124,7 +124,7 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
               {qrSvg ? (
                 <div 
                   className="mobile-qr-svg-wrap" 
-                  dangerouslySetInnerHTML={{ __html: qrSvg }} 
+                  dangerouslySetInnerHTML={{ __html: qrSvg.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+=(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '') }} 
                 />
               ) : (
                 <div className="mobile-qr-loading mono">GENERATING QR CODE…</div>

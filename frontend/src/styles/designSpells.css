@@ -8,6 +8,10 @@
   --emil-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --emil-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --emil-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --craft-enter-ms: 180ms;
+  --craft-exit-ms: 120ms;
+  --craft-dropdown-ms: 170ms;
+  --craft-shortcut-ms: 75ms;
 }
 
 /* ── A. GLOBAL SHELL, SCROLL & NAVIGATION ────────────────────────────────── */
@@ -718,6 +722,31 @@ table tbody tr {
 :focus-visible {
   outline: 2px solid var(--accent-cyan, #38bdf8);
   outline-offset: 2px;
+}
+
+/* Capped 40ms row stagger (max 8 visible rows) for dynamic lists */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes craftRowReveal {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .craft-stagger-list > :nth-child(-n+8) {
+    animation: craftRowReveal var(--craft-enter-ms, 180ms) var(--emil-ease-out) both;
+  }
+  .craft-stagger-list > :nth-child(2) { animation-delay: 36ms; }
+  .craft-stagger-list > :nth-child(3) { animation-delay: 72ms; }
+  .craft-stagger-list > :nth-child(4) { animation-delay: 108ms; }
+  .craft-stagger-list > :nth-child(5) { animation-delay: 144ms; }
+  .craft-stagger-list > :nth-child(6) { animation-delay: 180ms; }
+  .craft-stagger-list > :nth-child(7) { animation-delay: 216ms; }
+  .craft-stagger-list > :nth-child(8) { animation-delay: 252ms; }
 }
 
 /* ── I. REDUCED MOTION: KEEP OPACITY, REMOVE POSITION/SCALE MOTION ───────── */

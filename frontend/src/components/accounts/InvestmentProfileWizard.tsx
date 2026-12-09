@@ -210,12 +210,19 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
         boxShadow: '0 24px 80px rgba(0,0,0,0.6)',
       }}>
         {/* Progress bar */}
-        <div style={{ height: '3px', background: 'rgba(255,255,255,0.06)' }}>
+        <div
+          role="progressbar"
+          aria-valuenow={Math.round(progress)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`Step ${step + 1} of ${totalSteps}`}
+          style={{ height: '3px', background: 'rgba(255,255,255,0.06)' }}
+        >
           <div style={{
             height: '100%',
             width: `${progress}%`,
             background: 'linear-gradient(90deg, var(--accent-cyan), var(--accent-violet))',
-            transition: 'width 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: 'width 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
           }} />
         </div>
 
@@ -228,7 +235,7 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
             </span>
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono, monospace)' }}>
-            {step + 1} / {totalSteps}
+            Step {step + 1} of {totalSteps}
           </span>
         </div>
 
@@ -327,20 +334,28 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
             )}
           </div>
 
-          <button
-            className="btn-primary"
-            onClick={handleNext}
-            disabled={!currentAnswer || saving}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '8px',
-              padding: '12px 28px', borderRadius: '10px',
-              fontWeight: 700, fontSize: '14px',
-              cursor: currentAnswer ? 'pointer' : 'not-allowed',
-              opacity: (!currentAnswer || saving) ? 0.6 : 1,
-            }}
-          >
-            {saving ? 'Saving…' : isLast ? <><CheckCircle2 size={16} /> Save My Profile</> : <>Next <ChevronRight size={16} /></>}
-          </button>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+            <button
+              className="btn-primary"
+              onClick={handleNext}
+              disabled={!currentAnswer || saving}
+              aria-describedby={!currentAnswer ? 'wizard-next-hint' : undefined}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '8px',
+                padding: '12px 28px', borderRadius: '10px',
+                fontWeight: 700, fontSize: '14px',
+                cursor: currentAnswer ? 'pointer' : 'not-allowed',
+                opacity: (!currentAnswer || saving) ? 0.6 : 1,
+              }}
+            >
+              {saving ? 'Saving…' : isLast ? <><CheckCircle2 size={16} /> Save My Profile</> : <>Next <ChevronRight size={16} /></>}
+            </button>
+            {!currentAnswer && (
+              <span id="wizard-next-hint" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Select an option above to continue
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -109,6 +109,7 @@
 
 .section-help-summary-text {
   margin: 0;
+  max-width: 68ch;
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--text-primary, #e2e8f0);

@@ -103,6 +103,14 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
   const [fetchedHoldings, setFetchedHoldings] = useState<Holding[]>([]);
   const [fetchedAccounts, setFetchedAccounts] = useState<Account[]>([]);
   const [activeWatchlistId, setActiveWatchlistId] = useState<string>('auto_holdings');
+  const [undoRemove, setUndoRemove] = useState<{ watchlistId: string; symbol: string } | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+    };
+  }, []);
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [viewMode, setViewMode] = useState<WatchlistViewMode>('standard');
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
@@ -463,9 +471,29 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
     ));
     try {
       await removeSymbolFromWatchlist(targetId, sym);
+      setUndoRemove({ watchlistId: targetId, symbol: sym });
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = window.setTimeout(() => setUndoRemove(null), 5000);
     } catch (err) {
       setWatchlists(prevSnapshot);
       console.error('Failed removing symbol:', err);
+    }
+  };
+
+  const handleUndoRemove = async () => {
+    if (!undoRemove) return;
+    const { watchlistId, symbol } = undoRemove;
+    setUndoRemove(null);
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+    try {
+      await addSymbolToWatchlist(watchlistId, symbol);
+      setWatchlists(prev => prev.map(w =>
+        w.id === watchlistId && !(w.symbols || []).includes(symbol)
+          ? { ...w, symbols: [...(w.symbols || []), symbol] }
+          : w
+      ));
+    } catch (err) {
+      console.error('Failed undoing symbol removal:', err);
     }
   };
 
@@ -1113,6 +1141,45 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
         )}
         <div className="wl-col-actions">Quick Actions</div>
       </div>
+
+      {undoRemove && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            padding: '7px 12px',
+            margin: '6px 0',
+            borderRadius: '8px',
+            border: '1px solid var(--border-subtle)',
+            background: 'var(--bg-secondary)',
+            fontSize: '12px',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <span>Removed <strong className="mono">{undoRemove.symbol}</strong> from watchlist.</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleUndoRemove}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 10px', fontSize: '11.5px' }}
+            >
+              <RotateCcw size={12} /> Undo
+            </button>
+            <button
+              type="button"
+              onClick={() => setUndoRemove(null)}
+              aria-label="Dismiss undo notice"
+              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px' }}
+            >
+              <X size={12} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ── Symbol List Grid ── */}
       <div className="wl-symbols-list">

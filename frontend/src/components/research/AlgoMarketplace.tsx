@@ -3044,6 +3044,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 className={`algo-deploy-btn ${deployStatus === 'DEPLOYED' || schedulerStatus?.is_armed ? 'deployed' : ''}`}
                 onClick={() => handleOpenPreFlight()}
                 disabled={deployStatus === 'DEPLOYING'}
+                title={deployStatus === 'DEPLOYING' ? 'Broker pre-flight arming is in progress' : undefined}
               >
                 {deployStatus === 'DEPLOYING' ? (
                   <span>Arming Broker Gateway...</span>
@@ -3230,6 +3231,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 className={`algo-deploy-btn ${deployStatus === 'DEPLOYED' || schedulerStatus?.is_armed ? 'deployed' : ''}`}
                 onClick={() => handleOpenPreFlight()}
                 disabled={deployStatus === 'DEPLOYING'}
+                title={deployStatus === 'DEPLOYING' ? 'Broker pre-flight arming is in progress' : undefined}
               >
                 {deployStatus === 'DEPLOYING' ? (
                   <span>Arming Broker Gateway...</span>

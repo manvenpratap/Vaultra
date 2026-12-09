@@ -544,8 +544,12 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 placeholder={broker === 'zerodha' ? 'e.g. AB1234' : 'e.g. 9876543210 / API Key'}
                 value={userId}
                 onChange={e => { setUserId(e.target.value); setTestResult(null); }}
+                aria-describedby="acct-userid-hint"
                 required
               />
+              <small id="acct-userid-hint" style={{ display: 'block', marginTop: '4px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                {broker === 'zerodha' ? 'Format: 6-character Zerodha Client ID (e.g. XP0909).' : 'Format: Upstox Client ID or Developer App API Key.'}
+              </small>
             </div>
           </div>
 
@@ -614,6 +618,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   placeholder={broker === 'upstox' ? 'Optional (Not required for Upstox)' : accountToEdit ? '•••••••• (Enter new to change)' : 'e.g. JBSWY3DPEHPK3PXP'}
                   value={totpSecret}
                   onChange={e => { setTotpSecret(e.target.value); setTestResult(null); }}
+                  aria-describedby="acct-totp-hint"
                   required={broker === 'zerodha' && !accountToEdit}
                 />
 
@@ -621,10 +626,14 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   type="button"
                   className="eye-toggle"
                   onClick={() => setShowTotp(!showTotp)}
+                  aria-label={showTotp ? 'Hide TOTP secret' : 'Show TOTP secret'}
                 >
                   {showTotp ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+              <small id="acct-totp-hint" style={{ display: 'block', marginTop: '4px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                Base32 key (A–Z, 2–7, spaces ignored, paste supported).
+              </small>
             </div>
           </div>
 
