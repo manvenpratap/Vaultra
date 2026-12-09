@@ -8291,6 +8291,8 @@ export interface SmartEtfEvaluation {
     sector_cosine_pct: number;
     blended_similarity_pct: number;
     shared_stocks: { symbol: string; mf_weight: number; etf_weight: number }[];
+    mf_only_stocks?: { symbol: string; mf_weight: number; etf_weight: number }[];
+    etf_only_stocks?: { symbol: string; mf_weight: number; etf_weight: number }[];
     mf_top_holdings: { symbol: string; weight: number }[];
     etf_top_holdings: { symbol: string; weight: number }[];
     mf_sectors: Record<string, number>;

@@ -4769,6 +4769,22 @@ class TestSIPFundNameResolution(unittest.TestCase):
         self.assertEqual(trim_res["order_status"], "PEAK_THROTTLE_ARMED")
         self.assertEqual(trim_res["dry_powder_reserved"], 3000.0)
 
+    def test_etf_overlap_detail_includes_shared_and_remaining_constituents(self):
+        """Verify Smart SIP Sweep overlap breakdown includes both shared and remaining MF/ETF constituents."""
+        from api.mf import _compute_etf_similarity_scores
+
+        _, payload = _compute_etf_similarity_scores("Parag Parikh Flexi Cap Fund Direct Plan")
+        nv20_detail = payload["detail_map"]["NV20BEES"]
+        self.assertIn("shared_stocks", nv20_detail)
+        self.assertIn("mf_only_stocks", nv20_detail)
+        self.assertIn("etf_only_stocks", nv20_detail)
+        self.assertGreater(len(nv20_detail["mf_only_stocks"]) + len(nv20_detail["etf_only_stocks"]), 0)
+        shared_syms = {s["symbol"] for s in nv20_detail["shared_stocks"]}
+        mf_only_syms = {s["symbol"] for s in nv20_detail["mf_only_stocks"]}
+        etf_only_syms = {s["symbol"] for s in nv20_detail["etf_only_stocks"]}
+        self.assertTrue(shared_syms.isdisjoint(mf_only_syms))
+        self.assertTrue(shared_syms.isdisjoint(etf_only_syms))
+
 
 if __name__ == "__main__":
     unittest.main()

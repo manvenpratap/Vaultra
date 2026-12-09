@@ -99,6 +99,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
   const [advisorData, setAdvisorData] = useState<SipSweepAdvisorResponse | null>(null);
   const [advisorLoading, setAdvisorLoading] = useState(false);
   const [showAuditMath, setShowAuditMath] = useState(false);
+  const [constituentFilter, setConstituentFilter] = useState<'all' | 'shared' | 'mf_only' | 'etf_only'>('all');
   const [hoveredTriggerIdx, setHoveredTriggerIdx] = useState<number | null>(null);
 
   // Initialize vault selection
@@ -711,41 +712,116 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                           </div>
                         </div>
 
-                        {/* 2. Shared Constituents Table & Sector Distribution */}
+                        {/* 2. Constituents Breakdown (Shared + Remaining MF/ETF) & Sector Distribution */}
                         <div className="audit-detail-cols">
                           <div className="audit-subcard">
-                            <div className="audit-subcard-title">
-                              Shared Constituents ({od.shared_stocks?.length || 0})
-                            </div>
-                            {od.shared_stocks && od.shared_stocks.length > 0 ? (
-                              <table className="audit-mini-table mono">
-                                <thead>
-                                  <tr>
-                                    <th>Symbol</th>
-                                    <th className="num">MF %</th>
-                                    <th className="num">ETF %</th>
-                                    <th className="num">Diff</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {od.shared_stocks.map(s => {
-                                    const diff = s.etf_weight - s.mf_weight;
-                                    return (
-                                      <tr key={s.symbol}>
-                                        <td className="sym">{s.symbol}</td>
-                                        <td className="num">{s.mf_weight.toFixed(1)}%</td>
-                                        <td className="num">{s.etf_weight.toFixed(1)}%</td>
-                                        <td className="num" style={{ color: Math.abs(diff) <= 3 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
-                                          {diff >= 0 ? '+' : ''}{diff.toFixed(1)}%
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
-                            ) : (
-                              <div className="audit-empty-note">Zero direct top-holding overlap between MF and {activeEtf.symbol}.</div>
-                            )}
+                            {(() => {
+                              const sharedRows = (od.shared_stocks || []).map(s => ({
+                                symbol: s.symbol,
+                                mf_weight: s.mf_weight,
+                                etf_weight: s.etf_weight,
+                                kind: 'shared' as const,
+                              }));
+                              const sharedSet = new Set(sharedRows.map(s => s.symbol));
+                              const mfOnlyRows = (
+                                od.mf_only_stocks && od.mf_only_stocks.length > 0
+                                  ? od.mf_only_stocks
+                                  : (od.mf_top_holdings || []).filter(h => !sharedSet.has(h.symbol)).map(h => ({ symbol: h.symbol, mf_weight: h.weight, etf_weight: 0 }))
+                              ).map(s => ({ ...s, kind: 'mf_only' as const }));
+                              const etfOnlyRows = (
+                                od.etf_only_stocks && od.etf_only_stocks.length > 0
+                                  ? od.etf_only_stocks
+                                  : (od.etf_top_holdings || []).filter(h => !sharedSet.has(h.symbol)).map(h => ({ symbol: h.symbol, mf_weight: 0, etf_weight: h.weight }))
+                              ).map(s => ({ ...s, kind: 'etf_only' as const }));
+
+                              const allRows = [...sharedRows, ...mfOnlyRows, ...etfOnlyRows];
+                              const filteredRows =
+                                constituentFilter === 'shared' ? sharedRows
+                                : constituentFilter === 'mf_only' ? mfOnlyRows
+                                : constituentFilter === 'etf_only' ? etfOnlyRows
+                                : allRows;
+
+                              return (
+                                <>
+                                  <div className="audit-subcard-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                    <span>
+                                      Constituents Breakdown ({sharedRows.length} Shared · {mfOnlyRows.length + etfOnlyRows.length} Remaining)
+                                    </span>
+                                    <div style={{ display: 'inline-flex', gap: '4px', flexWrap: 'wrap' }}>
+                                      {([
+                                        ['all', `All (${allRows.length})`],
+                                        ['shared', `Shared (${sharedRows.length})`],
+                                        ['mf_only', `MF Only (${mfOnlyRows.length})`],
+                                        ['etf_only', `ETF Only (${etfOnlyRows.length})`],
+                                      ] as const).map(([key, label]) => (
+                                        <button
+                                          key={key}
+                                          type="button"
+                                          onClick={() => setConstituentFilter(key)}
+                                          style={{
+                                            padding: '2px 7px',
+                                            borderRadius: '6px',
+                                            fontSize: '10px',
+                                            fontWeight: 700,
+                                            cursor: 'pointer',
+                                            border: constituentFilter === key ? '1px solid var(--accent-cyan)' : '1px solid var(--border-subtle)',
+                                            background: constituentFilter === key ? 'var(--color-accent-soft, rgba(56,189,248,0.14))' : 'transparent',
+                                            color: constituentFilter === key ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                                          }}
+                                        >
+                                          {label}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  {filteredRows.length > 0 ? (
+                                    <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
+                                      <table className="audit-mini-table mono">
+                                        <thead>
+                                          <tr>
+                                            <th>Symbol</th>
+                                            <th>Scope</th>
+                                            <th className="num">MF %</th>
+                                            <th className="num">ETF %</th>
+                                            <th className="num">Diff</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {filteredRows.map(s => {
+                                            const diff = s.etf_weight - s.mf_weight;
+                                            const badgeColor =
+                                              s.kind === 'shared' ? 'var(--profit-green)'
+                                              : s.kind === 'mf_only' ? 'var(--accent-amber)'
+                                              : 'var(--accent-cyan)';
+                                            const badgeLabel =
+                                              s.kind === 'shared' ? 'SHARED'
+                                              : s.kind === 'mf_only' ? 'MF ONLY'
+                                              : 'ETF ONLY';
+                                            return (
+                                              <tr key={`${s.kind}-${s.symbol}`}>
+                                                <td className="sym">{s.symbol}</td>
+                                                <td>
+                                                  <span style={{ fontSize: '9.5px', fontWeight: 700, color: badgeColor }}>
+                                                    {badgeLabel}
+                                                  </span>
+                                                </td>
+                                                <td className="num">{s.mf_weight.toFixed(1)}%</td>
+                                                <td className="num">{s.etf_weight.toFixed(1)}%</td>
+                                                <td className="num" style={{ color: s.kind === 'shared' && Math.abs(diff) <= 3 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                                                  {diff >= 0 ? '+' : ''}{diff.toFixed(1)}%
+                                                </td>
+                                              </tr>
+                                            );
+                                          })}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  ) : (
+                                    <div className="audit-empty-note">No constituents match the selected filter for {activeEtf.symbol}.</div>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </div>
 
                           <div className="audit-subcard">

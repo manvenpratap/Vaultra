@@ -2309,15 +2309,25 @@ def _compute_etf_similarity_scores(
         sim_map[etf["symbol"]] = combined_pct
         shared = [
             {"symbol": s, "mf_weight": round(mf_weights[s], 1), "etf_weight": round(etf_c[s], 1)}
-            for s in sorted(set(mf_weights.keys()) & set(etf_c.keys()), key=lambda k: mf_weights[k], reverse=True)
+            for s in sorted(set(mf_weights.keys()) & set(etf_c.keys()), key=lambda k: mf_weights[k] + etf_c[k], reverse=True)
+        ]
+        mf_only = [
+            {"symbol": s, "mf_weight": round(mf_weights[s], 1), "etf_weight": 0.0}
+            for s in sorted(set(mf_weights.keys()) - set(etf_c.keys()), key=lambda k: mf_weights[k], reverse=True)
+        ]
+        etf_only = [
+            {"symbol": s, "mf_weight": 0.0, "etf_weight": round(etf_c[s], 1)}
+            for s in sorted(set(etf_c.keys()) - set(mf_weights.keys()), key=lambda k: etf_c[k], reverse=True)
         ]
         detail_map[etf["symbol"]] = {
             "stock_cosine_pct": round(stock_sim * 100.0, 1),
             "sector_cosine_pct": round(sector_sim * 100.0, 1),
             "blended_similarity_pct": combined_pct,
-            "shared_stocks": shared[:8],
-            "mf_top_holdings": [{"symbol": k, "weight": round(v, 1)} for k, v in sorted(mf_weights.items(), key=lambda x: x[1], reverse=True)[:6]],
-            "etf_top_holdings": [{"symbol": k, "weight": round(v, 1)} for k, v in sorted(etf_c.items(), key=lambda x: x[1], reverse=True)[:6]],
+            "shared_stocks": shared,
+            "mf_only_stocks": mf_only,
+            "etf_only_stocks": etf_only,
+            "mf_top_holdings": [{"symbol": k, "weight": round(v, 1)} for k, v in sorted(mf_weights.items(), key=lambda x: x[1], reverse=True)[:10]],
+            "etf_top_holdings": [{"symbol": k, "weight": round(v, 1)} for k, v in sorted(etf_c.items(), key=lambda x: x[1], reverse=True)[:10]],
             "mf_sectors": {k: round(v, 1) for k, v in mf_sectors.items()},
             "etf_sectors": {k: round(v, 1) for k, v in etf_s.items()},
         }
