@@ -726,6 +726,14 @@ export const MarkovRegimePanel: React.FC<MarkovRegimePanelProps> = ({
                     {prof.days_count}d ({prof.historical_pct}%)
                   </span>
                 </div>
+                <div className="markov-state-share" title={`Historical occupancy: ${prof.historical_pct}% (${prof.days_count} sessions)`}>
+                  <div className="markov-prob-track markov-state-track">
+                    <div
+                      className={`markov-prob-fill ${cls}`}
+                      style={{ transform: `scaleX(${Math.max(Math.min((prof.historical_pct || 0) / 100, 1), 0.02)})` }}
+                    />
+                  </div>
+                </div>
                 <div className="markov-state-metrics">
                   <div className="markov-mini-stat">
                     <span className="markov-mini-lbl">Exp. Duration</span>
