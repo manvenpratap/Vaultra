@@ -45,6 +45,7 @@ import {
   fetchAlgoDeploymentStatus,
   promoteAlgoTier,
   applyAlgoDriftAction,
+  rollbackAlgoVersion,
   fetchAlgoPaperPositions,
   fetchAlgoLivePreflight,
   fetchFamilyVaultsPreview,
@@ -1504,6 +1505,18 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     }
   };
 
+  const handleRollbackVersion = async (version: string) => {
+    try {
+      const res = await rollbackAlgoVersion(version);
+      if (res?.status === 'success') {
+        setSafetyActionMsg(`Rolled back to ${res.active_version}`);
+        fetchSchedulerStatus();
+      }
+    } catch {
+      setSafetyActionMsg('Rollback failed');
+    }
+  };
+
   // Emergency Kill-Switch Flatten
   const handleKillSwitchFlatten = async () => {
     setIsKilling(true);
@@ -1932,6 +1945,31 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               <span>{isKilling ? 'FLATTENING...' : 'KILL · FLATTEN ALL POSITIONS'}</span>
             </button>
           </div>
+
+          {Array.isArray(schedulerStatus.strategy_versions) && schedulerStatus.strategy_versions.length > 0 && (
+            <div className="algo-safety-card">
+              <div className="algo-safety-head">
+                <span className="mono">CHAMPION / CHALLENGER</span>
+                <span className="mono algo-safety-meta">1-Click Rollback</span>
+              </div>
+              <div className="algo-version-list">
+                {schedulerStatus.strategy_versions.slice(-3).map((v: any) => (
+                  <div key={v.version} className={`algo-version-row ${v.is_active ? 'active' : ''}`}>
+                    <div>
+                      <strong className="mono">{v.version}</strong> · <span>{v.label}</span>
+                    </div>
+                    {v.is_active ? (
+                      <span className="algo-link-pill ok">ACTIVE</span>
+                    ) : (
+                      <button type="button" className="algo-mini-action" onClick={() => handleRollbackVersion(v.version)}>
+                        Rollback
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Edit-While-Running Guardrails Panel */}

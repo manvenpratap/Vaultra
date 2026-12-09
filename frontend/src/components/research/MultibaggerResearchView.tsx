@@ -20,6 +20,10 @@ import {
   fetchMultibaggerPortfolioAudit,
   fetchMultibaggerWatchlistAudit,
   fetchWatchlists,
+  startMultibaggerMarketScan,
+  fetchMultibaggerMarketScanStatus,
+  fetchMultibaggerMarketScanResults,
+  cancelMultibaggerMarketScan,
   MultibaggerAnalysis,
   IndiaThemeInfo,
 } from '../../utils/api';
@@ -29,7 +33,7 @@ import { LoadingState } from '../common/StateView';
 import './MultibaggerResearchView.css';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 
-type ViewMode = 'deep_dive' | 'portfolio_audit' | 'watchlist_audit' | 'themes';
+type ViewMode = 'deep_dive' | 'market_scan' | 'portfolio_audit' | 'watchlist_audit' | 'themes';
 
 const fmtVal = (v: number | null | undefined, suffix = '') => {
   if (v === null || v === undefined || !Number.isFinite(Number(v))) return 'N/A';
@@ -356,6 +360,19 @@ export function MultibaggerResearchView() {
   const [themeCandidates, setThemeCandidates] = useState<MultibaggerAnalysis[]>([]);
   const [loadingTheme, setLoadingTheme] = useState(false);
 
+  // Market-Span Scan State
+  const [scanScope, setScanScope] = useState<'ALL_500' | 'ABOVE_200DMA'>('ALL_500');
+  const [scanMaxSymbols, setScanMaxSymbols] = useState<number>(50);
+  const [scanStatus, setScanStatus] = useState<any>(null);
+  const [scanResults, setScanResults] = useState<any[]>([]);
+  const [scanTierCounts, setScanTierCounts] = useState<Record<string, number>>({});
+  const [scanFilters, setScanFilters] = useState({
+    min_score: 40,
+    cap_10x_only: true,
+    above_200dma: false,
+    tier: 'ALL',
+  });
+
   const runDeepDive = async (sym: string, force = false) => {
     const clean = sym.trim().toUpperCase();
     if (!clean) return;
@@ -421,6 +438,42 @@ export function MultibaggerResearchView() {
     }
   }, [mode]);
 
+  const loadMarketScanResults = async (filters = scanFilters) => {
+    const res = await fetchMultibaggerMarketScanResults(filters);
+    if (res) {
+      setScanResults(Array.isArray(res.results) ? res.results : []);
+      setScanTierCounts(res.tier_counts || {});
+    }
+  };
+
+  const handleStartMarketScan = async () => {
+    const st = await startMultibaggerMarketScan({ scope: scanScope, max_symbols: scanMaxSymbols });
+    if (st) setScanStatus(st);
+  };
+
+  useEffect(() => {
+    if (scanStatus?.status !== 'running') return;
+    const t = window.setInterval(async () => {
+      const st = await fetchMultibaggerMarketScanStatus();
+      if (st) {
+        setScanStatus(st);
+        if (st.status !== 'running') {
+          await loadMarketScanResults();
+        }
+      }
+    }, 1500);
+    return () => window.clearInterval(t);
+  }, [scanStatus?.status]);
+
+  useEffect(() => {
+    if (mode === 'market_scan') {
+      fetchMultibaggerMarketScanStatus().then((st) => {
+        if (st) setScanStatus(st);
+      }).catch(() => {});
+      loadMarketScanResults();
+    }
+  }, [mode]);
+
   const tierClass = (tier: string) =>
     tier === 'STRONG_BUY'
       ? 'tier-strong'
@@ -451,6 +504,14 @@ export function MultibaggerResearchView() {
               onClick={() => setMode('deep_dive')}
             >
               <Search size={14} /> Stock Deep Dive
+            </button>
+            <button
+              type="button"
+              data-testid="mb-tab-market-scan"
+              className={`mb-mode-pill ${mode === 'market_scan' ? 'active' : ''}`}
+              onClick={() => setMode('market_scan')}
+            >
+              <Activity size={14} /> Market Span Scan
             </button>
             <button
               type="button"
@@ -934,6 +995,207 @@ export function MultibaggerResearchView() {
                       <td className="right-align mono">{fmtVal(row.financials.rev_cagr_3y, '%')}</td>
                       <td className="right-align mono">{fmtVal(row.financials.roce_pct, '%')}</td>
                       <td className="right-align mono">{fmtVal(row.technicals.rs_6m_vs_nifty, '%')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {mode === 'market_scan' && (
+        <div className="mb-audit-card glass-card">
+          <div className="mb-audit-head">
+            <div>
+              <h3>Entire Market-Span Multibagger Scanner (Nifty 500 / Market-Lab NSE Mainboard)</h3>
+              <p className="mb-subtitle">
+                Stage 1 pre-screens NSE Mainboard equities locally; Stage 2 runs concurrent 80-point fundamental &amp; technical scoring.
+              </p>
+            </div>
+            <div className="mb-scan-controls">
+              <select
+                className="mb-select"
+                value={scanScope}
+                onChange={(e) => setScanScope(e.target.value as 'ALL_500' | 'ABOVE_200DMA')}
+                aria-label="Market span universe scope"
+              >
+                <option value="ALL_500">Full Nifty 500 / Market-Lab</option>
+                <option value="ABOVE_200DMA">Above 200 DMA Only</option>
+              </select>
+              <select
+                className="mb-select"
+                value={scanMaxSymbols}
+                onChange={(e) => setScanMaxSymbols(Number(e.target.value))}
+                aria-label="Max symbols to deeply score"
+              >
+                <option value={30}>Top 30 Candidates</option>
+                <option value={50}>Top 50 Candidates</option>
+                <option value={100}>Top 100 Candidates</option>
+                <option value={150}>Top 150 Candidates</option>
+              </select>
+              {scanStatus?.status === 'running' ? (
+                <button type="button" className="mb-refresh-btn" onClick={() => cancelMultibaggerMarketScan().then(setScanStatus)}>
+                  Cancel ({scanStatus.completed}/{scanStatus.total})
+                </button>
+              ) : (
+                <button type="button" className="mb-search-btn" onClick={handleStartMarketScan}>
+                  <RefreshCw size={14} /> Start Market Scan
+                </button>
+              )}
+            </div>
+          </div>
+
+          {scanStatus?.status === 'running' && (
+            <div className="mb-scan-progress">
+              <div className="mb-scan-progress-meta mono">
+                <span>Scanning {scanStatus.current_symbol || '...'} ({scanStatus.completed}/{scanStatus.total})</span>
+                <span>{scanStatus.progress_pct}% · Stage-1 Universe: {scanStatus.stage1_universe_count}</span>
+              </div>
+              <div className="mb-score-track" style={{ width: '100%', height: '8px' }}>
+                <div className="mb-score-fill" style={{ width: `${scanStatus.progress_pct || 0}%`, background: 'var(--accent-cyan)' }} />
+              </div>
+            </div>
+          )}
+
+          <div className="mb-scan-filter-bar">
+            <label className="mb-filter-chip">
+              <span>Min Score</span>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={scanFilters.min_score}
+                onChange={(e) => {
+                  const next = { ...scanFilters, min_score: Number(e.target.value) || 0 };
+                  setScanFilters(next);
+                  loadMarketScanResults(next);
+                }}
+              />
+            </label>
+            <label className="mb-filter-chip">
+              <input
+                type="checkbox"
+                checked={scanFilters.cap_10x_only}
+                onChange={(e) => {
+                  const next = { ...scanFilters, cap_10x_only: e.target.checked };
+                  setScanFilters(next);
+                  loadMarketScanResults(next);
+                }}
+              />
+              <span>10x Plausibility (&le; ₹1.5L Cr)</span>
+            </label>
+            <label className="mb-filter-chip">
+              <input
+                type="checkbox"
+                checked={scanFilters.above_200dma}
+                onChange={(e) => {
+                  const next = { ...scanFilters, above_200dma: e.target.checked };
+                  setScanFilters(next);
+                  loadMarketScanResults(next);
+                }}
+              />
+              <span>Above 200 DMA</span>
+            </label>
+            <select
+              className="mb-select"
+              value={scanFilters.tier}
+              onChange={(e) => {
+                const next = { ...scanFilters, tier: e.target.value };
+                setScanFilters(next);
+                loadMarketScanResults(next);
+              }}
+              aria-label="Filter by Market Cap Tier"
+            >
+              <option value="ALL">All Cap Tiers</option>
+              <option value="TIER_A_LARGE">Large (&ge;₹50k Cr) ({scanTierCounts.TIER_A_LARGE || 0})</option>
+              <option value="TIER_B_MID">Mid (₹10k–50k Cr) ({scanTierCounts.TIER_B_MID || 0})</option>
+              <option value="TIER_C_SMALL">Small (₹2k–10k Cr) ({scanTierCounts.TIER_C_SMALL || 0})</option>
+              <option value="TIER_D_MICRO">Micro (&lt;₹2k Cr) ({scanTierCounts.TIER_D_MICRO || 0})</option>
+            </select>
+          </div>
+
+          {scanResults.length > 0 && (() => {
+            const pts = scanResults.filter((r) => r.market_cap_cr && r.market_cap_cr > 0);
+            const xMin = Math.max(100, d3.min(pts, (d) => Number(d.market_cap_cr)) || 100);
+            const xMax = Math.max(xMin * 2, d3.max(pts, (d) => Number(d.market_cap_cr)) || 200000);
+            const xScale = d3.scaleLog().domain([xMin, xMax]).range([54, 720]);
+            const yScale = d3.scaleLinear().domain([0, 80]).range([190, 20]);
+            return (
+              <div className="mb-scatter-card">
+                <div className="mono mb-scatter-title">QUALITY SCORE (/80) VS MARKET CAP (₹ CR · LOG) · CLICK BUBBLE FOR DEEP DIVE</div>
+                <svg viewBox="0 0 760 220" className="mb-scatter-svg" role="img" aria-label="Multibagger Quality vs Market Cap scatter">
+                  <line x1={54} x2={720} y1={190} y2={190} stroke="var(--border-subtle)" />
+                  <line x1={54} x2={54} y1={20} y2={190} stroke="var(--border-subtle)" />
+                  <line x1={54} x2={720} y1={yScale(56)} y2={yScale(56)} stroke="var(--profit-green)" strokeDasharray="4 4" opacity={0.5} />
+                  {pts.map((r) => {
+                    const cx = xScale(Number(r.market_cap_cr));
+                    const cy = yScale(Number(r.score || 0));
+                    const fill = r.score >= 56 ? 'var(--profit-green)' : r.score >= 42 ? 'var(--accent-cyan)' : 'var(--accent-amber)';
+                    return (
+                      <g
+                        key={r.symbol}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => {
+                          setSymbolInput(r.symbol);
+                          setAnalysis(r);
+                          setMode('deep_dive');
+                        }}
+                      >
+                        <circle cx={cx} cy={cy} r={6} fill={fill} opacity={0.85} />
+                        <text x={cx + 8} y={cy + 3} fontSize="9.5" fill="var(--text-secondary)" className="mono">{r.symbol}</text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            );
+          })()}
+
+          {scanResults.length === 0 ? (
+            <div className="mb-empty-note">
+              Click <strong>Start Market Scan</strong> to discover top-scoring Nifty 500 / Market-Lab NSE Mainboard multibagger candidates.
+            </div>
+          ) : (
+            <div className="mb-table-wrap">
+              <table className="mb-table">
+                <thead>
+                  <tr>
+                    <th>Stock</th>
+                    <th className="right-align">MCap</th>
+                    <th className="right-align">Score</th>
+                    <th>Tier</th>
+                    <th className="right-align">ROCE</th>
+                    <th className="right-align">D/E</th>
+                    <th className="right-align">6M RS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {scanResults.map((row) => (
+                    <tr
+                      key={row.symbol}
+                      className="mb-clickable-row"
+                      onClick={() => {
+                        setSymbolInput(row.symbol);
+                        setAnalysis(row);
+                        setMode('deep_dive');
+                      }}
+                    >
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <InstrumentLogo symbol={row.symbol} name={row.company_name} type="equity" size={24} />
+                          <div>
+                            <strong className="mono">{row.symbol}</strong>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.sector}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="right-align mono">{fmtCr(row.market_cap)}</td>
+                      <td className="right-align mono"><strong>{row.score}</strong>/80</td>
+                      <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{String(row.conviction_tier).replace(/_/g, ' ')}</span></td>
+                      <td className="right-align mono">{fmtVal(row.financials?.roce_pct, '%')}</td>
+                      <td className="right-align mono">{fmtVal(row.financials?.debt_to_equity, 'x')}</td>
+                      <td className="right-align mono">{fmtVal(row.technicals?.rs_6m_vs_nifty, '%')}</td>
                     </tr>
                   ))}
                 </tbody>

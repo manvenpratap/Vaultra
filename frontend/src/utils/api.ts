@@ -8495,6 +8495,59 @@ export async function fetchMultibaggerWatchlistAudit(watchlistId = 'ALL_CUSTOM')
   return json.results || [];
 }
 
+export async function startMultibaggerMarketScan(req: { scope?: string; sector?: string; max_symbols?: number } = {}) {
+  return apiFetch<any>('/market-intel/multibagger/market-scan/start', {
+    method: 'POST',
+    body: JSON.stringify(req),
+  }, null, 0);
+}
+
+export async function fetchMultibaggerMarketScanStatus() {
+  return apiFetch<any>('/market-intel/multibagger/market-scan/status', {}, null, 0);
+}
+
+export async function fetchMultibaggerMarketScanResults(params: {
+  min_score?: number;
+  cap_10x_only?: boolean;
+  min_roce?: number;
+  max_de?: number;
+  min_promoter?: number;
+  above_200dma?: boolean;
+  tier?: string;
+} = {}) {
+  const qs = new URLSearchParams();
+  if (params.min_score != null) qs.set('min_score', String(params.min_score));
+  if (params.cap_10x_only) qs.set('cap_10x_only', 'true');
+  if (params.min_roce != null) qs.set('min_roce', String(params.min_roce));
+  if (params.max_de != null) qs.set('max_de', String(params.max_de));
+  if (params.min_promoter != null) qs.set('min_promoter', String(params.min_promoter));
+  if (params.above_200dma) qs.set('above_200dma', 'true');
+  if (params.tier && params.tier !== 'ALL') qs.set('tier', params.tier);
+  return apiFetch<any>(`/market-intel/multibagger/market-scan/results?${qs.toString()}`, {}, null, 0);
+}
+
+export async function cancelMultibaggerMarketScan() {
+  return apiFetch<any>('/market-intel/multibagger/market-scan/cancel', { method: 'POST' }, null, 0);
+}
+
+export async function parseBacktestPrompt(prompt: string, symbol = 'RELIANCE') {
+  return apiFetch<any>('/backtest/parse-prompt', {
+    method: 'POST',
+    body: JSON.stringify({ prompt, symbol }),
+  }, null, 0);
+}
+
+export async function rollbackAlgoVersion(version: string) {
+  return apiFetch<any>('/algos/version-rollback', {
+    method: 'POST',
+    body: JSON.stringify({ version }),
+  }, null, 0);
+}
+
+export async function fetchPremarketBrief() {
+  return apiFetch<any>('/market-intel/premarket-brief', {}, null, 0);
+}
+
 // ── Markov Regime HMM & Regime-Switching Monte Carlo Trajectory APIs ──────
 
 export type MarkovRegimeName = 'Bull' | 'Chop' | 'Bear';

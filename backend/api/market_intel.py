@@ -533,6 +533,56 @@ async def get_multibagger_themes(
     }
 
 
+class MultibaggerMarketScanRequest(BaseModel):
+    scope: str = Field("ALL_500", description="ALL_500 or ABOVE_200DMA")
+    sector: Optional[str] = Field(None, description="Optional NSE sector filter")
+    max_symbols: int = Field(50, ge=10, le=150, description="Max Stage-1 qualified symbols to deeply score")
+
+
+@router.post("/multibagger/market-scan/start")
+async def start_multibagger_market_scan(req: MultibaggerMarketScanRequest = MultibaggerMarketScanRequest()) -> Dict[str, Any]:
+    """Start 2-stage entire-market-span Multibagger scan across Nifty 500 / Market-Lab NSE Mainboard."""
+    engine = get_multibagger_engine()
+    return await engine.start_market_scan(scope=req.scope, sector=req.sector, max_symbols=req.max_symbols)
+
+
+@router.get("/multibagger/market-scan/status")
+async def get_multibagger_market_scan_status() -> Dict[str, Any]:
+    """Poll live progress of the background Multibagger market-span scan."""
+    engine = get_multibagger_engine()
+    return engine.get_market_scan_status()
+
+
+@router.get("/multibagger/market-scan/results")
+async def get_multibagger_market_scan_results(
+    min_score: int = Query(0),
+    cap_10x_only: bool = Query(False),
+    min_roce: Optional[float] = Query(None),
+    max_de: Optional[float] = Query(None),
+    min_promoter: Optional[float] = Query(None),
+    above_200dma: bool = Query(False),
+    tier: Optional[str] = Query("ALL"),
+) -> Dict[str, Any]:
+    """Return filtered market-span Multibagger candidates and market-cap tier distribution."""
+    engine = get_multibagger_engine()
+    return engine.get_market_scan_results(
+        min_score=min_score,
+        cap_10x_only=cap_10x_only,
+        min_roce=min_roce,
+        max_de=max_de,
+        min_promoter=min_promoter,
+        above_200dma=above_200dma,
+        tier=tier,
+    )
+
+
+@router.post("/multibagger/market-scan/cancel")
+async def cancel_multibagger_market_scan() -> Dict[str, Any]:
+    """Cancel active background Multibagger market-span scan."""
+    engine = get_multibagger_engine()
+    return engine.cancel_market_scan()
+
+
 @router.get("/multibagger/portfolio-audit")
 async def audit_portfolio_multibagger(request: Request) -> Dict[str, Any]:
     """Score the user's real connected equity holdings using the 80-point Multibagger framework."""
@@ -774,5 +824,50 @@ async def get_nse_research_dossier(
     if not clean:
         raise HTTPException(status_code=400, detail="Symbol is required")
     return await asyncio.to_thread(fetch_nse_research_dossier, clean, force_refresh)
+
+
+@router.get("/premarket-brief")
+async def get_premarket_brief() -> Dict[str, Any]:
+    """Unified 08:45 IST Pre-Market Brief combining Regime, FII/DII Flow, Global Timezones, and Event Calendar."""
+    import datetime as dt
+    import zoneinfo
+
+    ist = zoneinfo.ZoneInfo("Asia/Kolkata")
+    now_ist = dt.datetime.now(ist)
+
+    regime = None
+    flow = None
+    calendar = None
+    tz_macro = None
+    try:
+        regime = await get_regime_engine().get_regime_report()
+    except Exception:
+        regime = None
+    try:
+        flow = await get_fii_dii_engine().get_latest_flows()
+    except Exception:
+        flow = None
+    try:
+        calendar = get_calendar_engine().generate_calendar_report()
+    except Exception:
+        calendar = None
+    try:
+        from orchestrator.macro_timezone import get_global_timezone_radar
+        tz_macro = await asyncio.to_thread(get_global_timezone_radar, False)
+    except Exception:
+        tz_macro = None
+
+    return {
+        "status": "success",
+        "generated_at_ist": now_ist.strftime("%Y-%m-%d %H:%M IST"),
+        "regime": regime,
+        "institutional_flow": flow,
+        "event_calendar": {
+            "risk_level": calendar.get("risk_level") if isinstance(calendar, dict) else "UNAVAILABLE",
+            "posture_directive": calendar.get("posture_directive") if isinstance(calendar, dict) else None,
+            "next_event": (calendar.get("upcoming_events") or [None])[0] if isinstance(calendar, dict) else None,
+        },
+        "global_macro": tz_macro,
+    }
 
 

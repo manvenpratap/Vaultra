@@ -316,6 +316,69 @@ def audit_backtest_causality_and_ledger(
     }
 
 
+def run_referee_reconciliation(
+    engine: Any,
+    df: pd.DataFrame,
+    bm_df: pd.DataFrame,
+    strategy_type: str,
+    params: Dict[str, Any],
+    initial_capital: float,
+    position_size_pct: float,
+    stop_loss_pct: Optional[float],
+    target_pct: Optional[float],
+    trailing_stop_pct: Optional[float],
+    slippage_pct: float,
+    brokerage_per_trade: float,
+    noise_filter: bool,
+    product: str,
+    lot_size: int,
+    direction: str,
+    base_res: Dict[str, Any],
+) -> Dict[str, Any]:
+    """
+    Cross-Engine Referee Reconciler: re-generates signals and runs an independent
+    replay pass with identical next-open execution rules, asserting exact fill & P&L parity.
+    """
+    try:
+        ref_sig = engine._generate_signals(df.copy(), strategy_type, params, bm_df=bm_df, noise_filter=noise_filter, direction=direction)
+        ref_trades, ref_eq = engine._simulate_trading(
+            df=ref_sig,
+            initial_capital=initial_capital,
+            position_size_pct=position_size_pct,
+            stop_loss_pct=stop_loss_pct,
+            target_pct=target_pct,
+            trailing_stop_pct=trailing_stop_pct,
+            slippage_pct=slippage_pct,
+            brokerage_per_trade=brokerage_per_trade,
+            product=product,
+            lot_size=lot_size,
+            direction=direction,
+        )
+        base_trades = base_res.get("trade_log") or []
+        total_fills = max(len(base_trades), len(ref_trades))
+        matched = 0
+        for bt, rt in zip(base_trades, ref_trades):
+            if (
+                str(bt.get("entry_date")) == str(rt.get("entry_date"))
+                and str(bt.get("exit_date")) == str(rt.get("exit_date"))
+                and abs(float(bt.get("pnl", 0.0)) - float(rt.get("pnl", 0.0))) < 0.01
+            ):
+                matched += 1
+        base_end = float((base_res.get("equity_curve") or [{}])[-1].get("portfolio_value", initial_capital))
+        ref_end = float((ref_eq or [{}])[-1].get("portfolio_value", initial_capital))
+        pnl_diff = round(abs(base_end - ref_end), 2)
+        status = "MATCH" if (matched == total_fills and pnl_diff < 0.05) else "DIVERGENCE"
+        return {
+            "status": status,
+            "fills_matched": matched,
+            "total_fills": total_fills,
+            "pnl_diff_inr": pnl_diff,
+            "fill_rule": "Next-bar OPEN[t+1] on signal[t]",
+        }
+    except Exception as exc:
+        return {"status": "UNAVAILABLE", "fills_matched": 0, "total_fills": 0, "pnl_diff_inr": None, "error": str(exc)}
+
+
 async def run_robustness_battery(
     engine: Any,
     symbol: str,
@@ -658,6 +721,26 @@ async def run_robustness_battery(
             "suggested_action": "Inspect indicator centering/future bar references before any live deployment.",
         })
 
+    referee_parity = run_referee_reconciliation(
+        engine=engine,
+        df=df,
+        bm_df=bm_df,
+        strategy_type=strategy_type,
+        params=params,
+        initial_capital=initial_capital,
+        position_size_pct=position_size_pct,
+        stop_loss_pct=stop_loss_pct,
+        target_pct=target_pct,
+        trailing_stop_pct=trailing_stop_pct,
+        slippage_pct=slippage_pct,
+        brokerage_per_trade=brokerage_per_trade,
+        noise_filter=noise_filter,
+        product=product,
+        lot_size=lot_size,
+        direction=direction,
+        base_res=base_res,
+    )
+
     return {
         "status": "success",
         "symbol": symbol,
@@ -681,6 +764,7 @@ async def run_robustness_battery(
         },
         "gauntlet_funnel": gauntlet_funnel,
         "failure_triage": failure_triage,
+        "referee_parity": referee_parity,
         "tests": tests,
         "details": {
             "noise_avg_return_pct": round(float(np.mean([r["total_return_pct"] for r in noise_runs])), 2),

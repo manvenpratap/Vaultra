@@ -837,6 +837,19 @@ class AIEngine:
                 "consensus_score": pm_score,
                 "agents": agent_votes,
             },
+            "bull_bear_debate": {
+                "bull_score": max(0, min(100, int(round(pm_score)))),
+                "bear_score": max(0, min(100, int(round(100 - pm_score)))),
+                "bull_points": [
+                    n for n in analysis_notes
+                    if any(k in str(n).lower() for k in ("bull", "uptrend", "breakout", "above", "accumulation", "bid", "strong", "positive", "buy"))
+                ][:4] or [f"Multi-factor convergence {bullish_signals}/{total_dimensions} bullish dimensions."],
+                "bear_points": [
+                    n for n in analysis_notes
+                    if any(k in str(n).lower() for k in ("bear", "risk", "overbought", "below", "sell", "drawdown", "drag", "resistance", "caution", "weak"))
+                ][:4] or [f"Bearish/caution flags: {bearish_signals}/{total_dimensions} dimensions; statutory cost & volatility drag monitored."],
+                "verdict": "BULL_LEAD" if pm_score >= 55 else ("BEAR_LEAD" if pm_score <= 45 else "BALANCED"),
+            },
             "spotter_closer_pipeline": spotter_closer,
             "technical_indicators": {
                 "rsi": round(rsi, 1),

@@ -119,6 +119,54 @@ def delete_brain_note(note_id: str) -> bool:
     return True
 
 
+def compute_execution_leak_heatmap(trades: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Analyze closed executions by IST hour (09:00-15:00) to surface time-of-day
+    and regime leakage ('Find Your Leaks').
+    """
+    hour_buckets: Dict[str, Dict[str, Any]] = {
+        f"{h:02d}:00": {"hour": f"{h:02d}:00", "trades": 0, "wins": 0, "losses": 0, "net_pnl": 0.0}
+        for h in range(9, 16)
+    }
+    total_loss_abs = 0.0
+    after_14_loss_abs = 0.0
+    for tr in trades:
+        ts_raw = str(tr.get("entry_time") or tr.get("closed_at") or tr.get("created_at") or "")
+        pnl = float(tr.get("realized_pnl", tr.get("pnl", 0.0)) or 0.0)
+        hr = None
+        for part in ts_raw.replace("T", " ").split():
+            if ":" in part and len(part) >= 5:
+                try:
+                    h_int = int(part.split(":")[0])
+                    if 9 <= h_int <= 15:
+                        hr = f"{h_int:02d}:00"
+                        break
+                except ValueError:
+                    pass
+        if hr is None:
+            hr = "09:00"
+        b = hour_buckets[hr]
+        b["trades"] += 1
+        b["net_pnl"] = round(b["net_pnl"] + pnl, 2)
+        if pnl > 0:
+            b["wins"] += 1
+        elif pnl < 0:
+            b["losses"] += 1
+            total_loss_abs += abs(pnl)
+            if int(hr[:2]) >= 14:
+                after_14_loss_abs += abs(pnl)
+
+    cells = list(hour_buckets.values())
+    worst = min(cells, key=lambda c: c["net_pnl"]) if cells else None
+    after_14_pct = round((after_14_loss_abs / total_loss_abs) * 100.0, 1) if total_loss_abs > 0 else 0.0
+    leak_callout = (
+        f"{after_14_pct:.0f}% of total losses occurred at or after 14:00 IST."
+        if after_14_loss_abs > 0 else
+        (f"Weakest window: {worst['hour']} (Rs {worst['net_pnl']:+,.0f})." if worst and worst["net_pnl"] < 0 else "No concentrated time-of-day leak detected.")
+    )
+    return {"hours": cells, "after_14_loss_pct": after_14_pct, "leak_callout": leak_callout}
+
+
 def run_trade_post_mortem(
     trades: List[Dict[str, Any]],
     strategy_id: str = "PORTFOLIO_DESK",
@@ -237,11 +285,13 @@ def run_trade_post_mortem(
         {"category": k.replace("_", " ").title(), "key": k, "count": v, "pct": round(v / total * 100.0, 1)}
         for k, v in cats.items()
     ]
+    leak_heatmap = compute_execution_leak_heatmap(trades)
 
     return {
         "status": "success",
         "strategy_id": strategy_id,
         "trades_analyzed": total,
+        "leak_heatmap": leak_heatmap,
         "metrics": {
             "net_pnl": round(net_pnl, 2),
             "gross_profit": round(gross_profit, 2),

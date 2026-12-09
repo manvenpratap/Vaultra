@@ -734,6 +734,35 @@ export function AICommand() {
                 </div>
               )}
 
+              {searchResult.bull_bear_debate && (
+                <div className="ai-debate-box" aria-label="Adversarial Bull vs Bear Researcher Debate">
+                  <div className="ai-consensus-head">
+                    <span className="ai-section-mini-title">Adversarial Bull vs. Bear Researcher Debate</span>
+                    <span className="ai-consensus-score-badge mono">
+                      Bull {searchResult.bull_bear_debate.bull_score} / Bear {searchResult.bull_bear_debate.bear_score}
+                    </span>
+                  </div>
+                  <div className="ai-debate-grid">
+                    <div className="ai-debate-col bull">
+                      <div className="ai-debate-col-head mono">BULL THESIS</div>
+                      <ul>
+                        {(searchResult.bull_bear_debate.bull_points || []).map((pt: string, i: number) => (
+                          <li key={i}>{pt}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="ai-debate-col bear">
+                      <div className="ai-debate-col-head mono">BEAR RISK</div>
+                      <ul>
+                        {(searchResult.bull_bear_debate.bear_points || []).map((pt: string, i: number) => (
+                          <li key={i}>{pt}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {searchResult.agent_consensus && (
                 <div className="ai-consensus-box">
                   <div className="ai-consensus-head">

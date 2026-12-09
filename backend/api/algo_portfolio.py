@@ -800,6 +800,16 @@ async def apply_algo_drift_action(req: DriftActionRequest):
     return algo_scheduler.apply_drift_action(action=req.action)
 
 
+class VersionRollbackRequest(BaseModel):
+    version: str = Field("v1.0", description="Target version ID to roll back to")
+
+
+@router.post("/version-rollback")
+async def rollback_algo_version(req: VersionRollbackRequest):
+    """1-click Champion/Challenger version rollback."""
+    return algo_scheduler.rollback_version(target_version=req.version)
+
+
 @router.post("/draft-from-prompt")
 async def draft_strategy_from_prompt(req: PromptDraftRequest):
     """

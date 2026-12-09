@@ -264,6 +264,9 @@ class AlgoScheduler:
         self.promotion_tier: str = str(saved.get("promotion_tier", "PAPER")).upper()
         self.human_signoff: Dict[str, Any] = saved.get("human_signoff") or {"approved": False, "approved_at": None, "tier": "PAPER"}
         self.entries_paused: bool = bool(saved.get("entries_paused", False))
+        self.strategy_versions: List[Dict[str, Any]] = saved.get("strategy_versions") or [
+            {"version": "v1.0", "label": "Champion Baseline", "change_summary": "Initial 12-Algo Portfolio configuration", "is_active": True, "created_at": self.get_current_ist_time().date().isoformat()}
+        ]
         self._recent_order_timestamps: List[float] = []
 
         # Reset daily trigger flag if date rolled over while offline
@@ -292,6 +295,7 @@ class AlgoScheduler:
                 "promotion_tier": self.promotion_tier,
                 "human_signoff": self.human_signoff,
                 "entries_paused": self.entries_paused,
+                "strategy_versions": self.strategy_versions[-20:],
             },
         )
 
@@ -682,6 +686,18 @@ class AlgoScheduler:
             "summary": f"Rolling {len(recent)} trades: PF {pf:.2f} · Win {win_rate:.0f}% · Cost {cost_bps:.1f} bps",
         }
 
+    def rollback_version(self, target_version: str) -> Dict[str, Any]:
+        """1-Click Champion/Challenger rollback to a prior recorded version."""
+        ver = (target_version or "").strip()
+        found = next((v for v in self.strategy_versions if v.get("version") == ver), None)
+        if not found:
+            return {"status": "error", "detail": f"Version '{ver}' not found."}
+        for v in self.strategy_versions:
+            v["is_active"] = (v.get("version") == ver)
+        self._log_event("VERSION_ROLLBACK", f"Rolled back active configuration to {ver}")
+        self._persist_state()
+        return {"status": "success", "active_version": ver, "strategy_versions": self.strategy_versions}
+
     def promote_tier(self, target_tier: str, human_approved: bool = False) -> Dict[str, Any]:
         """Advance or set the 4-rung Promotion Ladder (PAPER -> MICRO -> HALF -> FULL) with human sign-off."""
         tiers = ("PAPER", "MICRO", "HALF", "FULL")
@@ -789,6 +805,7 @@ class AlgoScheduler:
             },
             "alpha_drift": drift,
             "entries_paused": self.entries_paused,
+            "strategy_versions": self.strategy_versions,
             "system_links": {
                 "heartbeat": "ONLINE" if self._is_running else "STANDBY",
                 "broker_link": "CONNECTED" if broker_ok else "DISCONNECTED",

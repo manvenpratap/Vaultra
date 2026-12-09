@@ -4219,4 +4219,25 @@
   min-height: 38px;
 }
 
+.algo-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.algo-version-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+}
+
+.algo-version-row.active {
+  border-color: color-mix(in srgb, var(--profit-green) 40%, transparent);
+}
+
 

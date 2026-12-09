@@ -13,6 +13,7 @@ import {
   generateBacktestTearsheetHtml,
   fetchStrategyBrainNotes,
   createStrategyBrainNote,
+  parseBacktestPrompt,
   BacktestRunRequest,
   InferredStrategyResponse,
   InferredStrategyLeaderboardItem,
@@ -218,6 +219,8 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
     require_oos_pass: true,
   });
   const [journalStatusMsg, setJournalStatusMsg] = useState<string | null>(null);
+  const [promptRule, setPromptRule] = useState<string>('');
+  const [promptCompiling, setPromptCompiling] = useState<boolean>(false);
 
   useEffect(() => {
     const qStrat = searchParams.get('strategy');
@@ -717,6 +720,23 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
       console.error("Robustness battery failed:", err);
     } finally {
       setRobustnessLoading(false);
+    }
+  };
+
+  const handleCompilePrompt = async () => {
+    if (!promptRule.trim()) return;
+    setPromptCompiling(true);
+    try {
+      const parsed = await parseBacktestPrompt(promptRule, symbol);
+      if (parsed?.status === 'success') {
+        handleStrategyChange(parsed.strategy_type);
+        if (parsed.stop_loss_pct != null) setStopLossPct(parsed.stop_loss_pct);
+        if (parsed.target_pct != null) setTargetPct(parsed.target_pct);
+        if (parsed.trailing_stop_pct != null) setTrailingStopPct(parsed.trailing_stop_pct);
+        setNoiseFilterEnabled(Boolean(parsed.noise_filter));
+      }
+    } finally {
+      setPromptCompiling(false);
     }
   };
 
@@ -1923,6 +1943,21 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                   {showAdvancedConfig ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                 </button>
               </div>
+            </div>
+
+            {/* Plain-English-to-Backtest Rule Compiler */}
+            <div className="bt-prompt-bar">
+              <input
+                type="text"
+                value={promptRule}
+                onChange={(e) => setPromptRule(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCompilePrompt(); } }}
+                placeholder='Plain-English Rule: e.g. "Buy 20-day breakout on volume, 3% stop, 8% target"'
+                aria-label="Plain-English strategy rule"
+              />
+              <button type="button" className="btn-secondary utility-pill-btn" onClick={handleCompilePrompt} disabled={promptCompiling || !promptRule.trim()}>
+                {promptCompiling ? 'Compiling...' : 'Compile Rule'}
+              </button>
             </div>
 
             {/* Expandable Fine-Tuning Drawer (Sliders, Stops, Slippage, Custom Dates) */}
@@ -4813,6 +4848,14 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                           style={{ fontSize: '12px', padding: '6px 12px' }}
                         >
                           {robustnessData.scorecard.passed_count}/{robustnessData.scorecard.total_tests} Passed · {robustnessData.scorecard.verdict}
+                        </span>
+                      )}
+                      {robustnessData?.referee_parity && (
+                        <span
+                          className={`bt-df-pill ${robustnessData.referee_parity.status === 'MATCH' ? 'pass' : 'warn'}`}
+                          data-tooltip={`Cross-Engine Referee (${robustnessData.referee_parity.fill_rule})`}
+                        >
+                          Referee: {robustnessData.referee_parity.fills_matched}/{robustnessData.referee_parity.total_fills} Fills · ₹{robustnessData.referee_parity.pnl_diff_inr ?? 0} Diff
                         </span>
                       )}
                       <button

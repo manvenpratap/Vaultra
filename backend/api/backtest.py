@@ -515,3 +515,44 @@ async def audit_strategy_causality_endpoint(req: BacktestRunRequest) -> Dict[str
         backtest_engine, df.dropna(subset=["CLOSE"]).copy(), bm_df, req.strategy_type, req.params, req.initial_capital
     )
     return {"symbol": req.symbol, "strategy": req.strategy_type, **res}
+
+
+class ParsePromptRequest(BaseModel):
+    prompt: str = Field(..., description="Plain-English trading rule to compile into backtest config")
+    symbol: str = Field("RELIANCE")
+
+
+@router.post("/parse-prompt")
+async def parse_backtest_prompt(req: ParsePromptRequest) -> Dict[str, Any]:
+    """Compile plain-English strategy rule into structured BacktestRunRequest fields."""
+    import re
+    txt = (req.prompt or "").lower()
+    strategy_type = "ema_cross"
+    if any(k in txt for k in ("breakout", "20-day high", "20 day high", "donchian")):
+        strategy_type = "donchian"
+    elif "vcp" in txt or "squeeze" in txt:
+        strategy_type = "keltner_squeeze"
+    elif "rsi" in txt or "oversold" in txt or "dip" in txt:
+        strategy_type = "connors_rsi2"
+    elif "supertrend" in txt:
+        strategy_type = "supertrend"
+    elif "vwap" in txt:
+        strategy_type = "vwap_reclaim"
+    elif "macd" in txt:
+        strategy_type = "macd"
+
+    sl_match = re.search(r"(\d+(?:\.\d+)?)\s*%?\s*(?:stop|sl)", txt)
+    tp_match = re.search(r"(\d+(?:\.\d+)?)\s*%?\s*(?:target|tp|profit)", txt)
+    trail_match = re.search(r"trail(?:ing)?\s*(\d+(?:\.\d+)?)\s*%", txt)
+    noise_filter = any(k in txt for k in ("volume", "trend filter", "adx", "noise"))
+
+    return {
+        "status": "success",
+        "symbol": req.symbol.upper(),
+        "strategy_type": strategy_type,
+        "stop_loss_pct": float(sl_match.group(1)) if sl_match else 3.0,
+        "target_pct": float(tp_match.group(1)) if tp_match else 8.0,
+        "trailing_stop_pct": float(trail_match.group(1)) if trail_match else None,
+        "noise_filter": noise_filter,
+        "compiled_summary": f"{strategy_type} · SL {sl_match.group(1) if sl_match else '3.0'}% · TP {tp_match.group(1) if tp_match else '8.0'}%{' · Volume/Noise Filter' if noise_filter else ''}",
+    }

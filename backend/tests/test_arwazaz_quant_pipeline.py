@@ -12,7 +12,8 @@ import state_db
 from orchestrator.algo_scheduler import AlgoScheduler
 from orchestrator.event_calendar import NSEEventCalendarEngine
 from orchestrator.market_lab_bridge import build_data_factory_telemetry
-from orchestrator.strategy_brain import add_brain_note, delete_brain_note, list_brain_notes
+from orchestrator.multibagger_engine import INDIA_THEMES, MultibaggerResearchEngine
+from orchestrator.strategy_brain import add_brain_note, compute_execution_leak_heatmap, delete_brain_note, list_brain_notes
 
 
 class TestArwazazQuantPipeline(unittest.TestCase):
@@ -89,6 +90,27 @@ class TestArwazazQuantPipeline(unittest.TestCase):
         self.assertEqual(watcher["status"], "success")
         self.assertEqual(watcher["checklist_total"], 5)
         self.assertGreaterEqual(watcher["checklist_passed"], 4)
+
+    def test_multibagger_stage1_and_12_themes(self):
+        self.assertGreaterEqual(len(INDIA_THEMES), 12)
+        mb = MultibaggerResearchEngine()
+        stage1 = mb.build_stage1_market_universe(scope="ALL_500", max_candidates=25)
+        self.assertGreaterEqual(stage1["total_universe"], 10)
+        self.assertLessEqual(len(stage1["selected"]), 25)
+
+    def test_execution_leak_heatmap_and_version_rollback(self):
+        hm = compute_execution_leak_heatmap([
+            {"entry_time": "2026-12-08 09:30:00", "realized_pnl": 1200.0},
+            {"entry_time": "2026-12-08 14:15:00", "realized_pnl": -800.0},
+            {"entry_time": "2026-12-08 14:45:00", "realized_pnl": -600.0},
+        ])
+        self.assertEqual(hm["after_14_loss_pct"], 100.0)
+        self.assertIn("14:00", hm["leak_callout"])
+
+        sched = AlgoScheduler()
+        rb = sched.rollback_version("v1.0")
+        self.assertEqual(rb["status"], "success")
+        self.assertEqual(rb["active_version"], "v1.0")
 
 
 if __name__ == "__main__":

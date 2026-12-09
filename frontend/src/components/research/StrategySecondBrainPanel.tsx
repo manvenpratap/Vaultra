@@ -287,6 +287,29 @@ export function StrategySecondBrainPanel() {
                 </div>
               )}
 
+              {(postMortem as any).leak_heatmap?.hours && (
+                <div className="sbr-leak-heatmap-box">
+                  <div className="sbr-leak-head">
+                    <span className="mono">FIND YOUR LEAKS · P&amp;L BY HOUR (IST)</span>
+                    <span className="mono sbr-leak-callout">{(postMortem as any).leak_heatmap.leak_callout}</span>
+                  </div>
+                  <div className="sbr-leak-grid">
+                    {((postMortem as any).leak_heatmap.hours as Array<any>).map((h) => (
+                      <div
+                        key={h.hour}
+                        className={`sbr-leak-cell ${h.net_pnl > 0 ? 'pos' : h.net_pnl < 0 ? 'neg' : 'flat'}`}
+                        data-tooltip={`${h.hour} IST: ${h.trades} trades (${h.wins}W/${h.losses}L) · Net Rs ${Number(h.net_pnl).toLocaleString('en-IN')}`}
+                      >
+                        <span className="mono">{h.hour}</span>
+                        <strong className="mono">
+                          {h.net_pnl >= 0 ? '+' : ''}₹{Math.round(h.net_pnl).toLocaleString('en-IN')}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {postMortem.recommendations?.length > 0 && (
                 <div className="sbr-recs">
                   {postMortem.recommendations.map((rec, idx) => {

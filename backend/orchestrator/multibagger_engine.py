@@ -75,6 +75,41 @@ INDIA_THEMES: Dict[str, Dict[str, Any]] = {
         "tailwind": "US Biosecure Act CDMO tailwinds, specialty hospitals, and chronic therapies.",
         "symbols": ["DIVISLAB", "APOLLOHOSP", "MAXHEALTH", "LAURUSLABS", "SYNGENE", "SUNPHARMA"],
     },
+    "semiconductors_osat": {
+        "id": "semiconductors_osat",
+        "name": "Semiconductors, OSAT & Precision Fab",
+        "cycle_stage": "Early Cycle",
+        "tailwind": "India Semiconductor Mission fabs, ATMP/OSAT packaging, and compound semiconductor equipment.",
+        "symbols": ["CGPOWER", "KAYNES", "TATAELXSI", "BEL", "MOSCHIP", "SPEL"],
+    },
+    "renewables_solar": {
+        "id": "renewables_solar",
+        "name": "Renewables, Solar & Grid Storage",
+        "cycle_stage": "Mid Cycle",
+        "tailwind": "500 GW 2030 non-fossil target, solar module/cell manufacturing, and BESS grid storage.",
+        "symbols": ["TATAPOWER", "JSWENERGY", "SUZLON", "INOXWIND", "KPIGREEN", "WAAREEENER"],
+    },
+    "water_env_infra": {
+        "id": "water_env_infra",
+        "name": "Water Treatment & Environmental Infra",
+        "cycle_stage": "Early-to-Mid Cycle",
+        "tailwind": "Industrial ZLD desalination, municipal sewage EPC, and Jal Jeevan Mission O&M.",
+        "symbols": ["WABAG", "IONEXCHANG", "EMS", "THERMAX", "PRAJIND", "KPIL"],
+    },
+    "capital_goods": {
+        "id": "capital_goods",
+        "name": "Capital Goods & Industrial Machinery",
+        "cycle_stage": "Mid Cycle",
+        "tailwind": "Private capex revival, turbines, transformers, bearings, and factory automation.",
+        "symbols": ["CUMMINSIND", "THERMAX", "ELGIEQUIP", "TRITURBINE", "SCHAEFFLER", "TIMKEN"],
+    },
+    "logistics_ports": {
+        "id": "logistics_ports",
+        "name": "Logistics, Ports & Supply Chain",
+        "cycle_stage": "Early-to-Mid Cycle",
+        "tailwind": "Dedicated Freight Corridor, container port expansion, and organized cold-chain 3PL.",
+        "symbols": ["ADANIPORTS", "CONCOR", "GPPL", "BLUEDART", "DELHIVERY", "TCI"],
+    },
 }
 
 
@@ -145,6 +180,22 @@ class MultibaggerResearchEngine:
 
     def __init__(self) -> None:
         self.hist = HistoricalDataService()
+        self._scan_task: Optional[asyncio.Task] = None
+        self._scan_state: Dict[str, Any] = {
+            "job_id": None,
+            "status": "idle",
+            "scope": "ALL_500",
+            "sector": None,
+            "stage1_universe_count": 0,
+            "completed": 0,
+            "total": 0,
+            "progress_pct": 0.0,
+            "current_symbol": "",
+            "started_at": None,
+            "completed_at": None,
+            "error": None,
+        }
+        self._scan_results: List[Dict[str, Any]] = []
 
     def _fetch_yf_sync(self, sym: str) -> Dict[str, Any]:
         ticker = yf.Ticker(f"{sym}.NS")
@@ -517,3 +568,204 @@ class MultibaggerResearchEngine:
         out = [r for r in results if isinstance(r, dict)]
         out.sort(key=lambda x: x.get("score", 0), reverse=True)
         return out
+
+    def build_stage1_market_universe(
+        self,
+        scope: str = "ALL_500",
+        sector: Optional[str] = None,
+        max_candidates: int = 60,
+    ) -> Dict[str, Any]:
+        """
+        Stage 1 instant local pre-screen across Market-Lab 515 & Nifty 500 NSE Mainboard stocks.
+        Excludes SME/index entries and ranks by Above-200DMA + 6M momentum when local bars exist.
+        """
+        from orchestrator.market_lab_bridge import load_market_lab_bars, load_nse_classification, load_nifty500_list
+
+        cls_map = load_nse_classification()
+        n500_map = load_nifty500_list()
+        universe_syms: Dict[str, Dict[str, str]] = {}
+        for sym, meta in (cls_map or {}).items():
+            c = _clean_sym(sym)
+            if c and not c.startswith("^") and "NIFTY" not in c:
+                universe_syms[c] = {
+                    "sector": str(meta.get("sector") or meta.get("industry") or "Unknown"),
+                    "name": str(meta.get("name") or c),
+                }
+        for sym, meta in (n500_map or {}).items():
+            c = _clean_sym(sym)
+            if c and c not in universe_syms and not c.startswith("^") and "NIFTY" not in c:
+                universe_syms[c] = {
+                    "sector": str(meta.get("industry") or "Unknown"),
+                    "name": str(meta.get("name") or c),
+                }
+        if not universe_syms:
+            for th in INDIA_THEMES.values():
+                for s in th["symbols"]:
+                    c = _clean_sym(s)
+                    if c:
+                        universe_syms[c] = {"sector": th["name"], "name": c}
+
+        sec_filter = (sector or "").strip().lower()
+        scope_norm = (scope or "ALL_500").strip().upper()
+        scored_rows: List[Dict[str, Any]] = []
+        for sym, meta in universe_syms.items():
+            if sec_filter and sec_filter != "all" and sec_filter not in meta["sector"].lower():
+                continue
+            df = load_market_lab_bars(sym, "1d")
+            above_200 = None
+            ret_6m = 0.0
+            rank_score = 0.0
+            if df is not None and not df.empty and "Close" in df.columns:
+                closes = pd.to_numeric(df["Close"], errors="coerce").dropna()
+                if len(closes) >= 200:
+                    sma200 = float(closes.rolling(200).mean().iloc[-1])
+                    last_c = float(closes.iloc[-1])
+                    above_200 = last_c >= sma200
+                    ret_6m = ((last_c / float(closes.iloc[-126])) - 1.0) * 100.0 if len(closes) >= 126 and float(closes.iloc[-126]) > 0 else 0.0
+                    rank_score = (20.0 if above_200 else 0.0) + max(-20.0, min(60.0, ret_6m))
+                elif len(closes) >= 60:
+                    last_c = float(closes.iloc[-1])
+                    ret_6m = ((last_c / float(closes.iloc[0])) - 1.0) * 100.0 if float(closes.iloc[0]) > 0 else 0.0
+                    rank_score = max(-20.0, min(40.0, ret_6m))
+            if scope_norm == "ABOVE_200DMA" and above_200 is False:
+                continue
+            scored_rows.append({
+                "symbol": sym,
+                "sector": meta["sector"],
+                "above_200dma": above_200,
+                "ret_6m_pct": round(ret_6m, 2),
+                "stage1_score": round(rank_score, 2),
+            })
+
+        scored_rows.sort(key=lambda r: r["stage1_score"], reverse=True)
+        limit_clamped = max(10, min(150, int(max_candidates)))
+        selected = scored_rows[:limit_clamped]
+        return {
+            "total_universe": len(universe_syms),
+            "filtered_count": len(scored_rows),
+            "selected": selected,
+            "sectors": sorted({v["sector"] for v in universe_syms.values() if v["sector"] and v["sector"] != "Unknown"}),
+        }
+
+    async def start_market_scan(
+        self,
+        scope: str = "ALL_500",
+        sector: Optional[str] = None,
+        max_symbols: int = 50,
+    ) -> Dict[str, Any]:
+        """Start Stage 2 concurrent 80-pt fundamental market-span scan in background."""
+        if self._scan_task and not self._scan_task.done():
+            self._scan_task.cancel()
+
+        stage1 = self.build_stage1_market_universe(scope=scope, sector=sector, max_candidates=max_symbols)
+        targets = [r["symbol"] for r in stage1["selected"]]
+        job_id = f"mbscan_{int(time.time())}"
+        self._scan_results = []
+        self._scan_state = {
+            "job_id": job_id,
+            "status": "running",
+            "scope": scope,
+            "sector": sector,
+            "stage1_universe_count": stage1["total_universe"],
+            "completed": 0,
+            "total": len(targets),
+            "progress_pct": 0.0,
+            "current_symbol": targets[0] if targets else "",
+            "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "completed_at": None,
+            "error": None,
+            "available_sectors": stage1["sectors"],
+        }
+
+        async def _runner() -> None:
+            sem = asyncio.Semaphore(6)
+            results: List[Dict[str, Any]] = []
+            try:
+                async def _one(sym: str) -> None:
+                    async with sem:
+                        self._scan_state["current_symbol"] = sym
+                        try:
+                            res = await self.analyze_symbol(sym)
+                            if isinstance(res, dict):
+                                mcap_cr = round(res["market_cap"] / 1e7, 1) if res.get("market_cap") else None
+                                tier = (
+                                    "TIER_A_LARGE" if (mcap_cr is not None and mcap_cr >= 50000) else
+                                    "TIER_B_MID" if (mcap_cr is not None and mcap_cr >= 10000) else
+                                    "TIER_C_SMALL" if (mcap_cr is not None and mcap_cr >= 2000) else
+                                    "TIER_D_MICRO" if mcap_cr is not None else "UNKNOWN"
+                                )
+                                res["market_cap_cr"] = mcap_cr
+                                res["market_cap_tier"] = tier
+                                results.append(res)
+                        except Exception as exc:
+                            logger.debug(f"Market-span scan skipped {sym}: {exc}")
+                        finally:
+                            self._scan_state["completed"] += 1
+                            tot = max(1, self._scan_state["total"])
+                            self._scan_state["progress_pct"] = round(self._scan_state["completed"] / tot * 100.0, 1)
+
+                await asyncio.gather(*[_one(s) for s in targets])
+                results.sort(key=lambda x: x.get("score", 0), reverse=True)
+                self._scan_results = results
+                self._scan_state["status"] = "completed"
+                self._scan_state["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            except asyncio.CancelledError:
+                self._scan_state["status"] = "cancelled"
+            except Exception as exc:
+                self._scan_state["status"] = "failed"
+                self._scan_state["error"] = str(exc)
+
+        self._scan_task = asyncio.create_task(_runner())
+        return dict(self._scan_state)
+
+    def get_market_scan_status(self) -> Dict[str, Any]:
+        return dict(self._scan_state)
+
+    def cancel_market_scan(self) -> Dict[str, Any]:
+        if self._scan_task and not self._scan_task.done():
+            self._scan_task.cancel()
+        self._scan_state["status"] = "cancelled"
+        return dict(self._scan_state)
+
+    def get_market_scan_results(
+        self,
+        min_score: int = 0,
+        cap_10x_only: bool = False,
+        min_roce: Optional[float] = None,
+        max_de: Optional[float] = None,
+        min_promoter: Optional[float] = None,
+        above_200dma: bool = False,
+        tier: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        filtered: List[Dict[str, Any]] = []
+        tier_counts = {"TIER_A_LARGE": 0, "TIER_B_MID": 0, "TIER_C_SMALL": 0, "TIER_D_MICRO": 0, "UNKNOWN": 0}
+        for r in self._scan_results:
+            t_key = str(r.get("market_cap_tier") or "UNKNOWN")
+            tier_counts[t_key] = tier_counts.get(t_key, 0) + 1
+            if int(r.get("score", 0)) < min_score:
+                continue
+            mcap_cr = r.get("market_cap_cr")
+            if cap_10x_only and mcap_cr is not None and mcap_cr > 150000.0:
+                continue
+            fin = r.get("financials") or {}
+            if min_roce is not None and (fin.get("roce_pct") is None or fin["roce_pct"] < min_roce):
+                continue
+            if max_de is not None and (fin.get("debt_to_equity") is not None and fin["debt_to_equity"] > max_de):
+                continue
+            sh = r.get("shareholding") or {}
+            if min_promoter is not None and (sh.get("promoter_pct") is None or sh["promoter_pct"] < min_promoter):
+                continue
+            tech = r.get("technicals") or {}
+            if above_200dma and tech.get("above_200dma") is not True:
+                continue
+            if tier and tier != "ALL" and t_key != tier:
+                continue
+            filtered.append(r)
+
+        return {
+            "status": self._scan_state.get("status", "idle"),
+            "total_scanned": len(self._scan_results),
+            "filtered_count": len(filtered),
+            "tier_counts": tier_counts,
+            "results": filtered,
+        }

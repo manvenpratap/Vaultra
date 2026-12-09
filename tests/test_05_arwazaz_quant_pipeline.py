@@ -54,10 +54,15 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     # Desktop check across all upgraded routes
                     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
                     page = ctx.new_page()
-                    for route in ["/lab", "/lab/backtest", "/lab/algos", "/lab/brain", "/lab/calendar"]:
+                    for route in ["/lab", "/lab/backtest", "/lab/algos", "/lab/brain", "/lab/calendar", "/lab/multibagger", "/lab/signals", "/lab/mood"]:
                         page.goto(f"{base_url}{route}", wait_until="domcontentloaded", timeout=20000)
                         page.wait_for_timeout(800)
                         assert_no_critical_errors(page)
+
+                    page.goto(f"{base_url}/lab/multibagger", wait_until="domcontentloaded", timeout=20000)
+                    page.wait_for_selector('[data-testid="mb-tab-market-scan"]', timeout=10000)
+                    page.locator('[data-testid="mb-tab-market-scan"]').click()
+                    page.wait_for_selector(".mb-scan-filter-bar", timeout=5000)
 
                     page.goto(f"{base_url}/lab", wait_until="domcontentloaded", timeout=20000)
                     page.wait_for_selector(".ql-pipeline-map", timeout=10000)

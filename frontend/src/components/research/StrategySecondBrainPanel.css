@@ -504,3 +504,58 @@
   border-color: color-mix(in srgb, var(--accent-cyan) 45%, transparent);
   background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
 }
+
+.sbr-leak-heatmap-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+.sbr-leak-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.sbr-leak-callout {
+  color: var(--accent-amber);
+}
+
+.sbr-leak-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 6px;
+}
+
+.sbr-leak-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  text-align: center;
+}
+
+.sbr-leak-cell.pos {
+  border-color: color-mix(in srgb, var(--profit-green) 40%, transparent);
+  background: color-mix(in srgb, var(--profit-green) 10%, transparent);
+  color: var(--profit-green);
+}
+
+.sbr-leak-cell.neg {
+  border-color: color-mix(in srgb, var(--loss-red) 40%, transparent);
+  background: color-mix(in srgb, var(--loss-red) 10%, transparent);
+  color: var(--loss-red);
+}
+
+.sbr-leak-cell.flat {
+  color: var(--text-muted);
+}
