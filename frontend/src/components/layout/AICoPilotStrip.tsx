@@ -6,6 +6,13 @@ import './AICoPilotStrip.css';
 
 export function AICoPilotStrip() {
   const navigate = useNavigate();
+  const [enabled, setEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('multitrader_show_copilot_strip') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [collapsed, setCollapsed] = useState(false);
   const [summary, setSummary] = useState({
     tier: 'PAPER',
@@ -15,6 +22,23 @@ export function AICoPilotStrip() {
   });
 
   useEffect(() => {
+    const onPrefChange = () => {
+      try {
+        setEnabled(localStorage.getItem('multitrader_show_copilot_strip') === 'true');
+      } catch {
+        setEnabled(false);
+      }
+    };
+    window.addEventListener('vaultra-copilot-strip-changed', onPrefChange);
+    window.addEventListener('storage', onPrefChange);
+    return () => {
+      window.removeEventListener('vaultra-copilot-strip-changed', onPrefChange);
+      window.removeEventListener('storage', onPrefChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
     let active = true;
     const sync = () => {
       Promise.allSettled([
@@ -37,7 +61,11 @@ export function AICoPilotStrip() {
       active = false;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [enabled]);
+
+  if (!enabled) {
+    return null;
+  }
 
   if (collapsed) {
     return (

@@ -62,6 +62,10 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     page.goto(f"{base_url}/lab", wait_until="domcontentloaded", timeout=20000)
                     page.wait_for_selector(".ql-pipeline-map", timeout=10000)
                     self.assertEqual(page.locator(".ql-pipeline-node").count(), 6)
+                    # Co-Pilot strip is off by default; turns visible when enabled in settings
+                    self.assertEqual(page.locator(".vaultra-copilot-strip").count(), 0)
+                    page.evaluate("() => { localStorage.setItem('multitrader_show_copilot_strip', 'true'); window.dispatchEvent(new Event('vaultra-copilot-strip-changed')); }")
+                    page.wait_for_selector(".vaultra-copilot-strip", timeout=5000)
                     self.assertTrue(page.locator(".vaultra-copilot-strip").is_visible())
 
                     page.goto(f"{base_url}/lab/brain", wait_until="domcontentloaded", timeout=20000)
