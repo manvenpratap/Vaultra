@@ -344,9 +344,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       return;
     }
 
-    // Automatically test connection if not yet verified or if credentials changed
+    // Optionally test connection if credentials were entered and not yet verified,
+    // but never block saving profile details (name, photo, allocation, proxy) on auth failure.
+    const credsProvided = Boolean(password.trim() || totpSecret.trim());
     let verified = testResult?.success;
-    if (!verified) {
+    if (!verified && (!accountToEdit || credsProvided)) {
       setIsTesting(true);
       try {
         const res = await testAccountCredentials({
@@ -362,28 +364,12 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
         const success = res.is_authenticated || res.status === 'success';
         setTestResult({
           success,
-          message: res.message || (success ? 'Credentials authenticated successfully!' : 'Authentication failed')
+          message: res.message || (success ? 'Credentials authenticated successfully!' : 'Saved locally — connection not verified')
         });
-        if (!success) {
-          setIsTesting(false);
-          showError({
-            title: 'Authentication Test Failed',
-            badge: 'BROKER_AUTH // FAILED',
-            message: `${res.message || 'Authentication failed'}. Please check your credentials and try again.`
-          });
-          return;
-        }
-        verified = true;
+        verified = success;
       } catch (err: any) {
-        setIsTesting(false);
-        const errMsg = err?.message || 'Connection test failed. Check server connection.';
+        const errMsg = err?.message || 'Connection test failed — saving profile details locally.';
         setTestResult({ success: false, message: errMsg });
-        showError({
-          title: 'Authentication Test Failed',
-          badge: 'BROKER_AUTH // ERROR',
-          message: `${errMsg}`
-        });
-        return;
       } finally {
         setIsTesting(false);
       }

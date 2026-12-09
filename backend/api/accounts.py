@@ -196,7 +196,11 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
 
     return {
         "status": "success" if success else "warning",
-        "message": f"Account '{config.label}' saved and authenticated.",
+        "message": (
+            f"Account '{config.label}' saved and authenticated."
+            if success
+            else f"Account '{config.label}' saved locally (broker connection not verified)."
+        ),
         "account": {
             "account_id": config.account_id,
             "broker": config.broker,

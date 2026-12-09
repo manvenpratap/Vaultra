@@ -128,6 +128,33 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     a_page.goto(f"{base_url}/vaults/vaults", wait_until="domcontentloaded", timeout=20000)
                     a_page.wait_for_selector(f'img[src="{tiny_png}"]', timeout=10000)
                     self.assertGreaterEqual(a_page.locator(".vaultra-avatar-broker-badge").count(), 1)
+
+                    # Verify editing account name & saving succeeds even when broker connection is not verified
+                    saved_payloads = []
+                    a_page.route(
+                        "**/api/accounts/test-credentials",
+                        lambda route: route.fulfill(
+                            status=200,
+                            content_type="application/json",
+                            body='{"status":"error","is_authenticated":false,"message":"Token expired"}',
+                        ),
+                    )
+                    def _handle_save(route):
+                        saved_payloads.append(route.request.post_data_json)
+                        route.fulfill(
+                            status=200,
+                            content_type="application/json",
+                            body=f'{{"status":"warning","message":"Saved locally","account":{{"account_id":"acc1","broker":"zerodha","label":"RenamedVault","avatar_url":"{tiny_png}","is_authenticated":false}}}}',
+                        )
+                    a_page.route("**/api/accounts/save", _handle_save)
+                    a_page.locator('.account-card-desktop-body [title="Edit Credentials"]').first.click()
+                    a_page.wait_for_selector('input[placeholder*="Father"]', timeout=5000)
+                    a_page.locator('input[placeholder*="Father"]').fill("RenamedVault")
+                    a_page.locator('button[type="submit"]').click()
+                    a_page.wait_for_timeout(400)
+                    self.assertEqual(len(saved_payloads), 1)
+                    self.assertEqual(saved_payloads[0].get("label"), "RenamedVault")
+                    self.assertEqual(saved_payloads[0].get("avatar_url"), tiny_png)
                     assert_no_critical_errors(a_page)
                     a_ctx.close()
                 finally:
