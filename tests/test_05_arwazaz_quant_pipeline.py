@@ -184,16 +184,21 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                         a_page.wait_for_selector(f'img[src="{tiny_png}"]', timeout=10000)
                         clip_check = a_page.evaluate(
                             """() => Array.from(document.querySelectorAll('.vaultra-account-avatar')).map(el => {
+                                const imgBox = el.querySelector('.vaultra-avatar-image-box');
                                 const img = el.querySelector('img');
-                                const r = img ? img.getBoundingClientRect() : el.getBoundingClientRect();
+                                const badge = el.querySelector('.vaultra-avatar-broker-badge');
+                                const r = img ? img.getBoundingClientRect() : (imgBox || el).getBoundingClientRect();
+                                const br = badge ? badge.getBoundingClientRect() : null;
                                 const cs = getComputedStyle(el);
+                                const overlaps = br
+                                    ? !(br.right <= r.left + 0.5 || br.left >= r.right - 0.5 || br.bottom <= r.top + 0.5 || br.top >= r.bottom - 0.5)
+                                    : false;
                                 return {
-                                    ow: el.offsetWidth,
-                                    oh: el.offsetHeight,
                                     pl: parseFloat(cs.paddingLeft),
                                     pr: parseFloat(cs.paddingRight),
                                     iw: r.width,
                                     ih: r.height,
+                                    overlaps,
                                 };
                             })"""
                         )
@@ -201,8 +206,8 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                         for box in clip_check:
                             self.assertEqual(box["pl"], 0.0, f"Unexpected left padding on {route}: {box}")
                             self.assertEqual(box["pr"], 0.0, f"Unexpected right padding on {route}: {box}")
-                            self.assertLessEqual(abs(box["ow"] - box["oh"]), 1, f"Avatar squished on {route}: {box}")
                             self.assertLessEqual(abs(box["iw"] - box["ih"]), 1, f"Avatar image clipped on {route}: {box}")
+                            self.assertFalse(box["overlaps"], f"Badge covers avatar image on {route}: {box}")
                         assert_no_critical_errors(a_page)
 
                     # Verify /mf/dip-catcher Guide button opens the dedicated mfDipCatcher guide
