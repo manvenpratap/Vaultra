@@ -49,7 +49,9 @@ export const CORE_AND_PORTFOLIO_GUIDES: Record<string, SectionHelpContent> = {
     features: [
       'Real-time WebSocket MTM ticks with 15-second fallback sync for non-streaming MF NAVs.',
       'Interactive Capital Trajectory curves across 1M, 6M, 1Y, 3Y, and ALL horizons.',
-      'Global Cmd+K palette and 1-click Quick Trade ticket from any ticker.',
+      'Global Cmd+K palette, 1-click Quick Trade ticket, and unified AccountAvatar hover cards (300ms delay) on every vault.',
+      'Broker Session Loss banner can be minimized into the Sidebar Telemetry Tray and restored anytime.',
+      'Optional Docked AI Co-Pilot telemetry strip (off by default; enable in Vaults -> System Settings).',
     ],
     tips: [
       'Press Cmd+K (or Ctrl+K) anywhere to jump directly to any symbol, vault, or analytics module.',
@@ -517,7 +519,8 @@ export const CORE_AND_PORTFOLIO_GUIDES: Record<string, SectionHelpContent> = {
       },
     ],
     features: [
-      'Bidirectional Market Condition Banner: Live Dip Boost (1.20x–1.50x) and Peak Throttle (0.50x–0.85x) regime triggers.',
+      'Dedicated Auto-Rebalance SIP screen (/mf/dip-catcher), separate from My SIPs (/mf/sips), driven strictly by live market conditions without holding-age bias.',
+      'Bidirectional Market Condition Banner: Live Dip Boost (1.20x–1.50x) on oversold drops and Peak Throttle (0.50x–0.85x) on overbought rallies.',
       'Interactive Scenario Tester (both Crash Dip & Euphoria Peak presets) + IRR Compounding Simulator.',
     ],
     tips: ['Set realistic monthly Max Cap limits (typically 1.5x–2.0x base SIP) and route Peak-trimmed dry powder into Dip Boost days.'],
@@ -609,7 +612,10 @@ export const CORE_AND_PORTFOLIO_GUIDES: Record<string, SectionHelpContent> = {
         result: 'Eliminates redundant tracking administration and cuts fee dispersion without losing factor exposure.',
       },
     ],
-    features: ['Switch seamlessly between Chord Matrix (pairwise overlap flow) and Stock Network (shared cluster topology).'],
+    features: [
+      'Switch seamlessly between Chord Matrix (pairwise overlap flow) and Stock Network (shared cluster topology).',
+      'Displays both Shared Constituents (common overlapping stocks) and Remaining / Unique Constituents for each compared fund so you see true diversification alongside duplication.',
+    ],
     tips: ['Target pairwise overlap below 25%–30% between any two active equity funds in the same market-cap category.'],
   },
 

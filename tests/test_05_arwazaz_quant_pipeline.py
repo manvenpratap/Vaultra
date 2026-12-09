@@ -204,6 +204,14 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                             self.assertLessEqual(abs(box["ow"] - box["oh"]), 1, f"Avatar squished on {route}: {box}")
                             self.assertLessEqual(abs(box["iw"] - box["ih"]), 1, f"Avatar image clipped on {route}: {box}")
                         assert_no_critical_errors(a_page)
+
+                    # Verify /mf/dip-catcher Guide button opens the dedicated mfDipCatcher guide
+                    a_page.goto(f"{base_url}/mf/dip-catcher", wait_until="domcontentloaded", timeout=20000)
+                    a_page.wait_for_selector('[title="Auto-Rebalance SIPs (Dip & Peak Engine)"]', timeout=10000)
+                    a_page.locator('[title="Auto-Rebalance SIPs (Dip & Peak Engine)"]').click()
+                    a_page.wait_for_selector("text=Bidirectional SIP Auto-Rebalancing Decision Flow", timeout=5000)
+                    a_page.keyboard.press("Escape")
+                    assert_no_critical_errors(a_page)
                     a_ctx.close()
                 finally:
                     browser.close()

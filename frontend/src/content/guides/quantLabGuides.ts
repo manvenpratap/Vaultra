@@ -5,17 +5,21 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
     title: 'Research & Algos Hub Overview',
     badge: 'QUANT LAB // HUB INDEX',
     summary:
-      'Institutional quantitative research workstation covering Market Intelligence (7-Agent AI Consensus, Mood, RRG, Macro Timezones, Second Brain), Alpha Screeners (Multibagger, VCP, Stockbee, Kalman & 3-Leg Johansen Pairs, Exhaustion), Options & SMC, 12 Index Algos, and the 27-Model Backtest Engine.',
+      'Institutional quantitative research workstation featuring the 6-Stage Connected Quant Factory Pipeline Map (/lab) connecting Market Intelligence (7-Agent AI Consensus, Mood, RRG, Macro Timezones, Event Watcher, Second Brain), Alpha Screeners (Multibagger Market Scan, VCP, Stockbee, Kalman & 3-Leg Johansen Pairs, Exhaustion), Options & SMC, 12 Index Algos, and the 27-Model Backtest & Gauntlet Engine.',
     diagram: {
-      title: 'Signal Discovery -> Validation -> Live Execution Loop',
+      title: '6-Stage Connected Quant Factory Pipeline',
       flow: [
-        { title: '1. Discover Setups', sub: 'Screeners · 7-Agent · Market-Lab 5Y', tone: 'indigo' },
-        { title: '2. Backtest & 8-Test Stress', sub: 'CPCV/PBO + Romano-Wolf + Meta-Label', tone: 'cyan' },
-        { title: '3. Paper Sandbox / Second Brain', sub: 'Forward Paper Blotter + Survival', tone: 'amber' },
-        { title: '4. Live OMS / 12 Algos', sub: 'GJR-GARCH Kelly + HRP + Quant Gate', tone: 'emerald' },
+        { title: '1. Universe & Data Factory', sub: 'Market-Lab 515 · Macro · News', tone: 'indigo' },
+        { title: '2. Alpha Discovery', sub: 'Screeners · 7-Agent · SMC', tone: 'cyan' },
+        { title: '3. Backtest & 8-Test Gauntlet', sub: 'CPCV/PBO · Romano-Wolf · Gates', tone: 'amber' },
+        { title: '4. 4-Rung Promotion & Brain', sub: 'Paper -> Canary -> Live · Journal', tone: 'emerald' },
       ],
     },
-    features: ['Direct entry cards into all 20+ specialized research, scanner, derivatives, algo, and backtest modules.'],
+    features: [
+      'Interactive 6-Stage Connected Quant Factory Pipeline Map linking every research, validation, promotion, and post-mortem stage.',
+      'Direct entry cards into all 20+ specialized research, scanner, derivatives, algo, and backtest modules.',
+      'Optional Docked AI Co-Pilot telemetry strip (disabled by default; toggle in System Settings).',
+    ],
     tips: ['Follow the 4-stage pipeline: screen candidates -> verify robustness in Backtester -> validate in Paper Blotter -> promote to live.'],
   },
 
@@ -190,7 +194,10 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
         { title: 'Gamma & Overnight Risk Flag', sub: 'Triggers Pre-Trade Event Advisory', tone: 'rose' },
       ],
     },
-    features: ['Countdown alerts for active expiry shifts and high-volatility macro policy announcements.'],
+    features: [
+      'Active News-Candle Event Watcher highlighting live macro/earnings candles and real-time volatility windows.',
+      'Countdown alerts for active expiry shifts and high-volatility macro policy announcements.',
+    ],
     tips: ['Never sell naked unhedged overnight strangles 24 hours ahead of RBI MPC or US CPI/FOMC windows.'],
   },
 
@@ -216,7 +223,10 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
           'Strategy backtested +₹2,400/trade expectations; last 20 live paper trades average -₹450 -> Edge Decay > 100% triggers SURVIVAL PAUSE warning in Algo Scheduler!',
       },
     ],
-    features: ['Full-text searchable Strategy Note repository, Survival ROI scoreboard, and direct "Tune in Backtester" links.'],
+    features: [
+      'Experiment Journal verdict filter pills (ALL, PASSED, KILLED, DRIFT, PENDING) to isolate surviving vs retired strategies.',
+      'Full-text searchable Strategy Note repository, Survival ROI scoreboard, and direct "Tune in Backtester" links.',
+    ],
     tips: ['Document EVERY outlier losing trade immediately after market close while memory of orderflow context is fresh.'],
   },
 
@@ -240,7 +250,10 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
         example: 'Stock trades at P/E 28 with 32% PAT growth -> PEG = 28 / 32 = 0.87x (Attractively valued GARP!), while CFO/PAT = 1.08 confirms earnings are real cash, not accounting receivables.',
       },
     ],
-    features: ['Automated governance Red-Flag detector, India structural theme explorer, and connected holdings audit.'],
+    features: [
+      'Entire Market Span Scan tab ("Market Scan") screening broad NSE universes alongside single-stock 8-Dimension deep dives.',
+      'Automated governance Red-Flag detector, India structural theme explorer, and connected holdings audit.',
+    ],
     tips: ['Zero out candidates with CFO/PAT < 0.6 over 3 years or rising promoter pledges regardless of low headline P/E.'],
   },
 
@@ -519,7 +532,11 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
           'Sensex Expiry Alpha logs 14 closed paper trades (+₹38,400 net, 64% win rate, 2.8% DD <= 5% cap) -> Gate flips GREEN ("PROMOTE TO LIVE READY").',
       },
     ],
-    features: ['AI Plain-English Draft Generator, edit-while-running Risk Guards, and multi-account Round-Robin scheduling.'],
+    features: [
+      '4-Rung Promotion Ladder (Research -> Paper -> Canary -> Live) with quantitative acceptance gates.',
+      'Alpha-Drift Watchdog and 1-click Kill Card to pause or flatten strategies whose live expectancy decays.',
+      'AI Plain-English Draft Generator, edit-while-running Risk Guards, and multi-account Round-Robin scheduling.',
+    ],
     tips: ['Keep newly drafted or tuned algos in Paper mode until they pass at least 10 live intraday expiry/session fills!'],
   },
 
@@ -684,7 +701,10 @@ export const QUANT_LAB_GUIDES: Record<string, SectionHelpContent> = {
         example: 'Net 10-day move ₹10 vs ₹50 cumulative zig-zag chop -> ER = 10/50 = 0.20 (Choppy noise -> Trend signals suppressed!).',
       },
     ],
-    features: ['Auto-Infer Strategy Optimizer, .set.json parameter export/import, Trailing Stop & Break-Even config, and standalone HTML Tearsheets.'],
+    features: [
+      'Data Factory & 8-Test Institutional Gauntlet acceptance gates (CPCV/PBO, Romano-Wolf, Meta-Labeling) integrated directly into the run pipeline.',
+      'Auto-Infer Strategy Optimizer, .set.json parameter export/import, Trailing Stop & Break-Even config, and standalone HTML Tearsheets.',
+    ],
     tips: ['Always leave "Noise Reduction Filter (ER/ADX)" and "Conservative (Stop-First)" ON so paper profits don’t evaporate in real trading!'],
   },
 

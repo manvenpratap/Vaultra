@@ -736,7 +736,7 @@ export function MFOverlapAnalyzer({
       : activeTab === 'factors' ? 'mfFactors'
       : activeTab === 'stress' ? 'mfStress'
       : activeTab === 'observations' ? 'mfObservations'
-      : activeTab === 'smart_sip' ? 'mfSips'
+      : activeTab === 'smart_sip' ? 'mfDipCatcher'
       : activeTab === 'smart_swp' ? 'mfSwp'
       : 'mfOverlap';
 

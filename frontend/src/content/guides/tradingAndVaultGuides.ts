@@ -225,7 +225,11 @@ export const TRADING_AND_VAULT_GUIDES: Record<string, SectionHelpContent> = {
         example: 'Collateral + Cash = ₹5,00,000, Used Margin = ₹3,15,000 -> 63.0% utilized (₹1,85,000 buffer free).',
       },
     ],
-    features: ['Test Proxy Latency, 1-click Auto-Reconnect Sessions, and custom allocation weight calibration.'],
+    features: [
+      'Holder Profile Photo (avatarUrl) rendered in unified rounded-square AccountAvatar with broker corner badge and 300ms delayed hover details popover across all Portfolio, Trading, and Report views.',
+      'Vault name and profile photo changes save locally even when the broker connection is not yet verified.',
+      'Test Proxy Latency, 1-click Auto-Reconnect Sessions, and custom allocation weight calibration.',
+    ],
     tips: ['Keep allocation weights proportional to each account’s free equity + collateral margin so basket splits don’t get partially rejected.'],
   },
 
@@ -388,7 +392,10 @@ export const TRADING_AND_VAULT_GUIDES: Record<string, SectionHelpContent> = {
         { title: 'iOS & Android Capacitor App', sub: 'Sub-second local telemetry', tone: 'emerald' },
       ],
     },
-    features: ['WCAG AA verified Light (Daylight), Dark (Dusk), Swiss, Financial, and Apple Liquid Glass themes.'],
+    features: [
+      'WCAG AA verified Light (Daylight), Dark (Dusk), Swiss, Financial, and Apple Liquid Glass themes.',
+      'Optional Docked AI Co-Pilot Telemetry Strip toggle (disabled by default to keep the workspace minimal).',
+    ],
     tips: ['Use LAN Gateway pairing on the same Wi-Fi network to stream live positions onto the Android/iOS mobile app without cloud relay.'],
   },
 
