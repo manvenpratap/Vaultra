@@ -422,3 +422,20 @@
   background: var(--bg-primary);
 }
 
+.telemetry-tray-restore {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--loss-red, #ef4444) 55%, transparent);
+  background: color-mix(in srgb, var(--loss-red, #ef4444) 14%, transparent);
+  color: var(--loss-red, #ef4444);
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.telemetry-tray-restore:hover {
+  background: color-mix(in srgb, var(--loss-red, #ef4444) 24%, transparent);
+}
+

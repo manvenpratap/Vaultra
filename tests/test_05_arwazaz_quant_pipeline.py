@@ -81,6 +81,28 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                         )
                         self.assertLessEqual(overflow, 2, f"Horizontal overflow on mobile {route}: {overflow}px")
                     m_ctx.close()
+
+                    # Verify BROKER SESSION LOSS DETECTED minimizes to Sidebar Telemetry tray and restores cleanly
+                    s_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+                    s_page = s_ctx.new_page()
+                    s_page.route(
+                        "**/api/accounts/session-health",
+                        lambda route: route.fulfill(
+                            status=200,
+                            content_type="application/json",
+                            body='{"total_accounts":2,"active_sessions":1,"lost_sessions_count":1,"has_lost_session":true,"has_ip_error":false,"lost_sessions":[{"label":"TestVault","broker":"zerodha","user_id":"ZT01"}],"accounts":[]}',
+                        ),
+                    )
+                    s_page.goto(f"{base_url}/", wait_until="domcontentloaded", timeout=20000)
+                    s_page.wait_for_selector(".session-monitor-banner.banner-lost.is-expanded", timeout=10000)
+                    s_page.locator('.banner-desktop-only-btn[aria-label="Minimize to Sidebar Tray"]').click()
+                    s_page.wait_for_timeout(200)
+                    self.assertEqual(s_page.locator(".session-monitor-banner").count(), 0)
+                    s_page.wait_for_selector(".telemetry-tray-restore", timeout=5000)
+                    s_page.locator(".telemetry-tray-restore").click()
+                    s_page.wait_for_selector(".session-monitor-banner.banner-lost.is-expanded", timeout=5000)
+                    assert_no_critical_errors(s_page)
+                    s_ctx.close()
                 finally:
                     browser.close()
         finally:

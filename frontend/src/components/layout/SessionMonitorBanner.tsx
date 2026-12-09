@@ -58,7 +58,18 @@ export function SessionMonitorBanner() {
         checkHealth();
       }
     }, 20000); // Poll every 20s when tab is visible
-    return () => clearInterval(interval);
+    const onMinEvent = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') {
+        setIsMinimized(custom.detail);
+        if (!custom.detail) setDismissed(false);
+      }
+    };
+    window.addEventListener('vaultra:session-banner-minimized', onMinEvent);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('vaultra:session-banner-minimized', onMinEvent);
+    };
   }, []);
 
   const checkHealth = async () => {
@@ -96,6 +107,7 @@ export function SessionMonitorBanner() {
     try {
       localStorage.setItem('vaultra_session_banner_minimized', minimized ? 'true' : 'false');
     } catch {}
+    window.dispatchEvent(new CustomEvent('vaultra:session-banner-minimized', { detail: minimized }));
   };
 
   const handleReconnectAll = async () => {
@@ -350,74 +362,9 @@ export function SessionMonitorBanner() {
   // 2. FALLBACK SESSION LOSS BANNER (RED)
   // ─────────────────────────────────────────────────────────────
 
-  // Minimized View
+  // Minimized to Sidebar Tray
   if (isMinimized) {
-    return (
-      <div className="session-monitor-banner banner-lost is-minimized">
-        <div
-          className="banner-min-trigger"
-          onClick={() => handleToggleMinimize(false)}
-          title="Click to view session loss details"
-        >
-          <div className="banner-min-pill">
-            <ShieldAlert size={12} className="pulse-red" />
-            <span className="banner-label-desktop">SESSION OFFLINE</span>
-            <span className="banner-label-mobile">OFFLINE</span>
-          </div>
-          <div className="banner-min-text">
-            <span className="banner-min-count">
-              {health.lost_sessions_count} {health.lost_sessions_count > 1 ? 'Accounts' : 'Account'} Disconnected
-            </span>
-            <span className="banner-min-sep">·</span>
-            <span className="banner-min-target mono">
-              {lostLabels}
-            </span>
-          </div>
-          {retryCount >= MAX_RETRIES && (
-            <span className="banner-min-retry-tag mono">
-              Max Retries (3/3)
-            </span>
-          )}
-        </div>
-
-        <div className="banner-min-actions">
-          <button
-            className="banner-btn-reconnect"
-            onClick={handleReconnectAll}
-            disabled={reconnecting || retryCount >= MAX_RETRIES}
-          >
-            <RefreshCw size={12} className={reconnecting ? 'spin' : ''} />
-            <span>{reconnecting ? 'Connecting…' : 'Reconnect'}</span>
-          </button>
-
-          <button
-            className="banner-btn-secondary"
-            onClick={() => navigate('/vaults/vaults')}
-          >
-            <span>Manage</span>
-            <ArrowRight size={12} />
-          </button>
-
-          <button
-            className="banner-btn-control"
-            onClick={() => handleToggleMinimize(false)}
-            title="Expand Notification"
-            aria-label="Expand Notification"
-          >
-            <ChevronDown size={13} />
-          </button>
-
-          <button
-            className="banner-btn-close"
-            onClick={() => setDismissed(true)}
-            title="Dismiss Alert"
-            aria-label="Dismiss Alert"
-          >
-            <X size={13} />
-          </button>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   // Full Expanded View
@@ -451,9 +398,10 @@ export function SessionMonitorBanner() {
           <button
             className="banner-btn-close"
             onClick={() => handleToggleMinimize(true)}
-            title="Minimize Notification"
+            title="Minimize to Sidebar Tray"
+            aria-label="Minimize to Sidebar Tray"
           >
-            <ChevronUp size={14} />
+            <ChevronDown size={14} />
           </button>
           <button
             className="banner-btn-close"
@@ -504,7 +452,8 @@ export function SessionMonitorBanner() {
         <button
           className="banner-btn-control banner-desktop-only-btn"
           onClick={() => handleToggleMinimize(true)}
-          title="Minimize Notification"
+          title="Minimize to Sidebar Tray"
+          aria-label="Minimize to Sidebar Tray"
         >
           <ChevronUp size={14} /> Minimize
         </button>

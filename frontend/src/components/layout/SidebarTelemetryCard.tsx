@@ -17,6 +17,13 @@ interface SidebarTelemetryCardProps {
 
 export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCardProps) {
   const [isDiagOpen, setIsDiagOpen] = useState<boolean>(false);
+  const [isBannerMinimized, setIsBannerMinimized] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('vaultra_session_banner_minimized') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [pollingMode, setPollingMode] = useState<string>('AUTO');
   const [isPollingActive, setIsPollingActive] = useState<boolean>(false);
   const [sessionHealth, setSessionHealth] = useState<{ 
@@ -70,11 +77,26 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
     };
     checkSessions();
     const interval = setInterval(checkSessions, 20000);
+    const onMinEvent = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') setIsBannerMinimized(custom.detail);
+    };
+    window.addEventListener('vaultra:session-banner-minimized', onMinEvent);
     return () => {
       mounted = false;
       clearInterval(interval);
+      window.removeEventListener('vaultra:session-banner-minimized', onMinEvent);
     };
   }, []);
+
+  const handleRestoreSessionBanner = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsBannerMinimized(false);
+    try {
+      localStorage.setItem('vaultra_session_banner_minimized', 'false');
+    } catch {}
+    window.dispatchEvent(new CustomEvent('vaultra:session-banner-minimized', { detail: false }));
+  };
 
   const handleTogglePolling = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -142,8 +164,10 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
           {sessionHealth && (
             <div
               className="collapsed-stat-item"
+              role={sessionHealth.has_lost_session && isBannerMinimized ? 'button' : undefined}
+              onClick={sessionHealth.has_lost_session && isBannerMinimized ? handleRestoreSessionBanner : undefined}
               title={sessionHealth.has_lost_session
-                ? `${sessionHealth.lost_sessions_count} Broker Session Lost!`
+                ? `${sessionHealth.lost_sessions_count} Broker Session Lost!${isBannerMinimized ? ' Click to expand alert.' : ''}`
                 : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} Broker Sessions Connected`}
             >
               <span style={{
@@ -240,6 +264,17 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
                     : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} Live`)
                 : '--'}
             </span>
+            {sessionHealth?.has_lost_session && isBannerMinimized && (
+              <button
+                type="button"
+                className="telemetry-tray-restore mono"
+                onClick={handleRestoreSessionBanner}
+                title="Expand broker session loss alert banner"
+                aria-label="Expand broker session loss alert"
+              >
+                Alert
+              </button>
+            )}
           </div>
         </div>
 
