@@ -67,6 +67,9 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     page.goto(f"{base_url}/lab", wait_until="domcontentloaded", timeout=20000)
                     page.wait_for_selector(".ql-pipeline-map", timeout=10000)
                     self.assertEqual(page.locator(".ql-pipeline-node").count(), 6)
+                    # Theme switcher removed from top bar; Quick Trade stays visible on desktop
+                    self.assertEqual(page.locator(".header [aria-label*='Theme'], .header-theme-btn").count(), 0)
+                    self.assertTrue(page.locator(".header-quicktrade-btn").is_visible())
                     # Co-Pilot strip is off by default; turns visible when enabled in settings
                     self.assertEqual(page.locator(".vaultra-copilot-strip").count(), 0)
                     page.evaluate("() => { localStorage.setItem('multitrader_show_copilot_strip', 'true'); window.dispatchEvent(new Event('vaultra-copilot-strip-changed')); }")
@@ -85,6 +88,7 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                         m_page.goto(f"{base_url}{route}", wait_until="domcontentloaded", timeout=20000)
                         m_page.wait_for_timeout(700)
                         assert_no_critical_errors(m_page)
+                        self.assertFalse(m_page.locator(".header-quicktrade-btn").is_visible())
                         overflow = m_page.evaluate(
                             "() => document.documentElement.scrollWidth - window.innerWidth"
                         )

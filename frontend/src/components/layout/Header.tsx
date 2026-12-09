@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
 import { MobileConnectModal } from '../accounts/MobileConnectModal';
-import { HeaderThemeDropdown } from './HeaderThemeDropdown';
+import { Capacitor } from '@capacitor/core';
 import { getRouteWayfinding } from '../../navigation/navRoutes';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { useMobileNav } from '../../context/MobileNavContext';
@@ -539,7 +539,7 @@ export function Header() {
           {/* Subtle Hairline Divider */}
           <div className="header-divider" aria-hidden="true" />
 
-          {/* Curated Utility Actions: Guide + Theme + Mobile QR + Notifications */}
+          {/* Curated Utility Actions: Guide + Mobile QR + Notifications */}
           <div className="header-utility-cluster">
             {/* Page & Section Documentation Guide (Diagrams, Math & Examples) */}
             <button
@@ -553,9 +553,6 @@ export function Header() {
               <BookOpen size={14} />
               <span className="header-guide-label">Guide</span>
             </button>
-
-            {/* Visual Design System Theme Engine */}
-            <HeaderThemeDropdown />
 
             {/* Mobile Safari QR Connect Icon Button */}
             <button 
@@ -581,16 +578,18 @@ export function Header() {
             </button>
           </div>
 
-          {/* Primary Quick Trade CTA */}
-          <button 
-            type="button"
-            className="btn-primary flex-btn header-quicktrade-btn spell-shimmer-btn spell-haptic" 
-            onClick={() => openQuickTrade()}
-            title="Open Quick Trade Execution Drawer"
-          >
-            <Zap size={14} />
-            <span className="quicktrade-text">Quick Trade</span>
-          </button>
+          {/* Primary Quick Trade CTA (desktop web only; mobile uses bottom tab bar) */}
+          {!Capacitor.isNativePlatform() && (
+            <button 
+              type="button"
+              className="btn-primary flex-btn header-quicktrade-btn spell-shimmer-btn spell-haptic" 
+              onClick={() => openQuickTrade()}
+              title="Open Quick Trade Execution Drawer"
+            >
+              <Zap size={14} />
+              <span className="quicktrade-text">Quick Trade</span>
+            </button>
+          )}
         </div>
       </header>
 
