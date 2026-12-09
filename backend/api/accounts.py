@@ -7,6 +7,7 @@ from typing import Dict, Optional
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel, Field
 from config import AccountConfig
+from auth.security_guards import validate_safe_identifier
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
@@ -138,8 +139,25 @@ async def get_session_health(request: Request):
 async def save_account(payload: AccountCreateUpdateRequest, request: Request):
     token_manager = request.app.state.token_manager
 
-    # Generate account_id if not supplied
-    acc_id = payload.account_id or f"{payload.broker.lower()}_{payload.user_id.strip()}"
+    try:
+        clean_broker = validate_safe_identifier(payload.broker, "broker", max_len=24, ascii_strict=True).lower()
+        if clean_broker not in {"zerodha", "upstox"}:
+            raise ValueError("Unsupported broker")
+        clean_user_id = validate_safe_identifier(payload.user_id, "user_id", max_len=48, ascii_strict=True)
+        clean_label = validate_safe_identifier(payload.label, "label", max_len=64, ascii_strict=False)
+        acc_id = (
+            validate_safe_identifier(payload.account_id, "account_id", max_len=80, ascii_strict=True)
+            if payload.account_id
+            else f"{clean_broker}_{clean_user_id}"
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+
+    # Block case-insensitive / NFKC alias shadowing distinct existing vaults
+    if not payload.account_id:
+        for existing_id in token_manager.configs:
+            if existing_id.lower() == acc_id.lower() and existing_id != acc_id:
+                raise HTTPException(status_code=409, detail="Account identifier conflicts with an existing vault")
 
     # Retain existing password/totp if empty on update
     existing_client = token_manager.get_client(acc_id)
@@ -164,11 +182,11 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
 
     config = AccountConfig(
         account_id=acc_id,
-        user_id=payload.user_id.strip(),
+        user_id=clean_user_id,
         password=pwd,
         totp_secret=totp,
-        broker=payload.broker.lower(),
-        label=payload.label.strip(),
+        broker=clean_broker,
+        label=clean_label,
         allocation_weight=alloc_weight,
         proxy_url=proxy,
         avatar_url=avatar
@@ -211,7 +229,17 @@ async def test_credentials(payload: AccountCreateUpdateRequest, request: Request
     from brokers.upstox import UpstoxClient
 
     token_manager = request.app.state.token_manager
-    acc_id = payload.account_id or f"{payload.broker.lower()}_{payload.user_id.strip()}"
+    try:
+        clean_broker = validate_safe_identifier(payload.broker, "broker", max_len=24, ascii_strict=True).lower()
+        clean_user_id = validate_safe_identifier(payload.user_id, "user_id", max_len=48, ascii_strict=True)
+        clean_label = validate_safe_identifier(payload.label, "label", max_len=64, ascii_strict=False)
+        acc_id = (
+            validate_safe_identifier(payload.account_id, "account_id", max_len=80, ascii_strict=True)
+            if payload.account_id
+            else f"{clean_broker}_{clean_user_id}"
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
 
     existing_client = token_manager.get_client(acc_id)
     pwd = payload.password.strip()
@@ -230,11 +258,11 @@ async def test_credentials(payload: AccountCreateUpdateRequest, request: Request
 
     config = AccountConfig(
         account_id=acc_id,
-        user_id=payload.user_id.strip(),
+        user_id=clean_user_id,
         password=pwd,
         totp_secret=totp,
-        broker=payload.broker.lower(),
-        label=payload.label.strip(),
+        broker=clean_broker,
+        label=clean_label,
         allocation_weight=alloc_weight,
         proxy_url=proxy
     )

@@ -71,7 +71,7 @@ export const GiftTaxSieveView: React.FC<GiftTaxSieveViewProps> = ({ pan = 'ALL' 
   const [newTransfer, setNewTransfer] = useState({
     transfer_date: new Date().toISOString().split('T')[0],
     depository: 'CDSL',
-    slip_reference: 'DIS-' + Math.floor(1000000 + Math.random() * 9000000),
+    slip_reference: 'DIS-' + (1000000 + (typeof crypto !== 'undefined' ? crypto.getRandomValues(new Uint32Array(1))[0] % 9000000 : 0)),
     donor_name: 'Manvendra Pratap Singh',
     donor_pan: pan !== 'ALL' ? pan : '',
     donor_demat: '1208160012345678 (Zerodha)',

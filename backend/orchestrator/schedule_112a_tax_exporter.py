@@ -13,6 +13,7 @@ Fully compliant with Union Budget 2024 / FY 2024-25 & FY 2025-26 Indian Income T
 from __future__ import annotations
 
 import csv
+import html as html_lib
 import io
 import json
 import logging
@@ -589,10 +590,13 @@ class Schedule112ATaxExporter:
         def inr(val: float) -> str:
             return f"₹{val:,.2f}"
 
+        def esc(val: Any) -> str:
+            return html_lib.escape(str(val if val is not None else ""))
+
         taxpayer_rows_html = "".join([
             f"""<tr>
-                <td style="font-weight:600;">{t.get('taxpayer_name', '')}</td>
-                <td style="font-family:monospace;">{t.get('pan', '')}</td>
+                <td style="font-weight:600;">{esc(t.get('taxpayer_name', ''))}</td>
+                <td style="font-family:monospace;">{esc(t.get('pan', ''))}</td>
                 <td style="text-align:right;">{t.get('total_matched_trades_count', 0)}</td>
                 <td style="text-align:right;">{inr(t.get('gross_ltcg_112a', 0.0))}</td>
                 <td style="text-align:right;color:#10b981;">{inr(t.get('section_112a_exemption_applied', 0.0))}</td>
@@ -605,8 +609,8 @@ class Schedule112ATaxExporter:
 
         adv_tax_rows_html = "".join([
             f"""<tr>
-                <td style="font-weight:600;">{q.get('installment', '')}</td>
-                <td>{q.get('due_date', '')}</td>
+                <td style="font-weight:600;">{esc(q.get('installment', ''))}</td>
+                <td>{esc(q.get('due_date', ''))}</td>
                 <td style="text-align:center;">{q.get('statutory_pct', 0)}%</td>
                 <td style="text-align:right;">{inr(q.get('period_tax', 0.0))}</td>
                 <td style="text-align:right;">{inr(q.get('cumulative_tax', 0.0))}</td>
@@ -623,7 +627,7 @@ class Schedule112ATaxExporter:
             <div style="margin-top:28px;padding:20px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
                 <h3 style="margin:0 0 12px 0;color:#0f172a;font-size:16px;">AIS & Form 26AS Tax Invariant Verification</h3>
                 <div style="display:flex;gap:20px;flex-wrap:wrap;">
-                    <div><strong>Audit Readiness Score:</strong> <span style="color:#10b981;font-weight:700;">{audit.get('score_pct', 0)}% ({audit.get('rating', '')})</span></div>
+                    <div><strong>Audit Readiness Score:</strong> <span style="color:#10b981;font-weight:700;">{audit.get('score_pct', 0)}% ({esc(audit.get('rating', ''))})</span></div>
                     <div><strong>Verified 26AS TDS Credit:</strong> <span>{inr(ais_sum.get('tds_credited_26as', 0.0))}</span></div>
                     <div><strong>SFT-018 Sales Turnover:</strong> <span>{inr(ais_sum.get('turnover_sales_ais', 0.0))}</span></div>
                     <div><strong>Discrepancies / Warnings:</strong> <span>{audit.get('discrepancy_count', 0)}</span></div>
@@ -635,7 +639,7 @@ class Schedule112ATaxExporter:
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>MultiTrader Tax Audit & Capital Gains Executive Statement - FY {fy}</title>
+    <title>MultiTrader Tax Audit & Capital Gains Executive Statement - FY {esc(fy)}</title>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1e293b; background: #ffffff; margin: 0; padding: 40px; line-height: 1.5; }}
         .header {{ border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; }}
@@ -660,11 +664,11 @@ class Schedule112ATaxExporter:
         <div>
             <h1 class="title">Comprehensive Tax Audit & ITR Statement</h1>
             <p class="subtitle">Multi-Broker Consolidated Capital Gains, Advance Tax & Section 55(2)(ac) Grandfathering</p>
-            <span class="meta-pill">{regime}</span>
+            <span class="meta-pill">{esc(regime)}</span>
         </div>
         <div style="text-align:right;">
-            <div style="font-size:13px;font-weight:700;">Financial Year: {fy}</div>
-            <div style="font-size:13px;color:#64748b;">Assessment Year: {ay}</div>
+            <div style="font-size:13px;font-weight:700;">Financial Year: {esc(fy)}</div>
+            <div style="font-size:13px;color:#64748b;">Assessment Year: {esc(ay)}</div>
             <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Generated: {datetime.now().strftime('%d-%b-%Y %H:%M')}</div>
         </div>
     </div>

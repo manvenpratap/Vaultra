@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from auth.security_guards import safe_xml_fromstring
 
 import numpy as np
 import pandas as pd
@@ -685,7 +686,7 @@ def fetch_google_sector_news(query: str, days: int = 21, limit: int = 10) -> Lis
     url = "https://news.google.com/rss/search?q=" + urllib.parse.quote(f"{query} when:{days}d") + "&hl=en-IN&gl=IN&ceid=IN:en"
     try:
         raw = _http_get_bytes(url, timeout=5.0)
-        root = ET.fromstring(raw)
+        root = safe_xml_fromstring(raw)
     except Exception:
         return (_NEWS_RSS_CACHE.get(key) or (0.0, []))[1][:limit]
 

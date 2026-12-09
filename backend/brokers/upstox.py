@@ -249,8 +249,10 @@ def _parse_mf_item(item: dict, account_id: str) -> Optional[MFHolding]:
 
 
 def inspect_token_payload(token: str) -> dict:
-    """Decode Upstox JWT token payload to check if it is a 1-year Analytics (read-only) or Interactive Trading token."""
-    if not token or token == "mock_upstox_token":
+    """Decode Upstox JWT token payload safely, rejecting unsigned (alg=none) or malformed JWTs."""
+    from auth.security_guards import constant_time_equals
+
+    if not token or constant_time_equals(token, "mock_upstox_token"):
         return {
             "is_read_only": False,
             "is_extended": False,
@@ -261,8 +263,23 @@ def inspect_token_payload(token: str) -> dict:
     try:
         parts = token.split(".")
         if len(parts) >= 2:
+            raw_hdr = parts[0] + "=" * ((4 - len(parts[0]) % 4) % 4)
+            header_obj = json.loads(base64.urlsafe_b64decode(raw_hdr))
+            alg = str(header_obj.get("alg") or "").strip() if isinstance(header_obj, dict) else ""
+            has_sig = len(parts) == 3 and bool(parts[2].strip())
+            if alg.lower() == "none" or not alg or not has_sig:
+                return {
+                    "is_read_only": True,
+                    "is_extended": False,
+                    "token_type": "Rejected Unsigned / Malformed JWT",
+                    "can_trade": False,
+                    "alg": alg or "none",
+                    "exp": None,
+                }
             padded = parts[1] + "=" * ((4 - len(parts[1]) % 4) % 4)
             payload = json.loads(base64.urlsafe_b64decode(padded))
+            if not isinstance(payload, dict):
+                raise ValueError("JWT payload must be a JSON object")
             is_extended = bool(payload.get("isExtended", False))
             exp = payload.get("exp")
             return {
@@ -270,6 +287,7 @@ def inspect_token_payload(token: str) -> dict:
                 "is_extended": is_extended,
                 "token_type": "Analytics / Extended Token (Read-Only)" if is_extended else "Interactive Trading Token",
                 "can_trade": not is_extended,
+                "alg": alg,
                 "exp": exp,
                 "user_id": payload.get("user_id") or payload.get("sub"),
                 "iat": payload.get("iat")

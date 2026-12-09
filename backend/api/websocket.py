@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from auth.security_guards import MAX_WS_CONNECTIONS, MAX_WS_MESSAGE_BYTES, is_allowed_ws_origin
 
 logger = logging.getLogger(__name__)
 
@@ -10,7 +11,18 @@ router = APIRouter(tags=["WebSocket"])
 
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    # Prevent Cross-Site WebSocket Hijacking (CSWSH) by validating handshake Origin
+    origin = websocket.headers.get("origin")
+    if not is_allowed_ws_origin(origin):
+        logger.warning(f"Rejected WebSocket connection from untrusted Origin: {origin}")
+        await websocket.close(code=1008)
+        return
+
     broadcaster = websocket.app.state.market_broadcaster
+    if len(getattr(broadcaster, "active_connections", ())) >= MAX_WS_CONNECTIONS:
+        await websocket.close(code=1008)
+        return
+
     await broadcaster.connect(websocket)
     try:
         # Initial snapshot
@@ -22,8 +34,15 @@ async def websocket_endpoint(websocket: WebSocket):
             data = await websocket.receive_text()
             if not data:
                 continue
+            if len(data.encode("utf-8", errors="ignore")) > MAX_WS_MESSAGE_BYTES:
+                logger.warning("Closed WebSocket connection after oversized message frame")
+                await websocket.close(code=1009)
+                broadcaster.disconnect(websocket)
+                return
             try:
                 msg = json.loads(data)
+                if not isinstance(msg, dict):
+                    continue
                 mtype = msg.get("type")
                 if mtype == "sor_subscribe":
                     await broadcaster.subscribe_sor(websocket, msg)

@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 import state_db
+from auth.security_guards import PROTOTYPE_POLLUTION_KEYS
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/preferences", tags=["Preferences"])
@@ -52,14 +53,25 @@ async def update_preferences(payload: PreferencesPatchRequest, request: Request)
     current = state_db.get_state(PREF_STATE_KEY, {})
     if not isinstance(current, dict):
         current = {}
-    candidate = dict(current)
-    for k, v in (payload.preferences or {}).items():
+    incoming = payload.preferences or {}
+    if len(incoming) > 200:
+        raise HTTPException(status_code=400, detail="Too many preference keys in single request")
+    candidate = {
+        str(k): v
+        for k, v in current.items()
+        if str(k) not in PROTOTYPE_POLLUTION_KEYS and not str(k).startswith("__")
+    }
+    for k, v in incoming.items():
         key = str(k)
-        if not (key.startswith("vaultra_") or key.startswith("multitrader_")) or key.startswith("multitrader_cached_"):
+        if key in PROTOTYPE_POLLUTION_KEYS or key.startswith("__"):
+            continue
+        if len(key) > 128 or not (key.startswith("vaultra_") or key.startswith("multitrader_")) or key.startswith("multitrader_cached_"):
             continue
         if v is None:
             candidate.pop(key, None)
         else:
+            if len(str(v)) > 16_384:
+                raise HTTPException(status_code=400, detail=f"Preference '{key}' exceeds maximum size")
             candidate[key] = v
     _validate_and_apply(request, candidate)
     state_db.set_state(PREF_STATE_KEY, candidate)

@@ -6,6 +6,7 @@ import socket
 import time as _time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 import logging
@@ -13,6 +14,11 @@ import logging
 from config import DEV_MODE
 import state_db
 from auth.token_manager import TokenManager
+from auth.security_guards import (
+    SlidingWindowRateLimiter,
+    inspect_smuggling_and_poison_headers,
+    is_allowed_host,
+)
 from orchestrator import (
     MultiBrokerOrchestrator,
     PortfolioManager,
@@ -69,24 +75,64 @@ async def lifespan(app: FastAPI):
     await bg_task
 
 app = FastAPI(title="Vaultra API", version="1.0.0", lifespan=lifespan)
+app.state.rate_limiter = SlidingWindowRateLimiter()
 
 _RECENT_LATENCIES: deque[tuple[str, float]] = deque(maxlen=200)
+_SENSITIVE_RATE_PREFIXES = (
+    "/api/accounts/",
+    "/api/orders/",
+    "/api/algo-portfolio/",
+    "/api/settings/",
+    "/api/preferences/",
+)
 
 
 @app.middleware("http")
 async def add_server_timing_header(request: Request, call_next):
+    # Guard against CL/TE request smuggling, oversized payloads, and unkeyed cache-poison headers
+    smuggle_err = inspect_smuggling_and_poison_headers(request.headers.raw)
+    if smuggle_err == "PAYLOAD_TOO_LARGE":
+        return JSONResponse(status_code=413, content={"detail": "Request payload too large"})
+    if smuggle_err:
+        return JSONResponse(status_code=400, content={"detail": smuggle_err})
+
+    if not is_allowed_host(request.headers.get("host")):
+        return JSONResponse(status_code=400, content={"detail": "Untrusted Host header"})
+
+    path = request.url.path
+    if path.startswith("/api/") and request.method != "OPTIONS":
+        # Rate limit strictly by TCP peer IP, ignoring spoofable X-Forwarded-For headers
+        peer_ip = request.client.host if request.client else "unknown"
+        limiter: SlidingWindowRateLimiter = getattr(app.state, "rate_limiter", None) or SlidingWindowRateLimiter()
+        is_sensitive_write = request.method in {"POST", "PUT", "PATCH", "DELETE"} and path.startswith(_SENSITIVE_RATE_PREFIXES)
+        bucket = "sensitive_write" if is_sensitive_write else "api_general"
+        limit = 60 if is_sensitive_write else 600
+        allowed, retry_after = limiter.allow(peer_ip, bucket, limit=limit, window_sec=10.0)
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Rate limit exceeded"},
+                headers={"Retry-After": str(retry_after)},
+            )
+
     t0 = _time.perf_counter()
     response = await call_next(request)
     elapsed_ms = round((_time.perf_counter() - t0) * 1000.0, 2)
     response.headers["Server-Timing"] = f"app;dur={elapsed_ms}"
     response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
-    path = request.url.path
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
     if path.startswith(("/assets/", "/fonts/")) and "Cache-Control" not in response.headers:
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif path.startswith("/api/") and request.method != "OPTIONS":
-        _RECENT_LATENCIES.append((path, elapsed_ms))
-        if elapsed_ms > 500.0 and not path.endswith("/stream"):
-            logger.warning(f"[SlowRoute] {request.method} {path} took {elapsed_ms}ms")
+    elif path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, private"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Vary"] = "Origin"
+        if request.method != "OPTIONS":
+            _RECENT_LATENCIES.append((path, elapsed_ms))
+            if elapsed_ms > 500.0 and not path.endswith("/stream"):
+                logger.warning(f"[SlowRoute] {request.method} {path} took {elapsed_ms}ms")
     return response
 
 

@@ -39,6 +39,10 @@ class CredentialVault:
         return self.fernet.encrypt(plaintext.encode()).decode()
 
     def decrypt(self, ciphertext: str) -> str:
-        return self.fernet.decrypt(ciphertext.encode()).decode()
+        try:
+            return self.fernet.decrypt(ciphertext.encode()).decode()
+        except Exception:
+            # Uniform opaque error prevents padding/MAC oracle side-channel leakage
+            raise ValueError("Invalid or tampered encrypted credential ciphertext")
 
 vault = CredentialVault()

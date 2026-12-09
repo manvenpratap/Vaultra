@@ -6,8 +6,16 @@ type Listener = (data: any) => void;
 function getWsUrl(): string {
   const custom = typeof window !== 'undefined' ? localStorage.getItem('multitrader_api_base') : null;
   if (custom) {
-    const clean = custom.replace(/^http/, 'ws').replace(/\/$/, '');
-    return `${clean}/ws`;
+    try {
+      const parsed = new URL(custom);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+        const basePath = parsed.pathname.replace(/\/$/, '');
+        return `${wsProto}//${parsed.host}${basePath}/ws`;
+      }
+    } catch {
+      // Ignore malformed multitrader_api_base override and fall back safely
+    }
   }
 
   if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {

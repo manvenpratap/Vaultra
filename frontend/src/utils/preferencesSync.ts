@@ -10,9 +10,11 @@ const EXCLUDED_KEYS = new Set([
   'multitrader_direct_quotes_cache',
 ]);
 
+const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function isSyncableKey(key: string): boolean {
-  if (EXCLUDED_KEYS.has(key)) return false;
-  if (key.startsWith('multitrader_cached_')) return false;
+  if (PROTO_KEYS.has(key) || EXCLUDED_KEYS.has(key)) return false;
+  if (key.startsWith('multitrader_cached_') || key.startsWith('__')) return false;
   return SYNCED_PREFIXES.some(p => key.startsWith(p));
 }
 
@@ -70,7 +72,7 @@ export async function hydratePreferencesFromBackend(): Promise<void> {
 
     let updated = false;
     for (const [k, v] of Object.entries(remote)) {
-      if (!isSyncableKey(k) || v === null || v === undefined) continue;
+      if (!Object.prototype.hasOwnProperty.call(remote, k) || !isSyncableKey(k) || v === null || v === undefined) continue;
       const strVal = String(v);
       if (localStorage.getItem(k) !== strVal) {
         localStorage.setItem(k, strVal);

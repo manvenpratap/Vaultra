@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 import re
+from auth.security_guards import safe_xml_fromstring
 from orchestrator.market_lab_bridge import classify_news_event_tag, fetch_google_sector_news
 
 logger = logging.getLogger(__name__)
@@ -78,12 +79,12 @@ class NewsAggregator:
             headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
           )
           with urllib.request.urlopen(req, timeout=2.0) as response:
-            xml_data = response.read()
-            root = ET.fromstring(xml_data)
+            xml_data = response.read(2_000_000)
+            root = safe_xml_fromstring(xml_data)
             items = root.findall(".//item")
             for idx, item in enumerate(items[:5]):
               title = item.findtext("title") or ""
-              summary = item.findtext("description") or ""
+              summary = (item.findtext("description") or "")[:16_384]
               pub_date = item.findtext("pubDate") or ""
               link = item.findtext("link") or feed["url"]
               clean_summary = re.sub(r'<[^>]+>', '', summary).strip()

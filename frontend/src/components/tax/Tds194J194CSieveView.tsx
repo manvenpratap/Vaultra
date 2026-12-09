@@ -314,7 +314,7 @@ export const Tds194J194CSieveView: React.FC = () => {
     setFormData({
       vendor_id: 'VEND-001',
       vendor_name: 'SigmaQuant Technologies LLP',
-      invoice_number: `INV-24-${Math.floor(100 + Math.random() * 900)}`,
+      invoice_number: `INV-24-${100 + (typeof crypto !== 'undefined' ? crypto.getRandomValues(new Uint32Array(1))[0] % 900 : 0)}`,
       invoice_date: new Date().toISOString().split('T')[0],
       payment_date: new Date().toISOString().split('T')[0],
       description: 'Co-location network configuration sprint',

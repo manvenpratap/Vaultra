@@ -789,6 +789,8 @@ async def draft_strategy_from_prompt(req: PromptDraftRequest):
     txt = (req.prompt or "").strip()
     if not txt:
         raise HTTPException(status_code=400, detail="Prompt cannot be empty")
+    if len(txt) > 2000:
+        raise HTTPException(status_code=400, detail="Prompt exceeds 2000-character limit")
     low = txt.lower()
 
     capital = req.current_capital

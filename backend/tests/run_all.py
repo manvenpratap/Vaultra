@@ -33,6 +33,7 @@ SUITES = [
     ("State Persistence Suite", "backend/tests/test_state_persistence.py"),
     ("Upstox Orders Suite", "backend/tests/test_upstox_orders.py"),
     ("Zero Synthetic Data Invariants Suite", "backend/tests/test_zero_synthetic_invariants.py"),
+    ("Security Hardening Suite", "backend/tests/test_security_hardening.py"),
 ]
 
 def main():

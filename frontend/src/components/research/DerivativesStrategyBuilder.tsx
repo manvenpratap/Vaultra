@@ -235,7 +235,7 @@ export function DerivativesStrategyBuilder() {
     setLegs(prev => [
       ...prev,
       {
-        id: `leg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: `leg-${Date.now()}-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Date.now().toString(36)}`,
         active: true,
         side,
         option_type: optType,
@@ -971,7 +971,7 @@ export function DerivativesStrategyBuilder() {
                       className="dsb-icon-btn"
                       title="Clone leg"
                       aria-label="Clone leg"
-                      onClick={() => setLegs(prev => [...prev, { ...leg, id: `clone-${Date.now()}-${Math.random()}` }])}
+                      onClick={() => setLegs(prev => [...prev, { ...leg, id: `clone-${Date.now()}-${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : prev.length}` }])}
                     >
                       <Copy size={12} />
                     </button>
