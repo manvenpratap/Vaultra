@@ -12,7 +12,7 @@ import {
   Check
 } from 'lucide-react';
 import { Account, SIPItem } from '../../types';
-import { BrokerLogo } from '../accounts/BrokerLogo';
+import { AccountAvatar } from '../common/AccountAvatar';
 import { formatCurrency, resolveSipFundDisplay } from '../../utils/formatters';
 import { executeSmartSIPSweep, fetchSipSweepAdvisor, SipSweepAdvisorResponse, SmartEtfEvaluation } from '../../utils/api';
 import { SectionHelpButton } from '../common/SectionHelpModal';
@@ -985,7 +985,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                             className={`vault-option-card ${isSelected ? 'selected' : ''}`}
                             onClick={() => setSelectedVaultId(acc.id)}
                           >
-                            <BrokerLogo broker={acc.broker || 'ZERODHA'} size="sm" />
+                            <AccountAvatar account={acc} size={28} />
                             <div>
                               <strong>{acc.label}</strong>
                               <div className="vault-acc-id mono">ID: {acc.id}</div>

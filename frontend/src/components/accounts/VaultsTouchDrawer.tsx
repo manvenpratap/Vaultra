@@ -16,6 +16,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { Account } from '../../types';
+import { AccountAvatar } from '../common/AccountAvatar';
 import { useAccounts } from '../../hooks/useAccounts';
 import { fetchUpstoxKillSwitch, setUpstoxKillSwitch, triggerUpstoxPanicKill } from '../../utils/api';
 import './VaultsTouchDrawer.css';
@@ -341,18 +342,11 @@ export function VaultsTouchDrawer({
                   accounts.map(acc => {
                     const isConn = acc.status === 'connected';
                     const isReconn = reconnectingId === acc.id;
-                    const initial = acc.label ? acc.label.charAt(0).toUpperCase() : 'A';
-                    const isZerodha = acc.broker.toUpperCase() === 'ZERODHA';
 
                     return (
                       <div key={acc.id} className="vaults-account-card">
                         <div className="vaults-acc-main">
-                          <div 
-                            className="vaults-acc-avatar"
-                            style={{ background: isZerodha ? 'linear-gradient(135deg, #0043a8, #0066ff)' : 'linear-gradient(135deg, #5b21b6, #8b5cf6)' }}
-                          >
-                            {initial}
-                          </div>
+                          <AccountAvatar account={acc} size={36} rounded="md" />
                           <div className="vaults-acc-details">
                             <div className="vaults-acc-name-row">
                               <span className="vaults-acc-name">{acc.label}</span>

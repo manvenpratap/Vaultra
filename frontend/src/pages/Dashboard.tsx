@@ -11,7 +11,7 @@ import {
 import { MarketTicker } from '../components/research/MarketTicker';
 import { PnLChart } from '../components/portfolio/PnLChart';
 import { RiskGauge } from '../components/portfolio/RiskGauge';
-import { BrokerLogo } from '../components/accounts/BrokerLogo';
+import { AccountAvatar } from '../components/common/AccountAvatar';
 import { ReturnBreakdownModal } from '../components/portfolio/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/DashboardDetailDrawer';
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
@@ -55,10 +55,6 @@ function PanoramicVaultRow({
 }) {
   const isZerodha = account.broker.toUpperCase() === 'ZERODHA';
   const isConnected = account.status === 'connected';
-  const initial = account.label ? account.label.charAt(0).toUpperCase() : 'A';
-  const avatarGradient = isZerodha
-    ? 'linear-gradient(135deg, #0052cc, #00d4ff)'
-    : 'linear-gradient(135deg, #7928ca, #ff0080)';
 
   const allocPct = account.holdingsAllocationPct !== undefined ? account.holdingsAllocationPct : (account.allocationWeight * 100);
   const availCash = Number(margin?.availableCash) || 0;
@@ -73,14 +69,13 @@ function PanoramicVaultRow({
     >
       {/* 1. Identity Segment */}
       <div className="vault-row-identity">
-        <div className="vault-row-avatar" style={{ background: avatarGradient, position: 'relative' }}>
-          {initial}
+        <div style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+          <AccountAvatar account={account} size={36} rounded="md" />
           <span className={`vault-live-beacon ${isConnected ? '' : 'disconnected'}`} />
         </div>
         <div className="vault-row-name-block">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="vault-row-name">{account.label}</span>
-            <BrokerLogo broker={account.broker} size="xs" />
           </div>
           <div className="vault-row-sub">
             <span className="mono">{account.userId || account.id}</span>

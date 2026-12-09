@@ -1,15 +1,17 @@
 import React, { memo } from 'react';
 import { Account } from '../../types';
+import { BrokerLogo } from '../accounts/BrokerLogo';
 
 const SAFE_AVATAR_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
 
 interface AccountAvatarProps {
-  account?: Partial<Account> | null;
+  account?: (Partial<Omit<Account, 'broker'>> & { broker?: string }) | null;
   label?: string;
   broker?: string;
   avatarUrl?: string;
   size?: number;
   rounded?: 'full' | 'md';
+  showBrokerBadge?: boolean;
   className?: string;
   style?: React.CSSProperties;
   title?: string;
@@ -17,7 +19,8 @@ interface AccountAvatarProps {
 
 /**
  * Displays a personalized profile photo for a family vault account,
- * gracefully falling back to a broker-tinted initial badge.
+ * gracefully falling back to a broker-tinted initial badge, with an
+ * optional corner broker logo badge.
  */
 export const AccountAvatar = memo(function AccountAvatar({
   account,
@@ -26,6 +29,7 @@ export const AccountAvatar = memo(function AccountAvatar({
   avatarUrl,
   size = 24,
   rounded = 'full',
+  showBrokerBadge = true,
   className = '',
   style,
   title,
@@ -38,8 +42,10 @@ export const AccountAvatar = memo(function AccountAvatar({
   const bg = resolvedBroker === 'UPSTOX' ? '#6b21a8' : '#0043a8';
   const borderRadius = rounded === 'full' ? '50%' : `${Math.max(6, Math.round(size * 0.28))}px`;
   const fontSize = Math.max(9, Math.round(size * 0.44));
+  const hasBadge = showBrokerBadge && (resolvedBroker === 'ZERODHA' || resolvedBroker === 'UPSTOX');
+  const badgeScale = size <= 18 ? 0.58 : size <= 26 ? 0.68 : 0.78;
 
-  const baseStyle: React.CSSProperties = {
+  const innerStyle: React.CSSProperties = {
     width: `${size}px`,
     height: `${size}px`,
     minWidth: `${size}px`,
@@ -56,30 +62,63 @@ export const AccountAvatar = memo(function AccountAvatar({
     overflow: 'hidden',
     flexShrink: 0,
     userSelect: 'none',
-    ...style,
   };
 
-  if (resolvedPhoto) {
-    return (
-      <span className={`vaultra-account-avatar ${className}`} style={baseStyle} title={title || resolvedLabel}>
-        <img
-          src={resolvedPhoto}
-          alt={resolvedLabel}
-          decoding="async"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            display: 'block',
-          }}
-        />
-      </span>
-    );
-  }
-
   return (
-    <span className={`vaultra-account-avatar ${className}`} style={baseStyle} title={title || resolvedLabel}>
-      {initial}
+    <span
+      className={`vaultra-account-avatar ${className}`}
+      style={{
+        position: 'relative',
+        display: 'inline-flex',
+        width: `${size}px`,
+        height: `${size}px`,
+        minWidth: `${size}px`,
+        minHeight: `${size}px`,
+        flexShrink: 0,
+        ...style,
+      }}
+      title={title || resolvedLabel}
+    >
+      <span style={innerStyle}>
+        {resolvedPhoto ? (
+          <img
+            src={resolvedPhoto}
+            alt={resolvedLabel}
+            decoding="async"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
+        ) : (
+          initial
+        )}
+      </span>
+      {hasBadge && (
+        <span
+          className="vaultra-avatar-broker-badge"
+          style={{
+            position: 'absolute',
+            right: '-4px',
+            bottom: '-4px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: '50%',
+            background: 'var(--bg-primary, #0b0e17)',
+            padding: '1px',
+            boxShadow: '0 0 0 1.5px var(--bg-primary, #0b0e17)',
+            transform: `scale(${badgeScale})`,
+            transformOrigin: 'bottom right',
+            pointerEvents: 'none',
+          }}
+          aria-hidden="true"
+        >
+          <BrokerLogo broker={resolvedBroker} size="xs" />
+        </span>
+      )}
     </span>
   );
 });

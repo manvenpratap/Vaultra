@@ -1365,9 +1365,8 @@ export function PortfolioTable({
                                   account={accounts.find(a => a.id === itemAcc || (a as any).account_id === itemAcc || a.userId === itemAcc)}
                                   label={getAccountLabel(itemAcc)}
                                   broker={getAccountBroker(itemAcc)}
-                                  size={16}
+                                  size={18}
                                 />
-                                <BrokerLogo broker={getAccountBroker(itemAcc)} size="xs" />
                                 <span>{getAccountLabel(itemAcc)}</span>
                               </span>
                               <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>

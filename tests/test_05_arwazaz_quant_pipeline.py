@@ -127,6 +127,7 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     )
                     a_page.goto(f"{base_url}/vaults/vaults", wait_until="domcontentloaded", timeout=20000)
                     a_page.wait_for_selector(f'img[src="{tiny_png}"]', timeout=10000)
+                    self.assertGreaterEqual(a_page.locator(".vaultra-avatar-broker-badge").count(), 1)
                     assert_no_critical_errors(a_page)
                     a_ctx.close()
                 finally:

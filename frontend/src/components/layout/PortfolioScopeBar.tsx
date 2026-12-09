@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import { Globe, User, ChevronDown, Check } from 'lucide-react';
-import { BrokerLogo } from '../accounts/BrokerLogo';
 import { AccountAvatar } from '../common/AccountAvatar';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import './PortfolioScopeBar.css';
@@ -97,7 +96,6 @@ export function PortfolioScopeBar({ isCollapsed = false }: PortfolioScopeBarProp
               {accounts.map((acc) => {
                 const accId = acc.id || (acc as any).account_id || acc.userId;
                 const isSelected = scope === 'individual' && selectedAccountId === accId;
-                const broker = (acc.broker || '').toLowerCase();
                 const weightPct = acc.holdingsAllocationPct !== undefined 
                   ? Math.round(acc.holdingsAllocationPct) 
                   : Math.round((acc.allocationWeight ?? 0) * 100);
@@ -108,12 +106,14 @@ export function PortfolioScopeBar({ isCollapsed = false }: PortfolioScopeBarProp
                     className={`account-option-item ${isSelected ? 'selected' : ''}`}
                     onClick={() => handleSelectIndividual(accId)}
                   >
-                    <div className="account-option-left">
-                      <span className="account-option-name">{acc.label}</span>
-                      <span className="account-option-sub">
-                        <BrokerLogo broker={broker} size="xs" />
-                        <span className="mono">{acc.userId}</span>
-                      </span>
+                    <div className="account-option-left" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <AccountAvatar account={acc} size={22} />
+                      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                        <span className="account-option-name">{acc.label}</span>
+                        <span className="account-option-sub">
+                          <span className="mono">{acc.userId}</span>
+                        </span>
+                      </div>
                     </div>
 
                     <div className="account-option-right">
@@ -185,7 +185,6 @@ export function PortfolioScopeBar({ isCollapsed = false }: PortfolioScopeBarProp
             {accounts.map((acc) => {
               const accId = acc.id || (acc as any).account_id || acc.userId;
               const isSelected = scope === 'individual' && selectedAccountId === accId;
-              const broker = (acc.broker || '').toLowerCase();
               const weightPct = acc.holdingsAllocationPct !== undefined 
                 ? Math.round(acc.holdingsAllocationPct) 
                 : Math.round((acc.allocationWeight ?? 0) * 100);
@@ -201,7 +200,6 @@ export function PortfolioScopeBar({ isCollapsed = false }: PortfolioScopeBarProp
                     <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                       <span className="account-option-name">{acc.label}</span>
                       <span className="account-option-sub">
-                        <BrokerLogo broker={broker} size="xs" />
                         <span className="mono">{acc.userId}</span>
                       </span>
                     </div>

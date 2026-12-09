@@ -7,7 +7,7 @@ import {
   ChevronUp,
   SplitSquareVertical,
 } from 'lucide-react';
-import { BrokerLogo } from '../accounts/BrokerLogo';
+import { AccountAvatar } from '../common/AccountAvatar';
 import { SmartOrderRouterStrip } from './SmartOrderRouterStrip';
 import { SplitResult } from '../../utils/orderSplit';
 import { formatCurrency } from '../../utils/formatters';
@@ -17,6 +17,8 @@ export interface VaultAccountLite {
   label: string;
   broker: string;
   allocationWeight: number;
+  avatarUrl?: string;
+  avatar_url?: string;
 }
 
 export interface VaultRoutingPickerProps {
@@ -79,7 +81,7 @@ export const VaultRoutingPicker: React.FC<VaultRoutingPickerProps> = ({
       <div className="order-compact-bar">
         <div className="ocb-left">
           <div className="svr-dot live-pulse" />
-          <BrokerLogo broker={singleAccount.broker} size="xs" />
+          <AccountAvatar account={singleAccount} size={20} />
           <span className="ocb-title">{singleAccount.label}</span>
           <span className="ocb-meta mono">({singleAccount.id}) &middot; Direct</span>
         </div>
@@ -240,9 +242,11 @@ export const VaultRoutingPicker: React.FC<VaultRoutingPickerProps> = ({
                           }}
                         />
                         <div className="chip-content">
-                          <span className="chip-label">{acc.label}</span>
+                          <span className="chip-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <AccountAvatar account={acc} size={18} />
+                            <span>{acc.label}</span>
+                          </span>
                           <span className="mono chip-broker" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                            <BrokerLogo broker={acc.broker} size="xs" />
                             <span>{(acc.allocationWeight * 100).toFixed(0)}%</span>
                           </span>
                         </div>
@@ -268,11 +272,13 @@ export const VaultRoutingPicker: React.FC<VaultRoutingPickerProps> = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {proRataAllocations.map((alloc) => (
+                      {proRataAllocations.map((alloc) => {
+                        const acct = activeAccounts.find((a) => a.id === alloc.accountId);
+                        return (
                         <tr key={alloc.accountId}>
                           <td>
                             <div className="vault-cell-account" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <BrokerLogo broker={alloc.broker} size="xs" />
+                              <AccountAvatar account={acct} label={alloc.label} broker={alloc.broker} size={20} />
                               <span className="vault-name">{alloc.label}</span>
                             </div>
                           </td>
@@ -286,7 +292,8 @@ export const VaultRoutingPicker: React.FC<VaultRoutingPickerProps> = ({
                             {formatCurrency(alloc.estValue)}
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
