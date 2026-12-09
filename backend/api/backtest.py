@@ -48,6 +48,7 @@ class BacktestRunRequest(BaseModel):
     segment: str = Field("delivery", description="delivery, intraday, futures, options")
     direction: str = Field("longonly", description="longonly, shortonly, both")
     params: Dict[str, Any] = Field(default_factory=dict, description="Strategy-specific indicator parameters")
+    acceptance_gates: Optional[Dict[str, Any]] = Field(None, description="Optional acceptance gate locks for robustness gauntlet")
 
 
 class InferStrategyRequest(BaseModel):
@@ -80,6 +81,7 @@ class OptimizeRequest(BaseModel):
     segment: str = Field("delivery")
     direction: str = Field("longonly")
     is_split_pct: float = Field(70.0, description="In-Sample % split for automatic Out-of-Sample validation")
+    acceptance_gates: Optional[Dict[str, Any]] = Field(None, description="Optional acceptance gate locks for Worker Farm matrix")
 
 
 class UniverseStartRequest(BaseModel):
@@ -112,6 +114,7 @@ async def run_backtest(req: BacktestRunRequest):
             noise_filter=req.noise_filter,
             segment=req.segment,
             direction=req.direction,
+            acceptance_gates=req.acceptance_gates,
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])
@@ -185,6 +188,7 @@ async def optimize_parameters_endpoint(req: OptimizeRequest):
             segment=req.segment,
             direction=req.direction,
             is_split_pct=req.is_split_pct,
+            acceptance_gates=req.acceptance_gates,
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])
@@ -243,6 +247,7 @@ async def run_robustness_endpoint(req: BacktestRunRequest):
             noise_filter=req.noise_filter,
             segment=req.segment,
             direction=req.direction,
+            acceptance_gates=req.acceptance_gates,
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])
@@ -274,6 +279,7 @@ async def tearsheet_html_endpoint(req: BacktestRunRequest):
             noise_filter=req.noise_filter,
             segment=req.segment,
             direction=req.direction,
+            acceptance_gates=req.acceptance_gates,
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])

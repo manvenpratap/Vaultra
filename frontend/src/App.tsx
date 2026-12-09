@@ -76,6 +76,7 @@ import './index.css';
 import { MobileTabBar } from './components/layout/MobileTabBar';
 import { MobileBreadcrumbBack } from './components/layout/MobileBreadcrumbBack';
 import { CommandPalette } from './components/layout/CommandPalette';
+import { AICoPilotStrip } from './components/layout/AICoPilotStrip';
 
 const ROUTE_SCROLL_POSITIONS = new Map<string, number>();
 
@@ -308,6 +309,7 @@ function AppInner() {
         </Suspense>
       )}
       <CommandPalette onQuickTrade={() => openQuickTrade()} />
+      <AICoPilotStrip />
       <DesignSpellsLayer />
     </>
   );

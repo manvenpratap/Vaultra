@@ -390,3 +390,114 @@
   font-size: 10px;
   font-weight: 600;
 }
+
+.event-watcher-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-subtle, rgba(255, 255, 255, 0.02));
+}
+
+.event-watcher-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.event-watcher-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  margin-bottom: 4px;
+}
+
+.event-watcher-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.event-watcher-countdown-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.event-watcher-tminus {
+  font-size: 15px;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 45%, transparent);
+  color: var(--accent-amber);
+  background: color-mix(in srgb, var(--accent-amber) 10%, transparent);
+}
+
+.event-watcher-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.event-watcher-btn.warn {
+  color: var(--accent-amber);
+  border-color: color-mix(in srgb, var(--accent-amber) 45%, transparent);
+}
+
+.event-watcher-btn.ok {
+  color: var(--profit-green);
+  border-color: color-mix(in srgb, var(--profit-green) 45%, transparent);
+}
+
+.event-watcher-status {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.event-watcher-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.event-chk-pill {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+}
+
+.event-chk-pill.pass {
+  border-color: color-mix(in srgb, var(--profit-green) 35%, transparent);
+  color: var(--text-main);
+}
+
+.event-chk-pill.pass strong {
+  color: var(--profit-green);
+}
+
+.event-chk-pill.warn {
+  border-color: color-mix(in srgb, var(--accent-amber) 40%, transparent);
+  color: var(--text-main);
+}
+
+.event-chk-pill.warn strong {
+  color: var(--accent-amber);
+}

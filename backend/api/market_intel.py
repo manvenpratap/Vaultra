@@ -452,6 +452,37 @@ async def get_event_calendar(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/event-watcher")
+async def get_active_event_watcher(
+    request: Request,
+    symbol: str = Query("NIFTY 50", description="Target benchmark/symbol for spread check"),
+) -> Dict[str, Any]:
+    """Active News-Candle Event Watcher: T-minus countdown and 5-point pre-flight checklist."""
+    try:
+        engine = get_calendar_engine()
+        orch = getattr(request.app.state, "orchestrator", None)
+        clients = getattr(orch, "clients", None) or []
+        feed_connected = len(clients) > 0
+        live_spread_pct: Optional[float] = None
+        if feed_connected:
+            try:
+                quotes = await clients[0].get_quote([f"NSE:{symbol}"])
+                q = quotes.get(f"NSE:{symbol}") if isinstance(quotes, dict) else None
+                if isinstance(q, dict):
+                    ohlc = q.get("ohlc") or {}
+                    high = float(ohlc.get("high") or 0.0)
+                    low = float(ohlc.get("low") or 0.0)
+                    last_p = float(q.get("last_price") or 0.0)
+                    if last_p > 0 and high >= low > 0:
+                        live_spread_pct = round(((high - low) / last_p) * 100.0, 2)
+            except Exception:
+                live_spread_pct = None
+        return engine.get_active_event_watcher(symbol=symbol, live_spread_pct=live_spread_pct, feed_connected=feed_connected)
+    except Exception as e:
+        logger.error(f"Error in event-watcher: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 _multibagger_engine = None
 
 
@@ -627,6 +658,9 @@ class StrategyNoteCreateRequest(BaseModel):
     robustness_score: Optional[str] = None
     wfe_ratio: Optional[float] = None
     post_mortem_verdict: Optional[str] = None
+    verdict: Optional[str] = None
+    snapshot_id: Optional[str] = None
+    failure_reasons: Optional[List[str]] = None
 
 
 class PostMortemRequest(BaseModel):
@@ -661,10 +695,11 @@ async def get_equity_safety_check(symbol: str) -> Dict[str, Any]:
 async def get_strategy_brain_notes(
     query: Optional[str] = Query(None),
     strategy_tag: Optional[str] = Query(None),
+    verdict: Optional[str] = Query(None),
 ) -> Dict[str, Any]:
     """AI Strategy Knowledge Base / Second Brain notes (Feature 6.2)."""
     from orchestrator.strategy_brain import list_brain_notes
-    notes = list_brain_notes(query=query, strategy_tag=strategy_tag)
+    notes = list_brain_notes(query=query, strategy_tag=strategy_tag, verdict=verdict)
     return {"status": "success", "count": len(notes), "notes": notes}
 
 
@@ -681,6 +716,9 @@ async def create_strategy_brain_note(req: StrategyNoteCreateRequest) -> Dict[str
         robustness_score=req.robustness_score,
         wfe_ratio=req.wfe_ratio,
         post_mortem_verdict=req.post_mortem_verdict,
+        verdict=req.verdict,
+        snapshot_id=req.snapshot_id,
+        failure_reasons=req.failure_reasons,
     )
     return {"status": "success", "note": note}
 

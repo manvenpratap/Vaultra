@@ -1,0 +1,104 @@
+.vaultra-copilot-strip {
+  position: fixed;
+  right: 18px;
+  bottom: 14px;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.vcop-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vcop-icon {
+  color: var(--accent-cyan);
+}
+
+.vcop-brand {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.vcop-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+
+.vcop-wave i {
+  display: block;
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent-cyan);
+  opacity: 0.7;
+}
+
+.vcop-metrics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vcop-chip {
+  min-height: 28px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vcop-chip.warn {
+  color: var(--accent-amber);
+  border-color: color-mix(in srgb, var(--accent-amber) 45%, transparent);
+}
+
+.vcop-chip.accent {
+  color: var(--accent-cyan);
+  border-color: color-mix(in srgb, var(--accent-cyan) 40%, transparent);
+}
+
+.vcop-close,
+.vaultra-copilot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vaultra-copilot-pill {
+  position: fixed;
+  right: 18px;
+  bottom: 14px;
+  z-index: 42;
+}
+
+@media (max-width: 900px) {
+  .vaultra-copilot-strip,
+  .vaultra-copilot-pill {
+    display: none;
+  }
+}

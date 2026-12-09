@@ -2361,6 +2361,12 @@ export const optimizeBacktestParams = (req: {
   segment?: string;
   direction?: string;
   params?: Record<string, any>;
+  acceptance_gates?: {
+    max_dd_pct?: number;
+    min_profit_factor?: number;
+    min_trades?: number;
+    require_oos_pass?: boolean;
+  };
 }) => apiFetch<any>('/backtest/optimize', { method: 'POST', body: JSON.stringify(req) });
 
 export const compareDirections = (req: {
@@ -2766,6 +2772,20 @@ export const triggerKillSwitchFlatten = async (reason = 'Emergency Kill-Switch F
     method: 'POST',
     body: JSON.stringify({ reason })
   });
+};
+
+export const promoteAlgoTier = async (target_tier: 'PAPER' | 'MICRO' | 'HALF' | 'FULL', human_approved = false) => {
+  return apiFetch<any>('/algos/promote-tier', {
+    method: 'POST',
+    body: JSON.stringify({ target_tier, human_approved }),
+  }, undefined, 0);
+};
+
+export const applyAlgoDriftAction = async (action: 'PAUSE_ENTRIES' | 'RESUME_ENTRIES' | 'RETIRE') => {
+  return apiFetch<any>('/algos/drift-action', {
+    method: 'POST',
+    body: JSON.stringify({ action }),
+  }, undefined, 0);
 };
 
 export const draftAlgoFromPrompt = async (payload: {
@@ -8244,6 +8264,9 @@ export const calculateBrokerCharges = (payload: {
 export const fetchEventCalendar = (horizonDays = 30) =>
   apiFetch<EventCalendarReport>(`/market-intel/event-calendar?horizon_days=${horizonDays}`);
 
+export const fetchEventWatcher = (symbol = 'NIFTY 50') =>
+  apiFetch<any>(`/market-intel/event-watcher?symbol=${encodeURIComponent(symbol)}`, {}, null, 0);
+
 export interface MFConvictionSignal {
   symbol: string;
   fund_name: string;
@@ -8685,10 +8708,11 @@ export const generateBacktestTearsheetHtml = (payload: any) =>
 export const fetchGlobalTimezoneMacro = (forceRefresh = false) =>
   apiFetch<any>(`/market-intel/global-timezone${forceRefresh ? '?force_refresh=true' : ''}`);
 
-export const fetchStrategyBrainNotes = (query = '', strategyTag = 'all') => {
+export const fetchStrategyBrainNotes = (query = '', strategyTag = 'all', verdict = 'ALL') => {
   const params = new URLSearchParams();
   if (query.trim()) params.set('query', query.trim());
   if (strategyTag && strategyTag !== 'all') params.set('strategy_tag', strategyTag);
+  if (verdict && verdict !== 'ALL') params.set('verdict', verdict);
   const qs = params.toString();
   return apiFetch<any>(`/market-intel/strategy-brain${qs ? `?${qs}` : ''}`);
 };
@@ -8702,6 +8726,9 @@ export const createStrategyBrainNote = (payload: {
   robustness_score?: string;
   wfe_ratio?: number;
   post_mortem_verdict?: string;
+  verdict?: 'KEPT' | 'WORSE' | 'TESTING' | 'DROPPED';
+  snapshot_id?: string;
+  failure_reasons?: string[];
 }) =>
   apiFetch<any>('/market-intel/strategy-brain', {
     method: 'POST',

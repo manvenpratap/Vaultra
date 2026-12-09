@@ -4087,4 +4087,136 @@
   white-space: nowrap;
 }
 
+/* Phase 2: 4-Rung Promotion Ladder, Alpha-Drift Watchdog & Emergency Kill Card */
+.algo-safety-cockpit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.algo-safety-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-subtle, rgba(255, 255, 255, 0.02));
+}
+
+.algo-kill-hardware-card {
+  border-color: color-mix(in srgb, var(--loss-red) 45%, transparent);
+}
+
+.algo-safety-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.algo-safety-meta,
+.algo-safety-msg {
+  color: var(--accent-cyan);
+}
+
+.algo-ladder-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.algo-ladder-btn {
+  min-height: 36px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.algo-ladder-btn.active {
+  border-color: var(--profit-green);
+  color: var(--profit-green);
+  background: color-mix(in srgb, var(--profit-green) 14%, transparent);
+}
+
+.algo-safety-foot {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.algo-drift-flags,
+.algo-system-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.algo-link-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+}
+
+.algo-link-pill.ok {
+  color: var(--profit-green);
+  border-color: color-mix(in srgb, var(--profit-green) 35%, transparent);
+  background: color-mix(in srgb, var(--profit-green) 9%, transparent);
+}
+
+.algo-link-pill.warn {
+  color: var(--accent-amber);
+  border-color: color-mix(in srgb, var(--accent-amber) 40%, transparent);
+  background: color-mix(in srgb, var(--accent-amber) 11%, transparent);
+}
+
+.algo-drift-status.ok {
+  color: var(--profit-green);
+}
+
+.algo-drift-status.alert {
+  color: var(--loss-red);
+}
+
+.algo-drift-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.algo-mini-action {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.algo-mini-action.danger {
+  color: var(--loss-red);
+  border-color: color-mix(in srgb, var(--loss-red) 40%, transparent);
+}
+
+.algo-kill-wide {
+  width: 100%;
+  justify-content: center;
+  min-height: 38px;
+}
+
 

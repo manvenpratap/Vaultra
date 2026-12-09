@@ -39,12 +39,21 @@ def _save_store(entries: List[Dict[str, Any]]) -> None:
     BRAIN_FILE.write_text(json.dumps(entries, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def list_brain_notes(query: Optional[str] = None, strategy_tag: Optional[str] = None) -> List[Dict[str, Any]]:
+def list_brain_notes(
+    query: Optional[str] = None,
+    strategy_tag: Optional[str] = None,
+    verdict: Optional[str] = None,
+) -> List[Dict[str, Any]]:
     notes = _ensure_store()
     q = (query or "").strip().lower()
     st = (strategy_tag or "").strip().lower()
+    vd = (verdict or "").strip().upper()
     filtered = []
     for n in reversed(notes):
+        if vd and vd != "ALL":
+            note_verdict = str(n.get("verdict") or n.get("post_mortem_verdict") or "TESTING").strip().upper()
+            if note_verdict != vd:
+                continue
         if st and st != "all":
             tags = [str(t).lower() for t in (n.get("tags") or [])]
             sid = str(n.get("strategy_id") or "").lower()
@@ -73,8 +82,14 @@ def add_brain_note(
     robustness_score: Optional[str] = None,
     wfe_ratio: Optional[float] = None,
     post_mortem_verdict: Optional[str] = None,
+    verdict: Optional[str] = None,
+    snapshot_id: Optional[str] = None,
+    failure_reasons: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     notes = _ensure_store()
+    norm_verdict = (verdict or post_mortem_verdict or "TESTING").strip().upper()
+    if norm_verdict not in ("KEPT", "WORSE", "TESTING", "DROPPED"):
+        norm_verdict = "KEPT" if norm_verdict in ("ROBUST", "ACTIVE", "PASS") else ("DROPPED" if "FRAGILE" in norm_verdict or "KILL" in norm_verdict else "TESTING")
     entry = {
         "id": f"NOTE-{uuid.uuid4().hex[:8].upper()}",
         "title": title.strip() or "Untitled Strategy Thesis",
@@ -84,6 +99,9 @@ def add_brain_note(
         "robustness_score": robustness_score,
         "wfe_ratio": wfe_ratio,
         "post_mortem_verdict": post_mortem_verdict,
+        "verdict": norm_verdict,
+        "snapshot_id": (snapshot_id or "").strip() or None,
+        "failure_reasons": [str(r).strip() for r in (failure_reasons or []) if str(r).strip()],
         "thesis_markdown": thesis_markdown.strip(),
         "created_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }

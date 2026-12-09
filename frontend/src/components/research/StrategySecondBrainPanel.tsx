@@ -27,6 +27,9 @@ interface BrainNote {
   robustness_score?: string | null;
   wfe_ratio?: number | null;
   post_mortem_verdict?: string | null;
+  verdict?: string | null;
+  snapshot_id?: string | null;
+  failure_reasons?: string[];
   thesis_markdown: string;
   created_at: string;
 }
@@ -62,6 +65,7 @@ export function StrategySecondBrainPanel() {
   const [notesLoading, setNotesLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [tagFilter, setTagFilter] = useState('all');
+  const [verdictFilter, setVerdictFilter] = useState('ALL');
 
   const [postMortem, setPostMortem] = useState<PostMortemReport | null>(null);
   const [pmLoading, setPmLoading] = useState(true);
@@ -78,10 +82,10 @@ export function StrategySecondBrainPanel() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const loadNotes = useCallback(async (q?: string, tag?: string) => {
+  const loadNotes = useCallback(async (q?: string, tag?: string, verdict?: string) => {
     setNotesLoading(true);
     try {
-      const res = await fetchStrategyBrainNotes(q, tag);
+      const res = await fetchStrategyBrainNotes(q, tag, verdict);
       setNotes(Array.isArray(res?.notes) ? res.notes : []);
     } catch {
       setNotes([]);
@@ -112,7 +116,7 @@ export function StrategySecondBrainPanel() {
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
-    loadNotes(searchQuery, tagFilter);
+    loadNotes(searchQuery, tagFilter, verdictFilter);
   };
 
   const handleSaveNote = async (e: FormEvent) => {
@@ -478,6 +482,22 @@ export function StrategySecondBrainPanel() {
           </form>
         </div>
 
+        <div className="sbr-verdict-pills" role="group" aria-label="Filter experiment journal by verdict">
+          {(['ALL', 'KEPT', 'TESTING', 'WORSE', 'DROPPED'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={`sbr-verdict-pill ${verdictFilter === v ? 'active' : ''} tone-${v.toLowerCase()}`}
+              onClick={() => {
+                setVerdictFilter(v);
+                loadNotes(searchQuery, tagFilter, v);
+              }}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+
         {notesLoading ? (
           <p className="sbr-empty">Loading strategy notes...</p>
         ) : notes.length === 0 ? (
@@ -491,8 +511,12 @@ export function StrategySecondBrainPanel() {
                 <div className="sbr-note-head">
                   <div>
                     <div className="sbr-note-badges">
+                      <span className={`sbr-verdict-tag tone-${(n.verdict || 'TESTING').toLowerCase()}`}>
+                        {n.verdict || 'TESTING'}
+                      </span>
                       <span className="sbr-tag">{n.strategy_id}</span>
                       {n.symbol && <span className="sbr-tag">{n.symbol}</span>}
+                      {n.snapshot_id && <span className="sbr-tag mono">{n.snapshot_id}</span>}
                       {n.robustness_score && <span className="sbr-tag">Rob: {n.robustness_score}</span>}
                       {n.wfe_ratio != null && <span className="sbr-tag">WFE: {n.wfe_ratio}</span>}
                     </div>

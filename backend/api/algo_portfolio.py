@@ -15,7 +15,7 @@ import logging
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from orchestrator.algo_scheduler import algo_scheduler, apportion_lots
 
 logger = logging.getLogger(__name__)
@@ -777,6 +777,27 @@ async def update_active_risk_guards(req: RiskGuardsUpdateRequest):
 async def trigger_kill_switch_flatten(req: KillSwitchRequest = KillSwitchRequest()):
     """Emergency Kill-Switch: closes open positions immediately and disarms bots."""
     return await algo_scheduler.kill_switch_flatten(reason=req.reason)
+
+
+class PromoteTierRequest(BaseModel):
+    target_tier: str = Field("MICRO", description="PAPER, MICRO, HALF, FULL")
+    human_approved: bool = Field(False, description="Explicit operator sign-off")
+
+
+@router.post("/promote-tier")
+async def promote_algo_tier(req: PromoteTierRequest):
+    """Promote or set the 4-rung Capital Ladder tier with explicit human sign-off."""
+    return algo_scheduler.promote_tier(target_tier=req.target_tier, human_approved=req.human_approved)
+
+
+class DriftActionRequest(BaseModel):
+    action: str = Field("PAUSE_ENTRIES", description="PAUSE_ENTRIES, RESUME_ENTRIES, RETIRE")
+
+
+@router.post("/drift-action")
+async def apply_algo_drift_action(req: DriftActionRequest):
+    """Execute operator response to Alpha-Drift Watchdog (pause entries, resume, or retire)."""
+    return algo_scheduler.apply_drift_action(action=req.action)
 
 
 @router.post("/draft-from-prompt")

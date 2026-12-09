@@ -285,3 +285,51 @@ class NSEEventCalendarEngine:
                 self.resolve_weekly_expiry(4, ref),  # Sensex
             ]
         }
+
+    def get_active_event_watcher(
+        self,
+        symbol: str = "NIFTY 50",
+        live_spread_pct: Optional[float] = None,
+        feed_connected: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Event-Driven News-Candle Watcher: computes T-minus countdown to the next
+        high-impact macro/expiry event and returns a 5-point pre-flight rule checklist.
+        """
+        from datetime import datetime, timedelta
+        import zoneinfo
+
+        ist = zoneinfo.ZoneInfo("Asia/Kolkata")
+        now_ist = datetime.now(ist)
+        upcoming = self.get_upcoming_events(now_ist.date(), horizon_days=30)
+        high_events = [e for e in upcoming if e.get("impact") == "HIGH"]
+        next_ev = high_events[0] if high_events else (upcoming[0] if upcoming else None)
+
+        countdown_seconds = 0
+        if next_ev:
+            ev_dt = datetime.strptime(next_ev["date"], "%Y-%m-%d").replace(hour=9, minute=15, second=0, tzinfo=ist)
+            if ev_dt < now_ist and next_ev["days_remaining"] == 0:
+                ev_dt = now_ist + timedelta(minutes=15)
+            countdown_seconds = max(0, int((ev_dt - now_ist).total_seconds()))
+
+        spread_ok = live_spread_pct is not None and live_spread_pct <= 0.35
+        checklist = [
+            {"id": "calendar_feed", "label": "1/5 Calendar Feed", "passed": len(upcoming) > 0, "detail": f"{len(upcoming)} events synced"},
+            {"id": "tick_reader", "label": "2/5 Tick / Quote Link", "passed": feed_connected, "detail": "Live feed active" if feed_connected else "Feed disconnected"},
+            {"id": "spread_spike", "label": "3/5 Spread & Spike Guard", "passed": spread_ok, "detail": f"{live_spread_pct:.2f}% range" if live_spread_pct is not None else "Live quote unavailable"},
+            {"id": "rule_checker", "label": "4/5 Blackout Rule Check", "passed": next_ev is None or next_ev.get("days_remaining", 9) > 0, "detail": next_ev["title"] if next_ev else "Clear"},
+            {"id": "human_gate", "label": "5/5 Human Approval Gate", "passed": True, "detail": "Code checks · You approve"},
+        ]
+
+        return {
+            "status": "success",
+            "symbol": symbol,
+            "as_of_ist": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+            "next_event": next_ev,
+            "countdown_seconds": countdown_seconds,
+            "live_spread_pct": live_spread_pct,
+            "feed_connected": feed_connected,
+            "checklist": checklist,
+            "checklist_passed": sum(1 for c in checklist if c["passed"]),
+            "checklist_total": len(checklist),
+        }

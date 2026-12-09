@@ -189,6 +189,10 @@ class BacktestEngine:
         # 8. Generate Monthly Returns Heatmap Matrix
         monthly_matrix = self._calculate_monthly_returns(equity_curve)
 
+        # 9. Data Factory 4-Gate Telemetry & Frozen Snapshot ID
+        from orchestrator.market_lab_bridge import build_data_factory_telemetry
+        data_factory = build_data_factory_telemetry(df, symbol=symbol, interval="1d")
+
         price_df = pd.DataFrame(df[["DATE", "CLOSE", "OPEN", "HIGH", "LOW", "signal"]].copy())
         open_s = pd.Series(price_df["OPEN"])
         high_s = pd.Series(price_df["HIGH"])
@@ -221,6 +225,7 @@ class BacktestEngine:
             "product": product,
             "lot_size": lot_size,
             "direction": dir_norm,
+            "data_factory": data_factory,
             "run_config": {
                 "symbol": symbol,
                 "strategy_type": strategy_type,
@@ -1902,6 +1907,7 @@ class BacktestEngine:
         segment: str = "delivery",
         direction: str = "longonly",
         is_split_pct: float = 70.0,
+        acceptance_gates: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """2D parameter grid optimization with IS/OOS Overfit Detection, Deflated Sharpe Ratio (DSR) & NIFTY 50 benchmark."""
         today = datetime.date.today()
@@ -2033,6 +2039,24 @@ class BacktestEngine:
                     else:
                         overfit_verdict = "OVERFIT_RISK"
 
+            gates_cfg = acceptance_gates or {}
+            max_dd_lim = float(gates_cfg.get("max_dd_pct", 25.0))
+            min_pf_lim = float(gates_cfg.get("min_profit_factor", 1.15))
+            min_trades_lim = int(gates_cfg.get("min_trades", 5))
+            req_oos = bool(gates_cfg.get("require_oos_pass", False))
+            is_dd = abs(float(m.get("max_drawdown_pct", 0.0)))
+            is_pf = float(m.get("profit_factor", 0.0))
+            is_tr = int(m.get("total_trades", 0))
+            gate_fail_reasons: List[str] = []
+            if is_dd > max_dd_lim:
+                gate_fail_reasons.append(f"DD {is_dd:.1f}% > {max_dd_lim:.1f}%")
+            if is_pf < min_pf_lim:
+                gate_fail_reasons.append(f"PF {is_pf:.2f} < {min_pf_lim:.2f}")
+            if is_tr < min_trades_lim:
+                gate_fail_reasons.append(f"Trades {is_tr} < {min_trades_lim}")
+            if req_oos and has_oos and oos_sharpe <= 0:
+                gate_fail_reasons.append("OOS Sharpe <= 0")
+
             grid_results.append({
                 "x": x,
                 "y": y,
@@ -2043,12 +2067,15 @@ class BacktestEngine:
                 "sqn": round(float(m.get("sqn", 0.0)), 2),
                 "dsr": round(float(diag.get("dsr_pct", 0.0)) / 100.0, 3),
                 "max_drawdown_pct": round(float(m.get("max_drawdown_pct", 0.0)), 2),
+                "profit_factor": round(is_pf, 2),
                 "win_rate": round(float(m.get("win_rate", 0.0)), 1),
-                "total_trades": int(m.get("total_trades", 0)),
+                "total_trades": is_tr,
                 "oos_return_pct": oos_ret,
                 "oos_sharpe": oos_sharpe,
                 "oos_trades": oos_trades,
                 "overfit_verdict": overfit_verdict,
+                "gate_pass": len(gate_fail_reasons) == 0,
+                "gate_fail_reasons": gate_fail_reasons,
             })
 
         # Parameter Stability Score (neighborhood mean Sharpe)
@@ -2109,6 +2136,7 @@ class BacktestEngine:
         noise_filter: bool = False,
         segment: str = "delivery",
         direction: str = "longonly",
+        acceptance_gates: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Run all 6 vectorbt-expert institutional robustness tests on real OHLCV history."""
         today = datetime.date.today()
@@ -2134,7 +2162,11 @@ class BacktestEngine:
             product=product,
             lot_size=lot_size,
             direction=dir_norm,
+            acceptance_gates=acceptance_gates,
         )
+        from orchestrator.market_lab_bridge import build_data_factory_telemetry
+        df_bars = await self.historical_service.get_historical_data(symbol, from_dt=from_dt, to_dt=to_dt, interval="1d")
+        res["data_factory"] = build_data_factory_telemetry(df_bars, symbol=symbol, interval="1d")
         return sanitize_json_values(res)
 
     async def generate_tearsheet_html(

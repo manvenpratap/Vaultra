@@ -12,6 +12,7 @@ import {
   runCausalAudit,
   generateBacktestTearsheetHtml,
   fetchStrategyBrainNotes,
+  createStrategyBrainNote,
   BacktestRunRequest,
   InferredStrategyResponse,
   InferredStrategyLeaderboardItem,
@@ -210,6 +211,13 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
   const [marketLabLoading, setMarketLabLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const [linkedBrainNotes, setLinkedBrainNotes] = useState<any[]>([]);
+  const [acceptanceGates, setAcceptanceGates] = useState({
+    max_dd_pct: 25,
+    min_profit_factor: 1.2,
+    min_trades: 10,
+    require_oos_pass: true,
+  });
+  const [journalStatusMsg, setJournalStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const qStrat = searchParams.get('strategy');
@@ -425,6 +433,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
         brokerage_per_trade: brokerage,
         segment,
         direction,
+        acceptance_gates: acceptanceGates,
       });
       setOptimizeData(res);
     } catch (e: any) {
@@ -695,8 +704,12 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
   const handleRunRobustness = async () => {
     setRobustnessLoading(true);
+    setJournalStatusMsg(null);
     try {
-      const rob = await runBacktestRobustness(buildCurrentRequest());
+      const rob = await runBacktestRobustness({
+        ...buildCurrentRequest(),
+        acceptance_gates: acceptanceGates,
+      });
       if (rob && rob.status === 'success') {
         setRobustnessData(rob);
       }
@@ -704,6 +717,39 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
       console.error("Robustness battery failed:", err);
     } finally {
       setRobustnessLoading(false);
+    }
+  };
+
+  const handleLogToExperimentJournal = async () => {
+    const dfTel = robustnessData?.data_factory || result?.data_factory;
+    const sc = robustnessData?.scorecard;
+    const triage = (robustnessData?.failure_triage || []) as Array<{ code: string; title: string; detail: string; suggested_action: string }>;
+    const passed = sc ? sc.passed_count >= 6 && (robustnessData?.acceptance_gates?.all_passed ?? true) : (result?.metrics?.total_return_pct ?? 0) > 0;
+    const verdict: 'KEPT' | 'WORSE' | 'TESTING' | 'DROPPED' = sc
+      ? (passed ? 'KEPT' : sc.passed_count >= 4 ? 'WORSE' : 'DROPPED')
+      : 'TESTING';
+    const triageLines = triage.length
+      ? triage.map((t) => `- [${t.code}] ${t.title}: ${t.detail} -> Fix: ${t.suggested_action}`).join('\n')
+      : '- All robustness and acceptance gates cleared.';
+    try {
+      await createStrategyBrainNote({
+        title: `${symbol} · ${formatStrategyLabel(strategyType)} (${verdict})`,
+        strategy_id: strategyType,
+        symbol,
+        tags: ['robustness', 'gauntlet', verdict.toLowerCase()],
+        robustness_score: sc ? `${sc.passed_count}/${sc.total_tests}` : undefined,
+        wfe_ratio: result?.walk_forward?.wfe_ratio,
+        verdict,
+        snapshot_id: dfTel?.snapshot_id,
+        failure_reasons: triage.map((t) => t.code),
+        thesis_markdown: `Snapshot: ${dfTel?.snapshot_id || 'N/A'} | Return: ${result?.metrics?.total_return_pct ?? 'N/A'}% | MaxDD: ${result?.metrics?.max_drawdown_pct ?? 'N/A'}%\n\nTriage:\n${triageLines}`,
+      });
+      setJournalStatusMsg(`Logged as ${verdict}`);
+      fetchStrategyBrainNotes('', strategyType).then((r) => {
+        if (Array.isArray(r?.notes)) setLinkedBrainNotes(r.notes.slice(0, 4));
+      }).catch(() => {});
+    } catch {
+      setJournalStatusMsg('Failed to log');
     }
   };
 
@@ -2430,6 +2476,32 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                 </div>
               </div>
 
+              {/* Data Factory 4-Gate Telemetry & Frozen Snapshot Bar */}
+              {(robustnessData?.data_factory || result?.data_factory) && (() => {
+                const dfTel = robustnessData?.data_factory || result?.data_factory;
+                const g = dfTel.gates || {};
+                return (
+                  <div className="bt-data-factory-bar" aria-label="Data Factory quality telemetry">
+                    <span className="bt-df-label mono">DATA FACTORY</span>
+                    <span className={`bt-df-pill ${g.gap_check?.status === 'PASS' ? 'pass' : 'warn'}`} data-tooltip={g.gap_check?.detail}>
+                      Gap Check: {g.gap_check?.status || 'OK'}
+                    </span>
+                    <span className={`bt-df-pill ${g.spike_filter?.status === 'PASS' ? 'pass' : 'warn'}`} data-tooltip={g.spike_filter?.detail}>
+                      Spike Filter: {g.spike_filter?.status || 'OK'}
+                    </span>
+                    <span className={`bt-df-pill ${g.session_hygiene?.status === 'PASS' ? 'pass' : 'warn'}`} data-tooltip={g.session_hygiene?.detail}>
+                      Session/OHLC: {g.session_hygiene?.status || 'OK'}
+                    </span>
+                    <span className={`bt-df-pill ${dfTel.quarantine_rows === 0 ? 'pass' : 'warn'}`} data-tooltip="Flagged anomalies quarantined or warned during data hygiene scan">
+                      Quarantine: {dfTel.quarantine_rows ?? 0}
+                    </span>
+                    <span className="bt-df-snapshot mono" data-tooltip={`Reproducible dataset snapshot (${dfTel.rows_total} bars: ${dfTel.date_range?.start || ''} to ${dfTel.date_range?.end || ''})`}>
+                      Snapshot {dfTel.snapshot_id} · {dfTel.rows_total} bars
+                    </span>
+                  </div>
+                );
+              })()}
+
               {/* Clean Single-Line Navigation Tabs */}
               <div className="backtest-workspace-tabs bt-clean-tabs">
                 {[
@@ -3424,8 +3496,55 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
                   {optimizingLoading && <LoadingState title="Sweeping parameter grid & validating Out-of-Sample stability..." />}
 
+                  {/* Acceptance Criteria Gate Locks */}
+                  <div className="bt-acceptance-gates-bar">
+                    <span className="mono bt-gates-title">ACCEPTANCE GATES</span>
+                    <label className="bt-gate-input">
+                      <span>Max DD %</span>
+                      <input type="number" min={1} max={100} value={acceptanceGates.max_dd_pct} onChange={(e) => setAcceptanceGates((p) => ({ ...p, max_dd_pct: Number(e.target.value) || 25 }))} />
+                    </label>
+                    <label className="bt-gate-input">
+                      <span>Min PF</span>
+                      <input type="number" min={0.5} max={10} step={0.1} value={acceptanceGates.min_profit_factor} onChange={(e) => setAcceptanceGates((p) => ({ ...p, min_profit_factor: Number(e.target.value) || 1.2 }))} />
+                    </label>
+                    <label className="bt-gate-input">
+                      <span>Min Trades</span>
+                      <input type="number" min={1} max={500} value={acceptanceGates.min_trades} onChange={(e) => setAcceptanceGates((p) => ({ ...p, min_trades: Number(e.target.value) || 10 }))} />
+                    </label>
+                    <label className="bt-gate-check">
+                      <input type="checkbox" checked={acceptanceGates.require_oos_pass} onChange={(e) => setAcceptanceGates((p) => ({ ...p, require_oos_pass: e.target.checked }))} />
+                      <span>Require OOS Pass</span>
+                    </label>
+                  </div>
+
                   {!optimizingLoading && optimizeData && (
                     <>
+                      {/* Worker Farm Variant Pass/Fail Matrix */}
+                      {Array.isArray(optimizeData.grid) && optimizeData.grid.length > 0 && (
+                        <div className="bt-worker-farm-strip">
+                          <div className="bt-wf-head">
+                            <span className="mono">
+                              WORKER FARM MATRIX · {optimizeData.grid.filter((c: any) => c.gate_pass).length}/{optimizeData.grid.length} SURVIVED GATES
+                            </span>
+                            <span className="mono" style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                              Click any passing tile to load into Backtest &amp; Gauntlet
+                            </span>
+                          </div>
+                          <div className="bt-wf-grid">
+                            {optimizeData.grid.map((cell: any, idx: number) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                className={`bt-wf-tile ${cell.gate_pass ? 'pass' : 'fail'}`}
+                                onClick={() => handleApplyOptimalParams(cell.params)}
+                                data-tooltip={`${optimizeData.param_x_name}=${cell.x}, ${optimizeData.param_y_name}=${cell.y} | SR ${cell.sharpe_ratio} | DD ${cell.max_drawdown_pct}% | ${cell.gate_pass ? '-> GAUNTLET' : (cell.gate_fail_reasons || []).join(', ')}`}
+                              >
+                                <span className="mono">{cell.x}/{cell.y}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '18px' }}>
                         <div style={{ padding: '10px 4px', borderBottom: '1px solid var(--border-subtle)' }}>
                           <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Trials &amp; Split</div>
@@ -4709,6 +4828,16 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                       <button
                         type="button"
                         className="btn-secondary utility-pill-btn"
+                        onClick={handleLogToExperimentJournal}
+                        disabled={!result && !robustnessData}
+                        data-tooltip="Archive this backtest verdict, snapshot ID, and failure triage into Strategy Second Brain"
+                      >
+                        <CheckCircle2 size={12} />
+                        {journalStatusMsg || 'Log to Journal'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary utility-pill-btn"
                         onClick={handleRunRobustness}
                         disabled={robustnessLoading}
                       >
@@ -4763,6 +4892,47 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     </div>
                   ) : robustnessData?.tests ? (
                     <>
+                      {/* Overfitting Gauntlet Survival Funnel & Acceptance Checks */}
+                      {Array.isArray(robustnessData.gauntlet_funnel) && (
+                        <div className="bt-gauntlet-funnel-box">
+                          <div className="bt-funnel-head">
+                            <span className="mono">OVERFITTING GAUNTLET SURVIVAL FUNNEL</span>
+                            {robustnessData.acceptance_gates?.checks && (
+                              <div className="bt-funnel-gate-pills">
+                                {robustnessData.acceptance_gates.checks.map((chk: any) => (
+                                  <span key={chk.id} className={`bt-df-pill ${chk.passed ? 'pass' : 'warn'}`}>
+                                    {chk.label}: {chk.measured}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <div className="bt-funnel-stages">
+                            {robustnessData.gauntlet_funnel.map((st: any) => (
+                              <div key={st.stage} className={`bt-funnel-stage ${st.passed ? 'pass' : 'fail'}`}>
+                                <span className="bt-funnel-stage-name">{st.stage}</span>
+                                <strong className="mono">{st.count}</strong>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {Array.isArray(robustnessData.failure_triage) && robustnessData.failure_triage.length > 0 && (
+                        <div className="bt-failure-triage-box">
+                          <div className="bt-triage-title mono">AUTOMATED FAILURE TRIAGE</div>
+                          <div className="bt-triage-list">
+                            {robustnessData.failure_triage.map((ft: any) => (
+                              <div key={ft.code} className="bt-triage-item">
+                                <strong>{ft.title}</strong>
+                                <span>{ft.detail}</span>
+                                <em>Fix: {ft.suggested_action}</em>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="bt-robustness-grid">
                         {robustnessData.tests.map((t: any) => (
                           <div key={t.id} className={`bt-rob-card ${t.passed ? 'is-pass' : 'is-fail'}`}>

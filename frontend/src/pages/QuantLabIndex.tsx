@@ -1,7 +1,14 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { NAV_SECTIONS } from '../navigation/navRoutes';
 import { SectionHelpButton } from '../components/common/SectionHelpModal';
-import { Shield, Activity, Clock, BarChart2 } from 'lucide-react';
+import { Shield, Activity, Clock, BarChart2, ArrowRight } from 'lucide-react';
+import {
+  fetchAlgoDeploymentStatus,
+  fetchEventCalendar,
+  fetchStrategyBrainNotes,
+  apiFetch,
+} from '../utils/api';
 import './QuantLab.css';
 
 const TOOL_DESCRIPTIONS: Record<string, string> = {
@@ -29,6 +36,52 @@ const TOOL_DESCRIPTIONS: Record<string, string> = {
 export function QuantLabIndex() {
   const labSection = NAV_SECTIONS.find(s => s.path === '/lab');
   const subItems = labSection?.subItems || [];
+  const [pipelineTelemetry, setPipelineTelemetry] = useState<{
+    backfillSymbols: number;
+    algoArmed: boolean;
+    promoTier: string;
+    driftStatus: string;
+    brainCount: number;
+    eventRisk: string;
+  }>({
+    backfillSymbols: 515,
+    algoArmed: false,
+    promoTier: 'PAPER',
+    driftStatus: 'STANDBY',
+    brainCount: 0,
+    eventRisk: 'NORMAL',
+  });
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([
+      apiFetch<any>('/backtest/backfill-status', {}, null, 0),
+      fetchAlgoDeploymentStatus(),
+      fetchStrategyBrainNotes('', 'all', 'ALL'),
+      fetchEventCalendar(30),
+    ]).then(([bf, dep, br, ev]) => {
+      if (!active) return;
+      const depVal: any = dep.status === 'fulfilled' ? dep.value : null;
+      setPipelineTelemetry({
+        backfillSymbols: bf.status === 'fulfilled' && bf.value?.daily_symbols ? Number(bf.value.daily_symbols) : 515,
+        algoArmed: Boolean(depVal?.is_armed),
+        promoTier: depVal?.promotion_ladder?.current_tier || 'PAPER',
+        driftStatus: depVal?.alpha_drift?.status || 'STANDBY',
+        brainCount: br.status === 'fulfilled' ? Number(br.value?.count || 0) : 0,
+        eventRisk: ev.status === 'fulfilled' ? (ev.value?.risk_level || 'NORMAL') : 'NORMAL',
+      });
+    });
+    return () => { active = false; };
+  }, []);
+
+  const pipelineNodes = [
+    { step: '01', title: 'Inputs & Events', route: '/lab/calendar', status: pipelineTelemetry.eventRisk, tone: pipelineTelemetry.eventRisk === 'NORMAL' ? 'ok' : 'warn', detail: 'NSE Macro & Expiry Watcher' },
+    { step: '02', title: 'Data Factory', route: '/lab/backtest', status: `${pipelineTelemetry.backfillSymbols} SYMS`, tone: 'ok', detail: '4-Gate Hygiene & Snapshots' },
+    { step: '03', title: '7-Agent Brain', route: '/lab/signals', status: 'CONSENSUS', tone: 'info', detail: 'L2 OFI · Catalysts · Half-Kelly' },
+    { step: '04', title: 'Gauntlet 8-Test', route: '/lab/backtest/robustness', status: 'CPCV/PBO', tone: 'info', detail: 'Funnel · Stress · Failure Triage' },
+    { step: '05', title: 'Promotion & Risk', route: '/lab/algos', status: `${pipelineTelemetry.promoTier}${pipelineTelemetry.algoArmed ? ' · ARMED' : ''}`, tone: pipelineTelemetry.algoArmed ? 'ok' : 'neutral', detail: '4-Rung Ladder · Kill Card' },
+    { step: '06', title: 'Drift & Journal', route: '/lab/brain', status: `${pipelineTelemetry.brainCount} NOTES`, tone: pipelineTelemetry.driftStatus === 'DRIFT_ALERT' ? 'warn' : 'ok', detail: 'KEPT / WORSE / DROPPED' },
+  ];
 
   return (
     <div className="quant-lab-index">
@@ -91,6 +144,31 @@ export function QuantLabIndex() {
               <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-amber)' }}>09:20 Entry · 15:15 Exit</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ── One Connected Machine: Quant Factory Pipeline Map ── */}
+      <section className="ql-pipeline-map" aria-label="Quant Factory Architecture Pipeline">
+        <div className="ql-pipeline-head">
+          <span className="mono ql-pipeline-kicker">ONE CONNECTED MACHINE · QUANT FACTORY PIPELINE</span>
+          <span className="mono ql-pipeline-sub">Click any stage node to inspect or run</span>
+        </div>
+        <div className="ql-pipeline-track">
+          {pipelineNodes.map((node, idx) => (
+            <div key={node.step} className="ql-pipeline-node-wrap">
+              <Link to={node.route} className="ql-pipeline-node">
+                <div className="ql-node-top">
+                  <span className="ql-node-step mono">{node.step}</span>
+                  <span className={`ql-node-pill mono tone-${node.tone}`}>{node.status}</span>
+                </div>
+                <div className="ql-node-title">{node.title}</div>
+                <div className="ql-node-detail">{node.detail}</div>
+              </Link>
+              {idx < pipelineNodes.length - 1 && (
+                <ArrowRight size={15} className="ql-pipeline-arrow" aria-hidden="true" />
+              )}
+            </div>
+          ))}
         </div>
       </section>
 

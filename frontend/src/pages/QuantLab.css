@@ -906,3 +906,132 @@
   }
 }
 
+/* Phase 3: Connected Quant Factory Pipeline Map */
+.ql-pipeline-map {
+  margin: 0 auto 22px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card-subtle, rgba(255, 255, 255, 0.02));
+}
+
+.ql-pipeline-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ql-pipeline-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--accent-cyan);
+}
+
+.ql-pipeline-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ql-pipeline-track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ql-pipeline-node-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ql-pipeline-node {
+  flex: 1;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  text-decoration: none;
+  color: var(--text-primary);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.ql-pipeline-node:hover {
+  border-color: var(--accent-cyan);
+  transform: translateY(-2px);
+}
+
+.ql-node-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.ql-node-step {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.ql-node-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+}
+
+.ql-node-pill.tone-ok {
+  color: var(--profit-green);
+  border-color: color-mix(in srgb, var(--profit-green) 40%, transparent);
+}
+
+.ql-node-pill.tone-warn {
+  color: var(--accent-amber);
+  border-color: color-mix(in srgb, var(--accent-amber) 45%, transparent);
+}
+
+.ql-node-pill.tone-info {
+  color: var(--accent-cyan);
+  border-color: color-mix(in srgb, var(--accent-cyan) 40%, transparent);
+}
+
+.ql-node-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ql-node-detail {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.ql-pipeline-arrow {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+@media (max-width: 1120px) {
+  .ql-pipeline-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ql-pipeline-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ql-pipeline-track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

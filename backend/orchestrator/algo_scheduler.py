@@ -261,6 +261,9 @@ class AlgoScheduler:
         self.last_square_off_date: Optional[str] = saved.get("last_square_off_date")
         self.today_triggered: bool = bool(saved.get("today_triggered", False))
         self.rotation_cursor: int = int(saved.get("rotation_cursor", 0))
+        self.promotion_tier: str = str(saved.get("promotion_tier", "PAPER")).upper()
+        self.human_signoff: Dict[str, Any] = saved.get("human_signoff") or {"approved": False, "approved_at": None, "tier": "PAPER"}
+        self.entries_paused: bool = bool(saved.get("entries_paused", False))
         self._recent_order_timestamps: List[float] = []
 
         # Reset daily trigger flag if date rolled over while offline
@@ -286,6 +289,9 @@ class AlgoScheduler:
                 "last_square_off_date": self.last_square_off_date,
                 "today_triggered": self.today_triggered,
                 "rotation_cursor": self.rotation_cursor,
+                "promotion_tier": self.promotion_tier,
+                "human_signoff": self.human_signoff,
+                "entries_paused": self.entries_paused,
             },
         )
 
@@ -638,6 +644,86 @@ class AlgoScheduler:
         self._persist_state()
         logger.info("[AlgoScheduler %s] %s", event_type, message)
 
+    def compute_alpha_drift(self) -> Dict[str, Any]:
+        """Evaluate live/paper closed executions for edge decay, cost drift, and regime shift."""
+        closed = [p for p in (self.paper_positions + self.live_positions) if p.get("status") == "CLOSED"]
+        recent = closed[-10:]
+        if len(recent) < 3:
+            return {
+                "status": "STANDBY",
+                "trades_sampled": len(recent),
+                "regime_changed": False,
+                "costs_rose": False,
+                "edge_decayed": False,
+                "rolling_profit_factor": None,
+                "summary": f"Need >=3 closed trades ({len(recent)}/3) to compute alpha-drift telemetry.",
+            }
+        wins = sum(float(p.get("realized_pnl", 0.0)) for p in recent if float(p.get("realized_pnl", 0.0)) > 0)
+        losses = abs(sum(float(p.get("realized_pnl", 0.0)) for p in recent if float(p.get("realized_pnl", 0.0)) < 0))
+        pf = round(wins / losses, 2) if losses > 0 else (2.0 if wins > 0 else 1.0)
+        win_rate = round(sum(1 for p in recent if float(p.get("realized_pnl", 0.0)) > 0) / len(recent) * 100.0, 1)
+        avg_cost = sum(float(p.get("charges_inr", p.get("brokerage_inr", 0.0)) or 0.0) for p in recent) / len(recent)
+        avg_notional = max(1.0, sum(abs(float(p.get("entry_price", 0.0)) * float(p.get("qty", 1))) for p in recent) / len(recent))
+        cost_bps = round((avg_cost / avg_notional) * 10000.0, 1)
+
+        edge_decayed = pf < 1.0
+        costs_rose = cost_bps > 45.0
+        regime_changed = win_rate < 35.0 and len(recent) >= 5
+        status = "DRIFT_ALERT" if (edge_decayed or costs_rose or regime_changed) else "NOMINAL"
+        return {
+            "status": status,
+            "trades_sampled": len(recent),
+            "regime_changed": regime_changed,
+            "costs_rose": costs_rose,
+            "edge_decayed": edge_decayed,
+            "rolling_profit_factor": pf,
+            "rolling_win_rate_pct": win_rate,
+            "avg_cost_bps": cost_bps,
+            "summary": f"Rolling {len(recent)} trades: PF {pf:.2f} · Win {win_rate:.0f}% · Cost {cost_bps:.1f} bps",
+        }
+
+    def promote_tier(self, target_tier: str, human_approved: bool = False) -> Dict[str, Any]:
+        """Advance or set the 4-rung Promotion Ladder (PAPER -> MICRO -> HALF -> FULL) with human sign-off."""
+        tiers = ("PAPER", "MICRO", "HALF", "FULL")
+        mults = {"PAPER": 0.0, "MICRO": 0.25, "HALF": 0.50, "FULL": 1.0}
+        t = (target_tier or "PAPER").strip().upper()
+        if t not in tiers:
+            return {"status": "error", "detail": f"Invalid tier '{target_tier}'. Must be one of {tiers}."}
+        if t != "PAPER" and not human_approved:
+            return {"status": "blocked", "detail": f"Human Sign-Off required before promoting to {t} tier."}
+        closed_paper = [p for p in self.paper_positions if p.get("status") == "CLOSED"]
+        if t in ("HALF", "FULL") and len(closed_paper) < 3:
+            return {"status": "blocked", "detail": f"Complete at least 3 closed paper trades ({len(closed_paper)}/3) before {t} tier."}
+        self.promotion_tier = t
+        self.human_signoff = {
+            "approved": bool(human_approved),
+            "approved_at": self.get_current_ist_time().strftime("%Y-%m-%d %H:%M:%S") if human_approved else None,
+            "tier": t,
+            "size_multiplier": mults[t],
+        }
+        self._log_event("PROMOTION_LADDER", f"Tier set to {t} (×{mults[t]:.2f})", self.human_signoff)
+        self._persist_state()
+        return {"status": "success", "promotion_tier": self.promotion_tier, "human_signoff": self.human_signoff}
+
+    def apply_drift_action(self, action: str) -> Dict[str, Any]:
+        """Respond to Alpha-Drift Watchdog alerts: PAUSE_ENTRIES, RESUME_ENTRIES, or RETIRE."""
+        act = (action or "").strip().upper()
+        if act == "PAUSE_ENTRIES":
+            self.entries_paused = True
+            self._log_event("DRIFT_WATCHDOG", "New entries paused by operator via Drift Watchdog.")
+        elif act == "RESUME_ENTRIES":
+            self.entries_paused = False
+            self._log_event("DRIFT_WATCHDOG", "New entries resumed.")
+        elif act == "RETIRE":
+            self.entries_paused = True
+            self.promotion_tier = "PAPER"
+            self.deployment = None
+            self._log_event("DRIFT_WATCHDOG", "Strategy retired to PAPER and deployment disarmed.")
+        else:
+            return {"status": "error", "detail": f"Unknown drift action '{action}'."}
+        self._persist_state()
+        return {"status": "success", "action": act, "entries_paused": self.entries_paused, "promotion_tier": self.promotion_tier}
+
     def get_status(self) -> Dict[str, Any]:
         """Returns comprehensive status for frontend UI polling/rendering."""
         countdown = self.compute_countdown_seconds()
@@ -678,6 +764,8 @@ class AlgoScheduler:
             promo_ready = False
             promo_note = "Paper validation ledger unavailable."
 
+        drift = self.compute_alpha_drift()
+        broker_ok = bool(self._orchestrator and getattr(self._orchestrator, "clients", None))
         return {
             "is_armed": self.deployment is not None,
             "deployment": self.deployment,
@@ -692,6 +780,20 @@ class AlgoScheduler:
                 "ready": promo_ready,
                 "closed_paper_trades": len([p for p in self.paper_positions if p.get("status") == "CLOSED"]),
                 "note": promo_note,
+            },
+            "promotion_ladder": {
+                "current_tier": self.promotion_tier,
+                "tiers": ["PAPER", "MICRO", "HALF", "FULL"],
+                "size_multiplier": {"PAPER": 0.0, "MICRO": 0.25, "HALF": 0.50, "FULL": 1.0}.get(self.promotion_tier, 0.0),
+                "human_signoff": self.human_signoff,
+            },
+            "alpha_drift": drift,
+            "entries_paused": self.entries_paused,
+            "system_links": {
+                "heartbeat": "ONLINE" if self._is_running else "STANDBY",
+                "broker_link": "CONNECTED" if broker_ok else "DISCONNECTED",
+                "data_feed": "READY" if len(self._holidays_cache) > 0 else "DEGRADED",
+                "risk_engine": "PAUSED" if self.entries_paused else ("ARMED" if self.deployment else "STANDBY"),
             },
             "live_positions_open": sum(1 for p in self.live_positions if p.get("status") == "OPEN"),
             "live_positions": self.live_positions[-50:],

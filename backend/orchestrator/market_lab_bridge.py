@@ -837,3 +837,103 @@ def check_pit_corporate_action_integrity(
             "is_pit_clean": len(cliffs) == 0,
             "anomalies": [{"date": str(idx)[:10], "overnight_drop_pct": round(float(v), 2)} for idx, v in list(cliffs.items())[:5]],
         }
+
+
+def build_data_factory_telemetry(
+    df: Optional[pd.DataFrame],
+    symbol: str,
+    interval: str = "1d",
+) -> Dict[str, Any]:
+    """
+    Compute 4-gate Data Factory quality telemetry (Gap Check, Spike Filter,
+    Session/OHLC Hygiene, Quarantine Count) and a deterministic Frozen Dataset
+    Snapshot ID from real loaded OHLCV bars.
+    """
+    import hashlib
+
+    if df is None or df.empty:
+        return {
+            "symbol": str(symbol).upper(),
+            "interval": interval,
+            "rows_total": 0,
+            "snapshot_id": "#EMPTY",
+            "date_range": {"start": None, "end": None},
+            "gates": {
+                "gap_check": {"status": "UNAVAILABLE", "flagged": 0, "detail": "No bars loaded"},
+                "spike_filter": {"status": "UNAVAILABLE", "flagged": 0, "detail": "No bars loaded"},
+                "session_hygiene": {"status": "UNAVAILABLE", "flagged": 0, "detail": "No bars loaded"},
+                "pit_corporate_action": {"status": "UNAVAILABLE", "flagged": 0, "detail": "No bars loaded"},
+            },
+            "quarantine_rows": 0,
+            "status": "UNAVAILABLE",
+        }
+
+    work = df.copy()
+    close_col = "CLOSE" if "CLOSE" in work.columns else ("Close" if "Close" in work.columns else None)
+    high_col = "HIGH" if "HIGH" in work.columns else ("High" if "High" in work.columns else None)
+    low_col = "LOW" if "LOW" in work.columns else ("Low" if "Low" in work.columns else None)
+    date_col = "DATE" if "DATE" in work.columns else ("Date" if "Date" in work.columns else None)
+
+    dates = pd.to_datetime(work[date_col], errors="coerce") if date_col else pd.to_datetime(work.index, errors="coerce")
+    valid_dates = dates.dropna()
+    gap_flagged = 0
+    if len(valid_dates) > 1 and interval in ("1d", "day", "daily"):
+        day_diffs = valid_dates.sort_values().diff().dt.days.dropna()
+        gap_flagged = int((day_diffs > 5).sum())
+
+    spike_flagged = 0
+    if close_col:
+        closes = pd.to_numeric(work[close_col], errors="coerce")
+        rets = closes.pct_change().abs() * 100.0
+        spike_flagged = int((rets > 20.0).sum())
+
+    nan_ohlc = int(work[close_col].isna().sum()) if close_col else 0
+    dup_dates = int(valid_dates.duplicated().sum()) if len(valid_dates) else 0
+    inverted_hl = 0
+    if high_col and low_col:
+        h = pd.to_numeric(work[high_col], errors="coerce")
+        l = pd.to_numeric(work[low_col], errors="coerce")
+        inverted_hl = int((h < l).sum())
+    hygiene_flagged = nan_ohlc + dup_dates + inverted_hl
+
+    pit_res = check_pit_corporate_action_integrity(work)
+    pit_flagged = len(pit_res.get("anomalies") or [])
+    quarantine_rows = gap_flagged + spike_flagged + hygiene_flagged + pit_flagged
+
+    start_str = str(valid_dates.min())[:10] if len(valid_dates) else ""
+    end_str = str(valid_dates.max())[:10] if len(valid_dates) else ""
+    last_close = float(pd.to_numeric(work[close_col], errors="coerce").dropna().iloc[-1]) if close_col and not work[close_col].dropna().empty else 0.0
+    sig_payload = f"{str(symbol).upper()}|{interval}|{len(work)}|{start_str}|{end_str}|{last_close:.4f}"
+    snapshot_id = f"#{hashlib.sha256(sig_payload.encode('utf-8')).hexdigest()[:8]}"
+
+    return {
+        "symbol": str(symbol).upper(),
+        "interval": interval,
+        "rows_total": int(len(work)),
+        "snapshot_id": snapshot_id,
+        "date_range": {"start": start_str or None, "end": end_str or None},
+        "gates": {
+            "gap_check": {
+                "status": "PASS" if gap_flagged == 0 else "WARN",
+                "flagged": gap_flagged,
+                "detail": "0 multi-day gaps" if gap_flagged == 0 else f"{gap_flagged} gaps > 5d",
+            },
+            "spike_filter": {
+                "status": "PASS" if spike_flagged == 0 else "WARN",
+                "flagged": spike_flagged,
+                "detail": "0 >20% spikes" if spike_flagged == 0 else f"{spike_flagged} >20% bar jumps",
+            },
+            "session_hygiene": {
+                "status": "PASS" if hygiene_flagged == 0 else "WARN",
+                "flagged": hygiene_flagged,
+                "detail": "Clean OHLC & timestamps" if hygiene_flagged == 0 else f"{hygiene_flagged} duplicate/OHLC rows",
+            },
+            "pit_corporate_action": {
+                "status": "PASS" if pit_flagged == 0 else "WARN",
+                "flagged": pit_flagged,
+                "detail": "PIT clean" if pit_flagged == 0 else f"{pit_flagged} unadjusted cliffs",
+            },
+        },
+        "quarantine_rows": quarantine_rows,
+        "status": "CLEAN" if quarantine_rows == 0 else "QUARANTINED_WARNINGS",
+    }

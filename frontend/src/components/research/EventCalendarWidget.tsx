@@ -3,7 +3,7 @@ import * as d3 from 'd3';
 import { 
   Calendar, AlertTriangle, Clock, AlertCircle, RefreshCw, Layers
 } from 'lucide-react';
-import { fetchEventCalendar, EventCalendarReport } from '../../utils/api';
+import { fetchEventCalendar, fetchEventWatcher, applyAlgoDriftAction, EventCalendarReport } from '../../utils/api';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './EventCalendarWidget.css';
@@ -57,6 +57,9 @@ const MARGIN = { top: 20, right: 24, bottom: 32, left: 136 };
 
 export function EventCalendarWidget() {
   const [data, setData] = useState<EventCalendarReport | null>(null);
+  const [watcher, setWatcher] = useState<any>(null);
+  const [countdownSec, setCountdownSec] = useState<number>(0);
+  const [blackoutStatus, setBlackoutStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [hoveredItem, setHoveredItem] = useState<{
     item: TimelineItem;
@@ -69,12 +72,47 @@ export function EventCalendarWidget() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await fetchEventCalendar(30);
+      const [res, wRes] = await Promise.all([
+        fetchEventCalendar(30),
+        fetchEventWatcher('NIFTY 50'),
+      ]);
       setData(res);
+      if (wRes) {
+        setWatcher(wRes);
+        setCountdownSec(Number(wRes.countdown_seconds || 0));
+      }
     } catch (err) {
       console.error('Failed to load event calendar:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (countdownSec <= 0) return;
+    const t = window.setInterval(() => {
+      setCountdownSec((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [countdownSec > 0]);
+
+  const formatTMinus = (sec: number) => {
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const hms = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    return d > 0 ? `T-${d}d ${hms}` : `T-${hms}`;
+  };
+
+  const handleToggleEventBlackout = async (pause: boolean) => {
+    try {
+      const res = await applyAlgoDriftAction(pause ? 'PAUSE_ENTRIES' : 'RESUME_ENTRIES');
+      if (res?.status === 'success') {
+        setBlackoutStatus(pause ? 'BLACKOUT ACTIVE' : 'WINDOW APPROVED');
+      }
+    } catch {
+      setBlackoutStatus('Action failed');
     }
   };
 
@@ -226,6 +264,50 @@ export function EventCalendarWidget() {
           <SectionHelpButton guideKey="labCalendar" title="Event & Expiry Sentinel Guide" />
         </div>
       </div>
+
+      {/* ── Active News-Candle Event Watcher ───────────────────────── */}
+      {watcher && (
+        <div className="event-watcher-card">
+          <div className="event-watcher-top">
+            <div>
+              <div className="event-watcher-kicker mono">NEWS-CANDLE WATCHER · CODE CHECKS · YOU APPROVE</div>
+              <div className="event-watcher-title">
+                {watcher.next_event ? `${watcher.next_event.title} (${watcher.next_event.date})` : 'No High-Impact Macro Shock Imminent'}
+              </div>
+            </div>
+            <div className="event-watcher-countdown-wrap">
+              <span className="event-watcher-tminus mono" data-tooltip="Countdown to next high-impact event open (09:15 IST)">
+                {formatTMinus(countdownSec)}
+              </span>
+              <button
+                type="button"
+                className="event-watcher-btn warn"
+                onClick={() => handleToggleEventBlackout(true)}
+                data-tooltip="Pause new algo entries during event volatility window"
+              >
+                Enable Blackout
+              </button>
+              <button
+                type="button"
+                className="event-watcher-btn ok"
+                onClick={() => handleToggleEventBlackout(false)}
+                data-tooltip="Approve execution window and resume entries"
+              >
+                Approve Window
+              </button>
+              {blackoutStatus && <span className="mono event-watcher-status">{blackoutStatus}</span>}
+            </div>
+          </div>
+          <div className="event-watcher-checklist">
+            {(watcher.checklist || []).map((item: any) => (
+              <div key={item.id} className={`event-chk-pill ${item.passed ? 'pass' : 'warn'}`} data-tooltip={item.detail}>
+                <span>{item.label}</span>
+                <strong className="mono">{item.passed ? 'OK' : 'CHECK'}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Active Expiry Shifts Alert Banner ──────────────────────── */}
       {report.active_expiry_shifts && report.active_expiry_shifts.length > 0 && (

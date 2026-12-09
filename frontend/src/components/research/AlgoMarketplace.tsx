@@ -43,6 +43,8 @@ import { NoSearchResults } from '../common/StateView';
 import { 
   apiFetch,
   fetchAlgoDeploymentStatus,
+  promoteAlgoTier,
+  applyAlgoDriftAction,
   fetchAlgoPaperPositions,
   fetchAlgoLivePreflight,
   fetchFamilyVaultsPreview,
@@ -1472,6 +1474,36 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
     }
   };
 
+  const [safetyActionMsg, setSafetyActionMsg] = useState<string | null>(null);
+
+  const handlePromoteTier = async (tier: 'PAPER' | 'MICRO' | 'HALF' | 'FULL') => {
+    const approved = tier === 'PAPER' ? true : window.confirm(`Human Sign-Off: Confirm promoting active strategy sizing to ${tier} tier?`);
+    if (!approved) return;
+    try {
+      const res = await promoteAlgoTier(tier, true);
+      if (res?.status === 'success') {
+        setSafetyActionMsg(`Promoted to ${res.promotion_tier}`);
+        fetchSchedulerStatus();
+      } else {
+        setSafetyActionMsg(res?.detail || 'Promotion blocked');
+      }
+    } catch {
+      setSafetyActionMsg('Promotion request failed');
+    }
+  };
+
+  const handleDriftAction = async (action: 'PAUSE_ENTRIES' | 'RESUME_ENTRIES' | 'RETIRE') => {
+    try {
+      const res = await applyAlgoDriftAction(action);
+      if (res?.status === 'success') {
+        setSafetyActionMsg(`Drift Watchdog: ${action.replace(/_/g, ' ')}`);
+        fetchSchedulerStatus();
+      }
+    } catch {
+      setSafetyActionMsg('Drift action failed');
+    }
+  };
+
   // Emergency Kill-Switch Flatten
   const handleKillSwitchFlatten = async () => {
     setIsKilling(true);
@@ -1791,6 +1823,113 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             >
               <Activity size={13} />
               <span>Journal ({schedulerStatus.telemetry_log?.length || 0})</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Phase 2: 4-Rung Promotion Ladder, Live Drift Watchdog & Hardware Kill Card */}
+        <div className="algo-safety-cockpit-grid">
+          <div className="algo-safety-card">
+            <div className="algo-safety-head">
+              <span className="mono">PROMOTION LADDER</span>
+              <span className="mono algo-safety-meta">
+                Tier: {schedulerStatus.promotion_ladder?.current_tier || 'PAPER'} (×{schedulerStatus.promotion_ladder?.size_multiplier ?? 0})
+              </span>
+            </div>
+            <div className="algo-ladder-steps" role="group" aria-label="4-rung capital promotion ladder">
+              {(['PAPER', 'MICRO', 'HALF', 'FULL'] as const).map((tier) => {
+                const isCurrent = (schedulerStatus.promotion_ladder?.current_tier || 'PAPER') === tier;
+                return (
+                  <button
+                    key={tier}
+                    type="button"
+                    className={`algo-ladder-btn ${isCurrent ? 'active' : ''}`}
+                    onClick={() => handlePromoteTier(tier)}
+                    data-tooltip={`Set capital allocation rung to ${tier} (requires Human Sign-Off for live tiers)`}
+                  >
+                    {tier}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="algo-safety-foot mono">
+              {schedulerStatus.promotion_ladder?.human_signoff?.approved
+                ? `Human Sign-Off: APPROVED (${schedulerStatus.promotion_ladder.human_signoff.approved_at || ''})`
+                : 'Human Sign-Off: PENDING FOR LIVE TIERS'}
+            </div>
+          </div>
+
+          <div className="algo-safety-card">
+            <div className="algo-safety-head">
+              <span className="mono">ALPHA-DRIFT WATCHDOG</span>
+              <span className={`algo-drift-status ${schedulerStatus.alpha_drift?.status === 'DRIFT_ALERT' ? 'alert' : 'ok'} mono`}>
+                {schedulerStatus.alpha_drift?.status || 'STANDBY'}
+              </span>
+            </div>
+            <div className="algo-drift-flags">
+              <span className={`algo-link-pill ${schedulerStatus.alpha_drift?.regime_changed ? 'warn' : 'ok'}`}>
+                Regime: {schedulerStatus.alpha_drift?.regime_changed ? 'CHANGED' : 'STABLE'}
+              </span>
+              <span className={`algo-link-pill ${schedulerStatus.alpha_drift?.costs_rose ? 'warn' : 'ok'}`}>
+                Costs: {schedulerStatus.alpha_drift?.costs_rose ? 'ROSE' : 'NOMINAL'}
+              </span>
+              <span className={`algo-link-pill ${schedulerStatus.alpha_drift?.edge_decayed ? 'warn' : 'ok'}`}>
+                Edge: {schedulerStatus.alpha_drift?.edge_decayed ? 'DECAYED' : 'HOLDING'}
+              </span>
+            </div>
+            <div className="algo-drift-actions">
+              <button
+                type="button"
+                className="algo-mini-action"
+                onClick={() => handleDriftAction(schedulerStatus.entries_paused ? 'RESUME_ENTRIES' : 'PAUSE_ENTRIES')}
+              >
+                {schedulerStatus.entries_paused ? 'Resume Entries' : 'Pause Entries'}
+              </button>
+              <button
+                type="button"
+                className="algo-mini-action"
+                onClick={() => navigate('/lab/backtest')}
+              >
+                Re-Test in Backtester
+              </button>
+              <button
+                type="button"
+                className="algo-mini-action danger"
+                onClick={() => handleDriftAction('RETIRE')}
+              >
+                Retire
+              </button>
+            </div>
+          </div>
+
+          <div className="algo-safety-card algo-kill-hardware-card">
+            <div className="algo-safety-head">
+              <span className="mono">ONE SWITCH · EVERYTHING FLAT</span>
+              {safetyActionMsg && <span className="mono algo-safety-msg">{safetyActionMsg}</span>}
+            </div>
+            <div className="algo-system-links">
+              <span className={`algo-link-pill ${schedulerStatus.system_links?.heartbeat === 'ONLINE' ? 'ok' : 'warn'}`}>
+                Heartbeat: {schedulerStatus.system_links?.heartbeat || 'STANDBY'}
+              </span>
+              <span className={`algo-link-pill ${schedulerStatus.system_links?.broker_link === 'CONNECTED' ? 'ok' : 'warn'}`}>
+                Broker: {schedulerStatus.system_links?.broker_link || 'DISCONNECTED'}
+              </span>
+              <span className={`algo-link-pill ${schedulerStatus.system_links?.data_feed === 'READY' ? 'ok' : 'warn'}`}>
+                Feed: {schedulerStatus.system_links?.data_feed || 'READY'}
+              </span>
+              <span className={`algo-link-pill ${schedulerStatus.system_links?.risk_engine === 'PAUSED' ? 'warn' : 'ok'}`}>
+                Risk: {schedulerStatus.system_links?.risk_engine || 'STANDBY'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="scheduler-btn-killswitch algo-kill-wide"
+              onClick={handleKillSwitchFlatten}
+              disabled={isKilling}
+              data-tooltip="Immediately flatten all open positions and disarm scheduler"
+            >
+              <AlertOctagon size={14} />
+              <span>{isKilling ? 'FLATTENING...' : 'KILL · FLATTEN ALL POSITIONS'}</span>
             </button>
           </div>
         </div>

@@ -1,0 +1,95 @@
+"""
+Regression test verifying Phases 1-3 @arwazaz_ quant pipeline additions:
+- /lab: Connected Quant Factory Pipeline Map (.ql-pipeline-map)
+- /lab/backtest: Data Factory & Gauntlet UI hooks
+- /lab/algos: 4-Rung Promotion Ladder, Alpha-Drift Watchdog, Kill Card
+- /lab/brain: Experiment Journal verdict filter pills (.sbr-verdict-pills)
+- /lab/calendar: Active News-Candle Event Watcher (.event-watcher-card)
+- Docked AI Co-Pilot telemetry strip (.vaultra-copilot-strip)
+"""
+
+from __future__ import annotations
+
+import socket
+import subprocess
+import time
+import unittest
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+from tests.helpers import assert_no_critical_errors
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = ROOT_DIR / "frontend"
+
+
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+class TestArwazazQuantPipelineUI(unittest.TestCase):
+    def test_quant_pipeline_routes_and_mobile_layout(self) -> None:
+        port = _free_port()
+        proc = subprocess.Popen(
+            ["npx", "vite", "preview", "--host", "127.0.0.1", "--port", str(port), "--strictPort"],
+            cwd=str(FRONTEND_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            deadline = time.time() + 12.0
+            while time.time() < deadline:
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                    if s.connect_ex(("127.0.0.1", port)) == 0:
+                        break
+                time.sleep(0.15)
+
+            base_url = f"http://127.0.0.1:{port}"
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                try:
+                    # Desktop check across all upgraded routes
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+                    page = ctx.new_page()
+                    for route in ["/lab", "/lab/backtest", "/lab/algos", "/lab/brain", "/lab/calendar"]:
+                        page.goto(f"{base_url}{route}", wait_until="domcontentloaded", timeout=20000)
+                        page.wait_for_timeout(800)
+                        assert_no_critical_errors(page)
+
+                    page.goto(f"{base_url}/lab", wait_until="domcontentloaded", timeout=20000)
+                    page.wait_for_selector(".ql-pipeline-map", timeout=10000)
+                    self.assertEqual(page.locator(".ql-pipeline-node").count(), 6)
+                    self.assertTrue(page.locator(".vaultra-copilot-strip").is_visible())
+
+                    page.goto(f"{base_url}/lab/brain", wait_until="domcontentloaded", timeout=20000)
+                    page.wait_for_selector(".sbr-verdict-pills", timeout=10000)
+                    self.assertEqual(page.locator(".sbr-verdict-pill").count(), 5)
+                    ctx.close()
+
+                    # Mobile 390x844 check
+                    m_ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
+                    m_page = m_ctx.new_page()
+                    for route in ["/lab", "/lab/brain", "/lab/calendar"]:
+                        m_page.goto(f"{base_url}{route}", wait_until="domcontentloaded", timeout=20000)
+                        m_page.wait_for_timeout(700)
+                        assert_no_critical_errors(m_page)
+                        overflow = m_page.evaluate(
+                            "() => document.documentElement.scrollWidth - window.innerWidth"
+                        )
+                        self.assertLessEqual(overflow, 2, f"Horizontal overflow on mobile {route}: {overflow}px")
+                    m_ctx.close()
+                finally:
+                    browser.close()
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except Exception:
+                proc.kill()
+
+
+if __name__ == "__main__":
+    unittest.main()
