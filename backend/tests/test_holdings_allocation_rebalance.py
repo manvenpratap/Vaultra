@@ -4673,6 +4673,43 @@ class TestSIPFundNameResolution(unittest.TestCase):
         self.assertEqual(item.fund_name, "Parag Parikh Flexi Cap Fund - Direct Plan - Growth")
         self.assertEqual(item.tradingsymbol, "INF846K01EW2")
 
+    def test_mf_ai_conviction_eliminates_age_and_overweight_bias(self):
+        """Verify long-held winners and crowded categories never auto-inflate to ACCUMULATE."""
+        import asyncio
+        from types import SimpleNamespace
+        from api.mf import get_mf_ai_conviction
+
+        holdings = [
+            # 1. Mature multi-year winner & overweight (45% of corpus) -> STRONG_HOLD (not ACCUMULATE)
+            {"fund_name": "Parag Parikh Flexi Cap Fund Direct Plan Growth", "tradingsymbol": "INF879O01027", "invested_amount": 200000.0, "current_value": 450000.0, "pnl": 250000.0, "pnl_pct": 125.0},
+            # 2. Underweight clean Direct Index (10% of corpus) -> ACCUMULATE
+            {"fund_name": "UTI Nifty 50 Index Fund Direct Plan Growth", "tradingsymbol": "INF789F01XA0", "invested_amount": 90000.0, "current_value": 100000.0, "pnl": 10000.0, "pnl_pct": 11.1},
+            # 3-5. Crowded Small Cap category (3 schemes, even with +75% PnL) -> REVIEW_OVERLAP (not ACCUMULATE)
+            {"fund_name": "Nippon India Small Cap Direct Growth", "tradingsymbol": "INF204K01K15", "invested_amount": 80000.0, "current_value": 140000.0, "pnl": 60000.0, "pnl_pct": 75.0},
+            {"fund_name": "Quant Small Cap Direct Growth", "tradingsymbol": "INF966L01689", "invested_amount": 60000.0, "current_value": 105000.0, "pnl": 45000.0, "pnl_pct": 75.0},
+            {"fund_name": "SBI Small Cap Direct Growth", "tradingsymbol": "INF200K01T51", "invested_amount": 60000.0, "current_value": 105000.0, "pnl": 45000.0, "pnl_pct": 75.0},
+            # 6. Regular plan -> SWITCH_DIRECT
+            {"fund_name": "HDFC Mid Cap Opportunities Regular Growth", "tradingsymbol": "INF179K01CR2", "invested_amount": 80000.0, "current_value": 100000.0, "pnl": 20000.0, "pnl_pct": 25.0},
+        ]
+        sips = [{"fund": "UTI Nifty 50 Index Fund Direct Plan Growth", "status": "ACTIVE"}]
+
+        class StubPM:
+            async def get_consolidated_mf_holdings(self, scope=None):
+                return holdings
+            async def get_consolidated_sips(self, scope=None):
+                return sips
+
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(portfolio_manager=StubPM())))
+        res = asyncio.run(get_mf_ai_conviction(req, account_id="ALL"))
+        sigs = res["signals"]
+
+        self.assertEqual(sigs["INF879O01027"]["action"], "STRONG_HOLD")
+        self.assertEqual(sigs["INF789F01XA0"]["action"], "ACCUMULATE")
+        self.assertTrue(sigs["INF789F01XA0"]["has_active_sip"])
+        self.assertEqual(sigs["INF204K01K15"]["action"], "REVIEW_OVERLAP")
+        self.assertEqual(sigs["INF966L01689"]["action"], "REVIEW_OVERLAP")
+        self.assertEqual(sigs["INF179K01CR2"]["action"], "SWITCH_DIRECT")
+
 
 if __name__ == "__main__":
     unittest.main()

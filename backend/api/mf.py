@@ -1805,16 +1805,22 @@ async def get_mf_ai_conviction(
 ):
     """
     Computes Mutual Fund specific AI Conviction signals for each held MF scheme
-    using Plan Efficiency (Direct vs Regular), Return Momentum, Category Overlap,
-    Portfolio Weight Sizing, and Tax/ELSS Efficiency.
+    using Plan Efficiency (Direct vs Regular + cached live TER), Downside Discipline,
+    Category Overlap, Active SIP Coverage, and Position Sizing Headroom.
     """
     pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    scope_id = None if not account_id or account_id == "ALL" else account_id
     mf_holdings = []
+    active_sips = []
     if pm:
         try:
-            mf_holdings = await pm.get_consolidated_mf_holdings(None if not account_id or account_id == "ALL" else account_id)
+            mf_holdings = await pm.get_consolidated_mf_holdings(scope_id)
         except Exception:
             mf_holdings = []
+        try:
+            active_sips = await pm.get_consolidated_sips(scope_id)
+        except Exception:
+            active_sips = []
 
     if not mf_holdings:
         return {"signals": {}, "total_analyzed": 0}
@@ -1822,6 +1828,20 @@ async def get_mf_ai_conviction(
     def _val(obj, attr, default=0.0):
         v = obj.get(attr) if isinstance(obj, dict) else getattr(obj, attr, None)
         return v if v is not None else default
+
+    active_sip_names = {
+        str(_val(s, "fund", "") or _val(s, "fund_name", "") or "").upper().strip()
+        for s in (active_sips or [])
+        if str(_val(s, "status", "ACTIVE")).upper() == "ACTIVE"
+    }
+
+    # Read-only lookup into cached factsheets (zero blocking external fetches)
+    amfi_cache: Dict[str, Any] = {}
+    try:
+        from market_data.amfi_mf_client import get_amfi_client
+        amfi_cache = getattr(get_amfi_client(), "_kuvera_cache", {}) or {}
+    except Exception:
+        amfi_cache = {}
 
     total_mf_value = sum(
         float(_val(m, "current_value", 0.0) or (float(_val(m, "quantity", 0.0)) * float(_val(m, "last_nav", 0.0))))
@@ -1839,7 +1859,8 @@ async def get_mf_ai_conviction(
     signals: Dict[str, Dict[str, Any]] = {}
     for m in mf_holdings:
         fname = str(_val(m, "fund_name", "") or "Mutual Fund")
-        sym = str(_val(m, "tradingsymbol", "") or _val(m, "symbol", "") or _val(m, "isin", "") or fname).upper()
+        isin_val = str(_val(m, "isin", "") or "").strip().upper()
+        sym = str(_val(m, "tradingsymbol", "") or _val(m, "symbol", "") or isin_val or fname).upper()
         qty = float(_val(m, "quantity", 0.0))
         avg_nav = float(_val(m, "average_nav", 0.0))
         last_nav = float(_val(m, "last_nav", 0.0))
@@ -1853,72 +1874,105 @@ async def get_mf_ai_conviction(
         upper_name = fname.upper()
         plan_type = "REGULAR" if "REGULAR" in upper_name else ("DIRECT" if "DIRECT" in upper_name else "STANDARD")
         peer_count = len(category_schemes.get(cat, set()))
+        has_active_sip = any(
+            s_name and (s_name in upper_name or upper_name in s_name)
+            for s_name in active_sip_names
+        )
 
-        score = 56.0
+        # Resolve cached real TER without blocking network I/O
+        cached_ter = None
+        for c_key in (isin_val, f"q:{isin_val}", f"q:{upper_name}"):
+            entry = amfi_cache.get(c_key)
+            if isinstance(entry, tuple) and len(entry) == 2 and isinstance(entry[1], dict):
+                t = entry[1].get("ter")
+                if t is not None:
+                    cached_ter = float(t)
+                    break
+
+        score = 54.0
         reasons: List[str] = []
 
-        # 1. Plan Fee Efficiency (TER Drag)
+        # 1. Plan Fee Efficiency & Live Cached TER
         if plan_type == "REGULAR":
             score -= 24.0
             est_drag = cur_val * 0.01
             reasons.append(f"Regular plan incurs ~1.0% p.a. distributor TER drag (est. Rs {est_drag:,.0f}/yr). Switch to Direct.")
         elif plan_type == "DIRECT":
-            score += 14.0
+            score += 12.0
             if cat == "Index / Passive":
                 score += 6.0
                 reasons.append("Direct Index structure minimizes expense ratio drag for optimal long-term compounding.")
             else:
                 reasons.append("Direct plan avoids distributor commissions, preserving ~0.8%-1.2% annual alpha.")
 
-        # 2. Compounding Momentum & Cost-Basis Cushion
+        if cached_ter is not None:
+            if (cat == "Index / Passive" and cached_ter <= 0.30) or (cat != "Index / Passive" and cached_ter <= 0.85):
+                score += 5.0
+                reasons.append(f"Verified low factsheet TER ({cached_ter:.2f}% p.a.) supports net compounding.")
+            elif cached_ter > 1.25 and cat != "Debt / Liquid":
+                score -= 7.0
+                reasons.append(f"Elevated factsheet TER ({cached_ter:.2f}% p.a.); compare lower-cost peers.")
+
+        # 2. Cost-Basis Cushion & Tax-Harvest Discipline (avoid raw age/PnL accumulation bias)
         if pnl_pct >= 60.0:
-            score += 18.0
-            reasons.append(f"Strong multi-year compounder (+{pnl_pct:.1f}% return); monitor Rs 1.25L annual LTCG tax-free harvest.")
-        elif pnl_pct >= 20.0:
-            score += 12.0
-            reasons.append(f"Healthy positive alpha cushion (+{pnl_pct:.1f}% unrealized gain) above cost basis.")
-        elif pnl_pct >= 0.0:
             score += 4.0
-            reasons.append(f"Modest positive return (+{pnl_pct:.1f}%); continue disciplined SIP/holding horizon.")
+            reasons.append(f"Mature multi-year winner (+{pnl_pct:.1f}% cumulative); hold core & harvest Rs 1.25L annual LTCG rather than over-buying.")
+        elif pnl_pct >= 20.0:
+            score += 5.0
+            reasons.append(f"Healthy positive cushion (+{pnl_pct:.1f}% total gain); evaluate trailing 1Y peer rank before scaling.")
+        elif pnl_pct >= -3.0:
+            score += 4.0
+            reasons.append(f"Neutral/early position ({pnl_pct:+.1f}%); rupee-cost averaging benefits fresh installments.")
         else:
             score -= 10.0
-            reasons.append(f"Currently underwater ({pnl_pct:.1f}%); evaluate peer-quartile lag or STCL/LTCL tax-loss harvest.")
+            reasons.append(f"Currently underwater ({pnl_pct:.1f}%); check category quartile lag or STCL/LTCL tax-loss harvest.")
 
         # 3. Category Overlap & Redundancy
         if peer_count >= 3:
-            score -= 12.0
+            score -= 14.0
             reasons.append(f"Category overlap: {peer_count} {cat} schemes held. Consolidating redundant folios sharpens focus.")
         elif peer_count == 2:
             score -= 4.0
-            reasons.append(f"2 schemes held in {cat}; check stock-level portfolio overlap before adding fresh SIPs.")
+            reasons.append(f"2 schemes held in {cat}; verify stock-level overlap before increasing SIP size.")
         else:
             score += 8.0
             reasons.append(f"Clean, non-overlapping allocation in {cat} across your MF portfolio.")
 
-        # 4. Position Sizing & Tail Clutter
-        if weight_pct > 25.0:
-            score -= 6.0
-            reasons.append(f"High concentration ({weight_pct:.1f}% of MF corpus); cap incremental inflows to manage scheme risk.")
-        elif weight_pct >= 8.0:
-            score += 6.0
-            reasons.append(f"Core anchor sizing ({weight_pct:.1f}% of MF corpus) provides meaningful portfolio impact.")
-        elif weight_pct < 2.5:
-            score -= 6.0
-            reasons.append(f"Small tail allocation ({weight_pct:.1f}% of MF corpus); consider consolidating or scaling up.")
+        # 4. Sizing Headroom & Active SIP Context
+        is_overweight = weight_pct >= 20.0
+        is_mature_winner = pnl_pct >= 60.0
+        if is_overweight:
+            score -= 8.0
+            reasons.append(f"Full/overweight allocation ({weight_pct:.1f}% of MF corpus); cap fresh inflows to avoid concentration.")
+        elif weight_pct >= 12.0:
+            score += 4.0
+            reasons.append(f"Core anchor sizing ({weight_pct:.1f}% of MF corpus) provides balanced portfolio impact.")
+        elif weight_pct >= 3.0:
+            score += 8.0
+            reasons.append(f"Underweight core slot ({weight_pct:.1f}% of MF corpus) has clear headroom for marginal SIP inflows.")
+        else:
+            score -= 4.0
+            reasons.append(f"Small tail allocation ({weight_pct:.1f}% of MF corpus); either scale up intentionally or consolidate.")
 
-        score = max(18.0, min(95.0, round(score, 1)))
+        if has_active_sip:
+            reasons.append("Active systematic SIP schedule detected for disciplined rupee-cost averaging.")
+
+        score = max(18.0, min(92.0, round(score, 1)))
         if plan_type == "REGULAR":
             action = "SWITCH_DIRECT"
-        elif peer_count >= 3 and score < 64.0:
+        elif peer_count >= 3 and (score < 70.0 or weight_pct < 12.0):
             action = "REVIEW_OVERLAP"
-        elif score >= 76.0:
+        elif is_overweight or is_mature_winner:
+            # Never auto-upgrade mature or overweight positions to ACCUMULATE purely on past PnL
+            action = "STRONG_HOLD" if score >= 60.0 else "HOLD"
+        elif score >= 74.0 and peer_count <= 2:
             action = "ACCUMULATE"
-        elif score >= 62.0:
+        elif score >= 60.0:
             action = "STRONG_HOLD"
         else:
             action = "HOLD"
 
-        confidence = round(min(95.0, max(56.0, score if action != "SWITCH_DIRECT" else 88.0)), 1)
+        confidence = round(min(92.0, max(52.0, score if action != "SWITCH_DIRECT" else 88.0)), 1)
         signals[sym] = {
             "symbol": sym,
             "fund_name": fname,
@@ -1930,6 +1984,8 @@ async def get_mf_ai_conviction(
             "weight_pct": round(weight_pct, 1),
             "pnl_pct": round(pnl_pct, 2),
             "peer_count": peer_count,
+            "has_active_sip": has_active_sip,
+            "cached_ter": cached_ter,
             "reasons": reasons[:4],
         }
 
