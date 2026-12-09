@@ -95,6 +95,7 @@ class BacktestEngine:
         preloaded_bm_df: Optional[pd.DataFrame] = None,
         segment: str = "delivery",
         direction: str = "longonly",
+        acceptance_gates: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Runs strategy backtest and returns full institutional analytics suite."""
         params = params or {}
@@ -2186,6 +2187,7 @@ class BacktestEngine:
         noise_filter: bool = False,
         segment: str = "delivery",
         direction: str = "longonly",
+        acceptance_gates: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Run strategy backtest and build self-contained offline interactive HTML tearsheet."""
         res = await self.run_backtest(

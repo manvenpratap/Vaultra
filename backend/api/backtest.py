@@ -114,7 +114,6 @@ async def run_backtest(req: BacktestRunRequest):
             noise_filter=req.noise_filter,
             segment=req.segment,
             direction=req.direction,
-            acceptance_gates=req.acceptance_gates,
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])
@@ -279,7 +278,6 @@ async def tearsheet_html_endpoint(req: BacktestRunRequest):
             noise_filter=req.noise_filter,
             segment=req.segment,
             direction=req.direction,
-            acceptance_gates=req.acceptance_gates,
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])
