@@ -938,8 +938,16 @@
   }
 
   .market-pulse-popover {
-    right: -40px;
-    width: calc(100vw - 24px);
+    position: fixed;
+    top: calc(var(--header-height, 58px) + env(safe-area-inset-top, 0px) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - var(--header-height, 58px) - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    transform-origin: top center;
+    z-index: 1050;
   }
 }
 

@@ -105,6 +105,13 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     m_page.locator(".mobile-arc-backdrop").click(position={"x": 20, "y": 20})
                     m_page.wait_for_timeout(150)
                     self.assertEqual(m_page.locator(".mobile-arc-backdrop").count(), 0)
+                    # Verify clicking Market Pulse (Uptrend) pill opens popover fully inside mobile viewport
+                    m_page.locator(".header-pulse-capsule").click()
+                    m_page.wait_for_selector(".market-pulse-popover", timeout=3000)
+                    pulse_box = m_page.locator(".market-pulse-popover").bounding_box()
+                    self.assertIsNotNone(pulse_box)
+                    self.assertGreaterEqual(pulse_box["x"], 0)
+                    self.assertLessEqual(pulse_box["x"] + pulse_box["width"], 390)
                     m_ctx.close()
 
                     # Verify BROKER SESSION LOSS DETECTED minimizes to Sidebar Telemetry tray and restores cleanly
