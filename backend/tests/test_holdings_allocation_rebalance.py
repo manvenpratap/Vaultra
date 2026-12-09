@@ -4729,6 +4729,46 @@ class TestSIPFundNameResolution(unittest.TestCase):
         self.assertEqual(sigs["INF966L01689"]["action"], "REVIEW_OVERLAP")
         self.assertEqual(sigs["INF179K01CR2"]["action"], "SWITCH_DIRECT")
 
+    def test_smart_sip_bidirectional_peak_and_dip_rebalancing(self):
+        """Verify Smart SIP Auto-Rebalancer boosts dips, trims peaks, and reserves dry powder."""
+        import asyncio
+        from types import SimpleNamespace
+        from api.mf import (
+            ExecuteDipBoostRequest,
+            compute_dip_catcher_compounding,
+            execute_dip_boost,
+            get_smart_sip_market_condition,
+        )
+
+        comp = compute_dip_catcher_compounding(10000.0, 12.0, 5, volatility_pct=16.0, max_multiplier=1.50, dips_per_year=4, peak_throttle_multiplier=0.70, peaks_per_year=3)
+        self.assertGreater(comp["dry_powder_saved"], 0.0)
+        self.assertGreater(comp["wealth_delta"], 0.0)
+
+        peak_cond = asyncio.run(get_smart_sip_market_condition(test_nifty_change=2.5, test_rsi=72.0))
+        self.assertEqual(peak_cond["direction"], "THROTTLE")
+        self.assertEqual(peak_cond["recommended_action"], "DECREASE_ON_PEAK")
+        self.assertLess(peak_cond["active_multiplier"], 1.0)
+        self.assertGreater(peak_cond["dry_powder_pct"], 0.0)
+
+        dip_cond = asyncio.run(get_smart_sip_market_condition(test_nifty_change=-2.5, test_rsi=31.0))
+        self.assertEqual(dip_cond["direction"], "BOOST")
+        self.assertEqual(dip_cond["recommended_action"], "INCREASE_ON_DIP")
+        self.assertGreater(dip_cond["active_multiplier"], 1.0)
+
+        req_obj = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(portfolio_manager=None, orchestrator=None)))
+        trim_res = asyncio.run(execute_dip_boost(
+            ExecuteDipBoostRequest(
+                tradingsymbol="INF846K01EW2",
+                fund_name="UTI Nifty 50 Index Fund",
+                baseline_amount=10000.0,
+                boost_multiplier=0.70,
+                boosted_amount=7000.0,
+            ),
+            req_obj,
+        ))
+        self.assertEqual(trim_res["order_status"], "PEAK_THROTTLE_ARMED")
+        self.assertEqual(trim_res["dry_powder_reserved"], 3000.0)
+
 
 if __name__ == "__main__":
     unittest.main()

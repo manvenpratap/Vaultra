@@ -194,6 +194,7 @@ function AppInner() {
                   <Route path="stress" element={<Portfolio defaultTab="mf" mfSection="stress" />} />
                   <Route path="observations" element={<Portfolio defaultTab="mf" mfSection="observations" />} />
                   <Route path="sips" element={<Portfolio defaultTab="sips" mfSection="sips" />} />
+                  <Route path="dip-catcher" element={<Portfolio defaultTab="sips" mfSection="dip_catcher" />} />
                   <Route path="sweep" element={<Portfolio defaultTab="sips" mfSection="sweep" />} />
                   <Route path="swp" element={<Portfolio defaultTab="mf" mfSection="swp" />} />
                 </Route>

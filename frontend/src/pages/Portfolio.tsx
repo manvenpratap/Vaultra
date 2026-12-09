@@ -548,7 +548,7 @@ function MFStyleBoxMatrix({
 
 type PortfolioTab = 'holdings' | 'positions' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
 
-type MFSection = 'schemes' | 'profiles' | 'overlap' | 'stocks' | 'allocation' | 'mcap' | 'factors' | 'stress' | 'observations' | 'sips' | 'sweep' | 'swp';
+type MFSection = 'schemes' | 'profiles' | 'overlap' | 'stocks' | 'allocation' | 'mcap' | 'factors' | 'stress' | 'observations' | 'sips' | 'dip_catcher' | 'sweep' | 'swp';
 
 type AnalyzerSection = 'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings' | 'sankey';
 
@@ -2409,7 +2409,20 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
             </div>
           )}
 
-          {activeTab === 'sips' && mfSection !== 'sweep' && (
+          {activeTab === 'sips' && mfSection === 'dip_catcher' && (
+            <MFOverlapAnalyzer
+              accountId={selectedAccountId}
+              accounts={accounts}
+              sips={sips}
+              initialTab="smart_sip"
+              visibleTabs={['smart_sip']}
+              pageTitle="Auto-Rebalance SIPs (Dip & Peak)"
+              pageSubtitle="Bidirectional market-condition SIP engine: increase installments on dips and decrease on overbought peaks."
+              hideKpiStrip={true}
+            />
+          )}
+
+          {activeTab === 'sips' && mfSection !== 'sweep' && mfSection !== 'dip_catcher' && (
             <div className="glass-card portfolio-table-container">
               {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
               <div className="table-toolbar">
@@ -2514,7 +2527,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                       <GanttChart size={13} />
                     </button>
                   </div>
-                  <SectionHelpButton guideKey="mfSips" title="My SIPs & Dip-Catcher Guide" />
+                  <SectionHelpButton guideKey="mfSips" title="My SIPs Guide" />
                 </div>
               </div>
 
@@ -3068,20 +3081,6 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                 </div>
               )}
 
-              {mfSection === 'sips' && (
-                <div style={{ marginTop: '20px' }}>
-                  <MFOverlapAnalyzer
-                    accountId={selectedAccountId}
-                    accounts={accounts}
-                    sips={sips}
-                    initialTab="smart_sip"
-                    visibleTabs={['smart_sip']}
-                    pageTitle="Smart SIP Dip-Catcher"
-                    pageSubtitle="Automated opportunistic dip-buying rules and Smart SIP Sweep execution."
-                    hideKpiStrip={true}
-                  />
-                </div>
-              )}
             </div>
           )}
 

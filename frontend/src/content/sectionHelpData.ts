@@ -33,6 +33,7 @@ const EXACT_ROUTE_GUIDE_MAP: Record<string, string> = {
   '/mf/stress': 'mfStress',
   '/mf/observations': 'mfObservations',
   '/mf/sips': 'mfSips',
+  '/mf/dip-catcher': 'mfDipCatcher',
   '/mf/sweep': 'mfSweep',
   '/mf/swp': 'mfSwp',
   '/trading': 'trading',

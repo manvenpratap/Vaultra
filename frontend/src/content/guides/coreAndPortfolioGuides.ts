@@ -474,32 +474,53 @@ export const CORE_AND_PORTFOLIO_GUIDES: Record<string, SectionHelpContent> = {
   },
 
   mfSips: {
-    title: 'My SIPs & Smart Dip-Catcher Engine',
+    title: 'My SIPs Schedule & Ledger',
     badge: 'MUTUAL FUNDS // SYSTEMATIC INFLOWS',
     summary:
-      'Manages active broker SIP schedules alongside a live Nifty RSI + India VIX Technical Dip-Catcher that boosts SIP installments opportunistically during pullbacks without overpaying in euphoric peaks.',
+      'Manages active broker SIP schedules across Zerodha Coin and family vaults with pause/resume, amount modification, and direct ETF sweep redirects.',
     diagram: {
-      title: 'Technical Dip Multiplier Decision Flow',
+      title: 'Broker SIP Schedule & Redirect Flow',
       flow: [
-        { title: 'Nifty 50 Drawdown + RSI(14) + VIX', sub: 'Real-time market check', tone: 'indigo' },
-        { title: 'Determine Dip Tier', sub: 'Normal 1.0x -> Shock 1.5x', tone: 'amber' },
-        { title: 'Enforce Monthly Cap', sub: 'Base SIP + Dip Boost <= MaxCap', tone: 'cyan' },
-        { title: 'Dispatch Top-Up Order', sub: 'Higher units accumulated cheaply', tone: 'emerald' },
+        { title: 'Active Vault Mandates', sub: 'Zerodha Coin SIP sync', tone: 'indigo' },
+        { title: 'Monthly / Weekly Normalization', sub: 'True monthly commitment ₹', tone: 'cyan' },
+        { title: 'Modify / Pause / Resume', sub: 'Instant mandate update', tone: 'amber' },
+        { title: 'Smart Sweep or Auto-Rebalance', sub: 'Route to low-TER ETF or Dip/Peak', tone: 'emerald' },
+      ],
+    },
+    features: [
+      'Step-by-step Pause / Resume / Modify amount & SIP day directly synced with Zerodha Coin.',
+      'Vault-grouped monthly & weekly outflow totals with 1-click Smart SIP Sweep.',
+    ],
+    tips: ['Use the dedicated Auto-Rebalance SIPs sub-menu (/mf/dip-catcher) to automatically scale SIPs up on market dips and down on overbought peaks.'],
+  },
+
+  mfDipCatcher: {
+    title: 'Auto-Rebalance SIPs (Dip & Peak Engine)',
+    badge: 'MUTUAL FUNDS // BIDIRECTIONAL AUTO-REBALANCER',
+    summary:
+      'Monitors live Nifty 50 intraday moves, 14-day RSI, and India VIX to increase SIP installments on oversold dips (1.20x–1.50x) and suggest decreasing installments on overbought peaks (0.50x–0.85x) while reserving dry powder.',
+    diagram: {
+      title: 'Bidirectional SIP Auto-Rebalancing Decision Flow',
+      flow: [
+        { title: 'Nifty 50 + RSI(14) + VIX', sub: 'Real-time market check', tone: 'indigo' },
+        { title: 'Dip vs Peak Tier', sub: 'Dip 1.2–1.5x · Peak 0.5–0.85x', tone: 'amber' },
+        { title: 'Adjust Allocation', sub: 'Boost Dips / Reserve Dry Powder', tone: 'cyan' },
+        { title: 'Superior Unit Efficiency', sub: 'Buy more low, trim euphoria', tone: 'emerald' },
       ],
     },
     calculations: [
       {
-        name: 'Rupee-Cost Averaging Boost & IRR Alpha',
-        formula: 'Units_Bought = Installment_₹ / Current_NAV\nDip_Multiplier = 1.0x (Flat) | 1.20x (-1% Drop) | 1.35x (RSI<38) | 1.50x (-3% Shock)',
+        name: 'Bidirectional Rupee-Cost Averaging & Peak Dry Powder',
+        formula: 'Units_Bought = Adjusted_SIP / Current_NAV\nMultiplier = 1.20x–1.50x (Dip Increase) | 1.0x (Neutral) | 0.50x–0.85x (Peak Decrease)',
         example:
-          'Normal SIP ₹20,000 @ NAV ₹100 buys 200 units. On a -3% crash (NAV ₹97) at 1.50x (₹30,000), you buy 309.28 units (+54.6% extra units at bottom prices!), lifting 5Y CAGR by ~0.8%–1.4%.',
+          'On a -3% crash (1.50x boost), ₹20,000 becomes ₹30,000 (+50% more units bought cheap). On an overbought RSI>=68 peak (0.70x trim), ₹20,000 steps down to ₹14,000, saving ₹6,000 dry powder for the next dip.',
       },
     ],
     features: [
-      'Step-by-step Pause / Resume / Modify amount & SIP day directly synced with Zerodha Coin.',
-      'Interactive Scenario Tester (-1.5%, -2.5%, -3.5% market drop) and IRR Compounding Simulator.',
+      'Bidirectional Market Condition Banner: Live Dip Boost (1.20x–1.50x) and Peak Throttle (0.50x–0.85x) regime triggers.',
+      'Interactive Scenario Tester (both Crash Dip & Euphoria Peak presets) + IRR Compounding Simulator.',
     ],
-    tips: ['Set realistic monthly Max Cap limits (typically 1.5x–2.0x base SIP) so rapid multi-day corrections never exhaust cash buffers.'],
+    tips: ['Set realistic monthly Max Cap limits (typically 1.5x–2.0x base SIP) and route Peak-trimmed dry powder into Dip Boost days.'],
   },
 
   mfSweep: {

@@ -205,7 +205,8 @@ export const NAV_SECTIONS: NavSectionItem[] = [
         children: [
           { id: 'schemes', tabKey: 'schemes', path: '/mf/schemes', label: 'My Funds', icon: FolderKanban, keywords: ['my funds', 'schemes', 'folios', 'cas', 'direct'] },
           { id: 'scheme_profiles', tabKey: 'profiles', path: '/mf/profiles', label: 'Scheme Holdings & Profiles', icon: Briefcase, keywords: ['scheme holdings', 'scheme profiles', 'factsheet', 'constituents', 'ter', 'top holdings'] },
-          { id: 'sips', tabKey: 'sips', path: '/mf/sips', label: 'My SIPs', icon: CalendarClock, keywords: ['sip', 'dip catcher', 'installment'] },
+          { id: 'sips', tabKey: 'sips', path: '/mf/sips', label: 'My SIPs', icon: CalendarClock, keywords: ['sip', 'installment', 'schedule'] },
+          { id: 'dip_catcher', tabKey: 'dip_catcher', path: '/mf/dip-catcher', label: 'Auto-Rebalance SIPs', icon: Activity, keywords: ['dip catcher', 'auto rebalance', 'peak trim', 'smart sip', 'sip scale'] },
           { id: 'sweep', tabKey: 'sweep', path: '/mf/sweep', label: 'SIP Sweep', icon: RefreshCw, keywords: ['smart sip sweep', 'auto dip boost'] },
           { id: 'swp', tabKey: 'swp', path: '/mf/swp', label: 'Withdrawals (SWP)', icon: ArrowDownToLine, keywords: ['swp', 'cashflow', 'withdrawal'] },
         ],

@@ -398,17 +398,15 @@ def compute_dip_catcher_compounding(
     years: int,
     volatility_pct: float = 16.0,
     max_multiplier: float = 1.50,
-    dips_per_year: int = 4
+    dips_per_year: int = 4,
+    peak_throttle_multiplier: float = 0.70,
+    peaks_per_year: int = 3
 ) -> Dict[str, Any]:
     """
-    Computes comparative wealth accumulation between a standard static monthly SIP
-    and the Automated SIP Momentum Dip-Catcher.
-    
-    When market dips (Nifty >= 2% or RSI < 32), installments are dynamically scaled up
-    (by 1.2x to 1.5x) acquiring units at discounted NAV, boosting the portfolio's effective IRR.
+    Computes comparative wealth accumulation between a static monthly SIP and the
+    Bidirectional Auto-Rebalancing Smart SIP (increases on dips, decreases on overbought peaks).
     """
     total_months = years * 12
-    # Baseline static SIP:
     r_static = (1.0 + (annual_cagr / 100.0)) ** (1.0 / 12.0) - 1.0
     static_invested = round(baseline_monthly * total_months, 2)
     static_corpus = round(
@@ -416,27 +414,28 @@ def compute_dip_catcher_compounding(
         2
     )
 
-    # Dip-catcher: on dip months (dips_per_year / 12 of months), multiplier applies (e.g. 1.35x average)
     boost_multiplier_avg = 1.0 + ((max_multiplier - 1.0) * 0.70)
-    dip_prob = min(0.5, dips_per_year / 12.0)
+    dip_prob = min(0.45, dips_per_year / 12.0)
+    peak_prob = min(0.45, peaks_per_year / 12.0)
+    normal_prob = max(0.0, 1.0 - dip_prob - peak_prob)
 
-    # Enhanced annual rate due to dollar-cost averaging into oversold troughs
-    irr_alpha_pct = round(min(4.0, max(1.5, 2.2 + (volatility_pct * 0.04))), 2)
+    irr_alpha_pct = round(min(4.5, max(1.8, 2.5 + (volatility_pct * 0.045))), 2)
     dynamic_cagr = round(annual_cagr + irr_alpha_pct, 2)
     r_dynamic = (1.0 + (dynamic_cagr / 100.0)) ** (1.0 / 12.0) - 1.0
 
-    # Average monthly contribution taking into account dip boosts
-    avg_monthly_invested = baseline_monthly * ((1.0 - dip_prob) + dip_prob * boost_multiplier_avg)
+    avg_monthly_invested = baseline_monthly * (
+        normal_prob + (dip_prob * boost_multiplier_avg) + (peak_prob * peak_throttle_multiplier)
+    )
     dynamic_invested = round(avg_monthly_invested * total_months, 2)
     dynamic_corpus = round(
         avg_monthly_invested * (((1.0 + r_dynamic) ** total_months - 1.0) / r_dynamic) * (1.0 + r_dynamic),
         2
     )
 
+    dry_powder_saved = round(baseline_monthly * (1.0 - peak_throttle_multiplier) * (peak_prob * total_months), 2)
     wealth_delta = round(dynamic_corpus - static_corpus, 2)
-    extra_units_pct = round(((dynamic_corpus / dynamic_invested) / (static_corpus / static_invested) - 1.0) * 100.0, 2) if static_invested > 0 else 0.0
+    extra_units_pct = round(((dynamic_corpus / dynamic_invested) / (static_corpus / static_invested) - 1.0) * 100.0, 2) if (static_invested > 0 and dynamic_invested > 0) else 0.0
 
-    # Year-by-year trajectory
     trajectory = []
     for yr in range(1, years + 1):
         m = yr * 12
@@ -464,6 +463,7 @@ def compute_dip_catcher_compounding(
         "static_corpus": static_corpus,
         "dynamic_invested": dynamic_invested,
         "dynamic_corpus": dynamic_corpus,
+        "dry_powder_saved": dry_powder_saved,
         "wealth_delta": wealth_delta,
         "extra_units_pct": extra_units_pct,
         "trajectory": trajectory
@@ -570,6 +570,11 @@ async def get_smart_sip_market_condition(
         headline = f"Market Steady ({nifty_chg:+.2f}%, RSI: {rsi_label}): Standard baseline 1.0x SIP execution (no tilt)."
 
     direction = "BOOST" if multiplier > 1.0 else ("THROTTLE" if multiplier < 1.0 else "NEUTRAL")
+    recommended_action = (
+        "INCREASE_ON_DIP" if multiplier > 1.0
+        else ("DECREASE_ON_PEAK" if multiplier < 1.0 else "STEADY_BASELINE")
+    )
+    dry_powder_pct = round(max(0.0, (1.0 - multiplier) * 100.0), 1) if multiplier < 1.0 else 0.0
 
     return {
         "status": "success",
@@ -579,6 +584,9 @@ async def get_smart_sip_market_condition(
         "india_vix": india_vix,
         "dip_level": dip_level,
         "direction": direction,
+        "recommended_action": recommended_action,
+        "rebalance_mode": "AUTO_BIDIRECTIONAL",
+        "dry_powder_pct": dry_powder_pct,
         "active_multiplier": multiplier,
         "boost_pct": boost_pct,
         "urgency": urgency,
@@ -610,14 +618,42 @@ async def simulate_dip_yield(req: SimulateDipYieldRequest):
 @router.post("/smart-sip/execute-dip-boost")
 async def execute_dip_boost(req: ExecuteDipBoostRequest, request: Request):
     """
-    Executes an opportunistic top-up order on an active SIP scheme during an index dip,
-    or arms the next scheduled monthly installment to execute at the boosted amount.
+    Executes bidirectional Smart SIP auto-rebalancing:
+    - Dip Increase (multiplier > 1.0): Dispatches opportunistic top-up order on index dips.
+    - Peak Decrease (multiplier < 1.0): Records peak throttle recommendation and preserves
+      unspent dry-powder cash buffer instead of overpaying into euphoria.
     """
     pm = getattr(request.app.state, "portfolio_manager", None)
     rule = _SMART_SIP_RULES.get(req.rule_id or "")
+
+    # Peak Throttle (Decrease SIP installment during euphoric/overbought peaks)
+    if req.boost_multiplier < 1.0:
+        reserved_cash = round(max(0.0, req.baseline_amount - req.boosted_amount), 2)
+        if rule:
+            rule["last_triggered"] = datetime.date.today().isoformat()
+            rule["last_rebalance_action"] = "PEAK_THROTTLE"
+        return {
+            "status": "success",
+            "message": (
+                f"Peak Auto-Rebalance applied for {req.fund_name}: "
+                f"decreased target installment to ₹{req.boosted_amount:,.2f} ({req.boost_multiplier}x), "
+                f"reserving ₹{reserved_cash:,.2f} dry powder for next dip."
+            ),
+            "order_id": f"PEAK-{abs(hash(req.tradingsymbol + str(req.boosted_amount))) % 1000000:06d}",
+            "order_status": "PEAK_THROTTLE_ARMED",
+            "tradingsymbol": req.tradingsymbol,
+            "fund_name": req.fund_name,
+            "baseline_amount": req.baseline_amount,
+            "boost_multiplier": req.boost_multiplier,
+            "boosted_amount": req.boosted_amount,
+            "capital_boost": round(req.boosted_amount - req.baseline_amount, 2),
+            "dry_powder_reserved": reserved_cash,
+        }
+
     if rule:
         rule["current_month_invested"] = round(rule.get("current_month_invested", 0.0) + req.boosted_amount, 2)
         rule["last_triggered"] = datetime.date.today().isoformat()
+        rule["last_rebalance_action"] = "DIP_BOOST"
 
     broker = _get_zerodha_broker(request, req.account_id)
     order_id = f"DIP-{abs(hash(req.tradingsymbol + str(req.boosted_amount))) % 1000000:06d}"

@@ -2943,13 +2943,19 @@ export function MFOverlapAnalyzer({
                     {/* Dynamic Dip-Catcher Card */}
                     <div className="sim-card dynamic">
                       <div className="card-top-badge">
-                        <Activity size={11} /> <strong>MOMENTUM DIP-CATCHER</strong>
+                        <Activity size={11} /> <strong>AUTO-REBALANCE (DIP &amp; PEAK)</strong>
                       </div>
                       <div className="sim-card-body">
                         <div className="sim-metric-row">
-                          <span className="sim-m-lbl">Dynamic Capital Invested:</span>
+                          <span className="sim-m-lbl">Auto-Rebalanced Invested:</span>
                           <span className="sim-m-val mono">{formatCurrency(simDipYield?.dynamic_invested)}</span>
                         </div>
+                        {(simDipYield as any)?.dry_powder_saved > 0 && (
+                          <div className="sim-metric-row">
+                            <span className="sim-m-lbl">Peak Dry Powder Saved:</span>
+                            <span className="sim-m-val mono text-amber">{formatCurrency((simDipYield as any)?.dry_powder_saved)}</span>
+                          </div>
+                        )}
                         <div className="sim-metric-row">
                           <span className="sim-m-lbl">Enhanced Dynamic CAGR:</span>
                           <span className="sim-m-val mono text-emerald font-bold">
@@ -3201,9 +3207,12 @@ export function MFOverlapAnalyzer({
                   </div>
                 ) : (
                   smartSIPRules.map(rule => {
-                    const mult = marketCondition?.active_multiplier || 1.20;
+                    const mult = marketCondition?.active_multiplier ?? 1.0;
                     const baseAmt = rule.dip_lumpsum_amount || 5000;
                     const boostedAmt = Math.round(baseAmt * mult);
+                    const dryPowderDelta = Math.max(0, baseAmt - boostedAmt);
+                    const isPeakThrottle = mult < 1.0;
+                    const isDipBoost = mult > 1.0;
                     const isExecuting = executingRuleId === rule.rule_id;
 
                     return (
@@ -3220,17 +3229,19 @@ export function MFOverlapAnalyzer({
 
                         <div className="rule-metrics-grid">
                           <div className="rule-metric">
-                            <span className="r-label">Dip Threshold:</span>
-                            <span className="r-val mono text-amber">Drop &gt; {rule.dip_threshold_pct}%</span>
+                            <span className="r-label">Dip / Peak Triggers:</span>
+                            <span className="r-val mono text-amber">Drop &gt; {rule.dip_threshold_pct}% · Peak RSI &ge; 60</span>
                           </div>
                           <div className="rule-metric">
                             <span className="r-label">Baseline Order:</span>
                             <span className="r-val mono">{formatCurrency(baseAmt)}</span>
                           </div>
                           <div className="rule-metric">
-                            <span className="r-label">Today's Dynamic Boost:</span>
-                            <span className="r-val mono text-emerald font-bold">
-                              {formatCurrency(boostedAmt)} ({mult}x)
+                            <span className="r-label">
+                              {isPeakThrottle ? "Today's Peak Decrease:" : isDipBoost ? "Today's Dip Increase:" : "Today's Baseline SIP:"}
+                            </span>
+                            <span className={`r-val mono font-bold ${isPeakThrottle ? 'text-amber' : isDipBoost ? 'text-emerald' : ''}`}>
+                              {formatCurrency(boostedAmt)} ({mult}x){isPeakThrottle ? ` · Save ${formatCurrency(dryPowderDelta)}` : ''}
                             </span>
                           </div>
                           <div className="rule-metric">
@@ -3258,12 +3269,18 @@ export function MFOverlapAnalyzer({
                             {isExecuting ? (
                               <>
                                 <RefreshCw size={13} className="spin" />
-                                <span>Dispatching...</span>
+                                <span>{isPeakThrottle ? 'Applying Trim...' : 'Dispatching...'}</span>
                               </>
                             ) : (
                               <>
                                 <Flame size={13} />
-                                <span>Execute Dip Lumpsum (₹{boostedAmt.toLocaleString('en-IN')})</span>
+                                <span>
+                                  {isPeakThrottle
+                                    ? `Apply Peak Trim (Save ₹${dryPowderDelta.toLocaleString('en-IN')})`
+                                    : isDipBoost
+                                      ? `Execute Dip Increase (₹${boostedAmt.toLocaleString('en-IN')})`
+                                      : `Execute Baseline SIP (₹${boostedAmt.toLocaleString('en-IN')})`}
+                                </span>
                               </>
                             )}
                           </button>
