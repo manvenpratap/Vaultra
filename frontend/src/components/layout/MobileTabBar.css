@@ -161,14 +161,22 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.35);
+    background: rgba(6, 8, 14, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     z-index: 998;
+    animation: mobileArcFadeIn 0.18s ease-out;
+  }
+
+  @keyframes mobileArcFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
   .mobile-quick-arc {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 8px;
     position: fixed;
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
@@ -176,6 +184,7 @@
     right: 14px;
     z-index: 999;
     pointer-events: auto;
+    animation: mobileArcFadeIn 0.18s ease-out;
   }
 
   .mobile-arc-pill {

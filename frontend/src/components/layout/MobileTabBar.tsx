@@ -23,8 +23,6 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
   }, [pathname]);
 
   const disconnectedCount = accounts.filter((a) => String(a.status || '').toLowerCase() !== 'connected').length;
-  const leftTabs = NAV_SECTIONS.slice(0, 2);
-  const rightTabs = NAV_SECTIONS.slice(2);
 
   const renderTab = (section: (typeof NAV_SECTIONS)[number]) => {
     const Icon = section.icon;
@@ -118,7 +116,7 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
 
       <nav className="mobile-tab-bar" aria-label="Mobile Navigation">
         <div className="mobile-tab-dock">
-          {leftTabs.map(renderTab)}
+          {NAV_SECTIONS.map(renderTab)}
 
           <button
             type="button"
@@ -130,8 +128,6 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
           >
             {arcOpen ? <X size={19} /> : <Plus size={20} />}
           </button>
-
-          {rightTabs.map(renderTab)}
         </div>
       </nav>
     </>

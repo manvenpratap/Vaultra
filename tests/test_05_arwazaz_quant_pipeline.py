@@ -93,6 +93,18 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                             "() => document.documentElement.scrollWidth - window.innerWidth"
                         )
                         self.assertLessEqual(overflow, 2, f"Horizontal overflow on mobile {route}: {overflow}px")
+                    # Verify mobile + button is on the right-hand side and opens fade-out backdrop + sub-menu
+                    cta_box = m_page.locator(".mobile-center-cta").bounding_box()
+                    last_tab_box = m_page.locator(".mobile-tab-item").last.bounding_box()
+                    self.assertIsNotNone(cta_box)
+                    self.assertIsNotNone(last_tab_box)
+                    self.assertGreater(cta_box["x"], last_tab_box["x"])
+                    m_page.locator(".mobile-center-cta").click()
+                    m_page.wait_for_selector(".mobile-arc-backdrop", timeout=3000)
+                    m_page.wait_for_selector(".mobile-quick-arc", timeout=3000)
+                    m_page.locator(".mobile-arc-backdrop").click(position={"x": 20, "y": 20})
+                    m_page.wait_for_timeout(150)
+                    self.assertEqual(m_page.locator(".mobile-arc-backdrop").count(), 0)
                     m_ctx.close()
 
                     # Verify BROKER SESSION LOSS DETECTED minimizes to Sidebar Telemetry tray and restores cleanly
