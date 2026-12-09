@@ -129,6 +129,14 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     a_page.wait_for_selector(f'img[src="{tiny_png}"]', timeout=10000)
                     self.assertGreaterEqual(a_page.locator(".vaultra-avatar-broker-badge").count(), 1)
 
+                    # Verify delayed hover popover on .vaultra-account-avatar (>300ms) and Escape dismissal
+                    a_page.locator(".vaultra-account-avatar").first.hover()
+                    a_page.wait_for_selector('[role="tooltip"]', timeout=2000)
+                    self.assertIn("MainVault", a_page.locator('[role="tooltip"]').inner_text())
+                    a_page.keyboard.press("Escape")
+                    a_page.wait_for_timeout(150)
+                    self.assertEqual(a_page.locator('[role="tooltip"]').count(), 0)
+
                     # Verify editing account name & saving succeeds even when broker connection is not verified
                     saved_payloads = []
                     a_page.route(
@@ -156,6 +164,46 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     self.assertEqual(saved_payloads[0].get("label"), "RenamedVault")
                     self.assertEqual(saved_payloads[0].get("avatar_url"), tiny_png)
                     assert_no_critical_errors(a_page)
+
+                    # Verify /portfolio/holdings and /mf/schemes render AccountAvatar without horizontal clipping
+                    def _handle_portfolio(route):
+                        url = route.request.url
+                        if "/portfolio/holdings" in url:
+                            body = '[{"symbol":"INFY","tradingsymbol":"INFY","exchange":"NSE","qty":10,"quantity":10,"avgPrice":1500,"average_price":1500,"ltp":1600,"last_price":1600,"pnl":1000,"day_change_percentage":1.2,"accountId":"acc1","account_id":"acc1","broker":"zerodha"}]'
+                        elif "/portfolio/mf-holdings" in url:
+                            body = '[{"fund":"Parag Parikh Flexi Cap Fund","folio":"123456","qty":100,"quantity":100,"avgPrice":60,"average_price":60,"ltp":75,"last_price":75,"pnl":1500,"accountId":"acc1","account_id":"acc1","broker":"zerodha"}]'
+                        elif "/portfolio/summary" in url or "/portfolio/mf-conviction" in url:
+                            body = "{}"
+                        else:
+                            body = "[]"
+                        route.fulfill(status=200, content_type="application/json", body=body)
+
+                    a_page.route("**/api/portfolio/**", _handle_portfolio)
+                    for route in ["/portfolio/holdings", "/mf/schemes"]:
+                        a_page.goto(f"{base_url}{route}", wait_until="domcontentloaded", timeout=20000)
+                        a_page.wait_for_selector(f'img[src="{tiny_png}"]', timeout=10000)
+                        clip_check = a_page.evaluate(
+                            """() => Array.from(document.querySelectorAll('.vaultra-account-avatar')).map(el => {
+                                const img = el.querySelector('img');
+                                const r = img ? img.getBoundingClientRect() : el.getBoundingClientRect();
+                                const cs = getComputedStyle(el);
+                                return {
+                                    ow: el.offsetWidth,
+                                    oh: el.offsetHeight,
+                                    pl: parseFloat(cs.paddingLeft),
+                                    pr: parseFloat(cs.paddingRight),
+                                    iw: r.width,
+                                    ih: r.height,
+                                };
+                            })"""
+                        )
+                        self.assertGreaterEqual(len(clip_check), 1)
+                        for box in clip_check:
+                            self.assertEqual(box["pl"], 0.0, f"Unexpected left padding on {route}: {box}")
+                            self.assertEqual(box["pr"], 0.0, f"Unexpected right padding on {route}: {box}")
+                            self.assertLessEqual(abs(box["ow"] - box["oh"]), 1, f"Avatar squished on {route}: {box}")
+                            self.assertLessEqual(abs(box["iw"] - box["ih"]), 1, f"Avatar image clipped on {route}: {box}")
+                        assert_no_critical_errors(a_page)
                     a_ctx.close()
                 finally:
                     browser.close()

@@ -9,7 +9,6 @@ import {
 import { InstrumentDetailsModal } from '../research/InstrumentDetailsModal';
 import { convertPosition, analyzeSymbolAI } from '../../utils/api';
 import { EmptyState, LoadingState, NoSearchResults } from '../common/StateView';
-import { BrokerLogo } from '../accounts/BrokerLogo';
 import { AccountAvatar } from '../common/AccountAvatar';
 import { InstrumentLogo } from '../common/InstrumentLogo';
 import { useAppModal } from '../../context/AppModalContext';
@@ -916,10 +915,8 @@ export function PortfolioTable({
                               broker={brokerName}
                               size={24}
                               rounded="md"
-                              className="account-avatar-mini"
                             />
                             <span className="account-vault-label" title={getAccountLabel(accId)}>{getAccountLabel(accId)}</span>
-                            <BrokerLogo broker={brokerName} size="sm" />
                           </div>
                         </div>
                       </td>
@@ -1464,7 +1461,7 @@ export function PortfolioTable({
                     </span>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-                        <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
+                        <AccountAvatar account={accounts.find(a => a.id === accId || a.userId === accId)} label={getAccountLabel(accId)} broker={getAccountBroker(accId)} size={20} />
                         <span className="mobile-account-title" title={getAccountLabel(accId)}>{getAccountLabel(accId)}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -1733,7 +1730,7 @@ export function PortfolioTable({
                         return (
                           <div key={idx} className="mobile-vault-breakdown-row">
                             <span className="breakdown-vault-name" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                              <BrokerLogo broker={getAccountBroker(itAcc)} size="xs" />
+                              <AccountAvatar account={accounts.find(a => a.id === itAcc || a.userId === itAcc)} label={getAccountLabel(itAcc)} broker={getAccountBroker(itAcc)} size={18} />
                               <span>{getAccountLabel(itAcc)}</span>
                             </span>
                             <span className="mono">{itQty} @ {formatCurrency(itAvg)}</span>

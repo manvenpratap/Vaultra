@@ -15,7 +15,8 @@ import {
   ArrowRight,
   Info
 } from 'lucide-react';
-import { BrokerLogo } from '../accounts/BrokerLogo';
+import { AccountAvatar } from './AccountAvatar';
+import { useAccounts } from '../../hooks/useAccounts';
 import { formatCurrency } from '../../utils/formatters';
 import './OrderPreFlightModal.css';
 
@@ -109,6 +110,7 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
   onConfirm,
   onCancel
 }) => {
+  const { accounts } = useAccounts();
   const [holdProgress, setHoldProgress] = useState<number>(0);
   const [isHolding, setIsHolding] = useState<boolean>(false);
   const holdRafRef = useRef<number | null>(null);
@@ -510,7 +512,7 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
                       <tr key={alloc.accountId}>
                         <td>
                           <div className="alloc-account-cell">
-                            <BrokerLogo broker={alloc.broker} size="xs" />
+                            <AccountAvatar account={accounts.find(a => a.id === alloc.accountId || a.userId === alloc.accountId)} label={alloc.label} broker={alloc.broker} size={20} />
                             <span className="alloc-account-name">{alloc.label}</span>
                             <span className="alloc-account-id mono">({alloc.accountId})</span>
                           </div>

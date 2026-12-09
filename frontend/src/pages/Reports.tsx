@@ -17,7 +17,7 @@ import {
 import { usePortfolioScope, filterByExecutionFilter } from '../context/PortfolioScopeContext';
 import { useQuickTrade } from '../context/QuickTradeContext';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
-import { BrokerLogo } from '../components/accounts/BrokerLogo';
+import { AccountAvatar } from '../components/common/AccountAvatar';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
 import {
@@ -2783,7 +2783,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                           <div key={idx} className="glass-card" style={{ padding: '24px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <BrokerLogo broker={m.broker} size="sm" />
+                                <AccountAvatar account={accounts.find(a => a.id === m.account_id || a.id === m.accountId || a.userId === m.user_id || a.userId === m.userId || a.broker === m.broker)} label={m.account_label || m.account_id || 'Vault'} broker={m.broker} size={24} />
                                 <span style={{ fontSize: 15, color: 'var(--text-primary)', fontWeight: 700 }}>Vault</span>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -3014,7 +3014,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                           className={`harvest-account-pill ${harvestAccountFilter === acc.account_id ? 'active' : ''}`}
                           onClick={() => setHarvestAccountFilter(acc.account_id)}
                         >
-                          <BrokerLogo broker={acc.broker} size="xs" />
+                          <AccountAvatar account={accounts.find(a => a.id === acc.account_id || a.userId === acc.account_id)} label={acc.account_label} broker={acc.broker} size={18} />
                           <span>{acc.account_label}</span>
                           <span className="pill-badge">{acc.eligible_lots_count}</span>
                         </button>
@@ -3257,7 +3257,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 <tr key={acc.account_id}>
                                   <td>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                      <BrokerLogo broker={acc.broker} size="sm" />
+                                      <AccountAvatar account={accounts.find(a => a.id === acc.account_id || a.userId === acc.account_id)} label={acc.account_label} broker={acc.broker} size={24} />
                                       <div>
                                         <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '13.5px' }}>
                                           {acc.account_label}
@@ -3444,7 +3444,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                               {/* Card Header */}
                               <div className="harvest-account-card-header">
                                 <div className="harvest-account-info">
-                                  <BrokerLogo broker={acc.broker} size="md" />
+                                  <AccountAvatar account={accounts.find(a => a.id === acc.account_id || a.userId === acc.account_id)} label={acc.account_label} broker={acc.broker} size={32} />
                                   <div className="harvest-account-name-group">
                                     <span className="harvest-account-title">{acc.account_label}</span>
                                     <span className="harvest-account-sub">
@@ -3844,7 +3844,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                             <span className="mono bold" style={{ color: 'var(--text-primary)', fontSize: lotsDensity === 'compact' ? '13px' : '14px' }}>
                                               {opp.symbol}
                                             </span>
-                                            <BrokerLogo broker={opp.broker} size="xs" />
+                                            <AccountAvatar account={accounts.find(a => a.id === opp.account_id || a.userId === opp.account_id)} label={opp.account_label || opp.account_id} broker={opp.broker} size={18} />
                                             <span style={{
                                               fontSize: '10.5px',
                                               fontWeight: 700,
@@ -4036,7 +4036,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                           )}
                                         </button>
                                         <span className="mobile-card-symbol">{opp.symbol}</span>
-                                        <BrokerLogo broker={opp.broker} size="xs" />
+                                        <AccountAvatar account={accounts.find(a => a.id === opp.account_id || a.userId === opp.account_id)} label={opp.account_label || opp.account_id} broker={opp.broker} size={18} />
                                         <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-accent-hi)', background: 'rgba(99, 102, 241, 0.15)', padding: '1px 5px', borderRadius: '3px' }}>
                                           {opp.account_label || opp.account_id}
                                         </span>
@@ -4569,7 +4569,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 </td>
                                 <td>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <BrokerLogo broker={h.broker} size="xs" />
+                                    <AccountAvatar account={accounts.find(a => a.id === h.account_id || a.userId === h.account_id)} label={h.account_id} broker={h.broker} size={18} />
                                     <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{h.account_id}</span>
                                   </div>
                                 </td>
@@ -4741,7 +4741,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                               <td className="mono bold" style={{ padding: '10px' }}>{evt.symbol}</td>
                               <td style={{ padding: '10px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <BrokerLogo broker={evt.broker} size="xs" />
+                                  <AccountAvatar account={accounts.find(a => a.id === evt.account_id || a.userId === evt.account_id)} label={evt.account_id} broker={evt.broker} size={18} />
                                   <span className="mono" style={{ fontSize: '11px' }}>{evt.account_id}</span>
                                 </div>
                               </td>

@@ -12,7 +12,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency, formatPercent, getPnlClass, getMonthlySipEquivalent, getFrequencySuffix, resolveSipFundDisplay } from '../../utils/formatters';
 import { PortfolioSummary, Holding, MFHolding, SIPItem, OpenOrder, Position, Account, MarginInfo } from '../../types';
-import { BrokerLogo } from '../accounts/BrokerLogo';
+import { AccountAvatar } from '../common/AccountAvatar';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 
 export type DrawerType =
@@ -299,7 +299,7 @@ function ActiveVaultsPanel({ accounts, margins }: { accounts: Account[]; margins
               <div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{acc.label}</div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                  <BrokerLogo broker={acc.broker} size="xs" />
+                  <AccountAvatar account={acc} size={20} />
                   <span className="mono">{acc.userId}</span>
                 </div>
               </div>
@@ -574,7 +574,7 @@ function AccountDetailPanel({ account, margin }: { account: Account; margin?: Ma
           <div>
             <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)' }}>{account.label}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: 4 }}>
-              <BrokerLogo broker={account.broker} size="xs" />
+              <AccountAvatar account={account} size={24} />
               <span className="mono">{account.userId}</span>
             </div>
           </div>

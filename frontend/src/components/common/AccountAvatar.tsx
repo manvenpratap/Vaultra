@@ -1,4 +1,5 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Account } from '../../types';
 import { BrokerLogo } from '../accounts/BrokerLogo';
 
@@ -12,6 +13,7 @@ interface AccountAvatarProps {
   size?: number;
   rounded?: 'full' | 'md';
   showBrokerBadge?: boolean;
+  showHoverDetails?: boolean;
   className?: string;
   style?: React.CSSProperties;
   title?: string;
@@ -20,7 +22,7 @@ interface AccountAvatarProps {
 /**
  * Displays a personalized profile photo for a family vault account,
  * gracefully falling back to a broker-tinted initial badge, with an
- * optional corner broker logo badge.
+ * optional corner broker logo badge and delayed hover details popover.
  */
 export const AccountAvatar = memo(function AccountAvatar({
   account,
@@ -28,8 +30,9 @@ export const AccountAvatar = memo(function AccountAvatar({
   broker,
   avatarUrl,
   size = 24,
-  rounded = 'full',
+  rounded = 'md',
   showBrokerBadge = true,
+  showHoverDetails = true,
   className = '',
   style,
   title,
@@ -43,7 +46,67 @@ export const AccountAvatar = memo(function AccountAvatar({
   const borderRadius = rounded === 'full' ? '50%' : `${Math.max(6, Math.round(size * 0.28))}px`;
   const fontSize = Math.max(9, Math.round(size * 0.44));
   const hasBadge = showBrokerBadge && (resolvedBroker === 'ZERODHA' || resolvedBroker === 'UPSTOX');
-  const badgeScale = size <= 18 ? 0.58 : size <= 26 ? 0.68 : 0.78;
+  const badgeScale = size <= 18 ? 0.56 : size <= 26 ? 0.66 : 0.78;
+
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+  const leaveTimerRef = useRef<number | null>(null);
+  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
+
+  const clearTimers = () => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => clearTimers();
+  }, []);
+
+  useEffect(() => {
+    if (!popoverPos) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPopoverPos(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [popoverPos]);
+
+  const handleMouseEnter = () => {
+    if (!showHoverDetails) return;
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    hoverTimerRef.current = window.setTimeout(() => {
+      const rect = anchorRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const top = rect.bottom + 8 + 110 > window.innerHeight ? Math.max(8, rect.top - 108) : rect.bottom + 8;
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - 248);
+      setPopoverPos({ top, left });
+    }, 300);
+  };
+
+  const handleMouseLeave = () => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    leaveTimerRef.current = window.setTimeout(() => {
+      setPopoverPos(null);
+    }, 120);
+  };
+
+  const userId = account?.userId || account?.user_id || '';
+  const statusStr = account?.status;
+  const allocPct = account?.holdingsAllocationPct !== undefined
+    ? account.holdingsAllocationPct
+    : (account?.allocationWeight !== undefined ? Number((account.allocationWeight * 100).toFixed(1)) : undefined);
 
   const innerStyle: React.CSSProperties = {
     width: `${size}px`,
@@ -66,7 +129,12 @@ export const AccountAvatar = memo(function AccountAvatar({
 
   return (
     <span
+      ref={anchorRef}
       className={`vaultra-account-avatar ${className}`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onFocus={handleMouseEnter}
+      onBlur={handleMouseLeave}
       style={{
         position: 'relative',
         display: 'inline-flex',
@@ -75,9 +143,11 @@ export const AccountAvatar = memo(function AccountAvatar({
         minWidth: `${size}px`,
         minHeight: `${size}px`,
         flexShrink: 0,
+        padding: 0,
+        boxSizing: 'border-box',
         ...style,
       }}
-      title={title || resolvedLabel}
+      title={showHoverDetails ? undefined : (title || resolvedLabel)}
     >
       <span style={innerStyle}>
         {resolvedPhoto ? (
@@ -101,8 +171,8 @@ export const AccountAvatar = memo(function AccountAvatar({
           className="vaultra-avatar-broker-badge"
           style={{
             position: 'absolute',
-            right: '-4px',
-            bottom: '-4px',
+            right: '-2px',
+            bottom: '-2px',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -118,6 +188,54 @@ export const AccountAvatar = memo(function AccountAvatar({
         >
           <BrokerLogo broker={resolvedBroker} size="xs" />
         </span>
+      )}
+      {popoverPos && typeof document !== 'undefined' && createPortal(
+        <div
+          role="tooltip"
+          style={{
+            position: 'fixed',
+            top: `${popoverPos.top}px`,
+            left: `${popoverPos.left}px`,
+            zIndex: 9999,
+            minWidth: '210px',
+            maxWidth: '250px',
+            padding: '10px 12px',
+            borderRadius: '10px',
+            border: '1px solid var(--border-subtle, rgba(255,255,255,0.14))',
+            background: 'var(--bg-primary, #111322)',
+            color: 'var(--text-primary, #f8fafc)',
+            boxShadow: '0 12px 30px rgba(0, 0, 0, 0.38)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            pointerEvents: 'none',
+          }}
+        >
+          <AccountAvatar
+            account={account}
+            label={resolvedLabel}
+            broker={resolvedBroker}
+            avatarUrl={resolvedPhoto}
+            size={32}
+            rounded="md"
+            showBrokerBadge={true}
+            showHoverDetails={false}
+          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+            <strong style={{ fontSize: '12.5px', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {resolvedLabel}
+            </strong>
+            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary, #94a3b8)' }}>
+              {resolvedBroker || 'VAULT'}{userId ? ` · ${userId}` : ''}
+            </span>
+            {(statusStr || allocPct !== undefined) && (
+              <span className="mono" style={{ fontSize: '10.5px', color: statusStr === 'connected' ? 'var(--profit-green, #10b981)' : 'var(--text-muted, #94a3b8)' }}>
+                {statusStr ? statusStr.toUpperCase() : ''}{statusStr && allocPct !== undefined ? ' · ' : ''}{allocPct !== undefined ? `${allocPct}% Alloc` : ''}
+              </span>
+            )}
+          </div>
+        </div>,
+        document.body
       )}
     </span>
   );

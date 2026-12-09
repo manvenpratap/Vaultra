@@ -15,7 +15,7 @@ import { GTTManager } from '../components/trading/GTTManager';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
-import { BrokerLogo } from '../components/accounts/BrokerLogo';
+import { AccountAvatar } from '../components/common/AccountAvatar';
 import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
@@ -1374,7 +1374,7 @@ export function Trading({ section }: TradingProps = {}) {
 
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
+                          <AccountAvatar account={accountsList.find(a => a.id === ord.accountId || a.userId === ord.accountId)} label={ord.accountId || accountsList[0]?.label || '-'} broker={ord.broker || 'ZERODHA'} size={18} />
                           <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                             {ord.accountId || accountsList[0]?.id || '-'}
                           </span>

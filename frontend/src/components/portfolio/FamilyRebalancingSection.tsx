@@ -17,7 +17,7 @@ import {
   Orbit
 } from 'lucide-react';
 import { Account } from '../../types';
-import { BrokerLogo } from '../accounts/BrokerLogo';
+import { AccountAvatar } from '../common/AccountAvatar';
 import { formatCurrency } from '../../utils/formatters';
 import { generateRebalancePlan, fetchPortfolioOptimization } from '../../utils/api';
 import { RebalanceExecutionModal } from './RebalanceExecutionModal';
@@ -922,7 +922,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                     <div className="divergence-vault-col">
                       <span className="vault-indicator-dot" style={{ backgroundColor: slice.color }} />
                       <span className="divergence-vault-name">{slice.account.label}</span>
-                      <BrokerLogo broker={slice.account.broker} size="xs" />
+                      <AccountAvatar account={slice.account} size={18} />
                     </div>
 
                     {/* Bipolar Centered Waterfall Bar */}
@@ -1029,7 +1029,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                       <div className="comp-vault-info">
                         <span className="legend-dot" style={{ backgroundColor: slice.color }} />
                         <span className="comp-vault-name">{slice.account.label}</span>
-                        <BrokerLogo broker={slice.account.broker} size="xs" />
+                        <AccountAvatar account={slice.account} size={18} />
                       </div>
                       <span className={`drift-badge ${slice.drift > 0.5 ? 'inflow' : (slice.drift < -0.5 ? 'trim' : 'aligned')}`}>
                         {slice.drift > 0 ? `+${slice.drift.toFixed(1)}% Inflow` : (slice.drift < 0 ? `${slice.drift.toFixed(1)}% Trim` : 'Balanced')}
@@ -1094,13 +1094,10 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
           <div className="spectra-inspector-hud animated-fade-in">
             <div className="hud-top-strip">
               <div className="hud-vault-title">
-                <span className="hud-avatar-circle" style={{ backgroundColor: ACCOUNT_AVATAR_COLORS[accounts.findIndex(a => a.id === inspectedAccount.id) % ACCOUNT_AVATAR_COLORS.length] }}>
-                  {inspectedAccount.label.charAt(0)}
-                </span>
+                <AccountAvatar account={inspectedAccount} size={28} />
                 <div>
                   <div className="hud-vault-line">
                     <strong>{inspectedAccount.label}</strong>
-                    <BrokerLogo broker={inspectedAccount.broker} size="xs" />
                     <span className="mono hud-user-id">{inspectedAccount.userId || inspectedAccount.id}</span>
                     {pinnedAccountId === inspectedAccount.id && (
                       <span className="hud-pinned-tag" onClick={() => setPinnedAccountId(null)}>
@@ -1268,7 +1265,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                       <div className="vault-details">
                         <div className="vault-name-row">
                           <span className="vault-name">{acc.label}</span>
-                          <BrokerLogo broker={acc.broker} size="xs" />
+                          <AccountAvatar account={acc} size={20} />
                         </div>
                         <span className="vault-broker-sub">
                           {acc.broker?.toUpperCase()} · {acc.userId || acc.id}

@@ -12,7 +12,7 @@ import {
   replicateGTTAcrossVaults
 } from '../../utils/api';
 import { Account } from '../../types';
-import { BrokerLogo } from '../accounts/BrokerLogo';
+import { AccountAvatar } from '../common/AccountAvatar';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 
@@ -898,7 +898,7 @@ export function GTTManager({ embedded = false }: GTTManagerProps = {}) {
                         const bkr = foundAcc?.broker || (String(gtt.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha');
                         return (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <BrokerLogo broker={bkr} size="xs" />
+                            <AccountAvatar account={foundAcc} label={foundAcc?.label || gtt.account_id} broker={bkr} size={20} />
                             <span>{foundAcc?.label || gtt.account_id}</span>
                           </div>
                         );

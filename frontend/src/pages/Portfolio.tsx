@@ -7,6 +7,7 @@ import { FamilyWealthAnalyzer } from '../components/portfolio/FamilyWealthAnalyz
 import { AuctionYieldScanner } from '../components/portfolio/AuctionYieldScanner';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/accounts/BrokerLogo';
+import { AccountAvatar } from '../components/common/AccountAvatar';
 import { InstrumentLogo } from '../components/common/InstrumentLogo';
 import { MFOverlapAnalyzer } from '../components/mf/MFOverlapAnalyzer';
 import { FamilyRebalancingSection } from '../components/portfolio/FamilyRebalancingSection';
@@ -1959,9 +1960,13 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                                     </button>
 
                                     <div className="account-vault-badge">
-                                      <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                      <AccountAvatar
+                                        account={accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId)}
+                                        label={getAccountLabel(accId)}
+                                        broker={brokerName}
+                                        size={24}
+                                      />
                                       <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                      <BrokerLogo broker={brokerName} size="sm" />
                                     </div>
                                   </div>
                                 </td>
@@ -2149,7 +2154,12 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                               </span>
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
+                                  <AccountAvatar
+                                    account={accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId)}
+                                    label={getAccountLabel(accId)}
+                                    broker={getAccountBroker(accId)}
+                                    size={22}
+                                  />
                                   <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -2613,9 +2623,13 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                                   </button>
 
                                   <div className="account-vault-badge">
-                                    <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                    <AccountAvatar
+                                      account={accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId)}
+                                      label={getAccountLabel(accId)}
+                                      broker={brokerName}
+                                      size={24}
+                                    />
                                     <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                    <BrokerLogo broker={brokerName} size="sm" />
                                   </div>
 
                                   <span className="group-items-badge">
@@ -2815,7 +2829,12 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                             </span>
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
+                                <AccountAvatar
+                                  account={accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId)}
+                                  label={getAccountLabel(accId)}
+                                  broker={getAccountBroker(accId)}
+                                  size={22}
+                                />
                                 <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>

@@ -15,7 +15,6 @@ import { getSpotIndexMapping, TRADABLE_DEFAULT_SYMBOL } from '../../utils/indice
 import { FormValidationBadge, SuccessStateModal } from '../common/StateView';
 import { OrderPreFlightModal, PreFlightInstruction } from '../common/OrderPreFlightModal';
 import { TickerAutocomplete } from './TickerAutocomplete';
-import { BrokerLogo } from '../accounts/BrokerLogo';
 import { AccountAvatar } from '../common/AccountAvatar';
 import './QuickTradeDrawer.css';
 
@@ -716,7 +715,6 @@ export function QuickTradeDrawer({
                         <td>
                           <div className="split-vault-cell">
                             <AccountAvatar account={acct} label={alloc.label} broker={alloc.broker} size={18} />
-                            <BrokerLogo broker={alloc.broker} size="xs" />
                             <span className="split-vault-name">{alloc.label}</span>
                           </div>
                         </td>
