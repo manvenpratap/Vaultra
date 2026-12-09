@@ -50,7 +50,9 @@ export function useAccounts() {
           auth_error: acc.auth_error || '',
           hasPassword: acc.hasPassword ?? acc.has_password,
           hasTotp: acc.hasTotp ?? acc.has_totp,
-          totpMasked: acc.totpMasked ?? acc.totp_masked
+          totpMasked: acc.totpMasked ?? acc.totp_masked,
+          avatarUrl: acc.avatarUrl || acc.avatar_url || '',
+          avatar_url: acc.avatar_url || acc.avatarUrl || '',
         };
       });
 

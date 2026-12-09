@@ -112,6 +112,23 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     s_page.wait_for_selector(".session-monitor-banner.banner-lost.is-expanded", timeout=5000)
                     assert_no_critical_errors(s_page)
                     s_ctx.close()
+
+                    # Verify Holder Profile Photo (avatarUrl) is retained and rendered on /vaults/vaults
+                    a_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+                    a_page = a_ctx.new_page()
+                    tiny_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+                    a_page.route(
+                        "**/api/accounts/",
+                        lambda route: route.fulfill(
+                            status=200,
+                            content_type="application/json",
+                            body=f'[{{"account_id":"acc1","user_id":"ZT01","broker":"zerodha","label":"MainVault","is_authenticated":true,"avatar_url":"{tiny_png}"}}]',
+                        ),
+                    )
+                    a_page.goto(f"{base_url}/vaults/vaults", wait_until="domcontentloaded", timeout=20000)
+                    a_page.wait_for_selector(f'img[src="{tiny_png}"]', timeout=10000)
+                    assert_no_critical_errors(a_page)
+                    a_ctx.close()
                 finally:
                     browser.close()
         finally:
