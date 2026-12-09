@@ -131,6 +131,22 @@ function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; f
       >
         <IconComp size={11} />
         <span>{s.label}</span>
+        {signal.is_top_sip_pick && (
+          <span
+            style={{
+              padding: '0 4px',
+              borderRadius: '4px',
+              background: 'var(--accent-amber)',
+              color: '#090d16',
+              fontSize: '9px',
+              fontWeight: 800,
+              letterSpacing: '0.04em',
+            }}
+            title="Highest forward regime potential with portfolio headroom"
+          >
+            TOP SIP
+          </span>
+        )}
         <span style={{ opacity: 0.85, fontWeight: 600, marginLeft: '2px' }}>{signal.confidence.toFixed(0)}%</span>
       </button>
 
@@ -176,9 +192,10 @@ function MFConvictionCell({ signal, fundName }: { signal?: MFConvictionSignal; f
               </div>
             </div>
             <div style={{ background: 'color-mix(in srgb, var(--text-primary) 5%, transparent)', borderRadius: '6px', padding: '7px 8px' }}>
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '2px' }}>Corpus Weight · Peers</div>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '2px' }}>Regime Fit · Weight</div>
               <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: s.color, fontSize: '11.5px' }}>
-                {signal.weight_pct.toFixed(1)}% · {signal.peer_count} {signal.peer_count === 1 ? 'fund' : 'funds'}
+                {signal.regime_fit_delta !== undefined ? `${signal.regime_fit_delta >= 0 ? '+' : ''}${signal.regime_fit_delta.toFixed(0)} · ` : ''}
+                {signal.weight_pct.toFixed(1)}% ({signal.peer_count}f)
               </div>
             </div>
           </div>

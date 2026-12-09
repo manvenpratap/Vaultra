@@ -4674,15 +4674,16 @@ class TestSIPFundNameResolution(unittest.TestCase):
         self.assertEqual(item.tradingsymbol, "INF846K01EW2")
 
     def test_mf_ai_conviction_eliminates_age_and_overweight_bias(self):
-        """Verify long-held winners and crowded categories never auto-inflate to ACCUMULATE."""
+        """Verify market-condition regime/RRG scoring & no age/overweight ACCUMULATE bias."""
         import asyncio
         from types import SimpleNamespace
+        from unittest.mock import patch
         from api.mf import get_mf_ai_conviction
 
         holdings = [
             # 1. Mature multi-year winner & overweight (45% of corpus) -> STRONG_HOLD (not ACCUMULATE)
             {"fund_name": "Parag Parikh Flexi Cap Fund Direct Plan Growth", "tradingsymbol": "INF879O01027", "invested_amount": 200000.0, "current_value": 450000.0, "pnl": 250000.0, "pnl_pct": 125.0},
-            # 2. Underweight clean Direct Index (10% of corpus) -> ACCUMULATE
+            # 2. Underweight clean Direct Index (10% of corpus) -> ACCUMULATE + TOP SIP in Chop/Bear
             {"fund_name": "UTI Nifty 50 Index Fund Direct Plan Growth", "tradingsymbol": "INF789F01XA0", "invested_amount": 90000.0, "current_value": 100000.0, "pnl": 10000.0, "pnl_pct": 11.1},
             # 3-5. Crowded Small Cap category (3 schemes, even with +75% PnL) -> REVIEW_OVERLAP (not ACCUMULATE)
             {"fund_name": "Nippon India Small Cap Direct Growth", "tradingsymbol": "INF204K01K15", "invested_amount": 80000.0, "current_value": 140000.0, "pnl": 60000.0, "pnl_pct": 75.0},
@@ -4699,13 +4700,31 @@ class TestSIPFundNameResolution(unittest.TestCase):
             async def get_consolidated_sips(self, scope=None):
                 return sips
 
+        class StubMarkov:
+            async def get_regime_analysis(self, **kwargs):
+                return {"current_regime": "Chop", "latest_vix": 15.1}
+
+        class StubRRG:
+            async def evaluate_rotation(self, **kwargs):
+                return SimpleNamespace(
+                    tilt_label="DEFENSIVE_FLIGHT",
+                    leading_sectors=["NIFTY BANK"],
+                    improving_sectors=["NIFTY AUTO"],
+                    sectors=[SimpleNamespace(label="NIFTY BANK", quadrant="LEADING", rs_ratio=101.9, rs_momentum=102.1)],
+                )
+
         req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(portfolio_manager=StubPM())))
-        res = asyncio.run(get_mf_ai_conviction(req, account_id="ALL"))
+        with patch("orchestrator.markov_regime.get_markov_regime_engine", return_value=StubMarkov()), \
+             patch("api.market_intel.get_sector_rotation_engine", return_value=StubRRG()):
+            res = asyncio.run(get_mf_ai_conviction(req, account_id="ALL"))
         sigs = res["signals"]
 
+        self.assertEqual(res["market_context"]["regime"], "Chop")
         self.assertEqual(sigs["INF879O01027"]["action"], "STRONG_HOLD")
         self.assertEqual(sigs["INF789F01XA0"]["action"], "ACCUMULATE")
+        self.assertTrue(sigs["INF789F01XA0"]["is_top_sip_pick"])
         self.assertTrue(sigs["INF789F01XA0"]["has_active_sip"])
+        self.assertGreater(sigs["INF789F01XA0"]["regime_fit_delta"], 0)
         self.assertEqual(sigs["INF204K01K15"]["action"], "REVIEW_OVERLAP")
         self.assertEqual(sigs["INF966L01689"]["action"], "REVIEW_OVERLAP")
         self.assertEqual(sigs["INF179K01CR2"]["action"], "SWITCH_DIRECT")

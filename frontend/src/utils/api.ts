@@ -8250,11 +8250,15 @@ export interface MFConvictionSignal {
   action: 'ACCUMULATE' | 'STRONG_HOLD' | 'HOLD' | 'REVIEW_OVERLAP' | 'SWITCH_DIRECT';
   confidence: number;
   score: number;
+  regime_fit_delta?: number;
   category: string;
   plan_type: string;
   weight_pct: number;
   pnl_pct: number;
   peer_count: number;
+  has_active_sip?: boolean;
+  cached_ter?: number | null;
+  is_top_sip_pick?: boolean;
   reasons: string[];
 }
 

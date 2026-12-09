@@ -1804,9 +1804,11 @@ async def get_mf_ai_conviction(
     account_id: Optional[str] = Query("ALL")
 ):
     """
-    Computes Mutual Fund specific AI Conviction signals for each held MF scheme
-    using Plan Efficiency (Direct vs Regular + cached live TER), Downside Discipline,
-    Category Overlap, Active SIP Coverage, and Position Sizing Headroom.
+    Computes Mutual Fund & SIP AI Conviction signals anchored on **current market conditions**:
+    1. Live Markov HMM Market Regime (Bull / Chop / Bear) & India VIX
+    2. Live NSE Sector Rotation RRG Quadrants (Leading / Improving / Weakening / Lagging) & Tilt
+    3. Plan Fee Efficiency (Direct vs Regular + cached live TER) & Active SIP coverage
+    4. Category Overlap & Position Sizing Headroom (prevents age/overweight bias)
     """
     pm = getattr(request.app.state, "portfolio_manager", None) if request else None
     scope_id = None if not account_id or account_id == "ALL" else account_id
@@ -1823,7 +1825,52 @@ async def get_mf_ai_conviction(
             active_sips = []
 
     if not mf_holdings:
-        return {"signals": {}, "total_analyzed": 0}
+        return {"signals": {}, "total_analyzed": 0, "market_context": None}
+
+    # Fetch live cached Markov Regime & Sector Rotation concurrently (non-blocking if unavailable)
+    async def _get_regime_safe():
+        try:
+            from orchestrator.markov_regime import get_markov_regime_engine
+            return await get_markov_regime_engine().get_regime_analysis(lookback_years=10, force_refresh=False)
+        except Exception:
+            return None
+
+    async def _get_rotation_safe():
+        try:
+            from api.market_intel import get_sector_rotation_engine
+            return await get_sector_rotation_engine().evaluate_rotation(force_refresh=False)
+        except Exception:
+            return None
+
+    regime_data, rotation_report = await asyncio.gather(_get_regime_safe(), _get_rotation_safe())
+
+    regime_name = str((regime_data or {}).get("current_regime") or "").strip() or None
+    latest_vix = (regime_data or {}).get("latest_vix")
+    try:
+        latest_vix = float(latest_vix) if latest_vix is not None else None
+    except (TypeError, ValueError):
+        latest_vix = None
+
+    tilt_label = getattr(rotation_report, "tilt_label", None) if rotation_report else None
+    leading_sectors = list(getattr(rotation_report, "leading_sectors", None) or []) if rotation_report else []
+    improving_sectors = list(getattr(rotation_report, "improving_sectors", None) or []) if rotation_report else []
+    rrg_sectors = list(getattr(rotation_report, "sectors", None) or []) if rotation_report else []
+    rrg_by_label = {
+        str(getattr(s, "label", "") or "").upper(): {
+            "quadrant": str(getattr(s, "quadrant", "") or "").upper(),
+            "rs_ratio": float(getattr(s, "rs_ratio", 100.0) or 100.0),
+            "rs_momentum": float(getattr(s, "rs_momentum", 100.0) or 100.0),
+        }
+        for s in rrg_sectors
+    }
+
+    market_context = {
+        "regime": regime_name,
+        "vix": round(latest_vix, 2) if latest_vix is not None else None,
+        "tilt_label": tilt_label,
+        "leading_sectors": leading_sectors[:4],
+        "improving_sectors": improving_sectors[:4],
+    }
 
     def _val(obj, attr, default=0.0):
         v = obj.get(attr) if isinstance(obj, dict) else getattr(obj, attr, None)
@@ -1855,6 +1902,17 @@ async def get_mf_ai_conviction(
         cat = _classify_mf_category(fname)
         scheme_key = str(_val(m, "tradingsymbol", "") or _val(m, "isin", "") or fname).upper()
         category_schemes.setdefault(cat, set()).add(scheme_key)
+
+    _SECTOR_INDEX_KEYWORDS = (
+        (("BANK", "BANKING", "PSU BANK", "FINANC", "BFSI"), ("NIFTY BANK", "NIFTY FIN SERVICE", "NIFTY PSU BANK")),
+        (("PHARMA", "HEALTH"), ("NIFTY PHARMA",)),
+        (("TECH", "IT ", " IT", "DIGITAL", "INNOVATION"), ("NIFTY IT",)),
+        (("AUTO", "EV", "MOBILITY"), ("NIFTY AUTO",)),
+        (("FMCG", "CONSUMP", "CONSUMER"), ("NIFTY FMCG", "NIFTY CONSUMPTION")),
+        (("ENERGY", "POWER", "OIL", "INFRA", "MANUFACTUR"), ("NIFTY ENERGY", "NIFTY INFRA")),
+        (("REALTY", "REAL ESTATE"), ("NIFTY REALTY",)),
+        (("METAL", "COMMODIT"), ("NIFTY METAL",)),
+    )
 
     signals: Dict[str, Dict[str, Any]] = {}
     for m in mf_holdings:
@@ -1889,96 +1947,152 @@ async def get_mf_ai_conviction(
                     cached_ter = float(t)
                     break
 
-        score = 54.0
+        score = 50.0
+        regime_fit_delta = 0.0
         reasons: List[str] = []
 
-        # 1. Plan Fee Efficiency & Live Cached TER
+        # 1. LIVE MARKET REGIME & VIX TAILWIND (Highest forward-potential weight)
+        if regime_name == "Bull":
+            if cat in ("Mid Cap", "Small Cap", "Flexi / Multi Cap"):
+                regime_fit_delta += 14.0
+                reasons.append(f"Bull Regime (VIX {latest_vix:.1f}): High-beta Mid/Small/Flexi category offers top upside capture." if latest_vix else "Bull Regime favors Mid/Small/Flexi upside expansion.")
+            elif cat in ("Index / Passive", "Large Cap", "ELSS Tax Saver"):
+                regime_fit_delta += 9.0
+                reasons.append(f"Bull Regime (VIX {latest_vix:.1f}): Steady benchmark compounding tailwind." if latest_vix else "Bull Regime supports steady index participation.")
+            elif cat == "Debt / Liquid":
+                regime_fit_delta -= 6.0
+                reasons.append("Bull Regime favors equity compounding over defensive debt cash drag.")
+            else:
+                regime_fit_delta += 6.0
+        elif regime_name == "Bear":
+            if cat in ("Index / Passive", "Large Cap", "Flexi / Multi Cap"):
+                regime_fit_delta += 14.0
+                reasons.append(f"Bear / High-VIX ({latest_vix:.1f}) SIP Opportunity: Prime NAV discount for disciplined large/flexi accumulation." if latest_vix else "Bear Regime creates prime large/flexi SIP rupee-cost averaging.")
+            elif cat == "Debt / Liquid":
+                regime_fit_delta += 10.0
+                reasons.append("Bear Regime prioritizes capital preservation & dry-powder readiness.")
+            elif cat == "Small Cap":
+                regime_fit_delta -= 2.0
+                reasons.append("Bear / elevated VIX increases small-cap drawdown risk; favor quality large/flexi inflows first.")
+            else:
+                regime_fit_delta += 5.0
+        elif regime_name == "Chop":
+            if cat in ("Flexi / Multi Cap", "Hybrid / Balanced", "Large Cap", "Index / Passive"):
+                regime_fit_delta += 11.0
+                reasons.append(f"Chop / Rangebound Regime (VIX {latest_vix:.1f}): Dynamic Flexi/Large-cap core delivers superior risk-adjusted SIP compounding." if latest_vix else "Chop Regime rewards Flexi/Large-cap core discipline.")
+            elif cat in ("Mid Cap", "Small Cap"):
+                regime_fit_delta += 3.0
+                reasons.append("Chop Regime creates volatile entry swings; maintain regular SIPs without aggressive step-ups.")
+            else:
+                regime_fit_delta += 4.0
+
+        # 2. LIVE SECTOR & CAP ROTATION (RRG Quadrant + Defensive/Cyclical Tilt)
+        matched_rrg = None
+        matched_idx_label = None
+        for kw_group, idx_labels in _SECTOR_INDEX_KEYWORDS:
+            if any(kw in upper_name for kw in kw_group):
+                for il in idx_labels:
+                    if il in rrg_by_label:
+                        matched_rrg = rrg_by_label[il]
+                        matched_idx_label = il
+                        break
+                if matched_rrg:
+                    break
+
+        if matched_rrg:
+            q_name = matched_rrg["quadrant"]
+            if q_name == "IMPROVING":
+                regime_fit_delta += 12.0
+                reasons.append(f"Sector Rotation Tailwind: {matched_idx_label} in IMPROVING RRG quadrant (RS-Mom {matched_rrg['rs_momentum']:.1f}) — early upside inflection.")
+            elif q_name == "LEADING":
+                regime_fit_delta += 9.0
+                reasons.append(f"Sector Rotation Leader: {matched_idx_label} is LEADING (RS {matched_rrg['rs_ratio']:.1f}).")
+            elif q_name in ("LAGGING", "WEAKENING"):
+                regime_fit_delta -= 6.0
+                reasons.append(f"Sector Rotation Headwind: {matched_idx_label} is currently {q_name}; hold fresh step-ups until RS improves.")
+
+        if tilt_label == "DEFENSIVE_FLIGHT":
+            if cat in ("Large Cap", "Flexi / Multi Cap", "Index / Passive", "Hybrid / Balanced"):
+                regime_fit_delta += 4.0
+            elif cat == "Small Cap":
+                regime_fit_delta -= 4.0
+        elif tilt_label == "CYCLICAL_EXPANSION" and cat in ("Mid Cap", "Small Cap", "Flexi / Multi Cap"):
+            regime_fit_delta += 4.0
+
+        score += regime_fit_delta
+
+        # 3. Plan Fee Efficiency & Live Cached TER
         if plan_type == "REGULAR":
             score -= 24.0
             est_drag = cur_val * 0.01
             reasons.append(f"Regular plan incurs ~1.0% p.a. distributor TER drag (est. Rs {est_drag:,.0f}/yr). Switch to Direct.")
         elif plan_type == "DIRECT":
-            score += 12.0
+            score += 10.0
             if cat == "Index / Passive":
-                score += 6.0
-                reasons.append("Direct Index structure minimizes expense ratio drag for optimal long-term compounding.")
-            else:
-                reasons.append("Direct plan avoids distributor commissions, preserving ~0.8%-1.2% annual alpha.")
+                score += 4.0
+                reasons.append("Direct Index minimizes expense ratio drag for net long-term compounding.")
 
         if cached_ter is not None:
             if (cat == "Index / Passive" and cached_ter <= 0.30) or (cat != "Index / Passive" and cached_ter <= 0.85):
                 score += 5.0
-                reasons.append(f"Verified low factsheet TER ({cached_ter:.2f}% p.a.) supports net compounding.")
+                reasons.append(f"Verified low factsheet TER ({cached_ter:.2f}% p.a.).")
             elif cached_ter > 1.25 and cat != "Debt / Liquid":
                 score -= 7.0
                 reasons.append(f"Elevated factsheet TER ({cached_ter:.2f}% p.a.); compare lower-cost peers.")
 
-        # 2. Cost-Basis Cushion & Tax-Harvest Discipline (avoid raw age/PnL accumulation bias)
-        if pnl_pct >= 60.0:
-            score += 4.0
-            reasons.append(f"Mature multi-year winner (+{pnl_pct:.1f}% cumulative); hold core & harvest Rs 1.25L annual LTCG rather than over-buying.")
-        elif pnl_pct >= 20.0:
-            score += 5.0
-            reasons.append(f"Healthy positive cushion (+{pnl_pct:.1f}% total gain); evaluate trailing 1Y peer rank before scaling.")
-        elif pnl_pct >= -3.0:
-            score += 4.0
-            reasons.append(f"Neutral/early position ({pnl_pct:+.1f}%); rupee-cost averaging benefits fresh installments.")
-        else:
-            score -= 10.0
-            reasons.append(f"Currently underwater ({pnl_pct:.1f}%); check category quartile lag or STCL/LTCL tax-loss harvest.")
-
-        # 3. Category Overlap & Redundancy
-        if peer_count >= 3:
-            score -= 14.0
-            reasons.append(f"Category overlap: {peer_count} {cat} schemes held. Consolidating redundant folios sharpens focus.")
-        elif peer_count == 2:
-            score -= 4.0
-            reasons.append(f"2 schemes held in {cat}; verify stock-level overlap before increasing SIP size.")
-        else:
-            score += 8.0
-            reasons.append(f"Clean, non-overlapping allocation in {cat} across your MF portfolio.")
-
-        # 4. Sizing Headroom & Active SIP Context
+        # 4. Position Sizing Headroom & Overlap Hygiene (Zero Age/PnL Inflation)
         is_overweight = weight_pct >= 20.0
         is_mature_winner = pnl_pct >= 60.0
+        if peer_count >= 3:
+            score -= 14.0
+            reasons.append(f"Category overlap: {peer_count} {cat} schemes held; consolidate redundant folios before adding capital.")
+        elif peer_count == 2:
+            score -= 4.0
+        else:
+            score += 6.0
+
         if is_overweight:
-            score -= 8.0
-            reasons.append(f"Full/overweight allocation ({weight_pct:.1f}% of MF corpus); cap fresh inflows to avoid concentration.")
+            score -= 10.0
+            reasons.append(f"Overweight ({weight_pct:.1f}% of MF corpus); cap fresh inflows and route new SIPs to underweight leaders.")
         elif weight_pct >= 12.0:
-            score += 4.0
-            reasons.append(f"Core anchor sizing ({weight_pct:.1f}% of MF corpus) provides balanced portfolio impact.")
+            score += 3.0
         elif weight_pct >= 3.0:
             score += 8.0
-            reasons.append(f"Underweight core slot ({weight_pct:.1f}% of MF corpus) has clear headroom for marginal SIP inflows.")
+            reasons.append(f"Underweight core slot ({weight_pct:.1f}% of MF corpus) gives clear headroom for stepped-up SIP inflows.")
         else:
-            score -= 4.0
-            reasons.append(f"Small tail allocation ({weight_pct:.1f}% of MF corpus); either scale up intentionally or consolidate.")
+            score -= 3.0
+
+        if is_mature_winner:
+            reasons.append(f"Mature unrealized gain (+{pnl_pct:.1f}%): hold core units & utilize Rs 1.25L annual LTCG tax-free harvest.")
+        elif pnl_pct < -3.0 and regime_name in ("Chop", "Bear"):
+            score += 3.0
+            reasons.append(f"Below cost basis ({pnl_pct:.1f}%): active SIP lowers average purchase NAV during market dip.")
 
         if has_active_sip:
-            reasons.append("Active systematic SIP schedule detected for disciplined rupee-cost averaging.")
+            reasons.append("Active SIP mandate connected.")
 
-        score = max(18.0, min(92.0, round(score, 1)))
+        score = max(18.0, min(94.0, round(score, 1)))
         if plan_type == "REGULAR":
             action = "SWITCH_DIRECT"
-        elif peer_count >= 3 and (score < 70.0 or weight_pct < 12.0):
+        elif peer_count >= 3 and (score < 72.0 or weight_pct < 12.0):
             action = "REVIEW_OVERLAP"
         elif is_overweight or is_mature_winner:
-            # Never auto-upgrade mature or overweight positions to ACCUMULATE purely on past PnL
-            action = "STRONG_HOLD" if score >= 60.0 else "HOLD"
-        elif score >= 74.0 and peer_count <= 2:
+            action = "STRONG_HOLD" if score >= 58.0 else "HOLD"
+        elif score >= 70.0 and peer_count <= 2:
             action = "ACCUMULATE"
-        elif score >= 60.0:
+        elif score >= 58.0:
             action = "STRONG_HOLD"
         else:
             action = "HOLD"
 
-        confidence = round(min(92.0, max(52.0, score if action != "SWITCH_DIRECT" else 88.0)), 1)
+        confidence = round(min(94.0, max(52.0, score if action != "SWITCH_DIRECT" else 88.0)), 1)
         signals[sym] = {
             "symbol": sym,
             "fund_name": fname,
             "action": action,
             "confidence": confidence,
             "score": score,
+            "regime_fit_delta": round(regime_fit_delta, 1),
             "category": cat,
             "plan_type": plan_type,
             "weight_pct": round(weight_pct, 1),
@@ -1986,10 +2100,25 @@ async def get_mf_ai_conviction(
             "peer_count": peer_count,
             "has_active_sip": has_active_sip,
             "cached_ter": cached_ter,
+            "is_top_sip_pick": False,
             "reasons": reasons[:4],
         }
 
-    return {"signals": signals, "total_analyzed": len(signals)}
+    # Spotlight highest-potential eligible scheme (or best STRONG_HOLD if all mature/crowded)
+    eligible = [
+        v for v in signals.values()
+        if v["action"] == "ACCUMULATE" and v["plan_type"] != "REGULAR" and v["weight_pct"] < 20.0
+    ]
+    if not eligible:
+        eligible = [
+            v for v in signals.values()
+            if v["action"] in ("ACCUMULATE", "STRONG_HOLD") and v["plan_type"] != "REGULAR" and v["weight_pct"] < 25.0
+        ]
+    if eligible:
+        top_pick = max(eligible, key=lambda x: (1 if x["has_active_sip"] else 0, x["score"], x["regime_fit_delta"]))
+        top_pick["is_top_sip_pick"] = True
+
+    return {"signals": signals, "total_analyzed": len(signals), "market_context": market_context}
 
 
 SMART_ETF_UNIVERSE: List[Dict[str, Any]] = [
