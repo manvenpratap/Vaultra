@@ -130,6 +130,7 @@ const QUESTIONS: Question[] = [
 
 export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, isEditMode = false, accountId, accountLabel }: WizardProps) {
   const [step, setStep] = useState(0);
+  const [slideDir, setSlideDir] = useState<'forward' | 'back'>('forward');
   const [saving, setSaving] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({
     goal: initialProfile?.goal ?? '',
@@ -155,6 +156,7 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
     if (isLast) {
       await handleSubmit();
     } else {
+      setSlideDir('forward');
       setStep(s => s + 1);
     }
   };
@@ -205,9 +207,9 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
         width: '100%', maxWidth: '640px',
         background: 'var(--bg-card)',
         border: '1px solid rgba(0,245,212,0.2)',
-        borderRadius: '20px',
+        borderRadius: 'var(--radius-container, 16px)',
         overflow: 'hidden',
-        boxShadow: '0 24px 80px rgba(0,0,0,0.6)',
+        boxShadow: 'var(--depth-surface-3layer, 0 24px 80px rgba(0,0,0,0.6))',
       }}>
         {/* Progress bar */}
         <div
@@ -239,7 +241,8 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
           </span>
         </div>
 
-        {/* Question */}
+        {/* Question & Options animated directionally */}
+        <div key={step} className={slideDir === 'forward' ? 'craft-step-forward' : 'craft-step-back'}>
         <div style={{ padding: '24px 32px 0' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', marginBottom: '8px' }}>
             <div style={{ marginTop: '4px', flexShrink: 0 }}>{q.icon}</div>
@@ -305,11 +308,12 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
         </div>
 
         {/* Footer navigation */}
+        </div>
         <div style={{ padding: '20px 32px 28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ display: 'flex', gap: '10px' }}>
             {step > 0 && (
               <button
-                onClick={() => setStep(s => s - 1)}
+                onClick={() => { setSlideDir('back'); setStep(s => s - 1); }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: '6px',
                   padding: '10px 18px', borderRadius: '10px',

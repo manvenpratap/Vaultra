@@ -127,6 +127,7 @@
   --card-shadow:         var(--shadow-card);
   --card-shadow-hover:   0 8px 24px rgba(5, 7, 18, 0.45), 0 0 0 1px rgba(245, 158, 11, 0.28);
   --shadow-dropdown:     0 14px 34px -6px rgba(5, 7, 18, 0.65), 0 0 0 1px rgba(165, 164, 194, 0.16);
+  --depth-surface-3layer: 0 24px 48px -12px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --bg-pattern:          radial-gradient(circle at 82% 8%, rgba(245, 158, 11, 0.045) 0%, transparent 42%);
   --bg-pattern-size:     100% 100%;
 
@@ -144,7 +145,8 @@
   --tracking-caps:       0.045em;
   --display-weight:      700;
 
-  /* Geometry */
+  /* Geometry (Concentric: outer 16px - pad 8px -> card 8px, inner 6px) */
+  --radius-container:    16px;
   --radius-card:         8px;
   --card-radius:         8px;
   --radius-inner:        6px;
@@ -184,7 +186,7 @@
   --space-section-gap:   28px;
   --space-grid-gap:      16px;
   --space-card-pad:      20px;
-  --space-compact-pad:   14px;
+  --space-compact-pad:   12px;
 
   /* Mobile Safe Area Insets */
   --safe-top:            max(env(safe-area-inset-top, 0px), 0px);

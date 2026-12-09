@@ -747,6 +747,35 @@ table tbody tr {
   .craft-stagger-list > :nth-child(6) { animation-delay: 180ms; }
   .craft-stagger-list > :nth-child(7) { animation-delay: 216ms; }
   .craft-stagger-list > :nth-child(8) { animation-delay: 252ms; }
+
+  @keyframes craftStepForward {
+    from { opacity: 0; transform: translateX(16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes craftStepBack {
+    from { opacity: 0; transform: translateX(-16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .craft-step-forward {
+    animation: craftStepForward 180ms var(--emil-ease-out) both;
+  }
+  .craft-step-back {
+    animation: craftStepBack 180ms var(--emil-ease-out) both;
+  }
+
+  @keyframes craftUndoHighlight {
+    0% { opacity: 0.45; transform: translateX(-6px); background: var(--color-accent-soft, rgba(245, 158, 11, 0.16)); }
+    65% { opacity: 1; transform: translateX(0); background: var(--color-accent-soft, rgba(245, 158, 11, 0.12)); }
+    100% { background: transparent; }
+  }
+  .craft-undo-restored {
+    animation: craftUndoHighlight 650ms var(--emil-ease-out) both;
+  }
+}
+
+[data-theme="dusk"] .app-modal-content,
+[data-theme="zen"] .app-modal-content {
+  box-shadow: var(--depth-surface-3layer);
 }
 
 /* ── I. REDUCED MOTION: KEEP OPACITY, REMOVE POSITION/SCALE MOTION ───────── */

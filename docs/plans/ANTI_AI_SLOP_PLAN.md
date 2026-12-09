@@ -1,7 +1,7 @@
 # Anti-AI-Slop & Ergonomic Craft Plan: Vaultra (MultiTrader)
 
 > **Audit Date:** 2026-12-09  
-> **Status:** Executed & Verified (Batches 1–3 Complete)  
+> **Status:** Executed & Verified (Batches 1–5 Complete)  
 > **AI-Slop Score:** 2/30 active patterns remaining (0 Critical, 1 High, 1 Medium — prior Wave 1–4 de-slopping already cleared 28/30)  
 > **Vital States Score:** 9/10 implemented cleanly (1 Partial: Low-risk inline undo toast & disabled-CTA micro-hints)  
 > **Reel Craft Score:** 12/20 hardened · 8/20 targeted upgrades identified from `@theecommguy` Reels  
@@ -83,12 +83,46 @@
   - **Fix:** Guard `qrSvg` rendering so `<script` or `on*=` attributes are stripped/rejected before mounting SVG markup.
   - **Verification:** `npm run build` passes cleanly with zero TypeScript errors.
 
+### Batch 4: Visual Geometry, Three-Layer Depth & 4-Point Spacing (Priority 2 — `DgnCFaVy5Zi`)
+- [x] **Task 4.1: Enforce Concentric Border Radius math (`inner = max(0, outer - padding)`) & 4-Point spacing tokens**
+  - **Craft Rules:** #21 (Concentric Border Radius), #22 (4-Point Spacing Scale)
+  - **Location:** `frontend/src/tokens.css`, `frontend/src/components/accounts/InvestmentProfileWizard.tsx:204-262`, `frontend/src/components/common/SubPageTabs.css`
+  - **Problem:** Nested cards/inputs inside `20px`–`24px` modal containers use mismatched `12px`/`14px` radii and off-grid paddings (`10px`, `13px`, `14px`).
+  - **Fix:** Expose `--radius-container: 16px`, `--radius-card: 12px`, `--radius-inner: 8px` (`16 - 8 = 8px`), calibrate `InvestmentProfileWizard` outer/inner radius (`16px` container with `24px` padding / `8px` inner cards), and snap `SubPageTabs.css` spacing to `4pt` multiples (`8px`, `12px`, `16px`, `24px`).
+  - **Verification:** Visually inspect concentric corner alignment and run `npm run build`.
+
+- [x] **Task 4.2: Apply Three-Layer Surface Depth & 60:30:10 dark-mode surface elevation tokens**
+  - **Craft Rules:** #23 (Three-Layer Depth: Ambient + Contact + `inset 0 1px 0` rim highlight), #24 (Dark-Mode Elevation Steps), #25 (60:30:10 Color Rule)
+  - **Location:** `frontend/src/tokens.css`, `frontend/src/styles/designSpells.css`
+  - **Fix:** Add semantic `--depth-surface-3layer` (`0 24px 48px -12px rgba(0,0,0,0.45), 0 2px 4px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)`) for dark-mode elevated panels/popovers (`dusk`/`zen`), leaving existing `#111322 < #191c33 < #232746` lightness steps and 60:30:10 amber accent ratio crisp.
+  - **Verification:** Inspect elevated panels in Dusk and Daylight themes via Playwright.
+
+### Batch 5: Micro-Interaction Craft (`DgsEoveSQFd` Part 1 — Motion Without Layout Bloat)
+- [x] **Task 5.1: Add Sliding Active Tab Highlight in `SubPageTabs`**
+  - **Craft Rule:** #07 (Sliding tab indicator animating `transform` + `width` together)
+  - **Location:** `frontend/src/components/common/SubPageTabs.tsx`, `frontend/src/components/common/SubPageTabs.css`
+  - **Problem:** Active `.subpage-tab-pill` snaps between tabs without positional continuity.
+  - **Fix:** Measure the active pill's `offsetLeft` and `offsetWidth` inside `.subpage-tabs-scroll` and animate a background highlight pill (`transform` + `width`, `200ms var(--emil-ease-out)`), respecting `prefers-reduced-motion`.
+  - **Verification:** Switch across Research / Portfolio / Vaults sub-tabs and verify smooth highlight glide.
+
+- [x] **Task 5.2: Add Directional Forward/Back Step Slides in `InvestmentProfileWizard`**
+  - **Craft Rule:** #08 (Slide direction: Forward enters from right `+X -> 0`, Back enters from left `-X -> 0`)
+  - **Location:** `frontend/src/components/accounts/InvestmentProfileWizard.tsx`, `frontend/src/styles/designSpells.css`
+  - **Fix:** Track `slideDir` (`'forward' | 'back'`) on step transitions (`key={step}`) and animate `.craft-step-forward` vs `.craft-step-back` (`180ms var(--emil-ease-out)`, disabled under `prefers-reduced-motion`).
+  - **Verification:** Step forward and backward in Profile Wizard; confirm directional motion.
+
+- [x] **Task 5.3: Add Animated Undo Restore highlight & `rotate ±45°` Icon Morphs**
+  - **Craft Rules:** #07 (Icon morphing), #18 (Animated Undo returning item cleanly)
+  - **Location:** `frontend/src/components/trading/WatchlistManager.tsx`, `frontend/src/styles/designSpells.css`
+  - **Fix:** Track `restoredSymbol` briefly (`650ms`) when clicking Undo in Watchlist so the restored row glides/highlights back in place, and add smooth chevron/plus-to-close icon morph transitions (`200ms`).
+  - **Verification:** Remove & Undo a ticker in Watchlist; verify smooth return feedback.
+
 ---
 
 ## 3. Verification & Acceptance Criteria
 - [x] All checked tasks (`[x]`) implemented with minimal, targeted diffs (no functional regressions).
 - [x] `cd frontend && npm run build` (`tsc && vite build`) passes with zero errors.
-- [x] `./pipeline.sh package` rebuilds `dist/` and syncs Capacitor iOS/Android bundles (`multitrader-android-debug.apk`: 6,413,730 bytes; `multitrader-ios-simulator.zip`: 3,511,497 bytes).
+- [x] `./pipeline.sh package` rebuilds `dist/` and syncs Capacitor iOS/Android bundles (`multitrader-android-debug.apk`: 6,414,090 bytes; `multitrader-ios-simulator.zip`: 3,511,833 bytes).
 - [x] `PYTHONPATH=. MULTITRADER_URL=http://127.0.0.1:5174 .venv/bin/pytest tests/ -v` passes (`4 passed`, `1 skipped` on `:5173`-pinned live guide modal check while dev server runs on `:5174`).
 - [x] `.venv/bin/pytest backend/tests/test_security_hardening.py -q` passes (`10 passed`).
 - [x] Git check-in completed cleanly (`git status` clean) with `graphify-out/` updated.

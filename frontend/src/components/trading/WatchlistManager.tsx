@@ -104,11 +104,14 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
   const [fetchedAccounts, setFetchedAccounts] = useState<Account[]>([]);
   const [activeWatchlistId, setActiveWatchlistId] = useState<string>('auto_holdings');
   const [undoRemove, setUndoRemove] = useState<{ watchlistId: string; symbol: string } | null>(null);
+  const [restoredSymbol, setRestoredSymbol] = useState<string | null>(null);
   const undoTimerRef = useRef<number | null>(null);
+  const restoreTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+      if (restoreTimerRef.current) window.clearTimeout(restoreTimerRef.current);
     };
   }, []);
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
@@ -492,6 +495,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
           ? { ...w, symbols: [...(w.symbols || []), symbol] }
           : w
       ));
+      setRestoredSymbol(symbol);
+      if (restoreTimerRef.current) window.clearTimeout(restoreTimerRef.current);
+      restoreTimerRef.current = window.setTimeout(() => setRestoredSymbol(null), 650);
     } catch (err) {
       console.error('Failed undoing symbol removal:', err);
     }
@@ -1239,7 +1245,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
             return (
               <React.Fragment key={sym}>
               <div
-                className={`wl-grid-row ${flash ? `wl-tick-flash-${flash}` : ''} ${isPinned ? 'pinned-row' : ''} ${isDepthExpanded ? 'depth-expanded' : ''}`}
+                className={`wl-grid-row ${flash ? `wl-tick-flash-${flash}` : ''} ${isPinned ? 'pinned-row' : ''} ${isDepthExpanded ? 'depth-expanded' : ''} ${restoredSymbol === sym ? 'craft-undo-restored' : ''}`}
                 onClick={() => {
                   onSelectSymbol && onSelectSymbol(sym);
                   setExpandedDepthSymbol(prev => prev === sym ? null : sym);
