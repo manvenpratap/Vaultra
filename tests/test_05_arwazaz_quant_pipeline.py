@@ -120,6 +120,20 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     self.assertIsNotNone(pulse_box)
                     self.assertGreaterEqual(pulse_box["x"], 0)
                     self.assertLessEqual(pulse_box["x"] + pulse_box["width"], 390)
+                    m_page.keyboard.press("Escape")
+                    # Verify Notifications panel opens as full-width bottom sheet portaled to body without overflow
+                    m_page.locator('.header-notif-btn').click()
+                    m_page.wait_for_selector('.notif-drawer[aria-label="System Notifications"]', timeout=3000)
+                    m_page.wait_for_timeout(320)
+                    notif_box = m_page.locator('.notif-drawer[aria-label="System Notifications"]').bounding_box()
+                    self.assertIsNotNone(notif_box)
+                    self.assertEqual(round(notif_box["width"]), 390)
+                    self.assertGreaterEqual(notif_box["y"], 0)
+                    self.assertLessEqual(notif_box["y"] + notif_box["height"], 845)
+                    self.assertGreaterEqual(m_page.locator(".notif-mobile-grabber").count(), 1)
+                    m_page.locator('button[aria-label="Close notifications"]').click()
+                    m_page.wait_for_timeout(320)
+                    self.assertEqual(m_page.locator('.notif-drawer[aria-label="System Notifications"]').count(), 0)
                     m_ctx.close()
 
                     # Verify BROKER SESSION LOSS DETECTED minimizes to Sidebar Telemetry tray and restores cleanly

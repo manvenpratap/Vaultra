@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { 
   X, 
@@ -73,7 +74,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
             description: `${h.lost_sessions_count || 1} family broker account session has expired or requires 2FA token refresh.`,
             timestamp: 'Live Alert',
             actionText: 'Reconnect Accounts',
-            actionRoute: '/accounts',
+            actionRoute: '/vaults/vaults',
             isRead: readIds.has('notif_lost_session')
           });
         } else {
@@ -82,10 +83,10 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
             category: 'SECURITY',
             severity: 'success',
             title: 'All Vault Sessions Encrypted & Active',
-            description: `${h.active_sessions || h.total_accounts || 4} multi-broker family accounts authenticated via local TOTP encryption.`,
+            description: `${h.active_sessions ?? h.total_accounts ?? 0} multi-broker family accounts authenticated via local TOTP encryption.`,
             timestamp: 'Live Status',
             actionText: 'Manage Vaults',
-            actionRoute: '/accounts',
+            actionRoute: '/vaults/vaults',
             isRead: readIds.has('notif_sessions_active')
           });
         }
@@ -100,10 +101,10 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
             category: 'PORTFOLIO',
             severity: 'warning',
             title: 'Portfolio Allocation Drift Alert',
-            description: `Asset allocation has drifted by ${d.max_drift || 6.8}% from targets. Rebalance recommended to lock gains and realign weights.`,
+            description: `Asset allocation has drifted by ${Number(d.max_drift ?? 0).toFixed(1)}% from targets. Rebalance recommended to lock gains and realign weights.`,
             timestamp: 'Drift Monitor',
             actionText: 'Rebalance Planner',
-            actionRoute: '/ai',
+            actionRoute: '/portfolio/rebalance',
             isRead: readIds.has('notif_drift_alert')
           });
         } else {
@@ -115,7 +116,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
             description: 'Equity, Mutual Fund, and Cash allocations are currently within target risk tolerances.',
             timestamp: 'Drift Monitor',
             actionText: 'View Planner',
-            actionRoute: '/ai',
+            actionRoute: '/portfolio/rebalance',
             isRead: readIds.has('notif_drift_aligned')
           });
         }
@@ -134,7 +135,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
           description: `Consolidated P&L is ${pnl >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%. Peak P&L and daily circuit breaker limits actively enforced.`,
           timestamp: 'Real-time',
           actionText: 'Open Risk Center',
-          actionRoute: '/risk',
+          actionRoute: '/vaults/risk',
           isRead: readIds.has('notif_risk_status')
         });
       }
@@ -232,17 +233,14 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
       const timer = setTimeout(() => {
         setShouldRender(false);
         setIsClosing(false);
-      }, 240);
+      }, 220);
       return () => clearTimeout(timer);
     }
   }, [isOpen, shouldRender]);
 
   const handleSmoothClose = useCallback(() => {
     if (isClosing) return;
-    setIsClosing(true);
-    setTimeout(() => {
-      onClose();
-    }, 220);
+    onClose();
   }, [isClosing, onClose]);
 
   useEffect(() => {
@@ -256,9 +254,9 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, handleSmoothClose]);
 
-  if (!shouldRender) return null;
+  if (!shouldRender || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div role="presentation" className={`notif-drawer-overlay ${isClosing ? 'is-closing' : ''}`} onClick={handleSmoothClose}>
       <aside 
         className="notif-drawer" 
@@ -267,6 +265,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
         aria-modal="true" 
         aria-label="System Notifications"
       >
+        <div className="notif-mobile-grabber" aria-hidden="true" />
         {/* Drawer Header */}
         <div className="notif-header">
           <div className="notif-header-title">
@@ -278,23 +277,35 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
           </div>
 
           <div className="notif-header-actions">
+            <button
+              type="button"
+              className="notif-btn-ghost notif-btn-icon-only"
+              onClick={loadLiveNotifications}
+              title="Refresh alerts"
+              aria-label="Refresh notifications"
+            >
+              <RefreshCw size={14} className={loading ? 'spin' : ''} />
+            </button>
             {notifications.length > 0 && (
               <>
                 <button 
                   type="button" 
-                  className="notif-btn-ghost" 
+                  className="notif-btn-ghost notif-mark-read-btn" 
                   onClick={handleMarkAllAsRead}
                   title="Mark all notifications as read"
                 >
-                  <CheckCheck size={14} /> Mark all read
+                  <CheckCheck size={14} />
+                  <span className="notif-btn-label-full">Mark all read</span>
+                  <span className="notif-btn-label-short">Read all</span>
                 </button>
                 <button 
                   type="button" 
-                  className="notif-btn-ghost" 
+                  className="notif-btn-ghost notif-btn-icon-only" 
                   onClick={handleClearAll}
                   title="Clear notifications"
+                  aria-label="Clear notifications"
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={14} />
                 </button>
               </>
             )}
@@ -364,7 +375,10 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
                 <div className="notif-content">
                   <div className="notif-content-top">
                     <span className="notif-badge-category">{n.category}</span>
-                    <span className="notif-time mono">{n.timestamp}</span>
+                    <span className="notif-time-wrap">
+                      <span className="notif-time mono">{n.timestamp}</span>
+                      {!n.isRead && <span className="notif-unread-dot" aria-label="Unread" />}
+                    </span>
                   </div>
 
                   <h4 className="notif-title">{n.title}</h4>
@@ -389,6 +403,7 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
           )}
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

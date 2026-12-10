@@ -1,175 +1,15 @@
 [
   {
-    "symbol": "PERSISTENT",
-    "sector": "IT / Tech",
-    "current_price": 6441.5,
-    "change_pct": 1.92,
-    "score": 100.0,
-    "valid_vcp": true,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 6441.5,
-    "stop_loss": 5492.0,
-    "risk_pct": 14.74,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 16.3,
-        "length_days": 30,
-        "high_price": 5910.0,
-        "low_price": 4947.91
-      },
-      {
-        "number": 2,
-        "depth_pct": 15.1,
-        "length_days": 30,
-        "high_price": 6078.0,
-        "low_price": 5162.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 14.7,
-        "length_days": 30,
-        "high_price": 6441.5,
-        "low_price": 5492.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 71.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Contractions Tightening \u2022 Volume Dry-up active \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "CYIENT",
-    "sector": "IT / Tech",
-    "current_price": 1208.8,
-    "change_pct": 4.49,
-    "score": 90.0,
-    "valid_vcp": true,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 1264.04,
-    "stop_loss": 1065.8,
-    "risk_pct": 15.68,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 31.7,
-        "length_days": 30,
-        "high_price": 1179.9,
-        "low_price": 806.18
-      },
-      {
-        "number": 2,
-        "depth_pct": 15.5,
-        "length_days": 30,
-        "high_price": 1206.63,
-        "low_price": 1019.84
-      },
-      {
-        "number": 3,
-        "depth_pct": 15.7,
-        "length_days": 30,
-        "high_price": 1264.04,
-        "low_price": 1065.8
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 82.3,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Contractions Tightening \u2022 Volume Dry-up active \u2022 4.4% below pivot"
-  },
-  {
-    "symbol": "HEROMOTOCO",
-    "sector": "Automobiles & EV",
-    "current_price": 5732.0,
-    "change_pct": 0.54,
-    "score": 78.6,
-    "valid_vcp": true,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 5848.0,
-    "stop_loss": 4976.5,
-    "risk_pct": 14.9,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 17.5,
-        "length_days": 30,
-        "high_price": 5937.0,
-        "low_price": 4898.64
-      },
-      {
-        "number": 2,
-        "depth_pct": 14.7,
-        "length_days": 30,
-        "high_price": 5659.0,
-        "low_price": 4825.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 14.9,
-        "length_days": 30,
-        "high_price": 5848.0,
-        "low_price": 4976.5
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 59.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Contractions Tightening \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "MPHASIS",
-    "sector": "IT / Tech",
-    "current_price": 2444.2,
-    "change_pct": 0.12,
-    "score": 74.3,
-    "valid_vcp": true,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 2711.0,
-    "stop_loss": 2333.0,
-    "risk_pct": 13.94,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 14.3,
-        "length_days": 30,
-        "high_price": 2556.9,
-        "low_price": 2192.1
-      },
-      {
-        "number": 2,
-        "depth_pct": 15.0,
-        "length_days": 30,
-        "high_price": 2523.0,
-        "low_price": 2144.8
-      },
-      {
-        "number": 3,
-        "depth_pct": 13.9,
-        "length_days": 30,
-        "high_price": 2711.0,
-        "low_price": 2333.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 57.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Contractions Tightening \u2022 9.8% below pivot"
-  },
-  {
     "symbol": "PFC",
     "sector": "Infrastructure & Eng",
-    "current_price": 339.35,
-    "change_pct": 3.52,
-    "score": 71.4,
+    "current_price": 324.9,
+    "change_pct": 0.9,
+    "score": 50.0,
     "valid_vcp": true,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 343.71,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 343.37,
     "stop_loss": 306.48,
-    "risk_pct": 10.83,
+    "risk_pct": 10.74,
     "num_contractions": 3,
     "contractions": [
       {
@@ -181,312 +21,992 @@
       },
       {
         "number": 2,
-        "depth_pct": 12.8,
+        "depth_pct": 12.1,
         "length_days": 30,
-        "high_price": 354.73,
+        "high_price": 352.11,
         "low_price": 309.49
       },
       {
         "number": 3,
-        "depth_pct": 10.8,
+        "depth_pct": 10.7,
         "length_days": 30,
-        "high_price": 343.71,
+        "high_price": 343.37,
         "low_price": 306.48
       }
     ],
     "stage2_passed": false,
     "volume_dryup": true,
-    "rs_estimate": 63.8,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+    "rs_estimate": 54.5,
+    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 Volume Dry-up active \u2022 5.4% below pivot"
   },
   {
-    "symbol": "JIOFIN",
-    "sector": "Banking & Financials",
-    "current_price": 224.55,
-    "change_pct": 0.88,
-    "score": 61.4,
-    "valid_vcp": true,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 233.87,
-    "stop_loss": 202.51,
-    "risk_pct": 13.41,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 13.8,
-        "length_days": 30,
-        "high_price": 267.57,
-        "low_price": 230.67
-      },
-      {
-        "number": 2,
-        "depth_pct": 13.4,
-        "length_days": 30,
-        "high_price": 240.63,
-        "low_price": 208.5
-      },
-      {
-        "number": 3,
-        "depth_pct": 13.4,
-        "length_days": 30,
-        "high_price": 233.87,
-        "low_price": 202.51
-      }
-    ],
-    "stage2_passed": false,
-    "volume_dryup": true,
-    "rs_estimate": 55.9,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 Volume Dry-up active \u2022 4.0% below pivot"
-  },
-  {
-    "symbol": "RECLTD",
-    "sector": "Infrastructure & Eng",
-    "current_price": 305.0,
-    "change_pct": 3.37,
-    "score": 61.4,
-    "valid_vcp": true,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 316.65,
-    "stop_loss": 280.3,
-    "risk_pct": 11.48,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 17.0,
-        "length_days": 30,
-        "high_price": 370.58,
-        "low_price": 307.42
-      },
-      {
-        "number": 2,
-        "depth_pct": 11.0,
-        "length_days": 30,
-        "high_price": 317.6,
-        "low_price": 282.82
-      },
-      {
-        "number": 3,
-        "depth_pct": 11.5,
-        "length_days": 30,
-        "high_price": 316.65,
-        "low_price": 280.3
-      }
-    ],
-    "stage2_passed": false,
-    "volume_dryup": true,
-    "rs_estimate": 62.8,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 Volume Dry-up active \u2022 3.7% below pivot"
-  },
-  {
-    "symbol": "LUPIN",
-    "sector": "Pharma & Healthcare",
-    "current_price": 2111.0,
-    "change_pct": 4.71,
-    "score": 61.4,
-    "valid_vcp": true,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 2126.9,
-    "stop_loss": 1892.9,
-    "risk_pct": 11.0,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 15.0,
-        "length_days": 30,
-        "high_price": 2523.7,
-        "low_price": 2144.7
-      },
-      {
-        "number": 2,
-        "depth_pct": 12.1,
-        "length_days": 30,
-        "high_price": 2190.2,
-        "low_price": 1925.7
-      },
-      {
-        "number": 3,
-        "depth_pct": 11.0,
-        "length_days": 30,
-        "high_price": 2126.9,
-        "low_price": 1892.9
-      }
-    ],
-    "stage2_passed": false,
-    "volume_dryup": false,
-    "rs_estimate": 67.6,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "SAIL",
+    "symbol": "NATIONALUM",
     "sector": "Metals & Mining",
-    "current_price": 162.26,
-    "change_pct": -1.03,
-    "score": 61.4,
+    "current_price": 305.85,
+    "change_pct": 1.63,
+    "score": 50.0,
     "valid_vcp": true,
     "execution_state": "BASE_FORMING",
-    "pivot_price": 181.2,
-    "stop_loss": 159.0,
-    "risk_pct": 12.25,
+    "pivot_price": 334.75,
+    "stop_loss": 285.2,
+    "risk_pct": 14.8,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
         "depth_pct": 21.4,
         "length_days": 30,
-        "high_price": 198.36,
-        "low_price": 155.97
+        "high_price": 415.4,
+        "low_price": 326.66
       },
       {
         "number": 2,
-        "depth_pct": 16.4,
+        "depth_pct": 21.4,
         "length_days": 30,
-        "high_price": 198.2,
-        "low_price": 165.76
+        "high_price": 380.75,
+        "low_price": 299.23
       },
       {
         "number": 3,
-        "depth_pct": 12.3,
+        "depth_pct": 14.8,
         "length_days": 30,
-        "high_price": 181.2,
-        "low_price": 159.0
+        "high_price": 334.75,
+        "low_price": 285.2
       }
     ],
     "stage2_passed": false,
     "volume_dryup": true,
-    "rs_estimate": 51.6,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 Volume Dry-up active \u2022 10.5% below pivot"
-  },
-  {
-    "symbol": "OFSS",
-    "sector": "IT / Tech",
-    "current_price": 9633.5,
-    "change_pct": 4.15,
-    "score": 57.1,
-    "valid_vcp": true,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 10535.0,
-    "stop_loss": 9200.5,
-    "risk_pct": 12.67,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 20.8,
-        "length_days": 30,
-        "high_price": 12540.0,
-        "low_price": 9937.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 16.9,
-        "length_days": 30,
-        "high_price": 12353.0,
-        "low_price": 10263.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 12.7,
-        "length_days": 30,
-        "high_price": 10535.0,
-        "low_price": 9200.5
-      }
-    ],
-    "stage2_passed": false,
-    "volume_dryup": false,
-    "rs_estimate": 80.1,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 8.6% below pivot"
-  },
-  {
-    "symbol": "HINDALCO",
-    "sector": "Metals & Mining",
-    "current_price": 927.3,
-    "change_pct": 0.47,
-    "score": 57.1,
-    "valid_vcp": true,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 971.0,
-    "stop_loss": 851.1,
-    "risk_pct": 12.35,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 14.0,
-        "length_days": 30,
-        "high_price": 1087.95,
-        "low_price": 935.1
-      },
-      {
-        "number": 2,
-        "depth_pct": 14.6,
-        "length_days": 30,
-        "high_price": 1033.9,
-        "low_price": 882.5
-      },
-      {
-        "number": 3,
-        "depth_pct": 12.3,
-        "length_days": 30,
-        "high_price": 971.0,
-        "low_price": 851.1
-      }
-    ],
-    "stage2_passed": false,
-    "volume_dryup": false,
-    "rs_estimate": 54.9,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 4.5% below pivot"
+    "rs_estimate": 57.1,
+    "notes": "Stage 2 Partial/Lagging \u2022 3T Contractions Tightening \u2022 Volume Dry-up active \u2022 8.6% below pivot"
   },
   {
     "symbol": "TECHM",
     "sector": "IT / Tech",
-    "current_price": 950.5,
-    "change_pct": 4.8,
+    "current_price": 963.05,
+    "change_pct": 5.38,
     "score": 80.0,
     "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 950.5,
-    "stop_loss": 791.51,
-    "risk_pct": 16.73,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 964.0,
+    "stop_loss": 849.25,
+    "risk_pct": 11.9,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 9.2,
+        "depth_pct": 8.4,
         "length_days": 30,
         "high_price": 836.38,
-        "low_price": 759.27
+        "low_price": 766.31
       },
       {
         "number": 2,
-        "depth_pct": 12.5,
+        "depth_pct": 21.8,
         "length_days": 30,
-        "high_price": 817.74,
+        "high_price": 914.49,
         "low_price": 715.34
       },
       {
         "number": 3,
-        "depth_pct": 16.7,
+        "depth_pct": 11.9,
         "length_days": 30,
-        "high_price": 950.5,
-        "low_price": 791.51
+        "high_price": 964.0,
+        "low_price": 849.25
       }
     ],
     "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 79.6,
+    "rs_estimate": 82.0,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "PERSISTENT",
+    "sector": "IT / Tech",
+    "current_price": 6401.0,
+    "change_pct": 3.91,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 6451.0,
+    "stop_loss": 5600.0,
+    "risk_pct": 13.19,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.9,
+        "length_days": 30,
+        "high_price": 5910.0,
+        "low_price": 5263.4
+      },
+      {
+        "number": 2,
+        "depth_pct": 15.1,
+        "length_days": 30,
+        "high_price": 6078.0,
+        "low_price": 5162.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 13.2,
+        "length_days": 30,
+        "high_price": 6451.0,
+        "low_price": 5600.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 77.1,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "COFORGE",
+    "sector": "IT / Tech",
+    "current_price": 2252.0,
+    "change_pct": 6.13,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "BREAKING_OUT",
+    "pivot_price": 2252.0,
+    "stop_loss": 1812.2,
+    "risk_pct": 19.53,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 22.6,
+        "length_days": 30,
+        "high_price": 2021.2,
+        "low_price": 1563.66
+      },
+      {
+        "number": 2,
+        "depth_pct": 13.6,
+        "length_days": 30,
+        "high_price": 1986.6,
+        "low_price": 1717.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 19.5,
+        "length_days": 30,
+        "high_price": 2252.0,
+        "low_price": 1812.2
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 99.0,
     "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Breakout in progress"
+  },
+  {
+    "symbol": "DIVISLAB",
+    "sector": "Pharma & Healthcare",
+    "current_price": 12875.0,
+    "change_pct": 0.26,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 12926.0,
+    "stop_loss": 8797.0,
+    "risk_pct": 31.94,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 22.4,
+        "length_days": 30,
+        "high_price": 9467.0,
+        "low_price": 7350.5
+      },
+      {
+        "number": 2,
+        "depth_pct": 8.4,
+        "length_days": 30,
+        "high_price": 9740.0,
+        "low_price": 8923.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 31.9,
+        "length_days": 30,
+        "high_price": 12926.0,
+        "low_price": 8797.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 89.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "APOLLOHOSP",
+    "sector": "Pharma & Healthcare",
+    "current_price": 9348.0,
+    "change_pct": 0.72,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 9412.5,
+    "stop_loss": 7550.0,
+    "risk_pct": 19.79,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 6.0,
+        "length_days": 30,
+        "high_price": 9039.48,
+        "low_price": 8497.61
+      },
+      {
+        "number": 2,
+        "depth_pct": 17.7,
+        "length_days": 30,
+        "high_price": 9070.5,
+        "low_price": 7465.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 19.8,
+        "length_days": 30,
+        "high_price": 9412.5,
+        "low_price": 7550.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 61.8,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "MANKIND",
+    "sector": "Pharma & Healthcare",
+    "current_price": 2750.0,
+    "change_pct": 0.0,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 2776.7,
+    "stop_loss": 2196.1,
+    "risk_pct": 20.91,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 12.8,
+        "length_days": 30,
+        "high_price": 2642.0,
+        "low_price": 2303.5
+      },
+      {
+        "number": 2,
+        "depth_pct": 13.2,
+        "length_days": 30,
+        "high_price": 2559.0,
+        "low_price": 2222.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 20.9,
+        "length_days": 30,
+        "high_price": 2776.7,
+        "low_price": 2196.1
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 63.2,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "GLENMARK",
+    "sector": "Pharma & Healthcare",
+    "current_price": 2977.0,
+    "change_pct": -1.28,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 3041.5,
+    "stop_loss": 2101.6,
+    "risk_pct": 30.9,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 14.8,
+        "length_days": 30,
+        "high_price": 2535.08,
+        "low_price": 2159.85
+      },
+      {
+        "number": 2,
+        "depth_pct": 13.3,
+        "length_days": 30,
+        "high_price": 2492.0,
+        "low_price": 2160.3
+      },
+      {
+        "number": 3,
+        "depth_pct": 30.9,
+        "length_days": 30,
+        "high_price": 3041.5,
+        "low_price": 2101.6
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 61.6,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "MARICO",
+    "sector": "FMCG & Consumption",
+    "current_price": 941.75,
+    "change_pct": 1.29,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 944.5,
+    "stop_loss": 756.85,
+    "risk_pct": 19.87,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 9.7,
+        "length_days": 30,
+        "high_price": 889.1,
+        "low_price": 802.5
+      },
+      {
+        "number": 2,
+        "depth_pct": 9.1,
+        "length_days": 30,
+        "high_price": 833.2,
+        "low_price": 757.35
+      },
+      {
+        "number": 3,
+        "depth_pct": 19.9,
+        "length_days": 30,
+        "high_price": 944.5,
+        "low_price": 756.85
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 63.1,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "ACE",
+    "sector": "Infrastructure & Eng",
+    "current_price": 1343.3,
+    "change_pct": 1.71,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1368.0,
+    "stop_loss": 979.2,
+    "risk_pct": 28.42,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 13.7,
+        "length_days": 30,
+        "high_price": 1193.81,
+        "low_price": 1030.71
+      },
+      {
+        "number": 2,
+        "depth_pct": 17.6,
+        "length_days": 30,
+        "high_price": 1268.0,
+        "low_price": 1045.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 28.4,
+        "length_days": 30,
+        "high_price": 1368.0,
+        "low_price": 979.2
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 79.3,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "ABB",
+    "sector": "Infrastructure & Eng",
+    "current_price": 7435.0,
+    "change_pct": -0.11,
+    "score": 80.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 7530.0,
+    "stop_loss": 6064.0,
+    "risk_pct": 19.47,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.5,
+        "length_days": 30,
+        "high_price": 7825.0,
+        "low_price": 7002.56
+      },
+      {
+        "number": 2,
+        "depth_pct": 14.5,
+        "length_days": 30,
+        "high_price": 7480.0,
+        "low_price": 6393.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 19.5,
+        "length_days": 30,
+        "high_price": 7530.0,
+        "low_price": 6064.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 58.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "HDFCBANK",
+    "sector": "Banking & Financials",
+    "current_price": 869.0,
+    "change_pct": 0.8,
+    "score": 74.3,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 875.0,
+    "stop_loss": 669.2,
+    "risk_pct": 23.52,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 7.8,
+        "length_days": 29,
+        "high_price": 757.9,
+        "low_price": 698.5
+      },
+      {
+        "number": 2,
+        "depth_pct": 9.0,
+        "length_days": 29,
+        "high_price": 749.3,
+        "low_price": 681.9
+      },
+      {
+        "number": 3,
+        "depth_pct": 23.5,
+        "length_days": 31,
+        "high_price": 875.0,
+        "low_price": 669.2
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 61.4,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "ICICIBANK",
+    "sector": "Banking & Financials",
+    "current_price": 1652.2,
+    "change_pct": -0.65,
+    "score": 74.3,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1685.1,
+    "stop_loss": 1361.4,
+    "risk_pct": 19.21,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 4.7,
+        "length_days": 29,
+        "high_price": 1460.0,
+        "low_price": 1391.5
+      },
+      {
+        "number": 2,
+        "depth_pct": 9.4,
+        "length_days": 29,
+        "high_price": 1424.9,
+        "low_price": 1291.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 19.2,
+        "length_days": 31,
+        "high_price": 1685.1,
+        "low_price": 1361.4
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 56.4,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "BANKBARODA",
+    "sector": "Banking & Financials",
+    "current_price": 292.35,
+    "change_pct": 1.16,
+    "score": 74.3,
+    "valid_vcp": false,
+    "execution_state": "BREAKING_OUT",
+    "pivot_price": 292.35,
+    "stop_loss": 227.2,
+    "risk_pct": 22.28,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 6.4,
+        "length_days": 30,
+        "high_price": 251.4,
+        "low_price": 235.2
+      },
+      {
+        "number": 2,
+        "depth_pct": 7.1,
+        "length_days": 30,
+        "high_price": 240.99,
+        "low_price": 223.82
+      },
+      {
+        "number": 3,
+        "depth_pct": 22.3,
+        "length_days": 30,
+        "high_price": 292.35,
+        "low_price": 227.2
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 62.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Breakout in progress"
+  },
+  {
+    "symbol": "TCS",
+    "sector": "IT / Tech",
+    "current_price": 2664.6,
+    "change_pct": 4.66,
+    "score": 74.3,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 2665.0,
+    "stop_loss": 2317.0,
+    "risk_pct": 13.06,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.1,
+        "length_days": 29,
+        "high_price": 2481.81,
+        "low_price": 2232.03
+      },
+      {
+        "number": 2,
+        "depth_pct": 20.2,
+        "length_days": 29,
+        "high_price": 2533.3,
+        "low_price": 2021.65
+      },
+      {
+        "number": 3,
+        "depth_pct": 13.1,
+        "length_days": 31,
+        "high_price": 2665.0,
+        "low_price": 2317.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 73.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "WIPRO",
+    "sector": "IT / Tech",
+    "current_price": 200.9,
+    "change_pct": 2.77,
+    "score": 74.3,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 202.0,
+    "stop_loss": 180.25,
+    "risk_pct": 10.77,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 9.8,
+        "length_days": 30,
+        "high_price": 191.34,
+        "low_price": 172.65
+      },
+      {
+        "number": 2,
+        "depth_pct": 18.7,
+        "length_days": 30,
+        "high_price": 192.88,
+        "low_price": 156.79
+      },
+      {
+        "number": 3,
+        "depth_pct": 10.8,
+        "length_days": 30,
+        "high_price": 202.0,
+        "low_price": 180.25
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 66.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "HCLTECH",
+    "sector": "IT / Tech",
+    "current_price": 1512.0,
+    "change_pct": 5.09,
+    "score": 74.3,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1516.4,
+    "stop_loss": 1309.4,
+    "risk_pct": 13.65,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 8.5,
+        "length_days": 30,
+        "high_price": 1367.63,
+        "low_price": 1251.86
+      },
+      {
+        "number": 2,
+        "depth_pct": 18.6,
+        "length_days": 30,
+        "high_price": 1427.9,
+        "low_price": 1162.45
+      },
+      {
+        "number": 3,
+        "depth_pct": 13.7,
+        "length_days": 30,
+        "high_price": 1516.4,
+        "low_price": 1309.4
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 80.2,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "PNB",
+    "sector": "Banking & Financials",
+    "current_price": 151.8,
+    "change_pct": 1.81,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 156.49,
+    "stop_loss": 118.2,
+    "risk_pct": 24.47,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 7.7,
+        "length_days": 30,
+        "high_price": 119.5,
+        "low_price": 110.32
+      },
+      {
+        "number": 2,
+        "depth_pct": 12.7,
+        "length_days": 30,
+        "high_price": 125.22,
+        "low_price": 109.37
+      },
+      {
+        "number": 3,
+        "depth_pct": 24.5,
+        "length_days": 30,
+        "high_price": 156.49,
+        "low_price": 118.2
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 73.0,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.0% below pivot"
+  },
+  {
+    "symbol": "POONAWALLA",
+    "sector": "Banking & Financials",
+    "current_price": 507.0,
+    "change_pct": 2.22,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 532.3,
+    "stop_loss": 395.15,
+    "risk_pct": 25.77,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 12.0,
+        "length_days": 30,
+        "high_price": 511.9,
+        "low_price": 450.6
+      },
+      {
+        "number": 2,
+        "depth_pct": 13.9,
+        "length_days": 30,
+        "high_price": 492.0,
+        "low_price": 423.45
+      },
+      {
+        "number": 3,
+        "depth_pct": 25.8,
+        "length_days": 30,
+        "high_price": 532.3,
+        "low_price": 395.15
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 68.8,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.8% below pivot"
+  },
+  {
+    "symbol": "CYIENT",
+    "sector": "IT / Tech",
+    "current_price": 1384.8,
+    "change_pct": 3.96,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1389.0,
+    "stop_loss": 1065.8,
+    "risk_pct": 23.27,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 32.5,
+        "length_days": 30,
+        "high_price": 1206.63,
+        "low_price": 814.75
+      },
+      {
+        "number": 2,
+        "depth_pct": 15.9,
+        "length_days": 30,
+        "high_price": 1211.97,
+        "low_price": 1019.84
+      },
+      {
+        "number": 3,
+        "depth_pct": 23.3,
+        "length_days": 30,
+        "high_price": 1389.0,
+        "low_price": 1065.8
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": false,
+    "rs_estimate": 87.8,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "MPHASIS",
+    "sector": "IT / Tech",
+    "current_price": 2480.0,
+    "change_pct": 4.73,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 2711.0,
+    "stop_loss": 2306.6,
+    "risk_pct": 14.92,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 13.1,
+        "length_days": 30,
+        "high_price": 2556.9,
+        "low_price": 2222.3
+      },
+      {
+        "number": 2,
+        "depth_pct": 17.6,
+        "length_days": 30,
+        "high_price": 2601.4,
+        "low_price": 2144.8
+      },
+      {
+        "number": 3,
+        "depth_pct": 14.9,
+        "length_days": 30,
+        "high_price": 2711.0,
+        "low_price": 2306.6
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 72.1,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 8.5% below pivot"
+  },
+  {
+    "symbol": "GAIL",
+    "sector": "Energy & Oil",
+    "current_price": 196.41,
+    "change_pct": 2.15,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 198.5,
+    "stop_loss": 160.7,
+    "risk_pct": 19.04,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 6.8,
+        "length_days": 30,
+        "high_price": 181.85,
+        "low_price": 169.53
+      },
+      {
+        "number": 2,
+        "depth_pct": 6.6,
+        "length_days": 30,
+        "high_price": 176.5,
+        "low_price": 164.78
+      },
+      {
+        "number": 3,
+        "depth_pct": 19.0,
+        "length_days": 30,
+        "high_price": 198.5,
+        "low_price": 160.7
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": false,
+    "rs_estimate": 70.4,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "ADANIPORTS",
+    "sector": "Services",
+    "current_price": 1922.5,
+    "change_pct": 0.29,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 1979.0,
+    "stop_loss": 1687.9,
+    "risk_pct": 14.71,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 11.1,
+        "length_days": 30,
+        "high_price": 1792.0,
+        "low_price": 1593.1
+      },
+      {
+        "number": 2,
+        "depth_pct": 8.2,
+        "length_days": 30,
+        "high_price": 1824.0,
+        "low_price": 1674.2
+      },
+      {
+        "number": 3,
+        "depth_pct": 14.7,
+        "length_days": 30,
+        "high_price": 1979.0,
+        "low_price": 1687.9
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 65.6,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 2.9% below pivot"
+  },
+  {
+    "symbol": "EICHERMOT",
+    "sector": "Automobiles & EV",
+    "current_price": 8110.0,
+    "change_pct": 0.12,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 8360.0,
+    "stop_loss": 6911.0,
+    "risk_pct": 17.33,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 8.1,
+        "length_days": 30,
+        "high_price": 8165.0,
+        "low_price": 7507.5
+      },
+      {
+        "number": 2,
+        "depth_pct": 13.1,
+        "length_days": 30,
+        "high_price": 7784.5,
+        "low_price": 6767.5
+      },
+      {
+        "number": 3,
+        "depth_pct": 17.3,
+        "length_days": 30,
+        "high_price": 8360.0,
+        "low_price": 6911.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 58.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.0% below pivot"
   },
   {
     "symbol": "TVSMOTOR",
     "sector": "Automobiles & EV",
-    "current_price": 4613.9,
-    "change_pct": 1.93,
-    "score": 80.0,
+    "current_price": 4365.0,
+    "change_pct": -0.23,
+    "score": 70.0,
     "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
+    "execution_state": "BASE_FORMING",
     "pivot_price": 4636.1,
     "stop_loss": 3875.1,
     "risk_pct": 16.41,
@@ -494,16 +1014,16 @@
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 20.2,
+        "depth_pct": 14.1,
         "length_days": 30,
         "high_price": 4484.5,
-        "low_price": 3576.8
+        "low_price": 3852.0
       },
       {
         "number": 2,
-        "depth_pct": 15.1,
+        "depth_pct": 11.3,
         "length_days": 30,
-        "high_price": 4409.0,
+        "high_price": 4217.5,
         "low_price": 3741.9
       },
       {
@@ -516,700 +1036,20 @@
     ],
     "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 68.7,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "DIVISLAB",
-    "sector": "Pharma & Healthcare",
-    "current_price": 12158.5,
-    "change_pct": 5.18,
-    "score": 80.0,
-    "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 12158.5,
-    "stop_loss": 8797.0,
-    "risk_pct": 27.65,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 24.2,
-        "length_days": 30,
-        "high_price": 9467.0,
-        "low_price": 7177.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 8.4,
-        "length_days": 30,
-        "high_price": 9740.0,
-        "low_price": 8923.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 27.6,
-        "length_days": 30,
-        "high_price": 12158.5,
-        "low_price": 8797.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 99.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "MANKIND",
-    "sector": "Pharma & Healthcare",
-    "current_price": 2730.0,
-    "change_pct": 1.51,
-    "score": 80.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 2742.6,
-    "stop_loss": 2196.1,
-    "risk_pct": 19.93,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 11.5,
-        "length_days": 30,
-        "high_price": 2642.0,
-        "low_price": 2337.6
-      },
-      {
-        "number": 2,
-        "depth_pct": 13.2,
-        "length_days": 30,
-        "high_price": 2559.0,
-        "low_price": 2222.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 19.9,
-        "length_days": 30,
-        "high_price": 2742.6,
-        "low_price": 2196.1
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 67.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "GLENMARK",
-    "sector": "Pharma & Healthcare",
-    "current_price": 2779.0,
-    "change_pct": -1.97,
-    "score": 80.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 2847.0,
-    "stop_loss": 2101.6,
-    "risk_pct": 26.18,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 14.8,
-        "length_days": 30,
-        "high_price": 2535.08,
-        "low_price": 2159.85
-      },
-      {
-        "number": 2,
-        "depth_pct": 12.6,
-        "length_days": 30,
-        "high_price": 2494.9,
-        "low_price": 2181.2
-      },
-      {
-        "number": 3,
-        "depth_pct": 26.2,
-        "length_days": 30,
-        "high_price": 2847.0,
-        "low_price": 2101.6
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 56.5,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "TRENT",
-    "sector": "Retail & E-Commerce",
-    "current_price": 3309.0,
-    "change_pct": 1.1,
-    "score": 80.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 3355.4,
-    "stop_loss": 2676.2,
-    "risk_pct": 20.24,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 12.6,
-        "length_days": 30,
-        "high_price": 3244.5,
-        "low_price": 2836.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 15.3,
-        "length_days": 30,
-        "high_price": 3004.7,
-        "low_price": 2545.8
-      },
-      {
-        "number": 3,
-        "depth_pct": 20.2,
-        "length_days": 30,
-        "high_price": 3355.4,
-        "low_price": 2676.2
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 68.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "ULTRACEMCO",
-    "sector": "Cement & Materials",
-    "current_price": 12817.0,
-    "change_pct": 1.9,
-    "score": 80.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 12988.0,
-    "stop_loss": 10551.0,
-    "risk_pct": 18.76,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 6.9,
-        "length_days": 30,
-        "high_price": 12239.0,
-        "low_price": 11396.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 9.7,
-        "length_days": 30,
-        "high_price": 11550.0,
-        "low_price": 10426.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 18.8,
-        "length_days": 30,
-        "high_price": 12988.0,
-        "low_price": 10551.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 63.7,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "GRASIM",
-    "sector": "Textiles & Apparel",
-    "current_price": 3239.0,
-    "change_pct": 3.67,
-    "score": 80.0,
-    "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 3239.0,
-    "stop_loss": 2828.2,
-    "risk_pct": 12.68,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.4,
-        "length_days": 30,
-        "high_price": 3411.1,
-        "low_price": 3056.88
-      },
-      {
-        "number": 2,
-        "depth_pct": 14.5,
-        "length_days": 30,
-        "high_price": 3337.0,
-        "low_price": 2853.5
-      },
-      {
-        "number": 3,
-        "depth_pct": 12.7,
-        "length_days": 30,
-        "high_price": 3239.0,
-        "low_price": 2828.2
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 70.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "DLF",
-    "sector": "Real Estate",
-    "current_price": 810.0,
-    "change_pct": 0.56,
-    "score": 80.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 816.0,
-    "stop_loss": 647.6,
-    "risk_pct": 20.64,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 9.9,
-        "length_days": 30,
-        "high_price": 691.05,
-        "low_price": 622.78
-      },
-      {
-        "number": 2,
-        "depth_pct": 11.3,
-        "length_days": 30,
-        "high_price": 689.75,
-        "low_price": 611.5
-      },
-      {
-        "number": 3,
-        "depth_pct": 20.6,
-        "length_days": 30,
-        "high_price": 816.0,
-        "low_price": 647.6
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 72.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "KOTAKBANK",
-    "sector": "Banking & Financials",
-    "current_price": 511.55,
-    "change_pct": 2.31,
-    "score": 74.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 521.5,
-    "stop_loss": 427.7,
-    "risk_pct": 17.99,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.2,
-        "length_days": 28,
-        "high_price": 429.1,
-        "low_price": 385.15
-      },
-      {
-        "number": 2,
-        "depth_pct": 12.9,
-        "length_days": 28,
-        "high_price": 453.1,
-        "low_price": 394.7
-      },
-      {
-        "number": 3,
-        "depth_pct": 18.0,
-        "length_days": 28,
-        "high_price": 521.5,
-        "low_price": 427.7
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 66.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "HCLTECH",
-    "sector": "IT / Tech",
-    "current_price": 1434.8,
-    "change_pct": 0.75,
-    "score": 74.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1469.0,
-    "stop_loss": 1309.4,
-    "risk_pct": 10.86,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 11.8,
-        "length_days": 30,
-        "high_price": 1367.63,
-        "low_price": 1206.46
-      },
-      {
-        "number": 2,
-        "depth_pct": 14.3,
-        "length_days": 30,
-        "high_price": 1355.93,
-        "low_price": 1162.45
-      },
-      {
-        "number": 3,
-        "depth_pct": 10.9,
-        "length_days": 30,
-        "high_price": 1469.0,
-        "low_price": 1309.4
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 64.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "M&M",
-    "sector": "Automobiles & EV",
-    "current_price": 3500.0,
-    "change_pct": 1.45,
-    "score": 74.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 3570.0,
-    "stop_loss": 2802.4,
-    "risk_pct": 21.5,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 11.1,
-        "length_days": 28,
-        "high_price": 3534.6,
-        "low_price": 3142.5
-      },
-      {
-        "number": 2,
-        "depth_pct": 13.6,
-        "length_days": 28,
-        "high_price": 3178.0,
-        "low_price": 2744.3
-      },
-      {
-        "number": 3,
-        "depth_pct": 21.5,
-        "length_days": 29,
-        "high_price": 3570.0,
-        "low_price": 2802.4
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 62.6,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "BALKRISIND",
-    "sector": "Automobiles & EV",
-    "current_price": 2424.1,
-    "change_pct": 2.69,
-    "score": 74.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 2438.2,
-    "stop_loss": 1985.21,
-    "risk_pct": 18.58,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 22.6,
-        "length_days": 30,
-        "high_price": 2553.63,
-        "low_price": 1975.54
-      },
-      {
-        "number": 2,
-        "depth_pct": 17.6,
-        "length_days": 30,
-        "high_price": 2380.93,
-        "low_price": 1961.35
-      },
-      {
-        "number": 3,
-        "depth_pct": 18.6,
-        "length_days": 30,
-        "high_price": 2438.2,
-        "low_price": 1985.21
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 65.2,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "SIEMENS",
-    "sector": "Infrastructure & Eng",
-    "current_price": 3730.0,
-    "change_pct": 3.76,
-    "score": 74.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 3752.9,
-    "stop_loss": 3180.6,
-    "risk_pct": 15.25,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 13.8,
-        "length_days": 30,
-        "high_price": 4149.4,
-        "low_price": 3576.1
-      },
-      {
-        "number": 2,
-        "depth_pct": 14.8,
-        "length_days": 30,
-        "high_price": 4111.9,
-        "low_price": 3502.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 15.2,
-        "length_days": 30,
-        "high_price": 3752.9,
-        "low_price": 3180.6
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 70.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "ABB",
-    "sector": "Infrastructure & Eng",
-    "current_price": 7313.0,
-    "change_pct": 3.58,
-    "score": 74.3,
-    "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 7313.0,
-    "stop_loss": 6064.0,
-    "risk_pct": 17.08,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.5,
-        "length_days": 30,
-        "high_price": 7825.0,
-        "low_price": 7002.56
-      },
-      {
-        "number": 2,
-        "depth_pct": 12.6,
-        "length_days": 30,
-        "high_price": 7524.5,
-        "low_price": 6575.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 17.1,
-        "length_days": 30,
-        "high_price": 7313.0,
-        "low_price": 6064.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 69.2,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "PNB",
-    "sector": "Banking & Financials",
-    "current_price": 149.5,
-    "change_pct": 2.05,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 156.49,
-    "stop_loss": 114.1,
-    "risk_pct": 27.09,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 9.0,
-        "length_days": 30,
-        "high_price": 119.5,
-        "low_price": 108.71
-      },
-      {
-        "number": 2,
-        "depth_pct": 8.6,
-        "length_days": 30,
-        "high_price": 119.64,
-        "low_price": 109.37
-      },
-      {
-        "number": 3,
-        "depth_pct": 27.1,
-        "length_days": 30,
-        "high_price": 156.49,
-        "low_price": 114.1
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 73.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.5% below pivot"
-  },
-  {
-    "symbol": "POONAWALLA",
-    "sector": "Banking & Financials",
-    "current_price": 503.9,
-    "change_pct": 1.82,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 532.3,
-    "stop_loss": 395.15,
-    "risk_pct": 25.77,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 11.9,
-        "length_days": 30,
-        "high_price": 511.9,
-        "low_price": 451.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 13.2,
-        "length_days": 30,
-        "high_price": 492.0,
-        "low_price": 427.1
-      },
-      {
-        "number": 3,
-        "depth_pct": 25.8,
-        "length_days": 30,
-        "high_price": 532.3,
-        "low_price": 395.15
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 67.3,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.3% below pivot"
-  },
-  {
-    "symbol": "CHOLAFIN",
-    "sector": "Banking & Financials",
-    "current_price": 1804.1,
-    "change_pct": 0.12,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 1902.5,
-    "stop_loss": 1415.0,
-    "risk_pct": 25.62,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 15.0,
-        "length_days": 30,
-        "high_price": 1952.5,
-        "low_price": 1660.4
-      },
-      {
-        "number": 2,
-        "depth_pct": 17.4,
-        "length_days": 30,
-        "high_price": 1868.2,
-        "low_price": 1543.1
-      },
-      {
-        "number": 3,
-        "depth_pct": 25.6,
-        "length_days": 30,
-        "high_price": 1902.5,
-        "low_price": 1415.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 62.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.2% below pivot"
-  },
-  {
-    "symbol": "GAIL",
-    "sector": "Energy & Oil",
-    "current_price": 190.63,
-    "change_pct": 3.04,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 192.3,
-    "stop_loss": 160.7,
-    "risk_pct": 16.43,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 8.3,
-        "length_days": 30,
-        "high_price": 181.85,
-        "low_price": 166.79
-      },
-      {
-        "number": 2,
-        "depth_pct": 6.4,
-        "length_days": 30,
-        "high_price": 177.3,
-        "low_price": 165.87
-      },
-      {
-        "number": 3,
-        "depth_pct": 16.4,
-        "length_days": 30,
-        "high_price": 192.3,
-        "low_price": 160.7
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 71.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+    "rs_estimate": 59.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.8% below pivot"
   },
   {
     "symbol": "BOSCHLTD",
     "sector": "Automobiles & EV",
-    "current_price": 53100.0,
-    "change_pct": 7.99,
+    "current_price": 56300.0,
+    "change_pct": 4.27,
     "score": 70.0,
     "valid_vcp": false,
     "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 53600.0,
+    "pivot_price": 56740.0,
     "stop_loss": 43650.0,
-    "risk_pct": 18.56,
+    "risk_pct": 23.07,
     "num_contractions": 3,
     "contractions": [
       {
@@ -1221,32 +1061,32 @@
       },
       {
         "number": 2,
-        "depth_pct": 13.6,
+        "depth_pct": 13.1,
         "length_days": 30,
-        "high_price": 49400.0,
+        "high_price": 49100.0,
         "low_price": 42675.0
       },
       {
         "number": 3,
-        "depth_pct": 18.6,
+        "depth_pct": 23.1,
         "length_days": 30,
-        "high_price": 53600.0,
+        "high_price": 56740.0,
         "low_price": 43650.0
       }
     ],
     "stage2_passed": true,
     "volume_dryup": false,
-    "rs_estimate": 99.0,
+    "rs_estimate": 92.2,
     "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
   },
   {
     "symbol": "MOTHERSON",
     "sector": "Automobiles & EV",
-    "current_price": 172.93,
-    "change_pct": 7.08,
+    "current_price": 167.0,
+    "change_pct": 2.25,
     "score": 70.0,
     "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
+    "execution_state": "BASE_FORMING",
     "pivot_price": 172.93,
     "stop_loss": 147.27,
     "risk_pct": 14.84,
@@ -1254,16 +1094,16 @@
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 17.9,
+        "depth_pct": 17.0,
         "length_days": 30,
         "high_price": 173.27,
-        "low_price": 142.2
+        "low_price": 143.86
       },
       {
         "number": 2,
-        "depth_pct": 11.0,
+        "depth_pct": 8.9,
         "length_days": 30,
-        "high_price": 170.0,
+        "high_price": 166.22,
         "low_price": 151.37
       },
       {
@@ -1275,138 +1115,98 @@
       }
     ],
     "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 91.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+    "volume_dryup": true,
+    "rs_estimate": 75.6,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.4% below pivot"
   },
   {
     "symbol": "CIPLA",
     "sector": "Pharma & Healthcare",
-    "current_price": 1455.3,
-    "change_pct": 1.07,
+    "current_price": 1488.0,
+    "change_pct": 1.22,
     "score": 70.0,
     "valid_vcp": false,
     "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1471.9,
-    "stop_loss": 1296.4,
-    "risk_pct": 11.92,
+    "pivot_price": 1508.2,
+    "stop_loss": 1314.1,
+    "risk_pct": 12.87,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 8.4,
+        "depth_pct": 7.8,
         "length_days": 30,
         "high_price": 1491.2,
-        "low_price": 1366.1
+        "low_price": 1375.5
       },
       {
         "number": 2,
-        "depth_pct": 9.4,
+        "depth_pct": 9.1,
         "length_days": 30,
-        "high_price": 1425.7,
+        "high_price": 1421.0,
         "low_price": 1292.0
       },
       {
         "number": 3,
-        "depth_pct": 11.9,
+        "depth_pct": 12.9,
         "length_days": 30,
-        "high_price": 1471.9,
-        "low_price": 1296.4
+        "high_price": 1508.2,
+        "low_price": 1314.1
       }
     ],
     "stage2_passed": true,
     "volume_dryup": false,
-    "rs_estimate": 61.0,
+    "rs_estimate": 62.3,
     "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "APOLLOHOSP",
-    "sector": "Pharma & Healthcare",
-    "current_price": 9094.0,
-    "change_pct": -0.37,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 9410.0,
-    "stop_loss": 7465.0,
-    "risk_pct": 20.67,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 6.0,
-        "length_days": 30,
-        "high_price": 9039.48,
-        "low_price": 8497.61
-      },
-      {
-        "number": 2,
-        "depth_pct": 16.1,
-        "length_days": 30,
-        "high_price": 9070.5,
-        "low_price": 7607.5
-      },
-      {
-        "number": 3,
-        "depth_pct": 20.7,
-        "length_days": 30,
-        "high_price": 9410.0,
-        "low_price": 7465.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 57.5,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.4% below pivot"
   },
   {
     "symbol": "AUROPHARMA",
     "sector": "Pharma & Healthcare",
-    "current_price": 1858.0,
-    "change_pct": 3.69,
+    "current_price": 1915.0,
+    "change_pct": 0.7,
     "score": 70.0,
     "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1859.9,
-    "stop_loss": 1541.86,
-    "risk_pct": 17.1,
+    "execution_state": "BREAKING_OUT",
+    "pivot_price": 1915.0,
+    "stop_loss": 1541.96,
+    "risk_pct": 19.48,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 11.9,
+        "depth_pct": 10.5,
         "length_days": 30,
         "high_price": 1710.52,
-        "low_price": 1506.3
+        "low_price": 1531.0
       },
       {
         "number": 2,
-        "depth_pct": 6.7,
+        "depth_pct": 11.1,
         "length_days": 30,
         "high_price": 1733.44,
-        "low_price": 1616.48
+        "low_price": 1541.86
       },
       {
         "number": 3,
-        "depth_pct": 17.1,
+        "depth_pct": 19.5,
         "length_days": 30,
-        "high_price": 1859.9,
-        "low_price": 1541.86
+        "high_price": 1915.0,
+        "low_price": 1541.96
       }
     ],
     "stage2_passed": true,
     "volume_dryup": false,
-    "rs_estimate": 78.5,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+    "rs_estimate": 70.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Breakout in progress"
   },
   {
     "symbol": "TORNTPHARM",
     "sector": "Pharma & Healthcare",
-    "current_price": 5176.6,
-    "change_pct": 2.83,
+    "current_price": 5001.5,
+    "change_pct": 0.02,
     "score": 70.0,
     "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
+    "execution_state": "BASE_FORMING",
     "pivot_price": 5176.6,
     "stop_loss": 4466.8,
     "risk_pct": 13.71,
@@ -1421,10 +1221,10 @@
       },
       {
         "number": 2,
-        "depth_pct": 9.4,
+        "depth_pct": 10.8,
         "length_days": 30,
-        "high_price": 5025.0,
-        "low_price": 4551.8
+        "high_price": 5010.0,
+        "low_price": 4470.4
       },
       {
         "number": 3,
@@ -1435,1016 +1235,16 @@
       }
     ],
     "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 68.7,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "GUFICBIO",
-    "sector": "Pharma & Healthcare",
-    "current_price": 430.6,
-    "change_pct": 2.01,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 493.95,
-    "stop_loss": 376.8,
-    "risk_pct": 23.72,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 18.0,
-        "length_days": 30,
-        "high_price": 441.89,
-        "low_price": 362.41
-      },
-      {
-        "number": 2,
-        "depth_pct": 14.6,
-        "length_days": 30,
-        "high_price": 467.8,
-        "low_price": 399.5
-      },
-      {
-        "number": 3,
-        "depth_pct": 23.7,
-        "length_days": 30,
-        "high_price": 493.95,
-        "low_price": 376.8
-      }
-    ],
-    "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 74.2,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 12.8% below pivot"
-  },
-  {
-    "symbol": "EMCURE",
-    "sector": "Pharma & Healthcare",
-    "current_price": 2323.1,
-    "change_pct": 0.63,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 2402.0,
-    "stop_loss": 1716.0,
-    "risk_pct": 28.56,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.6,
-        "length_days": 30,
-        "high_price": 2044.02,
-        "low_price": 1826.55
-      },
-      {
-        "number": 2,
-        "depth_pct": 13.5,
-        "length_days": 30,
-        "high_price": 2100.7,
-        "low_price": 1816.1
-      },
-      {
-        "number": 3,
-        "depth_pct": 28.6,
-        "length_days": 30,
-        "high_price": 2402.0,
-        "low_price": 1716.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 72.5,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.3% below pivot"
-  },
-  {
-    "symbol": "MARICO",
-    "sector": "FMCG & Consumption",
-    "current_price": 915.7,
-    "change_pct": -0.72,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 939.1,
-    "stop_loss": 756.85,
-    "risk_pct": 19.41,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 7.8,
-        "length_days": 30,
-        "high_price": 889.1,
-        "low_price": 820.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 8.8,
-        "length_days": 30,
-        "high_price": 840.05,
-        "low_price": 766.25
-      },
-      {
-        "number": 3,
-        "depth_pct": 19.4,
-        "length_days": 30,
-        "high_price": 939.1,
-        "low_price": 756.85
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 56.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "PRESTIGE",
-    "sector": "Real Estate",
-    "current_price": 1891.9,
-    "change_pct": 5.3,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 1891.9,
-    "stop_loss": 1363.6,
-    "risk_pct": 27.92,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 9.8,
-        "length_days": 30,
-        "high_price": 1710.05,
-        "low_price": 1542.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 15.6,
-        "length_days": 30,
-        "high_price": 1646.6,
-        "low_price": 1389.8
-      },
-      {
-        "number": 3,
-        "depth_pct": 27.9,
-        "length_days": 30,
-        "high_price": 1891.9,
-        "low_price": 1363.6
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 88.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "OBEROIRLTY",
-    "sector": "Real Estate",
-    "current_price": 1985.9,
-    "change_pct": 5.12,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 1985.9,
-    "stop_loss": 1569.0,
-    "risk_pct": 20.99,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.0,
-        "length_days": 30,
-        "high_price": 1958.29,
-        "low_price": 1761.83
-      },
-      {
-        "number": 2,
-        "depth_pct": 14.1,
-        "length_days": 30,
-        "high_price": 1930.42,
-        "low_price": 1657.96
-      },
-      {
-        "number": 3,
-        "depth_pct": 21.0,
-        "length_days": 30,
-        "high_price": 1985.9,
-        "low_price": 1569.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 78.3,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "ACE",
-    "sector": "Infrastructure & Eng",
-    "current_price": 1343.4,
-    "change_pct": 1.34,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1354.85,
-    "stop_loss": 979.2,
-    "risk_pct": 27.73,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 19.9,
-        "length_days": 30,
-        "high_price": 1193.81,
-        "low_price": 956.04
-      },
-      {
-        "number": 2,
-        "depth_pct": 15.5,
-        "length_days": 30,
-        "high_price": 1268.0,
-        "low_price": 1071.83
-      },
-      {
-        "number": 3,
-        "depth_pct": 27.7,
-        "length_days": 30,
-        "high_price": 1354.85,
-        "low_price": 979.2
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 78.2,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "HAL",
-    "sector": "Defence & Aerospace",
-    "current_price": 5274.2,
-    "change_pct": 3.95,
-    "score": 70.0,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 5306.0,
-    "stop_loss": 4642.0,
-    "risk_pct": 12.51,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 13.5,
-        "length_days": 30,
-        "high_price": 5149.9,
-        "low_price": 4452.38
-      },
-      {
-        "number": 2,
-        "depth_pct": 10.8,
-        "length_days": 30,
-        "high_price": 5097.4,
-        "low_price": 4549.3
-      },
-      {
-        "number": 3,
-        "depth_pct": 12.5,
-        "length_days": 30,
-        "high_price": 5306.0,
-        "low_price": 4642.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 77.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "SBIN",
-    "sector": "Banking & Financials",
-    "current_price": 1164.5,
-    "change_pct": 3.61,
-    "score": 68.6,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1181.6,
-    "stop_loss": 943.4,
-    "risk_pct": 20.16,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.4,
-        "length_days": 28,
-        "high_price": 1124.5,
-        "low_price": 1007.6
-      },
-      {
-        "number": 2,
-        "depth_pct": 8.2,
-        "length_days": 28,
-        "high_price": 1021.7,
-        "low_price": 937.5
-      },
-      {
-        "number": 3,
-        "depth_pct": 20.2,
-        "length_days": 28,
-        "high_price": 1181.6,
-        "low_price": 943.4
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 68.1,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "INFY",
-    "sector": "IT / Tech",
-    "current_price": 1184.4,
-    "change_pct": 2.88,
-    "score": 68.6,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1198.8,
-    "stop_loss": 1014.8,
-    "risk_pct": 15.35,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 7.3,
-        "length_days": 28,
-        "high_price": 1168.24,
-        "low_price": 1082.4
-      },
-      {
-        "number": 2,
-        "depth_pct": 16.1,
-        "length_days": 28,
-        "high_price": 1141.7,
-        "low_price": 958.44
-      },
-      {
-        "number": 3,
-        "depth_pct": 15.3,
-        "length_days": 28,
-        "high_price": 1198.8,
-        "low_price": 1014.8
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 65.7,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "TATAELXSI",
-    "sector": "Automobiles & EV",
-    "current_price": 3905.2,
-    "change_pct": 0.72,
-    "score": 68.6,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 3967.9,
-    "stop_loss": 3633.9,
-    "risk_pct": 8.42,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 13.0,
-        "length_days": 30,
-        "high_price": 3857.0,
-        "low_price": 3353.9
-      },
-      {
-        "number": 2,
-        "depth_pct": 19.2,
-        "length_days": 30,
-        "high_price": 3710.0,
-        "low_price": 2996.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 8.4,
-        "length_days": 30,
-        "high_price": 3967.9,
-        "low_price": 3633.9
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 61.3,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "RELIANCE",
-    "sector": "Energy & Oil",
-    "current_price": 1383.4,
-    "change_pct": 0.06,
-    "score": 68.6,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1401.7,
-    "stop_loss": 1152.5,
-    "risk_pct": 17.78,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 6.5,
-        "length_days": 30,
-        "high_price": 1337.0,
-        "low_price": 1249.8
-      },
-      {
-        "number": 2,
-        "depth_pct": 13.6,
-        "length_days": 30,
-        "high_price": 1333.0,
-        "low_price": 1152.2
-      },
-      {
-        "number": 3,
-        "depth_pct": 17.8,
-        "length_days": 30,
-        "high_price": 1401.7,
-        "low_price": 1152.5
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 56.2,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "LT",
-    "sector": "Infrastructure & Eng",
-    "current_price": 4200.0,
-    "change_pct": 2.23,
-    "score": 68.6,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 4259.0,
-    "stop_loss": 3595.0,
-    "risk_pct": 15.59,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 5.9,
-        "length_days": 28,
-        "high_price": 4125.3,
-        "low_price": 3883.5
-      },
-      {
-        "number": 2,
-        "depth_pct": 10.6,
-        "length_days": 28,
-        "high_price": 4020.2,
-        "low_price": 3592.9
-      },
-      {
-        "number": 3,
-        "depth_pct": 15.6,
-        "length_days": 28,
-        "high_price": 4259.0,
-        "low_price": 3595.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 61.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "SRF",
-    "sector": "Chemicals & Specialty",
-    "current_price": 2621.7,
-    "change_pct": 2.43,
-    "score": 68.6,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 2621.7,
-    "stop_loss": 2178.3,
-    "risk_pct": 16.91,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 14.2,
-        "length_days": 30,
-        "high_price": 2964.37,
-        "low_price": 2543.5
-      },
-      {
-        "number": 2,
-        "depth_pct": 8.7,
-        "length_days": 30,
-        "high_price": 2648.0,
-        "low_price": 2417.9
-      },
-      {
-        "number": 3,
-        "depth_pct": 16.9,
-        "length_days": 30,
-        "high_price": 2621.7,
-        "low_price": 2178.3
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 63.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "BHARTIARTL",
-    "sector": "Telecom & Media",
-    "current_price": 2146.3,
-    "change_pct": 3.79,
-    "score": 68.6,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 2172.9,
-    "stop_loss": 1860.7,
-    "risk_pct": 14.37,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.8,
-        "length_days": 28,
-        "high_price": 2031.0,
-        "low_price": 1811.9
-      },
-      {
-        "number": 2,
-        "depth_pct": 9.6,
-        "length_days": 28,
-        "high_price": 1909.7,
-        "low_price": 1726.3
-      },
-      {
-        "number": 3,
-        "depth_pct": 14.4,
-        "length_days": 29,
-        "high_price": 2172.9,
-        "low_price": 1860.7
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 68.7,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "HDFCBANK",
-    "sector": "Banking & Financials",
-    "current_price": 874.3,
-    "change_pct": 1.99,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 874.3,
-    "stop_loss": 669.2,
-    "risk_pct": 23.46,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 7.8,
-        "length_days": 28,
-        "high_price": 757.9,
-        "low_price": 698.5
-      },
-      {
-        "number": 2,
-        "depth_pct": 9.0,
-        "length_days": 28,
-        "high_price": 749.3,
-        "low_price": 681.9
-      },
-      {
-        "number": 3,
-        "depth_pct": 23.5,
-        "length_days": 28,
-        "high_price": 874.3,
-        "low_price": 669.2
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 65.2,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "ICICIBANK",
-    "sector": "Banking & Financials",
-    "current_price": 1685.1,
-    "change_pct": 5.75,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1685.1,
-    "stop_loss": 1361.4,
-    "risk_pct": 19.21,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 4.7,
-        "length_days": 28,
-        "high_price": 1460.0,
-        "low_price": 1391.5
-      },
-      {
-        "number": 2,
-        "depth_pct": 10.0,
-        "length_days": 28,
-        "high_price": 1434.4,
-        "low_price": 1291.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 19.2,
-        "length_days": 28,
-        "high_price": 1685.1,
-        "low_price": 1361.4
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 76.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "BANKBARODA",
-    "sector": "Banking & Financials",
-    "current_price": 283.0,
-    "change_pct": 2.95,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 289.67,
-    "stop_loss": 225.2,
-    "risk_pct": 22.26,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 8.1,
-        "length_days": 30,
-        "high_price": 257.0,
-        "low_price": 236.3
-      },
-      {
-        "number": 2,
-        "depth_pct": 8.3,
-        "length_days": 30,
-        "high_price": 244.16,
-        "low_price": 223.82
-      },
-      {
-        "number": 3,
-        "depth_pct": 22.3,
-        "length_days": 30,
-        "high_price": 289.67,
-        "low_price": 225.2
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 66.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "INDUSINDBK",
-    "sector": "Banking & Financials",
-    "current_price": 950.0,
-    "change_pct": -0.88,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 1004.6,
-    "stop_loss": 827.5,
-    "risk_pct": 17.63,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 9.1,
-        "length_days": 30,
-        "high_price": 1077.85,
-        "low_price": 980.3
-      },
-      {
-        "number": 2,
-        "depth_pct": 16.9,
-        "length_days": 30,
-        "high_price": 1017.9,
-        "low_price": 845.7
-      },
-      {
-        "number": 3,
-        "depth_pct": 17.6,
-        "length_days": 30,
-        "high_price": 1004.6,
-        "low_price": 827.5
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 55.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.4% below pivot"
-  },
-  {
-    "symbol": "TCS",
-    "sector": "IT / Tech",
-    "current_price": 2600.2,
-    "change_pct": 1.08,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 2640.3,
-    "stop_loss": 2317.0,
-    "risk_pct": 12.24,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.1,
-        "length_days": 28,
-        "high_price": 2481.81,
-        "low_price": 2232.03
-      },
-      {
-        "number": 2,
-        "depth_pct": 18.6,
-        "length_days": 28,
-        "high_price": 2484.7,
-        "low_price": 2021.65
-      },
-      {
-        "number": 3,
-        "depth_pct": 12.2,
-        "length_days": 28,
-        "high_price": 2640.3,
-        "low_price": 2317.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 61.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "NHPC",
-    "sector": "Power & Utilities",
-    "current_price": 79.47,
-    "change_pct": 5.05,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 83.53,
-    "stop_loss": 68.79,
-    "risk_pct": 17.65,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.2,
-        "length_days": 30,
-        "high_price": 82.77,
-        "low_price": 74.3
-      },
-      {
-        "number": 2,
-        "depth_pct": 9.8,
-        "length_days": 30,
-        "high_price": 77.89,
-        "low_price": 70.25
-      },
-      {
-        "number": 3,
-        "depth_pct": 17.6,
-        "length_days": 30,
-        "high_price": 83.53,
-        "low_price": 68.79
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 69.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.9% below pivot"
-  },
-  {
-    "symbol": "IREDA",
-    "sector": "Banking & Financials",
-    "current_price": 128.21,
-    "change_pct": 2.09,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 133.6,
-    "stop_loss": 98.78,
-    "risk_pct": 26.06,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 8.2,
-        "length_days": 30,
-        "high_price": 123.08,
-        "low_price": 113.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 11.9,
-        "length_days": 30,
-        "high_price": 117.39,
-        "low_price": 103.41
-      },
-      {
-        "number": 3,
-        "depth_pct": 26.1,
-        "length_days": 30,
-        "high_price": 133.6,
-        "low_price": 98.78
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 65.2,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.0% below pivot"
-  },
-  {
-    "symbol": "DRREDDY",
-    "sector": "Pharma & Healthcare",
-    "current_price": 1366.9,
-    "change_pct": -1.07,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 1408.3,
-    "stop_loss": 1206.6,
-    "risk_pct": 14.32,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.5,
-        "length_days": 30,
-        "high_price": 1230.0,
-        "low_price": 1101.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 9.8,
-        "length_days": 30,
-        "high_price": 1252.8,
-        "low_price": 1130.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 14.3,
-        "length_days": 30,
-        "high_price": 1408.3,
-        "low_price": 1206.6
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 54.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 2.9% below pivot"
-  },
-  {
-    "symbol": "COFORGE",
-    "sector": "IT / Tech",
-    "current_price": 2099.9,
-    "change_pct": 1.4,
-    "score": 60.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 2185.6,
-    "stop_loss": 1812.2,
-    "risk_pct": 17.08,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 29.4,
-        "length_days": 30,
-        "high_price": 2021.2,
-        "low_price": 1426.68
-      },
-      {
-        "number": 2,
-        "depth_pct": 13.9,
-        "length_days": 30,
-        "high_price": 1994.2,
-        "low_price": 1717.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 17.1,
-        "length_days": 30,
-        "high_price": 2185.6,
-        "low_price": 1812.2
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 86.8,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 3.9% below pivot"
-  },
-  {
-    "symbol": "ADANIPORTS",
-    "sector": "Services",
-    "current_price": 1854.0,
-    "change_pct": -1.38,
-    "score": 60.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 1979.0,
-    "stop_loss": 1687.9,
-    "risk_pct": 14.71,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 14.2,
-        "length_days": 30,
-        "high_price": 1857.4,
-        "low_price": 1593.1
-      },
-      {
-        "number": 2,
-        "depth_pct": 10.9,
-        "length_days": 30,
-        "high_price": 1824.0,
-        "low_price": 1625.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 14.7,
-        "length_days": 30,
-        "high_price": 1979.0,
-        "low_price": 1687.9
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 59.0,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 6.3% below pivot"
-  },
-  {
-    "symbol": "EICHERMOT",
-    "sector": "Automobiles & EV",
-    "current_price": 8070.0,
-    "change_pct": 0.83,
-    "score": 60.0,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 8360.0,
-    "stop_loss": 6911.0,
-    "risk_pct": 17.33,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 8.3,
-        "length_days": 30,
-        "high_price": 8165.0,
-        "low_price": 7486.6
-      },
-      {
-        "number": 2,
-        "depth_pct": 16.0,
-        "length_days": 30,
-        "high_price": 8052.0,
-        "low_price": 6767.5
-      },
-      {
-        "number": 3,
-        "depth_pct": 17.3,
-        "length_days": 30,
-        "high_price": 8360.0,
-        "low_price": 6911.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 60.5,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 3.5% below pivot"
+    "rs_estimate": 58.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.4% below pivot"
   },
   {
     "symbol": "ZYDUSLIFE",
     "sector": "Pharma & Healthcare",
-    "current_price": 1177.4,
-    "change_pct": 1.77,
-    "score": 60.0,
+    "current_price": 1205.0,
+    "change_pct": 1.43,
+    "score": 70.0,
     "valid_vcp": false,
     "execution_state": "BASE_FORMING",
     "pivot_price": 1266.6,
@@ -2475,55 +1275,975 @@
       }
     ],
     "stage2_passed": true,
-    "volume_dryup": false,
+    "volume_dryup": true,
     "rs_estimate": 67.6,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 7.0% below pivot"
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.9% below pivot"
   },
   {
-    "symbol": "GODREJPROP",
-    "sector": "Real Estate",
-    "current_price": 1929.2,
-    "change_pct": -0.71,
-    "score": 60.0,
+    "symbol": "TRENT",
+    "sector": "Retail & E-Commerce",
+    "current_price": 3321.1,
+    "change_pct": -0.99,
+    "score": 70.0,
     "valid_vcp": false,
     "execution_state": "BASE_FORMING",
-    "pivot_price": 2045.0,
-    "stop_loss": 1468.4,
-    "risk_pct": 28.2,
+    "pivot_price": 3465.0,
+    "stop_loss": 2676.2,
+    "risk_pct": 22.76,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 10.3,
+        "depth_pct": 14.5,
         "length_days": 30,
-        "high_price": 2180.0,
-        "low_price": 1955.75
+        "high_price": 3244.5,
+        "low_price": 2772.5
       },
       {
         "number": 2,
+        "depth_pct": 15.3,
+        "length_days": 30,
+        "high_price": 3004.7,
+        "low_price": 2545.8
+      },
+      {
+        "number": 3,
+        "depth_pct": 22.8,
+        "length_days": 30,
+        "high_price": 3465.0,
+        "low_price": 2676.2
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 62.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.2% below pivot"
+  },
+  {
+    "symbol": "DLF",
+    "sector": "Real Estate",
+    "current_price": 786.0,
+    "change_pct": -1.63,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 816.0,
+    "stop_loss": 647.6,
+    "risk_pct": 20.64,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 8.1,
+        "length_days": 30,
+        "high_price": 691.05,
+        "low_price": 635.05
+      },
+      {
+        "number": 2,
+        "depth_pct": 10.8,
+        "length_days": 30,
+        "high_price": 685.85,
+        "low_price": 611.5
+      },
+      {
+        "number": 3,
+        "depth_pct": 20.6,
+        "length_days": 30,
+        "high_price": 816.0,
+        "low_price": 647.6
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 63.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.7% below pivot"
+  },
+  {
+    "symbol": "PRESTIGE",
+    "sector": "Real Estate",
+    "current_price": 1752.8,
+    "change_pct": -3.16,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 1891.9,
+    "stop_loss": 1363.6,
+    "risk_pct": 27.92,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.5,
+        "length_days": 30,
+        "high_price": 1700.26,
+        "low_price": 1521.8
+      },
+      {
+        "number": 2,
+        "depth_pct": 11.3,
+        "length_days": 30,
+        "high_price": 1566.0,
+        "low_price": 1389.8
+      },
+      {
+        "number": 3,
+        "depth_pct": 27.9,
+        "length_days": 30,
+        "high_price": 1891.9,
+        "low_price": 1363.6
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 58.8,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 7.4% below pivot"
+  },
+  {
+    "symbol": "HAL",
+    "sector": "Defence & Aerospace",
+    "current_price": 5445.0,
+    "change_pct": -0.13,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 5520.0,
+    "stop_loss": 4642.0,
+    "risk_pct": 15.91,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 12.8,
+        "length_days": 30,
+        "high_price": 5149.9,
+        "low_price": 4491.0
+      },
+      {
+        "number": 2,
+        "depth_pct": 10.8,
+        "length_days": 30,
+        "high_price": 5097.4,
+        "low_price": 4549.3
+      },
+      {
+        "number": 3,
+        "depth_pct": 15.9,
+        "length_days": 30,
+        "high_price": 5520.0,
+        "low_price": 4642.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": false,
+    "rs_estimate": 66.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "AXISBANK",
+    "sector": "Banking & Financials",
+    "current_price": 1454.0,
+    "change_pct": 0.76,
+    "score": 68.6,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1462.7,
+    "stop_loss": 1196.9,
+    "risk_pct": 18.17,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 7.0,
+        "length_days": 29,
+        "high_price": 1300.0,
+        "low_price": 1208.6
+      },
+      {
+        "number": 2,
+        "depth_pct": 9.2,
+        "length_days": 29,
+        "high_price": 1293.8,
+        "low_price": 1175.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 18.2,
+        "length_days": 31,
+        "high_price": 1462.7,
+        "low_price": 1196.9
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 59.4,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "INFY",
+    "sector": "IT / Tech",
+    "current_price": 1221.9,
+    "change_pct": 4.32,
+    "score": 68.6,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1223.0,
+    "stop_loss": 1072.6,
+    "risk_pct": 12.3,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 9.7,
+        "length_days": 30,
+        "high_price": 1195.0,
+        "low_price": 1078.9
+      },
+      {
+        "number": 2,
+        "depth_pct": 18.1,
+        "length_days": 30,
+        "high_price": 1197.8,
+        "low_price": 980.4
+      },
+      {
+        "number": 3,
+        "depth_pct": 12.3,
+        "length_days": 30,
+        "high_price": 1223.0,
+        "low_price": 1072.6
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 70.3,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "NTPC",
+    "sector": "Power & Utilities",
+    "current_price": 328.75,
+    "change_pct": 2.1,
+    "score": 68.6,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 335.35,
+    "stop_loss": 289.28,
+    "risk_pct": 13.74,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 7.8,
+        "length_days": 29,
+        "high_price": 343.86,
+        "low_price": 317.01
+      },
+      {
+        "number": 2,
+        "depth_pct": 10.8,
+        "length_days": 29,
+        "high_price": 334.3,
+        "low_price": 298.25
+      },
+      {
+        "number": 3,
+        "depth_pct": 13.7,
+        "length_days": 31,
+        "high_price": 335.35,
+        "low_price": 289.28
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 60.4,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "JSWSTEEL",
+    "sector": "Metals & Mining",
+    "current_price": 1353.3,
+    "change_pct": 0.48,
+    "score": 68.6,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1370.0,
+    "stop_loss": 1227.7,
+    "risk_pct": 10.39,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 7.4,
+        "length_days": 30,
+        "high_price": 1351.0,
+        "low_price": 1250.4
+      },
+      {
+        "number": 2,
+        "depth_pct": 11.7,
+        "length_days": 30,
+        "high_price": 1311.3,
+        "low_price": 1158.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 10.4,
+        "length_days": 30,
+        "high_price": 1370.0,
+        "low_price": 1227.7
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 56.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "SRF",
+    "sector": "Chemicals & Specialty",
+    "current_price": 2622.6,
+    "change_pct": 0.76,
+    "score": 68.6,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 2649.0,
+    "stop_loss": 2270.1,
+    "risk_pct": 14.3,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 5.1,
+        "length_days": 30,
+        "high_price": 2663.0,
+        "low_price": 2526.5
+      },
+      {
+        "number": 2,
+        "depth_pct": 15.2,
+        "length_days": 30,
+        "high_price": 2569.9,
+        "low_price": 2178.3
+      },
+      {
+        "number": 3,
+        "depth_pct": 14.3,
+        "length_days": 30,
+        "high_price": 2649.0,
+        "low_price": 2270.1
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 58.4,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "DEEPAKNTR",
+    "sector": "Chemicals & Specialty",
+    "current_price": 1613.6,
+    "change_pct": 1.08,
+    "score": 68.6,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1629.9,
+    "stop_loss": 1421.2,
+    "risk_pct": 12.8,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 11.7,
+        "length_days": 30,
+        "high_price": 1851.0,
+        "low_price": 1635.0
+      },
+      {
+        "number": 2,
+        "depth_pct": 11.9,
+        "length_days": 30,
+        "high_price": 1672.0,
+        "low_price": 1473.1
+      },
+      {
+        "number": 3,
+        "depth_pct": 12.8,
+        "length_days": 30,
+        "high_price": 1629.9,
+        "low_price": 1421.2
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 61.2,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "KOTAKBANK",
+    "sector": "Banking & Financials",
+    "current_price": 522.4,
+    "change_pct": -1.42,
+    "score": 64.3,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 537.05,
+    "stop_loss": 427.7,
+    "risk_pct": 20.36,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.2,
+        "length_days": 29,
+        "high_price": 429.1,
+        "low_price": 385.15
+      },
+      {
+        "number": 2,
+        "depth_pct": 12.9,
+        "length_days": 29,
+        "high_price": 453.1,
+        "low_price": 394.7
+      },
+      {
+        "number": 3,
+        "depth_pct": 20.4,
+        "length_days": 31,
+        "high_price": 537.05,
+        "low_price": 427.7
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 56.4,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 2.7% below pivot"
+  },
+  {
+    "symbol": "CHOLAFIN",
+    "sector": "Banking & Financials",
+    "current_price": 1716.8,
+    "change_pct": -0.92,
+    "score": 64.3,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 1902.5,
+    "stop_loss": 1415.0,
+    "risk_pct": 25.62,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 13.1,
+        "length_days": 30,
+        "high_price": 1952.5,
+        "low_price": 1696.2
+      },
+      {
+        "number": 2,
+        "depth_pct": 20.4,
+        "length_days": 30,
+        "high_price": 1868.2,
+        "low_price": 1487.6
+      },
+      {
+        "number": 3,
         "depth_pct": 25.6,
         "length_days": 30,
-        "high_price": 2056.7,
-        "low_price": 1530.0
+        "high_price": 1902.5,
+        "low_price": 1415.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 56.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 9.8% below pivot"
+  },
+  {
+    "symbol": "BALKRISIND",
+    "sector": "Automobiles & EV",
+    "current_price": 2321.6,
+    "change_pct": -1.49,
+    "score": 64.3,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 2458.4,
+    "stop_loss": 2050.69,
+    "risk_pct": 16.58,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 21.7,
+        "length_days": 30,
+        "high_price": 2553.63,
+        "low_price": 2000.36
+      },
+      {
+        "number": 2,
+        "depth_pct": 14.8,
+        "length_days": 30,
+        "high_price": 2301.56,
+        "low_price": 1961.35
+      },
+      {
+        "number": 3,
+        "depth_pct": 16.6,
+        "length_days": 30,
+        "high_price": 2458.4,
+        "low_price": 2050.69
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 51.1,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.6% below pivot"
+  },
+  {
+    "symbol": "DRREDDY",
+    "sector": "Pharma & Healthcare",
+    "current_price": 1437.0,
+    "change_pct": 3.86,
+    "score": 64.3,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1441.8,
+    "stop_loss": 1215.6,
+    "risk_pct": 15.69,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 6.4,
+        "length_days": 30,
+        "high_price": 1208.1,
+        "low_price": 1130.2
+      },
+      {
+        "number": 2,
+        "depth_pct": 9.8,
+        "length_days": 30,
+        "high_price": 1252.8,
+        "low_price": 1130.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 15.7,
+        "length_days": 30,
+        "high_price": 1441.8,
+        "low_price": 1215.6
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": false,
+    "rs_estimate": 70.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "GUFICBIO",
+    "sector": "Pharma & Healthcare",
+    "current_price": 419.75,
+    "change_pct": 0.08,
+    "score": 64.3,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 493.95,
+    "stop_loss": 385.0,
+    "risk_pct": 22.06,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 20.2,
+        "length_days": 30,
+        "high_price": 467.8,
+        "low_price": 373.16
+      },
+      {
+        "number": 2,
+        "depth_pct": 16.6,
+        "length_days": 30,
+        "high_price": 452.0,
+        "low_price": 376.8
+      },
+      {
+        "number": 3,
+        "depth_pct": 22.1,
+        "length_days": 30,
+        "high_price": 493.95,
+        "low_price": 385.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 67.2,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 15.0% below pivot"
+  },
+  {
+    "symbol": "HINDUNILVR",
+    "sector": "FMCG & Consumption",
+    "current_price": 2227.9,
+    "change_pct": 0.95,
+    "score": 64.3,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 2227.9,
+    "stop_loss": 1741.68,
+    "risk_pct": 21.82,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 8.8,
+        "length_days": 29,
+        "high_price": 2117.91,
+        "low_price": 1932.08
+      },
+      {
+        "number": 2,
+        "depth_pct": 8.9,
+        "length_days": 29,
+        "high_price": 1972.1,
+        "low_price": 1797.35
+      },
+      {
+        "number": 3,
+        "depth_pct": 21.8,
+        "length_days": 31,
+        "high_price": 2227.9,
+        "low_price": 1741.68
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": false,
+    "rs_estimate": 61.2,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "ULTRACEMCO",
+    "sector": "Cement & Materials",
+    "current_price": 12070.0,
+    "change_pct": 1.69,
+    "score": 64.3,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 12988.0,
+    "stop_loss": 10802.0,
+    "risk_pct": 16.83,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 8.7,
+        "length_days": 30,
+        "high_price": 12239.0,
+        "low_price": 11175.0
+      },
+      {
+        "number": 2,
+        "depth_pct": 7.1,
+        "length_days": 30,
+        "high_price": 11219.0,
+        "low_price": 10426.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 16.8,
+        "length_days": 30,
+        "high_price": 12988.0,
+        "low_price": 10802.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 60.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 7.1% below pivot"
+  },
+  {
+    "symbol": "SIEMENS",
+    "sector": "Infrastructure & Eng",
+    "current_price": 3672.0,
+    "change_pct": 0.19,
+    "score": 64.3,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 3792.2,
+    "stop_loss": 3180.6,
+    "risk_pct": 16.13,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 13.8,
+        "length_days": 30,
+        "high_price": 4149.4,
+        "low_price": 3576.1
+      },
+      {
+        "number": 2,
+        "depth_pct": 16.1,
+        "length_days": 30,
+        "high_price": 4003.0,
+        "low_price": 3360.2
+      },
+      {
+        "number": 3,
+        "depth_pct": 16.1,
+        "length_days": 30,
+        "high_price": 3792.2,
+        "low_price": 3180.6
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 58.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.2% below pivot"
+  },
+  {
+    "symbol": "ONGC",
+    "sector": "Energy & Oil",
+    "current_price": 225.98,
+    "change_pct": 1.73,
+    "score": 62.9,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 228.71,
+    "stop_loss": 215.45,
+    "risk_pct": 5.8,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 5.8,
+        "length_days": 29,
+        "high_price": 235.65,
+        "low_price": 221.98
+      },
+      {
+        "number": 2,
+        "depth_pct": 10.1,
+        "length_days": 29,
+        "high_price": 234.88,
+        "low_price": 211.08
+      },
+      {
+        "number": 3,
+        "depth_pct": 5.8,
+        "length_days": 31,
+        "high_price": 228.71,
+        "low_price": 215.45
+      }
+    ],
+    "stage2_passed": false,
+    "volume_dryup": true,
+    "rs_estimate": 57.3,
+    "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "BEL",
+    "sector": "Defence & Aerospace",
+    "current_price": 420.9,
+    "change_pct": 0.08,
+    "score": 62.9,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 428.8,
+    "stop_loss": 354.55,
+    "risk_pct": 17.32,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 8.3,
+        "length_days": 30,
+        "high_price": 416.35,
+        "low_price": 381.68
+      },
+      {
+        "number": 2,
+        "depth_pct": 13.3,
+        "length_days": 30,
+        "high_price": 416.0,
+        "low_price": 360.5
+      },
+      {
+        "number": 3,
+        "depth_pct": 17.3,
+        "length_days": 30,
+        "high_price": 428.8,
+        "low_price": 354.55
+      }
+    ],
+    "stage2_passed": false,
+    "volume_dryup": true,
+    "rs_estimate": 55.9,
+    "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "EMCURE",
+    "sector": "Pharma & Healthcare",
+    "current_price": 2231.2,
+    "change_pct": 0.93,
+    "score": 60.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 2403.8,
+    "stop_loss": 1724.8,
+    "risk_pct": 28.25,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.6,
+        "length_days": 30,
+        "high_price": 2044.02,
+        "low_price": 1826.55
+      },
+      {
+        "number": 2,
+        "depth_pct": 18.3,
+        "length_days": 30,
+        "high_price": 2100.7,
+        "low_price": 1716.0
       },
       {
         "number": 3,
         "depth_pct": 28.2,
         "length_days": 30,
-        "high_price": 2045.0,
-        "low_price": 1468.4
+        "high_price": 2403.8,
+        "low_price": 1724.8
       }
     ],
     "stage2_passed": true,
     "volume_dryup": false,
-    "rs_estimate": 58.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 5.7% below pivot"
+    "rs_estimate": 70.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 7.2% below pivot"
+  },
+  {
+    "symbol": "OBEROIRLTY",
+    "sector": "Real Estate",
+    "current_price": 1910.0,
+    "change_pct": -1.24,
+    "score": 60.0,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 2002.3,
+    "stop_loss": 1569.0,
+    "risk_pct": 21.64,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.0,
+        "length_days": 30,
+        "high_price": 1958.29,
+        "low_price": 1761.83
+      },
+      {
+        "number": 2,
+        "depth_pct": 14.5,
+        "length_days": 30,
+        "high_price": 1880.58,
+        "low_price": 1608.52
+      },
+      {
+        "number": 3,
+        "depth_pct": 21.6,
+        "length_days": 30,
+        "high_price": 2002.3,
+        "low_price": 1569.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": false,
+    "rs_estimate": 57.6,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 4.6% below pivot"
+  },
+  {
+    "symbol": "SBIN",
+    "sector": "Banking & Financials",
+    "current_price": 1129.8,
+    "change_pct": 0.26,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 1181.6,
+    "stop_loss": 943.4,
+    "risk_pct": 20.16,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 11.0,
+        "length_days": 29,
+        "high_price": 1124.5,
+        "low_price": 1000.6
+      },
+      {
+        "number": 2,
+        "depth_pct": 7.4,
+        "length_days": 29,
+        "high_price": 1012.2,
+        "low_price": 937.5
+      },
+      {
+        "number": 3,
+        "depth_pct": 20.2,
+        "length_days": 31,
+        "high_price": 1181.6,
+        "low_price": 943.4
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 56.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.4% below pivot"
+  },
+  {
+    "symbol": "INDUSINDBK",
+    "sector": "Banking & Financials",
+    "current_price": 932.0,
+    "change_pct": 1.38,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 1004.6,
+    "stop_loss": 827.5,
+    "risk_pct": 17.63,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 7.2,
+        "length_days": 30,
+        "high_price": 1038.0,
+        "low_price": 963.3
+      },
+      {
+        "number": 2,
+        "depth_pct": 17.7,
+        "length_days": 30,
+        "high_price": 1010.0,
+        "low_price": 831.15
+      },
+      {
+        "number": 3,
+        "depth_pct": 17.6,
+        "length_days": 30,
+        "high_price": 1004.6,
+        "low_price": 827.5
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 61.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 7.2% below pivot"
   },
   {
     "symbol": "CANBK",
     "sector": "Banking & Financials",
-    "current_price": 133.99,
-    "change_pct": 2.2,
+    "current_price": 134.0,
+    "change_pct": 1.92,
     "score": 58.6,
     "valid_vcp": false,
     "execution_state": "BASE_FORMING",
@@ -2534,16 +2254,16 @@
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 7.6,
+        "depth_pct": 7.1,
         "length_days": 30,
         "high_price": 133.11,
-        "low_price": 123.0
+        "low_price": 123.66
       },
       {
         "number": 2,
-        "depth_pct": 9.5,
+        "depth_pct": 8.7,
         "length_days": 30,
-        "high_price": 128.69,
+        "high_price": 127.6,
         "low_price": 116.51
       },
       {
@@ -2556,14 +2276,14 @@
     ],
     "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 61.7,
+    "rs_estimate": 60.8,
     "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.5% below pivot"
   },
   {
     "symbol": "BAJFINANCE",
     "sector": "Banking & Financials",
-    "current_price": 1097.45,
-    "change_pct": 1.62,
+    "current_price": 1087.9,
+    "change_pct": 2.58,
     "score": 58.6,
     "valid_vcp": false,
     "execution_state": "BASE_FORMING",
@@ -2575,115 +2295,115 @@
       {
         "number": 1,
         "depth_pct": 12.0,
-        "length_days": 28,
+        "length_days": 29,
         "high_price": 1176.4,
         "low_price": 1034.8
       },
       {
         "number": 2,
-        "depth_pct": 12.4,
-        "length_days": 28,
-        "high_price": 1070.0,
-        "low_price": 937.3
+        "depth_pct": 13.3,
+        "length_days": 29,
+        "high_price": 1060.1,
+        "low_price": 918.7
       },
       {
         "number": 3,
         "depth_pct": 21.7,
-        "length_days": 28,
+        "length_days": 31,
         "high_price": 1148.0,
         "low_price": 899.15
       }
     ],
     "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 61.5,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.4% below pivot"
+    "rs_estimate": 64.0,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.2% below pivot"
   },
   {
-    "symbol": "WIPRO",
-    "sector": "IT / Tech",
-    "current_price": 193.56,
-    "change_pct": 0.76,
+    "symbol": "TATAELXSI",
+    "sector": "Automobiles & EV",
+    "current_price": 4071.0,
+    "change_pct": 6.85,
     "score": 58.6,
     "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 202.0,
-    "stop_loss": 170.0,
-    "risk_pct": 15.84,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 4155.0,
+    "stop_loss": 3638.7,
+    "risk_pct": 12.43,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 10.7,
+        "depth_pct": 9.9,
         "length_days": 30,
-        "high_price": 191.34,
-        "low_price": 170.85
+        "high_price": 3857.0,
+        "low_price": 3475.0
       },
       {
         "number": 2,
-        "depth_pct": 13.9,
+        "depth_pct": 23.2,
         "length_days": 30,
-        "high_price": 182.1,
-        "low_price": 156.79
+        "high_price": 3899.0,
+        "low_price": 2996.0
       },
       {
         "number": 3,
-        "depth_pct": 15.8,
+        "depth_pct": 12.4,
         "length_days": 30,
-        "high_price": 202.0,
-        "low_price": 170.0
+        "high_price": 4155.0,
+        "low_price": 3638.7
       }
     ],
     "stage2_passed": true,
-    "volume_dryup": true,
-    "rs_estimate": 59.3,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.2% below pivot"
+    "volume_dryup": false,
+    "rs_estimate": 81.3,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
   },
   {
-    "symbol": "BPCL",
+    "symbol": "RELIANCE",
     "sector": "Energy & Oil",
-    "current_price": 311.5,
-    "change_pct": 0.96,
+    "current_price": 1339.0,
+    "change_pct": -0.19,
     "score": 58.6,
     "valid_vcp": false,
     "execution_state": "BASE_FORMING",
-    "pivot_price": 322.9,
-    "stop_loss": 275.4,
-    "risk_pct": 14.71,
+    "pivot_price": 1401.7,
+    "stop_loss": 1152.5,
+    "risk_pct": 17.78,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 7.7,
+        "depth_pct": 5.1,
         "length_days": 30,
-        "high_price": 329.95,
-        "low_price": 304.7
+        "high_price": 1337.0,
+        "low_price": 1268.7
       },
       {
         "number": 2,
-        "depth_pct": 12.1,
+        "depth_pct": 11.0,
         "length_days": 30,
-        "high_price": 321.95,
-        "low_price": 282.95
+        "high_price": 1294.7,
+        "low_price": 1152.2
       },
       {
         "number": 3,
-        "depth_pct": 14.7,
+        "depth_pct": 17.8,
         "length_days": 30,
-        "high_price": 322.9,
-        "low_price": 275.4
+        "high_price": 1401.7,
+        "low_price": 1152.5
       }
     ],
     "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 57.9,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.5% below pivot"
+    "rs_estimate": 54.3,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.5% below pivot"
   },
   {
     "symbol": "IOC",
     "sector": "Energy & Oil",
-    "current_price": 142.91,
-    "change_pct": -0.9,
+    "current_price": 145.0,
+    "change_pct": 0.48,
     "score": 58.6,
     "valid_vcp": false,
     "execution_state": "BASE_FORMING",
@@ -2716,17 +2436,177 @@
     ],
     "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 51.6,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.9% below pivot"
+    "rs_estimate": 56.3,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.5% below pivot"
+  },
+  {
+    "symbol": "NHPC",
+    "sector": "Power & Utilities",
+    "current_price": 78.99,
+    "change_pct": 0.82,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 83.53,
+    "stop_loss": 68.79,
+    "risk_pct": 17.65,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.0,
+        "length_days": 30,
+        "high_price": 82.57,
+        "low_price": 74.3
+      },
+      {
+        "number": 2,
+        "depth_pct": 9.8,
+        "length_days": 30,
+        "high_price": 77.89,
+        "low_price": 70.25
+      },
+      {
+        "number": 3,
+        "depth_pct": 17.6,
+        "length_days": 30,
+        "high_price": 83.53,
+        "low_price": 68.79
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 56.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.4% below pivot"
+  },
+  {
+    "symbol": "IREDA",
+    "sector": "Banking & Financials",
+    "current_price": 122.27,
+    "change_pct": -1.82,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 133.6,
+    "stop_loss": 98.78,
+    "risk_pct": 26.06,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 9.6,
+        "length_days": 30,
+        "high_price": 123.08,
+        "low_price": 111.31
+      },
+      {
+        "number": 2,
+        "depth_pct": 13.6,
+        "length_days": 30,
+        "high_price": 117.39,
+        "low_price": 101.46
+      },
+      {
+        "number": 3,
+        "depth_pct": 26.1,
+        "length_days": 30,
+        "high_price": 133.6,
+        "low_price": 98.78
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 51.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 8.5% below pivot"
+  },
+  {
+    "symbol": "MARUTI",
+    "sector": "Automobiles & EV",
+    "current_price": 13591.0,
+    "change_pct": 0.52,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 14333.0,
+    "stop_loss": 11102.0,
+    "risk_pct": 22.54,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 12.9,
+        "length_days": 30,
+        "high_price": 14440.0,
+        "low_price": 12582.0
+      },
+      {
+        "number": 2,
+        "depth_pct": 13.5,
+        "length_days": 30,
+        "high_price": 12693.0,
+        "low_price": 10985.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 22.5,
+        "length_days": 30,
+        "high_price": 14333.0,
+        "low_price": 11102.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 58.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.2% below pivot"
+  },
+  {
+    "symbol": "M&M",
+    "sector": "Automobiles & EV",
+    "current_price": 3370.0,
+    "change_pct": -0.44,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 3570.0,
+    "stop_loss": 2816.4,
+    "risk_pct": 21.11,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 12.4,
+        "length_days": 30,
+        "high_price": 3534.6,
+        "low_price": 3096.3
+      },
+      {
+        "number": 2,
+        "depth_pct": 12.9,
+        "length_days": 30,
+        "high_price": 3151.3,
+        "low_price": 2744.3
+      },
+      {
+        "number": 3,
+        "depth_pct": 21.1,
+        "length_days": 30,
+        "high_price": 3570.0,
+        "low_price": 2816.4
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 55.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.6% below pivot"
   },
   {
     "symbol": "SUNPHARMA",
     "sector": "Pharma & Healthcare",
-    "current_price": 1970.0,
-    "change_pct": 3.69,
+    "current_price": 1915.0,
+    "change_pct": 2.28,
     "score": 58.6,
     "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
+    "execution_state": "BASE_FORMING",
     "pivot_price": 1970.0,
     "stop_loss": 1719.1,
     "risk_pct": 12.74,
@@ -2735,78 +2615,38 @@
       {
         "number": 1,
         "depth_pct": 8.7,
-        "length_days": 28,
+        "length_days": 29,
         "high_price": 2046.9,
         "low_price": 1868.3
       },
       {
         "number": 2,
-        "depth_pct": 9.6,
-        "length_days": 28,
-        "high_price": 1907.8,
-        "low_price": 1725.5
+        "depth_pct": 9.3,
+        "length_days": 29,
+        "high_price": 1898.6,
+        "low_price": 1721.1
       },
       {
         "number": 3,
         "depth_pct": 12.7,
-        "length_days": 28,
+        "length_days": 31,
         "high_price": 1970.0,
         "low_price": 1719.1
       }
     ],
     "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 65.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "HINDUNILVR",
-    "sector": "FMCG & Consumption",
-    "current_price": 2146.7,
-    "change_pct": 1.39,
-    "score": 58.6,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 2190.1,
-    "stop_loss": 1741.68,
-    "risk_pct": 20.47,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 8.8,
-        "length_days": 28,
-        "high_price": 2117.91,
-        "low_price": 1932.08
-      },
-      {
-        "number": 2,
-        "depth_pct": 8.9,
-        "length_days": 28,
-        "high_price": 1972.1,
-        "low_price": 1797.35
-      },
-      {
-        "number": 3,
-        "depth_pct": 20.5,
-        "length_days": 28,
-        "high_price": 2190.1,
-        "low_price": 1741.68
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 61.1,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+    "volume_dryup": true,
+    "rs_estimate": 60.3,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 2.8% below pivot"
   },
   {
     "symbol": "ITC",
     "sector": "FMCG & Consumption",
-    "current_price": 310.55,
-    "change_pct": 1.92,
+    "current_price": 304.5,
+    "change_pct": 0.78,
     "score": 58.6,
     "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
+    "execution_state": "BASE_FORMING",
     "pivot_price": 313.05,
     "stop_loss": 252.8,
     "risk_pct": 19.25,
@@ -2815,35 +2655,195 @@
       {
         "number": 1,
         "depth_pct": 12.7,
-        "length_days": 28,
+        "length_days": 29,
         "high_price": 292.55,
         "low_price": 255.5
       },
       {
         "number": 2,
         "depth_pct": 6.6,
-        "length_days": 28,
+        "length_days": 29,
         "high_price": 271.05,
         "low_price": 253.15
       },
       {
         "number": 3,
         "depth_pct": 19.2,
-        "length_days": 28,
+        "length_days": 31,
         "high_price": 313.05,
         "low_price": 252.8
       }
     ],
     "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 62.6,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
+    "volume_dryup": true,
+    "rs_estimate": 58.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 2.7% below pivot"
+  },
+  {
+    "symbol": "TATACONSUM",
+    "sector": "FMCG & Consumption",
+    "current_price": 1137.4,
+    "change_pct": 1.75,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 1185.8,
+    "stop_loss": 916.0,
+    "risk_pct": 22.75,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 10.0,
+        "length_days": 30,
+        "high_price": 1115.9,
+        "low_price": 1004.0
+      },
+      {
+        "number": 2,
+        "depth_pct": 7.4,
+        "length_days": 30,
+        "high_price": 1020.3,
+        "low_price": 945.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 22.8,
+        "length_days": 30,
+        "high_price": 1185.8,
+        "low_price": 916.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 62.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 4.1% below pivot"
+  },
+  {
+    "symbol": "LT",
+    "sector": "Infrastructure & Eng",
+    "current_price": 4150.0,
+    "change_pct": 0.96,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 4259.0,
+    "stop_loss": 3595.0,
+    "risk_pct": 15.59,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 5.9,
+        "length_days": 29,
+        "high_price": 4125.3,
+        "low_price": 3883.5
+      },
+      {
+        "number": 2,
+        "depth_pct": 10.6,
+        "length_days": 29,
+        "high_price": 4020.2,
+        "low_price": 3592.9
+      },
+      {
+        "number": 3,
+        "depth_pct": 15.6,
+        "length_days": 31,
+        "high_price": 4259.0,
+        "low_price": 3595.0
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 57.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 2.6% below pivot"
+  },
+  {
+    "symbol": "GRASIM",
+    "sector": "Textiles & Apparel",
+    "current_price": 3075.0,
+    "change_pct": 1.62,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 3239.0,
+    "stop_loss": 2857.8,
+    "risk_pct": 11.77,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 9.8,
+        "length_days": 30,
+        "high_price": 3411.1,
+        "low_price": 3075.92
+      },
+      {
+        "number": 2,
+        "depth_pct": 14.9,
+        "length_days": 30,
+        "high_price": 3324.4,
+        "low_price": 2828.2
+      },
+      {
+        "number": 3,
+        "depth_pct": 11.8,
+        "length_days": 30,
+        "high_price": 3239.0,
+        "low_price": 2857.8
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 61.8,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.1% below pivot"
+  },
+  {
+    "symbol": "GODREJPROP",
+    "sector": "Real Estate",
+    "current_price": 1791.0,
+    "change_pct": -1.9,
+    "score": 58.6,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 2045.0,
+    "stop_loss": 1468.4,
+    "risk_pct": 28.2,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 13.3,
+        "length_days": 30,
+        "high_price": 2180.0,
+        "low_price": 1891.1
+      },
+      {
+        "number": 2,
+        "depth_pct": 20.6,
+        "length_days": 30,
+        "high_price": 1926.3,
+        "low_price": 1530.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 28.2,
+        "length_days": 30,
+        "high_price": 2045.0,
+        "low_price": 1468.4
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 51.9,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 12.4% below pivot"
   },
   {
     "symbol": "WABAG",
     "sector": "Infrastructure & Eng",
-    "current_price": 1793.5,
-    "change_pct": -0.44,
+    "current_price": 1844.6,
+    "change_pct": 0.12,
     "score": 58.6,
     "valid_vcp": false,
     "execution_state": "BASE_FORMING",
@@ -2861,10 +2861,10 @@
       },
       {
         "number": 2,
-        "depth_pct": 17.8,
+        "depth_pct": 25.3,
         "length_days": 30,
         "high_price": 2319.0,
-        "low_price": 1906.4
+        "low_price": 1731.2
       },
       {
         "number": 3,
@@ -2876,55 +2876,135 @@
     ],
     "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 67.7,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 15.8% below pivot"
+    "rs_estimate": 68.5,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 13.4% below pivot"
   },
   {
-    "symbol": "VBL",
-    "sector": "FMCG & Consumption",
-    "current_price": 440.1,
-    "change_pct": 3.58,
-    "score": 57.1,
+    "symbol": "BHARTIARTL",
+    "sector": "Telecom & Media",
+    "current_price": 2055.0,
+    "change_pct": 0.29,
+    "score": 58.6,
     "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 443.82,
-    "stop_loss": 385.34,
-    "risk_pct": 13.18,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 2172.9,
+    "stop_loss": 1874.5,
+    "risk_pct": 13.73,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 15.2,
+        "depth_pct": 10.8,
         "length_days": 30,
-        "high_price": 471.52,
+        "high_price": 2031.0,
+        "low_price": 1811.9
+      },
+      {
+        "number": 2,
+        "depth_pct": 10.5,
+        "length_days": 30,
+        "high_price": 1929.6,
+        "low_price": 1726.3
+      },
+      {
+        "number": 3,
+        "depth_pct": 13.7,
+        "length_days": 30,
+        "high_price": 2172.9,
+        "low_price": 1874.5
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": true,
+    "rs_estimate": 56.6,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.4% below pivot"
+  },
+  {
+    "symbol": "VBL",
+    "sector": "FMCG & Consumption",
+    "current_price": 435.4,
+    "change_pct": 0.58,
+    "score": 57.1,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 443.4,
+    "stop_loss": 385.34,
+    "risk_pct": 13.09,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 14.7,
+        "length_days": 30,
+        "high_price": 468.92,
         "low_price": 399.97
       },
       {
         "number": 2,
         "depth_pct": 10.8,
         "length_days": 30,
-        "high_price": 443.52,
+        "high_price": 443.82,
         "low_price": 395.73
       },
       {
         "number": 3,
-        "depth_pct": 13.2,
+        "depth_pct": 13.1,
         "length_days": 30,
-        "high_price": 443.82,
+        "high_price": 443.4,
         "low_price": 385.34
       }
     ],
     "stage2_passed": false,
     "volume_dryup": true,
-    "rs_estimate": 65.5,
+    "rs_estimate": 56.2,
     "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
+  },
+  {
+    "symbol": "HEROMOTOCO",
+    "sector": "Automobiles & EV",
+    "current_price": 5415.0,
+    "change_pct": 0.04,
+    "score": 54.3,
+    "valid_vcp": false,
+    "execution_state": "BASE_FORMING",
+    "pivot_price": 5848.0,
+    "stop_loss": 4976.5,
+    "risk_pct": 14.9,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 14.2,
+        "length_days": 30,
+        "high_price": 5937.0,
+        "low_price": 5096.6
+      },
+      {
+        "number": 2,
+        "depth_pct": 11.4,
+        "length_days": 30,
+        "high_price": 5448.5,
+        "low_price": 4825.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 14.9,
+        "length_days": 30,
+        "high_price": 5848.0,
+        "low_price": 4976.5
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": false,
+    "rs_estimate": 55.4,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 7.4% below pivot"
   },
   {
     "symbol": "BAJAJFINSV",
     "sector": "Banking & Financials",
-    "current_price": 1884.1,
-    "change_pct": 1.9,
-    "score": 54.3,
+    "current_price": 1799.2,
+    "change_pct": 1.27,
+    "score": 52.9,
     "valid_vcp": false,
     "execution_state": "BASE_FORMING",
     "pivot_price": 1990.0,
@@ -2934,17 +3014,17 @@
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 12.7,
+        "depth_pct": 10.7,
         "length_days": 30,
         "high_price": 2118.5,
-        "low_price": 1850.4
+        "low_price": 1892.3
       },
       {
         "number": 2,
-        "depth_pct": 15.2,
+        "depth_pct": 15.4,
         "length_days": 30,
-        "high_price": 2004.1,
-        "low_price": 1700.0
+        "high_price": 1951.9,
+        "low_price": 1651.9
       },
       {
         "number": 3,
@@ -2954,289 +3034,49 @@
         "low_price": 1624.8
       }
     ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 61.1,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 5.3% below pivot"
-  },
-  {
-    "symbol": "MARUTI",
-    "sector": "Automobiles & EV",
-    "current_price": 13880.0,
-    "change_pct": 0.84,
-    "score": 54.3,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 14333.0,
-    "stop_loss": 10985.0,
-    "risk_pct": 23.36,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 12.5,
-        "length_days": 28,
-        "high_price": 14440.0,
-        "low_price": 12640.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 13.3,
-        "length_days": 28,
-        "high_price": 12833.0,
-        "low_price": 11125.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 23.4,
-        "length_days": 29,
-        "high_price": 14333.0,
-        "low_price": 10985.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 60.4,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 3.2% below pivot"
-  },
-  {
-    "symbol": "TATACONSUM",
-    "sector": "FMCG & Consumption",
-    "current_price": 1112.2,
-    "change_pct": -3.71,
-    "score": 54.3,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 1185.8,
-    "stop_loss": 916.0,
-    "risk_pct": 22.75,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 8.5,
-        "length_days": 30,
-        "high_price": 1123.4,
-        "low_price": 1028.0
-      },
-      {
-        "number": 2,
-        "depth_pct": 9.3,
-        "length_days": 30,
-        "high_price": 1041.8,
-        "low_price": 945.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 22.8,
-        "length_days": 30,
-        "high_price": 1185.8,
-        "low_price": 916.0
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 45.3,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 6.2% below pivot"
-  },
-  {
-    "symbol": "NTPC",
-    "sector": "Power & Utilities",
-    "current_price": 335.35,
-    "change_pct": 4.88,
-    "score": 52.9,
-    "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 335.35,
-    "stop_loss": 289.28,
-    "risk_pct": 13.74,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 7.8,
-        "length_days": 28,
-        "high_price": 343.86,
-        "low_price": 317.01
-      },
-      {
-        "number": 2,
-        "depth_pct": 9.4,
-        "length_days": 28,
-        "high_price": 334.3,
-        "low_price": 302.8
-      },
-      {
-        "number": 3,
-        "depth_pct": 13.7,
-        "length_days": 28,
-        "high_price": 335.35,
-        "low_price": 289.28
-      }
-    ],
-    "stage2_passed": false,
-    "volume_dryup": false,
-    "rs_estimate": 69.4,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "POWERGRID",
-    "sector": "Power & Utilities",
-    "current_price": 279.75,
-    "change_pct": 4.31,
-    "score": 52.9,
-    "valid_vcp": false,
-    "execution_state": "BREAKING_OUT",
-    "pivot_price": 279.75,
-    "stop_loss": 242.3,
-    "risk_pct": 13.39,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 11.0,
-        "length_days": 28,
-        "high_price": 294.1,
-        "low_price": 261.7
-      },
-      {
-        "number": 2,
-        "depth_pct": 10.7,
-        "length_days": 28,
-        "high_price": 274.05,
-        "low_price": 244.65
-      },
-      {
-        "number": 3,
-        "depth_pct": 13.4,
-        "length_days": 29,
-        "high_price": 279.75,
-        "low_price": 242.3
-      }
-    ],
-    "stage2_passed": false,
-    "volume_dryup": false,
-    "rs_estimate": 67.6,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Breakout in progress"
-  },
-  {
-    "symbol": "JINDALSTEL",
-    "sector": "Metals & Mining",
-    "current_price": 1145.0,
-    "change_pct": 0.55,
-    "score": 52.9,
-    "valid_vcp": false,
-    "execution_state": "BASE_FORMING",
-    "pivot_price": 1175.5,
-    "stop_loss": 1000.8,
-    "risk_pct": 14.86,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 14.8,
-        "length_days": 30,
-        "high_price": 1196.4,
-        "low_price": 1019.18
-      },
-      {
-        "number": 2,
-        "depth_pct": 15.7,
-        "length_days": 30,
-        "high_price": 1187.4,
-        "low_price": 1001.1
-      },
-      {
-        "number": 3,
-        "depth_pct": 14.9,
-        "length_days": 30,
-        "high_price": 1175.5,
-        "low_price": 1000.8
-      }
-    ],
     "stage2_passed": false,
     "volume_dryup": true,
-    "rs_estimate": 56.0,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 2.6% below pivot"
+    "rs_estimate": 57.6,
+    "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 9.6% below pivot"
   },
   {
-    "symbol": "COLPAL",
-    "sector": "FMCG & Consumption",
-    "current_price": 1819.3,
-    "change_pct": 2.79,
+    "symbol": "BDL",
+    "sector": "Infrastructure & Eng",
+    "current_price": 1130.0,
+    "change_pct": -0.06,
     "score": 51.4,
     "valid_vcp": false,
     "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1828.2,
-    "stop_loss": 1553.1,
-    "risk_pct": 15.05,
+    "pivot_price": 1151.6,
+    "stop_loss": 974.0,
+    "risk_pct": 15.42,
     "num_contractions": 3,
     "contractions": [
       {
         "number": 1,
-        "depth_pct": 18.5,
+        "depth_pct": 13.8,
         "length_days": 30,
-        "high_price": 2180.13,
-        "low_price": 1776.59
+        "high_price": 1427.22,
+        "low_price": 1230.59
       },
       {
         "number": 2,
-        "depth_pct": 10.5,
+        "depth_pct": 17.7,
         "length_days": 30,
-        "high_price": 1888.97,
-        "low_price": 1690.3
+        "high_price": 1261.58,
+        "low_price": 1038.4
       },
       {
         "number": 3,
-        "depth_pct": 15.0,
+        "depth_pct": 15.4,
         "length_days": 30,
-        "high_price": 1828.2,
-        "low_price": 1553.1
+        "high_price": 1151.6,
+        "low_price": 974.0
       }
     ],
     "stage2_passed": false,
     "volume_dryup": true,
-    "rs_estimate": 63.5,
-    "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
-  },
-  {
-    "symbol": "UPL",
-    "sector": "Agriculture & Agrochem",
-    "current_price": 569.05,
-    "change_pct": 0.82,
-    "score": 51.4,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 577.4,
-    "stop_loss": 494.05,
-    "risk_pct": 14.44,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 10.4,
-        "length_days": 30,
-        "high_price": 622.6,
-        "low_price": 557.95
-      },
-      {
-        "number": 2,
-        "depth_pct": 19.2,
-        "length_days": 30,
-        "high_price": 589.4,
-        "low_price": 476.45
-      },
-      {
-        "number": 3,
-        "depth_pct": 14.4,
-        "length_days": 30,
-        "high_price": 577.4,
-        "low_price": 494.05
-      }
-    ],
-    "stage2_passed": false,
-    "volume_dryup": true,
-    "rs_estimate": 58.3,
+    "rs_estimate": 54.6,
     "notes": "Stage 2 Partial/Lagging \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
   }
 ]
