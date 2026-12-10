@@ -17,14 +17,31 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from auth.security_guards import safe_xml_fromstring
 
 import numpy as np
 import pandas as pd
+import requests
+from requests.adapters import HTTPAdapter
 
 logger = logging.getLogger(__name__)
+
+_MLAB_POOL = ThreadPoolExecutor(max_workers=10)
+_MLAB_HTTP_SESSION: Optional[requests.Session] = None
+
+
+def _get_mlab_session() -> requests.Session:
+    global _MLAB_HTTP_SESSION
+    if _MLAB_HTTP_SESSION is None:
+        sess = requests.Session()
+        adapter = HTTPAdapter(pool_connections=16, pool_maxsize=32)
+        sess.mount("https://", adapter)
+        sess.mount("http://", adapter)
+        _MLAB_HTTP_SESSION = sess
+    return _MLAB_HTTP_SESSION
 
 MARKET_LAB_ROOT = Path(os.getenv("MARKET_LAB_ROOT", "/Volumes/Study/Projects/market-lab"))
 MARKET_LAB_DATA_DIR = Path(os.getenv("MARKET_LAB_DATA_DIR", str(MARKET_LAB_ROOT / "data")))
@@ -40,6 +57,7 @@ _CLS_CACHE: Tuple[float, Dict[str, Dict[str, Any]]] = (0.0, {})
 _NIFTY500_CACHE: Tuple[float, Dict[str, Dict[str, str]]] = (0.0, {})
 _MACRO_CACHE: Tuple[float, Dict[str, Dict[str, Any]]] = (0.0, {})
 _DOSSIER_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_WIKI_CACHE: Dict[str, Tuple[float, Optional[Dict[str, Any]]]] = {}
 _NEWS_RSS_CACHE: Dict[Tuple[str, int], Tuple[float, List[Dict[str, Any]]]] = {}
 _INDUSTRIES_MOD: Any = None
 
@@ -101,9 +119,9 @@ def _load_industries_module() -> Any:
 
 def _http_get_bytes(url: str, timeout: float = 12.0, nse: bool = False) -> bytes:
     headers = _NSE_HEADERS if nse else _STD_HEADERS
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    resp = _get_mlab_session().get(url, headers=headers, timeout=timeout)
+    resp.raise_for_status()
+    return resp.content
 
 
 def _http_get_json(url: str, timeout: float = 12.0, nse: bool = False) -> Any:
@@ -344,48 +362,67 @@ def _fetch_nse_balance(sym: str) -> Dict[str, Any]:
 def _fetch_wiki_summary(company_name: Optional[str]) -> Optional[Dict[str, Any]]:
     if not company_name:
         return None
+    cache_k = company_name.strip().upper()
+    now = time.time()
+    if cache_k in _WIKI_CACHE and (now - _WIKI_CACHE[cache_k][0]) < 86400.0:
+        return _WIKI_CACHE[cache_k][1]
     short = re.sub(r"\b(limited|ltd\.?)$", "", company_name.strip(), flags=re.I).strip()
     try:
         s_url = "https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=3&srsearch=" + urllib.parse.quote(f"{short} company India")
-        search_res = _http_get_json(s_url, timeout=8.0)
+        search_res = _http_get_json(s_url, timeout=4.0)
         words = [w for w in re.findall(r"[a-z]+", short.lower()) if len(w) > 2][:3]
         for hit in (search_res.get("query") or {}).get("search", []):
             title = hit.get("title") or ""
             if words and not any(w in title.lower() for w in words):
                 continue
             p_url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(title.replace(" ", "_"))
-            summary = _http_get_json(p_url, timeout=8.0)
+            summary = _http_get_json(p_url, timeout=4.0)
             extract = summary.get("extract") or ""
             if extract:
                 sentences = re.split(r"(?<=[.!?])\s+", extract)
-                return {
+                res_wiki = {
                     "text": " ".join(sentences[:3]),
                     "url": ((summary.get("content_urls") or {}).get("desktop") or {}).get("page"),
                     "title": title,
                 }
+                _WIKI_CACHE[cache_k] = (now, res_wiki)
+                return res_wiki
     except Exception:
         return None
+    _WIKI_CACHE[cache_k] = (now, None)
     return None
 
 
 def fetch_macro_drivers() -> Dict[str, Dict[str, Any]]:
-    """3-month changes in Brent Crude, USD/INR, Copper, and S&P 500 (cached 6h)."""
+    """3-month changes in Brent Crude, USD/INR, Copper, and S&P 500 (cached 6h, fetched in parallel)."""
     global _MACRO_CACHE
     now = time.time()
     if _MACRO_CACHE[1] and (now - _MACRO_CACHE[0]) < 21600.0:
         return _MACRO_CACHE[1]
     macro_syms = {"oil": "BZ=F", "inr": "USDINR=X", "metals": "HG=F", "us": "^GSPC"}
-    out: Dict[str, Dict[str, Any]] = {}
-    for key, ticker in macro_syms.items():
+
+    def _one_macro(item: Tuple[str, str]) -> Optional[Tuple[str, Dict[str, Any]]]:
+        key, ticker = item
         try:
             url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(ticker)}?interval=1d&range=6mo"
-            res = _http_get_json(url, timeout=8.0)["chart"]["result"][0]
+            res = _http_get_json(url, timeout=4.5)["chart"]["result"][0]
             closes = [c for c in res["indicators"]["quote"][0]["close"] if c is not None]
             if closes:
-                out[key] = {
+                return key, {
                     "now": round(float(closes[-1]), 2),
                     "chg3m": round((float(closes[-1]) / float(closes[-64]) - 1.0) * 100.0, 1) if len(closes) > 64 else None,
                 }
+        except Exception:
+            return None
+        return None
+
+    out: Dict[str, Dict[str, Any]] = {}
+    futures = [_MLAB_POOL.submit(_one_macro, item) for item in macro_syms.items()]
+    for fut in futures:
+        try:
+            res = fut.result(timeout=5.0)
+            if res:
+                out[res[0]] = res[1]
         except Exception:
             continue
     if out:
@@ -403,10 +440,37 @@ def fetch_nse_research_dossier(symbol: str, force_refresh: bool = False) -> Dict
     if not force_refresh and sym in _DOSSIER_CACHE and (now - _DOSSIER_CACHE[sym][0]) < 21600.0:
         return _DOSSIER_CACHE[sym][1]
 
-    q = _fetch_nse_symbol_quote(sym)
-    fin = _fetch_nse_quarters(sym)
-    bal = _fetch_nse_balance(sym)
-    mac = fetch_macro_drivers()
+    cls_map = load_nse_classification()
+    n500_cached = _NIFTY500_CACHE[1] or {}
+    known_name = (cls_map.get(sym) or {}).get("name") or (n500_cached.get(sym) or {}).get("name")
+
+    f_q = _MLAB_POOL.submit(_fetch_nse_symbol_quote, sym)
+    f_fin = _MLAB_POOL.submit(_fetch_nse_quarters, sym)
+    f_bal = _MLAB_POOL.submit(_fetch_nse_balance, sym)
+    f_mac = _MLAB_POOL.submit(fetch_macro_drivers)
+    f_n500 = _MLAB_POOL.submit(load_nifty500_list)
+    f_wiki = _MLAB_POOL.submit(_fetch_wiki_summary, known_name) if known_name else None
+
+    try:
+        q = f_q.result(timeout=6.0)
+    except Exception:
+        q = {}
+    try:
+        fin = f_fin.result(timeout=6.0)
+    except Exception:
+        fin = []
+    try:
+        bal = f_bal.result(timeout=5.0)
+    except Exception:
+        bal = {}
+    try:
+        mac = f_mac.result(timeout=5.0)
+    except Exception:
+        mac = _MACRO_CACHE[1] or {}
+    try:
+        n500 = f_n500.result(timeout=5.0)
+    except Exception:
+        n500 = n500_cached
 
     if not q and not fin:
         return {
@@ -416,10 +480,14 @@ def fetch_nse_research_dossier(symbol: str, force_refresh: bool = False) -> Dict
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
-    cls_map = load_nse_classification()
-    n500 = load_nifty500_list()
-    company_name = q.get("name") or (n500.get(sym) or {}).get("name") or sym
-    wk = _fetch_wiki_summary(company_name)
+    company_name = q.get("name") or (n500.get(sym) or {}).get("name") or known_name or sym
+    if f_wiki is not None:
+        try:
+            wk = f_wiki.result(timeout=4.5)
+        except Exception:
+            wk = None
+    else:
+        wk = _fetch_wiki_summary(company_name)
 
     macro_name = str(q.get("macro") or "")
     basic_name = str(q.get("basic") or (n500.get(sym) or {}).get("industry") or "")

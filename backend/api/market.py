@@ -719,31 +719,107 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
         "timestamp": time.strftime("%H:%M:%S")
     }
 
-_ANALYTICS_CACHE: Dict[str, tuple[float, dict]] = {}
+from concurrent.futures import ThreadPoolExecutor
+
+_ANALYTICS_POOL = ThreadPoolExecutor(max_workers=12)
 _ANALYTICS_CACHE_TTL_SEC = 300.0
+_ANALYTICS_DISK_TTL_MARKET = 900.0
+_ANALYTICS_DISK_TTL_OFF = 21600.0
+
+
+def _overlay_live_quote(payload: dict, symbol: str, clean_sym: str) -> dict:
+    """Refresh LTP/1D change from warm in-memory QUOTE_CACHE without mutating cached base."""
+    q = QUOTE_CACHE.get(symbol.upper()) or QUOTE_CACHE.get(clean_sym.upper())
+    if not q or not isinstance(payload.get("technicals"), dict):
+        return payload
+    ltp = _finite_float(q.get("ltp"), 0.0)
+    if ltp <= 0:
+        return payload
+    tech = dict(payload["technicals"])
+    prev_c = _finite_float(q.get("close"), tech.get("prev_close") or ltp) or ltp
+    chg = _finite_float(q.get("change_pct"), ((ltp - prev_c) / prev_c * 100.0) if prev_c > 0 else 0.0)
+    tech["ltp"] = round(ltp, 2)
+    tech["change_pct"] = round(chg, 2)
+    return {**payload, "technicals": tech}
+
+
+def _load_local_1y_history(symbol: str, clean_sym: str) -> pd.DataFrame:
+    """Fast local OHLCV loader (Market-Lab 1d pickle or SQLite ohlcv_cache) avoiding Yahoo HTTP if fresh."""
+    try:
+        from orchestrator.market_lab_bridge import load_market_lab_bars
+        ml_df = load_market_lab_bars(symbol, "1d")
+        if ml_df is not None and len(ml_df) >= 180:
+            last_dt = pd.to_datetime(ml_df.index[-1], errors="coerce")
+            if pd.notna(last_dt):
+                last_d = last_dt.date() if hasattr(last_dt, "date") else last_dt
+                if (datetime.date.today() - last_d).days <= 4:
+                    return ml_df.tail(260).copy()
+    except Exception:
+        pass
+    try:
+        end_d = datetime.date.today()
+        start_d = end_d - datetime.timedelta(days=380)
+        wh = hist_service._read_warehouse(clean_sym, start_d.isoformat(), end_d.isoformat())
+        if wh is not None and len(wh) >= 180:
+            last_str = str(wh["DATE"].iloc[-1])[:10]
+            last_d = datetime.date.fromisoformat(last_str)
+            if (end_d - last_d).days <= 4:
+                out = wh.rename(columns={
+                    "OPEN": "Open", "HIGH": "High", "LOW": "Low", "CLOSE": "Close", "VOLUME": "Volume"
+                }).copy()
+                out.index = pd.to_datetime(wh["DATE"])
+                return out
+    except Exception:
+        pass
+    return pd.DataFrame()
 
 
 def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
-    import time
-    from concurrent.futures import ThreadPoolExecutor
-
     cache_key = clean_sym.upper()
+    now_mono = time.monotonic()
     cached = _ANALYTICS_CACHE.get(cache_key)
-    if cached and (time.monotonic() - cached[0]) < _ANALYTICS_CACHE_TTL_SEC:
-        return cached[1]
+    if cached and (now_mono - cached[0]) < _ANALYTICS_CACHE_TTL_SEC:
+        return _overlay_live_quote(cached[1], symbol, clean_sym)
 
+    # Check persistent SQLite analytics snapshot (sub-3ms across server restarts)
+    disk_ttl = _ANALYTICS_DISK_TTL_MARKET if is_market_open() else _ANALYTICS_DISK_TTL_OFF
+    try:
+        disk_entry = state_db.get_state(f"inst_analytics:{cache_key}", default=None)
+        if isinstance(disk_entry, dict) and isinstance(disk_entry.get("data"), dict):
+            ts_wall = float(disk_entry.get("ts") or 0.0)
+            if ts_wall > 0 and (time.time() - ts_wall) < disk_ttl:
+                payload = disk_entry["data"]
+                _ANALYTICS_CACHE[cache_key] = (now_mono, payload)
+                return _overlay_live_quote(payload, symbol, clean_sym)
+    except Exception:
+        pass
+
+    local_df = _load_local_1y_history(symbol, clean_sym)
     ticker = yf.Ticker(clean_sym)
 
     def _fetch_info():
         try:
-            return ticker.info or {}
+            info_res = ticker.info or {}
+            if info_res:
+                return info_res
+            # Fast fallback if .NS had no metadata
+            if clean_sym.endswith(".NS"):
+                bo_info = yf.Ticker(clean_sym[:-3] + ".BO").info or {}
+                if bo_info:
+                    return bo_info
+            return {}
         except Exception as e:
-            logger.warning(f"Failed to fetch info for {symbol}: {e}")
+            logger.debug(f"Failed to fetch info for {symbol}: {e}")
             return {}
 
     def _fetch_history():
+        if local_df is not None and not local_df.empty:
+            return local_df
         try:
-            return ticker.history(period="1y")
+            hdf = ticker.history(period="1y")
+            if (hdf is None or hdf.empty) and clean_sym.endswith(".NS"):
+                hdf = yf.Ticker(clean_sym[:-3] + ".BO").history(period="1y")
+            return hdf if hdf is not None else pd.DataFrame()
         except Exception as e:
             logger.warning(f"Failed to fetch history for {symbol}: {e}")
             return pd.DataFrame()
@@ -760,22 +836,42 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
         except Exception:
             return []
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        f_info = pool.submit(_fetch_info)
-        f_hist = pool.submit(_fetch_history)
-        f_q = pool.submit(_fetch_quarters)
-        f_news = pool.submit(_fetch_news)
+    # Shared module-level pool so timed-out Yahoo calls never block pool shutdown
+    f_info = _ANALYTICS_POOL.submit(_fetch_info)
+    f_hist = _ANALYTICS_POOL.submit(_fetch_history)
+    f_q = _ANALYTICS_POOL.submit(_fetch_quarters)
+    f_news = _ANALYTICS_POOL.submit(_fetch_news)
 
-        info = f_info.result(timeout=8) if not f_info.done() else f_info.result()
-        df = f_hist.result(timeout=8) if not f_hist.done() else f_hist.result()
+    try:
+        info = f_info.result(timeout=4.0) or {}
+    except Exception:
+        info = {}
+    if not info:
         try:
-            q_stmt = f_q.result(timeout=5)
+            fi = ticker.fast_info
+            info = {
+                "marketCap": getattr(fi, "market_cap", None),
+                "fiftyTwoWeekHigh": getattr(fi, "year_high", None),
+                "fiftyTwoWeekLow": getattr(fi, "year_low", None),
+                "website": None,
+            }
         except Exception:
-            q_stmt = None
-        try:
-            raw_news = f_news.result(timeout=4)
-        except Exception:
-            raw_news = []
+            info = {}
+
+    try:
+        df = f_hist.result(timeout=4.5)
+    except Exception:
+        df = pd.DataFrame()
+
+    try:
+        q_stmt = f_q.result(timeout=2.5)
+    except Exception:
+        q_stmt = None
+
+    try:
+        raw_news = f_news.result(timeout=2.0)
+    except Exception:
+        raw_news = []
 
     long_name = info.get("longName") or info.get("shortName") or symbol.upper()
     sector = info.get("sector") or "Equity / Stock"
@@ -1103,17 +1199,22 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
     }
     sanitized = sanitize_json_values(res)
     _ANALYTICS_CACHE[cache_key] = (time.monotonic(), sanitized)
-    return sanitized
+    try:
+        if ohlc_history:
+            state_db.set_state(f"inst_analytics:{cache_key}", {"ts": time.time(), "data": sanitized})
+    except Exception:
+        pass
+    return _overlay_live_quote(sanitized, symbol, clean_sym)
 
 
 @router.get("/instrument/{symbol}/analytics")
 async def get_instrument_analytics(symbol: str):
     clean_sym = clean_symbol(symbol)
     cache_key = clean_sym.upper()
-    now = time.time()
+    now_mono = time.monotonic()
     cached = _ANALYTICS_CACHE.get(cache_key)
-    if cached and (now - cached[0]) < ANALYTICS_CACHE_TTL:
-        return cached[1]
+    if cached and (now_mono - cached[0]) < ANALYTICS_CACHE_TTL:
+        return _overlay_live_quote(cached[1], symbol, clean_sym)
 
     if cache_key in _ANALYTICS_IN_FLIGHT:
         return await _ANALYTICS_IN_FLIGHT[cache_key]
@@ -1126,7 +1227,7 @@ async def get_instrument_analytics(symbol: str):
         if len(_ANALYTICS_CACHE) > 200:
             oldest_k = min(_ANALYTICS_CACHE.items(), key=lambda kv: kv[1][0])[0]
             _ANALYTICS_CACHE.pop(oldest_k, None)
-        _ANALYTICS_CACHE[cache_key] = (time.time(), res)
+        _ANALYTICS_CACHE[cache_key] = (time.monotonic(), res)
         if not fut.done():
             fut.set_result(res)
         return res
@@ -3408,8 +3509,24 @@ def _is_high_res_image(data: bytes) -> bool:
     return True
 
 
+_LOGO_IN_FLIGHT: Dict[str, asyncio.Future] = {}
+_LOGO_HTTP_SESSION: Optional[requests.Session] = None
+
+
+def _get_logo_http_session() -> requests.Session:
+    global _LOGO_HTTP_SESSION
+    if _LOGO_HTTP_SESSION is None:
+        from requests.adapters import HTTPAdapter
+        sess = requests.Session()
+        adapter = HTTPAdapter(pool_connections=12, pool_maxsize=24)
+        sess.mount("https://", adapter)
+        sess.mount("http://", adapter)
+        sess.headers.update({"User-Agent": "Mozilla/5.0"})
+        _LOGO_HTTP_SESSION = sess
+    return _LOGO_HTTP_SESSION
+
+
 def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: str) -> Optional[bytes]:
-    import urllib.request
     from urllib.parse import urlparse
 
     os.makedirs(_LOGO_CACHE_DIR, exist_ok=True)
@@ -3425,7 +3542,6 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
     resolved_domain = domain
     if not resolved_domain and raw_sym and not cache_key.startswith("MF_"):
         try:
-            import yfinance as yf
             info = yf.Ticker(f"{raw_sym}.NS").info or {}
             website = info.get("website") or ""
             if website:
@@ -3441,6 +3557,7 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
             pass
         return None
 
+    sess = _get_logo_http_session()
     candidate_urls = [
         f"https://www.google.com/s2/favicons?domain={resolved_domain}&sz=256",
         f"https://icon.horse/icon/{resolved_domain}",
@@ -3448,14 +3565,13 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
     ]
     for url in candidate_urls:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=1.5) as resp:
-                ctype = (resp.headers.get("Content-Type") or "").lower()
-                data = resp.read()
-                if "image" in ctype and _is_high_res_image(data):
-                    with open(cache_file, "wb") as f:
-                        f.write(data)
-                    return data
+            resp = sess.get(url, timeout=0.9)
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            data = resp.content
+            if resp.status_code == 200 and "image" in ctype and _is_high_res_image(data):
+                with open(cache_file, "wb") as f:
+                    f.write(data)
+                return data
         except Exception:
             continue
     try:
@@ -3495,7 +3611,24 @@ async def get_instrument_logo(
         return fallback_response()
 
     raw_base = cache_key if not cache_key.startswith("MF_") else ""
-    img_bytes = await asyncio.to_thread(_fetch_and_cache_logo_sync, cache_key, known_domain, raw_base)
+    in_flight = _LOGO_IN_FLIGHT.get(cache_key)
+    if in_flight is not None:
+        img_bytes = await in_flight
+    else:
+        loop = asyncio.get_running_loop()
+        fut = loop.create_future()
+        _LOGO_IN_FLIGHT[cache_key] = fut
+        try:
+            img_bytes = await asyncio.to_thread(_fetch_and_cache_logo_sync, cache_key, known_domain, raw_base)
+            if not fut.done():
+                fut.set_result(img_bytes)
+        except Exception as exc:
+            if not fut.done():
+                fut.set_exception(exc)
+            raise
+        finally:
+            _LOGO_IN_FLIGHT.pop(cache_key, None)
+
     if not img_bytes:
         _LOGO_NEGATIVE_CACHE[cache_key] = time.time()
         return fallback_response()

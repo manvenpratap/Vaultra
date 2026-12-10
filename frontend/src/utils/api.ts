@@ -1260,11 +1260,16 @@ export const togglePolling = (mode: 'AUTO' | 'FORCE_ON' | 'PAUSED') => apiFetch<
 });
 
 export const fetchInstrumentAnalytics = async (symbol: string): Promise<any> => {
-  // 1. Try local backend first (only if healthy and reachable)
+  // 1. Try local backend first (only if healthy and reachable, cached 5 min)
   if (isLocalBackendHealthy()) {
     try {
       const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(10000) : undefined;
-      const res = await apiFetch<any>(`/market/instrument/${encodeURIComponent(symbol)}/analytics`, { signal }, null);
+      const res = await apiFetch<any>(
+        `/market/instrument/${encodeURIComponent(symbol)}/analytics`,
+        { signal },
+        null,
+        300_000
+      );
       if (res && Array.isArray(res.ohlc_history) && res.ohlc_history.length > 0) {
         return res;
       }
@@ -1288,6 +1293,17 @@ export const fetchInstrumentAnalytics = async (symbol: string): Promise<any> => 
     symbol,
     ohlc_history: []
   };
+};
+
+let _analyticsPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
+export const prefetchInstrumentAnalytics = (symbol: string | null | undefined, delayMs = 90) => {
+  if (!symbol) return;
+  const clean = symbol.trim();
+  if (!clean) return;
+  if (_analyticsPrefetchTimer) clearTimeout(_analyticsPrefetchTimer);
+  _analyticsPrefetchTimer = setTimeout(() => {
+    void fetchInstrumentAnalytics(clean).catch(() => {});
+  }, delayMs);
 };
 
 export interface MasterInstrument {
@@ -8469,10 +8485,13 @@ export interface IndiaThemeInfo {
 }
 
 export async function fetchMultibaggerAnalysis(symbol: string, forceRefresh = false): Promise<MultibaggerAnalysis | null> {
-  const res = await fetch(`${getApiBase()}/market-intel/multibagger/analyze/${encodeURIComponent(symbol)}?force_refresh=${forceRefresh}`);
-  if (!res.ok) return null;
-  const json = await res.json();
-  return json.analysis || null;
+  const json = await apiFetch<any>(
+    `/market-intel/multibagger/analyze/${encodeURIComponent(symbol)}?force_refresh=${forceRefresh}`,
+    {},
+    null,
+    forceRefresh ? 0 : 300_000
+  );
+  return json?.analysis || null;
 }
 
 export async function fetchMultibaggerThemes(themeId?: string, scan = false): Promise<{ themes: IndiaThemeInfo[]; candidates: MultibaggerAnalysis[] }> {
@@ -8817,7 +8836,10 @@ export const fetchEquitySafetyCheck = (symbol: string) =>
 
 export const fetchResearchDossier = (symbol: string, forceRefresh = false) =>
   apiFetch<any>(
-    `/market-intel/research-dossier/${encodeURIComponent(symbol.trim().toUpperCase())}?force_refresh=${forceRefresh ? 'true' : 'false'}`
+    `/market-intel/research-dossier/${encodeURIComponent(symbol.trim().toUpperCase())}?force_refresh=${forceRefresh ? 'true' : 'false'}`,
+    {},
+    null,
+    forceRefresh ? 0 : 300_000
   );
 
 export const fetchMarketLabStatus = () =>
@@ -8836,7 +8858,8 @@ export const fetchSymbolSwingInspector = (symbol: string, strategyId: string = '
   apiFetch<any>(
     `/backtest/symbol-inspector?symbol=${encodeURIComponent(symbol.trim().toUpperCase())}&strategy_id=${encodeURIComponent(strategyId)}`,
     {},
-    null
+    null,
+    300_000
   );
 
 export const fetchBackfillStatus = () =>

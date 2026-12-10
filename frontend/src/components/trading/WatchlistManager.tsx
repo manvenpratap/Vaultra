@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   Plus, Trash2, TrendingUp, TrendingDown, Search, X, Info,
   RefreshCw, ShieldCheck, BarChart3, Flame, Cpu,
@@ -10,13 +10,16 @@ import {
   fetchWatchlists, createWatchlist, addSymbolToWatchlist,
   removeSymbolFromWatchlist, deleteWatchlist, fetchQuotes,
   addSymbolsBatchToWatchlist, pinWatchlistSymbol, renameWatchlist,
-  cloneWatchlist, fetchHoldings, fetchAccounts
+  cloneWatchlist, fetchHoldings, fetchAccounts, prefetchInstrumentAnalytics
 } from '../../utils/api';
 import { Quote, Holding, Account } from '../../types';
 import { AccountAvatar } from '../common/AccountAvatar';
 import { formatCurrency, formatPercent } from '../../utils/formatters';
-import { InstrumentDetailsModal } from '../research/InstrumentDetailsModal';
 import { MarketDepthMatrix } from './MarketDepthMatrix';
+
+const InstrumentDetailsModal = lazy(() =>
+  import('../research/InstrumentDetailsModal').then(m => ({ default: m.InstrumentDetailsModal })),
+);
 import { EmptyState, NoSearchResults } from '../common/StateView';
 import { TickerAutocomplete } from './TickerAutocomplete';
 import { useAppModal } from '../../context/AppModalContext';
@@ -1425,6 +1428,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
 
                   <button
                     className="wl-action-btn analytics"
+                    onMouseEnter={() => prefetchInstrumentAnalytics(sym)}
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedSymbolAnalytics(sym);
@@ -1499,11 +1503,13 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade, holdings: propH
 
       {/* ── Instrument Details Analytics Modal ── */}
       {selectedSymbolAnalytics && (
-        <InstrumentDetailsModal
-          symbol={selectedSymbolAnalytics}
-          onClose={() => setSelectedSymbolAnalytics(null)}
-          onQuickTrade={onQuickTrade}
-        />
+        <Suspense fallback={null}>
+          <InstrumentDetailsModal
+            symbol={selectedSymbolAnalytics}
+            onClose={() => setSelectedSymbolAnalytics(null)}
+            onQuickTrade={onQuickTrade}
+          />
+        </Suspense>
       )}
     </div>
   );

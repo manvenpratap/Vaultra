@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useAccounts } from '../../hooks/useAccounts';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
-import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus, fetchExposureCoach, calculatePositionSize, fetchEventCalendar, fetchEquitySafetyCheck } from '../../utils/api';
+import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus, fetchExposureCoach, calculatePositionSize, fetchEventCalendar, fetchEquitySafetyCheck, prefetchInstrumentAnalytics } from '../../utils/api';
 import { getAmoWindowClientStatus, ClientAmoStatus } from '../../utils/marketHours';
 import { OrderRequest } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
@@ -14,8 +14,11 @@ import {
   Receipt, X, Clock, Plus, Minus, ArrowUpRight, 
   ArrowDownRight, RefreshCw, SlidersHorizontal
 } from 'lucide-react';
-import { InstrumentDetailsModal } from '../research/InstrumentDetailsModal';
 import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from '../common/StateView';
+
+const InstrumentDetailsModal = lazy(() =>
+  import('../research/InstrumentDetailsModal').then(m => ({ default: m.InstrumentDetailsModal })),
+);
 import { OrderPreFlightModal, PreFlightInstruction } from '../common/OrderPreFlightModal';
 import { TickerAutocomplete } from './TickerAutocomplete';
 import { VaultRoutingPicker } from './VaultRoutingPicker';
@@ -800,6 +803,7 @@ export function OrderForm({
             <button
               type="button"
               className="btn-secondary oht-analytics-btn"
+              onMouseEnter={() => prefetchInstrumentAnalytics(symbol)}
               onClick={() => setSelectedAnalyticsSymbol(symbol)}
               title={`Inspect fundamentals and technical ratings for ${symbol}`}
             >
@@ -1570,10 +1574,12 @@ export function OrderForm({
 
       {/* Fundamental & Technical Details Modal */}
       {selectedAnalyticsSymbol && (
-        <InstrumentDetailsModal
-          symbol={selectedAnalyticsSymbol}
-          onClose={() => setSelectedAnalyticsSymbol(null)}
-        />
+        <Suspense fallback={null}>
+          <InstrumentDetailsModal
+            symbol={selectedAnalyticsSymbol}
+            onClose={() => setSelectedAnalyticsSymbol(null)}
+          />
+        </Suspense>
       )}
 
       {/* Kite Virtual Contract Note Breakdown Modal (Portal to body to prevent clipping) */}

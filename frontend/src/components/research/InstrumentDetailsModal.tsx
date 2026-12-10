@@ -50,6 +50,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
   const [swingStrat, setSwingStrat] = useState<string>('vcp_break');
 
   useEffect(() => {
+    setData(null);
     setMbData(null);
     setDossierData(null);
     setSwingData(null);
@@ -68,37 +69,45 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
   }, [symbol, activeTab, swingStrat]);
 
   useEffect(() => {
-    if (!symbol || activeTab !== 'dossier' || dossierData || dossierLoading) return;
+    if (!symbol || activeTab !== 'dossier' || dossierData) return;
+    let cancelled = false;
     setDossierLoading(true);
     fetchResearchDossier(symbol)
-      .then(setDossierData)
+      .then(res => { if (!cancelled) setDossierData(res); })
       .catch(() => {})
-      .finally(() => setDossierLoading(false));
-  }, [symbol, activeTab, dossierData, dossierLoading]);
+      .finally(() => { if (!cancelled) setDossierLoading(false); });
+    return () => { cancelled = true; };
+  }, [symbol, activeTab, dossierData]);
 
   useEffect(() => {
-    if (!symbol || activeTab !== 'multibagger' || mbData || mbLoading) return;
+    if (!symbol || activeTab !== 'multibagger' || mbData) return;
+    let cancelled = false;
     setMbLoading(true);
     fetchMultibaggerAnalysis(symbol)
-      .then(setMbData)
+      .then(res => { if (!cancelled) setMbData(res); })
       .catch(() => {})
-      .finally(() => setMbLoading(false));
-  }, [symbol, activeTab, mbData, mbLoading]);
+      .finally(() => { if (!cancelled) setMbLoading(false); });
+    return () => { cancelled = true; };
+  }, [symbol, activeTab, mbData]);
 
   useEffect(() => {
     if (!symbol) return;
+    let cancelled = false;
     setLoading(true);
     setError(null);
     fetchInstrumentAnalytics(symbol)
       .then(res => {
+        if (cancelled) return;
         if (!res) throw new Error(`Could not fetch analytics for ${symbol}`);
         setData(res);
       })
       .catch(err => {
+        if (cancelled) return;
         console.error('Instrument analytics error:', err);
         setError(err.message || 'Failed to load instrument data');
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [symbol]);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { Holding, Position, Account } from '../../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../../utils/formatters';
 import {
@@ -6,8 +6,7 @@ import {
   TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList,
   GanttChart, Users, Tag, ChevronsDownUp, ChevronsUpDown, X, ArrowUpDown
 } from 'lucide-react';
-import { InstrumentDetailsModal } from '../research/InstrumentDetailsModal';
-import { convertPosition, analyzeSymbolAI } from '../../utils/api';
+import { convertPosition, analyzeSymbolAI, prefetchInstrumentAnalytics } from '../../utils/api';
 import { EmptyState, LoadingState, NoSearchResults } from '../common/StateView';
 import { AccountAvatar } from '../common/AccountAvatar';
 import { InstrumentLogo } from '../common/InstrumentLogo';
@@ -18,6 +17,10 @@ import { ShimmerPrice } from '../common/ShimmerPrice';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import './PortfolioTable.css';
+
+const InstrumentDetailsModal = lazy(() =>
+  import('../research/InstrumentDetailsModal').then(m => ({ default: m.InstrumentDetailsModal })),
+);
 
 interface PortfolioTableProps {
   data: (Holding | Position | any)[];
@@ -31,14 +34,49 @@ interface PortfolioTableProps {
 
 // ─── AI Recommendation Pill Component ────────────────────────────────────────
 const recCache: Record<string, any> = {};
+const recPromiseCache = new Map<string, Promise<any>>();
+const _aiPillQueue: Array<() => void> = [];
+let _aiPillActive = 0;
+const _MAX_AI_PILL_CONCURRENCY = 3;
+
+function fetchAiPillThrottled(symbol: string): Promise<any> {
+  if (recCache[symbol]) return Promise.resolve(recCache[symbol]);
+  const existing = recPromiseCache.get(symbol);
+  if (existing) return existing;
+
+  const p = new Promise<any>((resolve, reject) => {
+    const run = () => {
+      _aiPillActive++;
+      analyzeSymbolAI(symbol)
+        .then(data => {
+          recCache[symbol] = data;
+          resolve(data);
+        })
+        .catch(reject)
+        .finally(() => {
+          _aiPillActive--;
+          recPromiseCache.delete(symbol);
+          const next = _aiPillQueue.shift();
+          if (next) next();
+        });
+    };
+    if (_aiPillActive < _MAX_AI_PILL_CONCURRENCY) {
+      run();
+    } else {
+      _aiPillQueue.push(run);
+    }
+  });
+  recPromiseCache.set(symbol, p);
+  return p;
+}
+
 type RecStatus = 'idle' | 'loading' | 'done' | 'error';
 
 function AIRecommendationPill({ symbol, compact = false }: { symbol: string; compact?: boolean }) {
-  const [status, setStatus] = useState<RecStatus>('idle');
-  const [rec, setRec] = useState<any | null>(recCache[symbol] ?? null);
+  const [status, setStatus] = useState<RecStatus>(() => (recCache[symbol] ? 'done' : 'idle'));
+  const [rec, setRec] = useState<any | null>(() => recCache[symbol] ?? null);
   const [tooltipVisible, setTooltipVisible] = useState(false);
   const tooltipRef = useRef<HTMLDivElement>(null);
-  const hasFetched = useRef(false);
 
   useEffect(() => {
     if (recCache[symbol]) {
@@ -46,17 +84,18 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
       setStatus('done');
       return;
     }
-    if (hasFetched.current) return;
-    hasFetched.current = true;
-
+    let cancelled = false;
     setStatus('loading');
-    analyzeSymbolAI(symbol)
+    fetchAiPillThrottled(symbol)
       .then((data: any) => {
-        recCache[symbol] = data;
+        if (cancelled) return;
         setRec(data);
         setStatus('done');
       })
-      .catch(() => setStatus('error'));
+      .catch(() => {
+        if (!cancelled) setStatus('error');
+      });
+    return () => { cancelled = true; };
   }, [symbol]);
 
   useEffect(() => {
@@ -1007,6 +1046,7 @@ export function PortfolioTable({
                                     <span className="exchange-tag">NSE · EQ</span>
                                     <button
                                       type="button"
+                                      onMouseEnter={() => prefetchInstrumentAnalytics(item.symbol)}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setSelectedSymbolAnalytics(item.symbol);
@@ -1233,6 +1273,7 @@ export function PortfolioTable({
                           </span>
                           <button
                             type="button"
+                            onMouseEnter={() => prefetchInstrumentAnalytics(group.symbol)}
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedSymbolAnalytics(group.symbol);
@@ -1798,11 +1839,13 @@ export function PortfolioTable({
 
       {/* Fundamental & Technical Details Modal */}
       {selectedSymbolAnalytics && (
-        <InstrumentDetailsModal
-          symbol={selectedSymbolAnalytics}
-          onClose={() => setSelectedSymbolAnalytics(null)}
-          onQuickTrade={onQuickTrade}
-        />
+        <Suspense fallback={null}>
+          <InstrumentDetailsModal
+            symbol={selectedSymbolAnalytics}
+            onClose={() => setSelectedSymbolAnalytics(null)}
+            onQuickTrade={onQuickTrade}
+          />
+        </Suspense>
       )}
     </div>
   );
