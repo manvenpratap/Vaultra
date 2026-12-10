@@ -284,8 +284,7 @@
 .arb-scatter-meta {
   font-size: 11px;
   color: var(--text-muted);
-  padding-left: 8px;
-  border-left: 1px solid var(--border-subtle);
+  padding-left: 12px;
 }
 
 .arb-scatter-empty {

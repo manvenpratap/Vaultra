@@ -979,7 +979,7 @@
   box-sizing: border-box;
   font-size: 12px;
   background: var(--bg-surface, rgba(15, 21, 36, 0.7));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--input-border, var(--border-strong));
   border-radius: var(--control-radius, 8px);
   color: var(--text-primary);
   outline: 2px solid transparent;

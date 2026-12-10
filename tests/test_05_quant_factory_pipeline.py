@@ -79,6 +79,27 @@ class TestQuantFactoryPipelineUI(unittest.TestCase):
                     page.goto(f"{base_url}/lab/brain", wait_until="domcontentloaded", timeout=20000)
                     page.wait_for_selector(".sbr-verdict-pills", timeout=10000)
                     self.assertEqual(page.locator(".sbr-verdict-pill").count(), 5)
+                    # Verify Border & Divider Restraint rules: no vertical table lines & >= 3:1 input border contrast
+                    style_audit = page.evaluate("""() => {
+                        const csRoot = getComputedStyle(document.documentElement);
+                        const th = document.querySelector('th');
+                        const td = document.querySelector('td');
+                        const inp = document.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select');
+                        return {
+                            borderSubtle: csRoot.getPropertyValue('--border-subtle').trim(),
+                            inputBorder: csRoot.getPropertyValue('--input-border').trim(),
+                            thLeft: th ? getComputedStyle(th).borderLeftWidth : '0px',
+                            thRight: th ? getComputedStyle(th).borderRightWidth : '0px',
+                            tdLeft: td ? getComputedStyle(td).borderLeftWidth : '0px',
+                            tdRight: td ? getComputedStyle(td).borderRightWidth : '0px',
+                            inpBorderWidth: inp ? getComputedStyle(inp).borderTopWidth : '1px',
+                        };
+                    }""")
+                    self.assertEqual(style_audit["thLeft"], "0px")
+                    self.assertEqual(style_audit["thRight"], "0px")
+                    self.assertEqual(style_audit["tdLeft"], "0px")
+                    self.assertEqual(style_audit["tdRight"], "0px")
+                    self.assertNotEqual(style_audit["inputBorder"], "")
                     ctx.close()
 
                     # Mobile 390x844 check

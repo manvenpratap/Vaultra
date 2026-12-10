@@ -905,11 +905,10 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
-  background: transparent;
+  background: var(--bg-section);
   border: none;
-  border-left: 1px solid var(--border-subtle, #242b3d);
-  border-radius: 0;
-  padding: 4px 0 4px 20px;
+  border-radius: 8px;
+  padding: 14px 16px;
 }
 
 .om-active-detail-header {

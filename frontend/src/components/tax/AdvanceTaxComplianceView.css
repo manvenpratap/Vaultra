@@ -176,16 +176,14 @@
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  padding-right: 1.25rem;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bg-section);
 }
 
 @media (max-width: 900px) {
   .adv-meter-col {
-    border-right: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    padding-right: 0;
-    padding-bottom: 1.25rem;
+    padding: 10px 12px;
   }
 }
 

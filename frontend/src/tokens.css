@@ -61,12 +61,14 @@
   --track-bg:            rgba(199, 210, 254, 0.10);
   --skeleton-base:       rgba(199, 210, 254, 0.06);
 
-  /* Refined Indigo-Slate Hairline Borders */
-  --border-subtle:       rgba(165, 164, 194, 0.10);
-  --border-color:        rgba(165, 164, 194, 0.17);
-  --border-strong:       rgba(165, 164, 194, 0.28);
-  --glass-border:        rgba(165, 164, 194, 0.14);
-  --glass-border-bright: rgba(245, 158, 11, 0.42);
+  /* Hairline Dividers (6–8% opacity) & >= 3:1 Input Borders */
+  --border-subtle:       rgba(244, 243, 255, 0.065);
+  --border-color:        rgba(244, 243, 255, 0.08);
+  --border-strong:       rgba(196, 203, 235, 0.34);
+  --glass-border:        rgba(244, 243, 255, 0.075);
+  --glass-border-bright: rgba(245, 158, 11, 0.48);
+  --input-border:        rgba(196, 203, 235, 0.46);
+  --input-border-focus:  #fbbf24;
 
   /* WCAG AA Typography (>= 4.5:1 across #111322, #191c33, and #232746) */
   --text-primary:        #f4f3ff;
@@ -122,10 +124,10 @@
   /* Crisp Layered Shadows with Subtle Midnight Depth */
   --glass-blur:          16px;
   --glass-saturate:      145%;
-  --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-card:         0 2px 8px rgba(5, 7, 18, 0.34), 0 0 0 1px rgba(165, 164, 194, 0.09);
+  --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-card:         0 4px 16px rgba(5, 7, 18, 0.34);
   --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   0 8px 24px rgba(5, 7, 18, 0.45), 0 0 0 1px rgba(245, 158, 11, 0.28);
+  --card-shadow-hover:   0 8px 24px rgba(5, 7, 18, 0.45), 0 0 0 1px rgba(245, 158, 11, 0.34);
   --shadow-dropdown:     0 14px 34px -6px rgba(5, 7, 18, 0.65), 0 0 0 1px rgba(165, 164, 194, 0.16);
   --depth-surface-3layer: 0 24px 48px -12px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --bg-pattern:          radial-gradient(circle at 82% 8%, rgba(245, 158, 11, 0.045) 0%, transparent 42%);
@@ -220,11 +222,11 @@
   --track-bg:            rgba(255, 255, 255, 0.10);
   --skeleton-base:       rgba(255, 255, 255, 0.06);
 
-  --border-subtle:       rgba(255, 255, 255, 0.09);
-  --border-color:        rgba(255, 255, 255, 0.15);
-  --border-strong:       rgba(255, 255, 255, 0.26);
-  --glass-border:        rgba(255, 255, 255, 0.16);
-  --glass-border-bright: rgba(125, 211, 252, 0.42);
+  --border-subtle:       rgba(255, 255, 255, 0.06);
+  --border-color:        rgba(255, 255, 255, 0.08);
+  --border-strong:       rgba(255, 255, 255, 0.32);
+  --glass-border:        rgba(255, 255, 255, 0.08);
+  --glass-border-bright: rgba(125, 211, 252, 0.48);
 
   --text-primary:        #f5f7fa;
   --text-secondary:      #b8c2d1;
@@ -263,10 +265,10 @@
 
   --glass-blur:          24px;
   --glass-saturate:      185%;
-  --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  --shadow-card:         0 12px 32px -12px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --shadow-card:         0 12px 32px -12px rgba(0, 0, 0, 0.58);
   --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   0 18px 42px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --card-shadow-hover:   0 18px 42px -12px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(125, 211, 252, 0.32);
   --shadow-dropdown:     0 20px 50px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.20);
   --bg-pattern:          radial-gradient(circle at 14% 12%, rgba(56, 189, 248, 0.16) 0%, transparent 42%), radial-gradient(circle at 86% 22%, rgba(99, 102, 241, 0.14) 0%, transparent 46%), radial-gradient(circle at 52% 90%, rgba(45, 212, 191, 0.09) 0%, transparent 52%);
   --bg-pattern-size:     100% 100%;
@@ -291,9 +293,9 @@
   --transition-normal:   0.28s cubic-bezier(0.25, 1, 0.5, 1);
   --transition-slow:     220ms cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Apple Dynamic Vibrancy & Input Tokens */
+  /* Apple Dynamic Vibrancy & >= 3:1 Input Tokens */
   --input-bg:            rgba(255, 255, 255, 0.075);
-  --input-border:        rgba(255, 255, 255, 0.16);
+  --input-border:        rgba(255, 255, 255, 0.38);
   --input-border-focus:  #5ac8fa;
   --input-radius:        10px;
   --segmented-bg:        rgba(255, 255, 255, 0.09);
@@ -369,7 +371,7 @@
 
 [data-theme="zen"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
   background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--input-border);
   border-radius: 10px;
   color: #ffffff;
   transition: border-color 0.18s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.18s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.18s cubic-bezier(0.25, 1, 0.5, 1);
@@ -396,11 +398,13 @@
   --track-bg:            rgba(28, 25, 23, 0.10);
   --skeleton-base:       rgba(28, 25, 23, 0.06);
 
-  --border-subtle:       rgba(28, 25, 23, 0.10);
-  --border-color:        rgba(28, 25, 23, 0.17);
+  --border-subtle:       rgba(28, 25, 23, 0.065);
+  --border-color:        rgba(28, 25, 23, 0.08);
   --border-strong:       rgba(28, 25, 23, 0.34);
-  --glass-border:        rgba(28, 25, 23, 0.16);
-  --glass-border-bright: rgba(124, 29, 38, 0.42);
+  --glass-border:        rgba(28, 25, 23, 0.08);
+  --glass-border-bright: rgba(124, 29, 38, 0.48);
+  --input-border:        rgba(28, 25, 23, 0.54);
+  --input-border-focus:  #7c1d26;
 
   --text-primary:        #1c1917;
   --text-secondary:      #4a423b;
@@ -436,7 +440,7 @@
   --fin-red:             #b42318;
   --fin-blue:            #7c1d26;
   --fin-amber:           #9a5518;
-  --fin-rule:            #dcd2c2;
+  --fin-rule:            rgba(28, 25, 23, 0.08);
   --fin-tint:            #f4ede2;
   --fin-subtotal:        #ede4d6;
   --fin-text-sec:        #4a423b;
@@ -453,9 +457,9 @@
   --glass-blur:          0px;
   --glass-saturate:      100%;
   --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  --shadow-card:         0 1px 2px rgba(28, 25, 23, 0.05), 0 0 0 1px rgba(28, 25, 23, 0.13);
+  --shadow-card:         0 2px 6px rgba(28, 25, 23, 0.06);
   --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   0 3px 10px rgba(28, 25, 23, 0.09), 0 0 0 1px rgba(124, 29, 38, 0.30);
+  --card-shadow-hover:   0 4px 12px rgba(28, 25, 23, 0.10), 0 0 0 1px rgba(124, 29, 38, 0.32);
   --shadow-dropdown:     0 10px 25px -5px rgba(28, 25, 23, 0.14), 0 0 0 1px rgba(28, 25, 23, 0.18);
   --bg-pattern:          none;
   --bg-pattern-size:     auto;
@@ -488,12 +492,6 @@
 [data-theme="light"] .header-page-title {
   font-family: var(--font-display);
   letter-spacing: -0.015em;
-}
-
-[data-theme="light"] .dashboard-hero-banner,
-[data-theme="light"] .glass-card,
-[data-theme="light"] .two-purpose-card {
-  border-top: 2px solid rgba(28, 25, 23, 0.28);
 }
 
 

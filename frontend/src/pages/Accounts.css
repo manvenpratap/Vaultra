@@ -193,12 +193,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 6px 12px 0;
+  gap: 16px;
+  padding: 12px 12px 0;
   border-radius: 0;
   background: transparent;
   border: none;
-  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   max-width: 960px;
   width: 100%;
   margin: 0 auto;
@@ -212,11 +211,6 @@
   gap: 2px;
   text-align: left;
   padding: 0 10px;
-  border-right: 1px solid var(--acc-border-subtle);
-}
-
-.accounts-telemetry-item:last-child {
-  border-right: none;
 }
 
 .accounts-telemetry-lbl {
@@ -358,11 +352,10 @@
 }
 
 .accounts-radar-stat-tile {
-  background: transparent;
+  background: var(--bg-section);
   border: none;
-  border-left: 2px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-  border-radius: 0;
-  padding: 4px 0 4px 10px;
+  border-radius: 8px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;

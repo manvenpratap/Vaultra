@@ -2627,18 +2627,18 @@
 }
 
 .paper-positions-table[data-density="comfortable"] tbody tr.paper-data-row td {
-  background: color-mix(in srgb, var(--text-primary) 2%, var(--bg-card));
-  border-top: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--text-primary) 2.5%, var(--bg-card));
+  border-top: none;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .paper-positions-table[data-density="comfortable"] tbody tr.paper-data-row td:first-child {
-  border-left: 1px solid color-mix(in srgb, var(--accent-cyan) 45%, var(--border-subtle));
+  border-left: none;
   border-radius: 8px 0 0 8px;
 }
 
 .paper-positions-table[data-density="comfortable"] tbody tr.paper-data-row td:last-child {
-  border-right: 1px solid var(--border-subtle);
+  border-right: none;
   border-radius: 0 8px 8px 0;
 }
 
