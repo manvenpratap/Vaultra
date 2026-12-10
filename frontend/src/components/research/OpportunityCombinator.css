@@ -331,12 +331,17 @@
 
 .opp-mobile-card {
   padding: 12px;
-  border-radius: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+}
+
+.opp-mobile-card:last-child {
+  border-bottom: none;
 }
 
 .opp-mobile-card-head {
@@ -366,11 +371,8 @@
 .opp-mobile-card-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-surface, #0f172a) 72%, transparent);
-  border: 1px solid var(--border-subtle);
+  gap: 6px 10px;
+  padding: 4px 0 0;
   font-size: 12px;
 }
 
@@ -447,11 +449,17 @@
   .opp-table-wrap {
     display: none;
   }
+  .opp-page-shell .progressive-reveal-bar {
+    padding: 12px;
+  }
+  .opp-page-shell .progressive-reveal-body {
+    padding: 0;
+  }
   .opp-mobile-cards {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 12px;
+    gap: 0;
+    margin-top: 0;
   }
 }
 

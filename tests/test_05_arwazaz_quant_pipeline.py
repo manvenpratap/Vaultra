@@ -97,6 +97,10 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     m_page.locator('[data-testid="reveal-opportunity-matrix-btn"]').click()
                     m_page.wait_for_selector(".opp-mobile-cards", timeout=5000)
                     self.assertFalse(m_page.locator(".opp-table-wrap").is_visible())
+                    opp_body_pad = m_page.evaluate(
+                        "() => parseFloat(getComputedStyle(document.querySelector('.opp-page-shell .progressive-reveal-body')).paddingLeft)"
+                    )
+                    self.assertEqual(opp_body_pad, 0.0)
                     opp_overflow = m_page.evaluate(
                         "() => document.documentElement.scrollWidth - window.innerWidth"
                     )
