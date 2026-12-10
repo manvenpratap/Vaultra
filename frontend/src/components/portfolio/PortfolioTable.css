@@ -392,6 +392,144 @@
 .ai-rec-pill-wrap {
   position: relative;
   display: inline-flex;
+  align-items: center;
+}
+
+.ai-sig-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 8%, transparent);
+  color: var(--text-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.ai-sig-loading.is-compact {
+  height: 17px;
+  min-height: 17px;
+  padding: 0 5px;
+}
+
+.ai-sig-pulse {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.55;
+  animation: ai-sig-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes ai-sig-blink {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.85; }
+}
+
+button.ai-sig-pill,
+.ai-sig-pill {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  min-height: 20px;
+  min-width: 0;
+  width: auto;
+  padding: 0 8px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sig-fg) 10%, transparent);
+  color: var(--sig-fg);
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+}
+
+button.ai-sig-pill:hover,
+.ai-sig-pill:hover {
+  background: color-mix(in srgb, var(--sig-fg) 17%, transparent);
+}
+
+button.ai-sig-pill:focus-visible,
+.ai-sig-pill:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--sig-fg);
+}
+
+button.ai-sig-pill.is-compact,
+.ai-sig-pill.is-compact {
+  height: 17px;
+  min-height: 17px;
+  padding: 0 6px;
+  gap: 4px;
+  font-size: 9.5px;
+}
+
+.ai-sig-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.ai-sig-label {
+  letter-spacing: 0.04em;
+}
+
+.ai-sig-conf {
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.ai-sig-popover {
+  position: absolute;
+  z-index: 9999;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 286px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 13px 14px;
+  box-shadow: var(--depth-surface-3layer, 0 12px 32px rgba(0, 0, 0, 0.36));
+  backdrop-filter: blur(16px);
+}
+
+.ai-sig-pop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ai-sig-pop-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-section, color-mix(in srgb, var(--text-primary) 4%, transparent));
+  margin-bottom: 10px;
+}
+
+.ai-sig-pop-lbl {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
 }
 
 .table-wrapper table td.right-align .mono {

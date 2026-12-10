@@ -3,7 +3,7 @@ import { Holding, Position, Account } from '../../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../../utils/formatters';
 import {
   ChevronDown, ChevronRight, Search, Info, RefreshCw, Cpu,
-  TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList,
+  TrendingUp, TrendingDown, Minus, AlignJustify, LayoutList,
   GanttChart, Users, Tag, ChevronsDownUp, ChevronsUpDown, X, ArrowUpDown
 } from 'lucide-react';
 import { convertPosition, analyzeSymbolAI, prefetchInstrumentAnalytics } from '../../utils/api';
@@ -105,21 +105,28 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
         setTooltipVisible(false);
       }
     };
+    const keyHandler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTooltipVisible(false);
+    };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    window.addEventListener('keydown', keyHandler);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      window.removeEventListener('keydown', keyHandler);
+    };
   }, [tooltipVisible]);
 
   if (status === 'idle' || status === 'loading') {
     return (
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)', fontSize: '11px' }}>
-        <Loader2 size={11} className="spin" />
-        <span style={{ fontSize: '11px' }}>Analyzing…</span>
-      </div>
+      <span className={`ai-sig-loading ${compact ? 'is-compact' : ''}`} aria-label={`Analyzing ${symbol}`}>
+        <span className="ai-sig-pulse" />
+        {!compact && <span>Scan</span>}
+      </span>
     );
   }
 
   if (status === 'error' || !rec || rec.status === 'unavailable' || rec.status === 'error') {
-    return <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>-</span>;
+    return <span className="mono text-muted" style={{ fontSize: '11px', opacity: 0.55 }}>—</span>;
   }
 
   const action: string = rec.action ?? 'NEUTRAL';
@@ -129,97 +136,62 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
   const roi: number = rec.potential_roi ?? 0;
   const reasons: string[] = rec.reasoning ?? [];
 
-  const styleMap: Record<string, { bg: string; border: string; color: string; label: string }> = {
-    STRONG_BUY: { bg: 'color-mix(in srgb, var(--profit-green) 15%, transparent)', border: 'color-mix(in srgb, var(--profit-green) 40%, transparent)', color: 'var(--profit-green)', label: 'STRONG BUY' },
-    BUY: { bg: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', border: 'color-mix(in srgb, var(--accent-cyan) 25%, transparent)', color: 'var(--accent-cyan)', label: 'BUY' },
-    NEUTRAL: { bg: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', border: 'color-mix(in srgb, var(--accent-amber) 25%, transparent)', color: 'var(--accent-amber)', label: 'HOLD' },
-    SELL: { bg: 'color-mix(in srgb, var(--loss-red) 14%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 25%, transparent)', color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)', label: 'SELL' },
-    STRONG_SELL: { bg: 'color-mix(in srgb, var(--loss-red) 20%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 40%, transparent)', color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)', label: 'STRONG SELL' },
+  const toneMap: Record<string, { fg: string; label: string; shortLabel: string }> = {
+    STRONG_BUY: { fg: 'var(--profit-green)', label: 'STRONG BUY', shortLabel: 'S.BUY' },
+    BUY: { fg: 'var(--accent-cyan)', label: 'BUY', shortLabel: 'BUY' },
+    NEUTRAL: { fg: 'var(--accent-amber)', label: 'HOLD', shortLabel: 'HOLD' },
+    SELL: { fg: 'var(--loss-red)', label: 'SELL', shortLabel: 'SELL' },
+    STRONG_SELL: { fg: 'var(--loss-red)', label: 'STRONG SELL', shortLabel: 'S.SELL' },
   };
 
-  const s = styleMap[action] ?? styleMap['NEUTRAL'];
+  const s = toneMap[action] ?? toneMap['NEUTRAL'];
   const IconComponent = action.includes('BUY') ? TrendingUp : action.includes('SELL') ? TrendingDown : Minus;
 
   return (
     <div className="ai-rec-pill-wrap" ref={tooltipRef}>
       <button
+        type="button"
+        className={`ai-sig-pill ${compact ? 'is-compact' : ''}`}
+        style={{ ['--sig-fg' as string]: s.fg }}
         onClick={(e) => { e.stopPropagation(); setTooltipVisible(v => !v); }}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '4px',
-          padding: compact ? '2px 6px' : '3px 8px',
-          borderRadius: compact ? '4px' : '20px',
-          background: s.bg,
-          border: `1px solid ${s.border}`,
-          color: s.color,
-          fontSize: '11px',
-          fontWeight: 700,
-          letterSpacing: '0.03em',
-          cursor: 'pointer',
-          whiteSpace: 'nowrap',
-          fontFamily: 'var(--font-mono, monospace)',
-          lineHeight: compact ? '1.3' : '1.4',
-        }}
-        title={`AI Conviction: ${s.label} (${confidence.toFixed(0)}%) - Click for reasoning`}
+        title={`AI Conviction: ${s.label} (${confidence.toFixed(0)}%) — Click for reasoning`}
+        aria-expanded={tooltipVisible}
       >
-        <IconComponent size={compact ? 9 : 11} />
-        {compact ? (
-          <span>{confidence.toFixed(0)}%</span>
-        ) : (
-          <>
-            {s.label}
-            <span style={{ opacity: 0.8, fontWeight: 600, marginLeft: '2px' }}>
-              {confidence.toFixed(0)}%
-            </span>
-          </>
-        )}
+        <span className="ai-sig-dot" aria-hidden="true" />
+        <span className="ai-sig-label">{compact ? s.shortLabel : s.label}</span>
+        <span className="ai-sig-conf">{confidence.toFixed(0)}%</span>
       </button>
 
       {tooltipVisible && (
         <div
+          className="ai-sig-popover"
           onClick={(e) => e.stopPropagation()}
-          style={{
-            position: 'absolute',
-            zIndex: 9999,
-            top: 'calc(100% + 8px)',
-            right: 0,
-            width: '290px',
-            background: 'var(--bg-secondary)',
-            border: `1px solid ${s.border}`,
-            borderRadius: '10px',
-            padding: '14px 16px',
-            boxShadow: '0 12px 32px rgba(0,0,0,0.4)',
-            backdropFilter: 'blur(16px)',
-          }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+          <div className="ai-sig-pop-head">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Cpu size={13} color="var(--accent-cyan)" />
               <span style={{ fontWeight: 700, fontSize: '12px', color: 'var(--text-primary)' }}>
                 AI Analysis · {symbol}
               </span>
             </div>
-            <span style={{
-              padding: '2px 8px', borderRadius: '20px',
-              background: s.bg, border: `1px solid ${s.border}`,
-              color: s.color, fontSize: '11px', fontWeight: 700
-            }}>
-              {s.label} · {confidence.toFixed(0)}%
+            <span className="ai-sig-pill" style={{ ['--sig-fg' as string]: s.fg, cursor: 'default' }}>
+              <IconComponent size={10} />
+              <span className="ai-sig-label">{s.label}</span>
+              <span className="ai-sig-conf">{confidence.toFixed(0)}%</span>
             </span>
           </div>
 
           {cmp > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
-              <div style={{ background: 'color-mix(in srgb, var(--text-primary) 5%, transparent)', borderRadius: '6px', padding: '8px' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '2px' }}>Current Price</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px' }}>
+            <div className="ai-sig-pop-metrics">
+              <div>
+                <div className="ai-sig-pop-lbl">Current Price</div>
+                <div className="mono" style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px' }}>
                   ₹{cmp.toFixed(2)}
                 </div>
               </div>
-              <div style={{ background: 'color-mix(in srgb, var(--text-primary) 5%, transparent)', borderRadius: '6px', padding: '8px' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '2px' }}>Target Price</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: s.color, fontSize: '13px' }}>
+              <div>
+                <div className="ai-sig-pop-lbl">Target Price</div>
+                <div className="mono" style={{ fontWeight: 700, color: s.fg, fontSize: '13px' }}>
                   ₹{target.toFixed(2)}
                   {roi !== 0 && (
                     <span style={{ fontSize: '11px', marginLeft: '4px', opacity: 0.8 }}>
@@ -233,20 +205,20 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
 
           {reasons.length > 0 && (
             <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 Conviction Signals
               </div>
               {reasons.slice(0, 3).map((r, i) => (
                 <div key={i} style={{ display: 'flex', gap: '6px', marginBottom: '5px', fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  <span style={{ color: s.color, flexShrink: 0, marginTop: '1px' }}>›</span>
+                  <span style={{ color: s.fg, flexShrink: 0, marginTop: '1px' }}>›</span>
                   <span>{r}</span>
                 </div>
               ))}
             </div>
           )}
 
-          <div style={{ marginTop: '10px', fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', opacity: 0.7 }}>
-            Algorithmic technical indicator • Not financial advice
+          <div style={{ marginTop: '8px', fontSize: '10.5px', color: 'var(--text-muted)', textAlign: 'center', opacity: 0.7 }}>
+            Algorithmic technical indicator · Not financial advice
           </div>
         </div>
       )}
