@@ -286,15 +286,18 @@ class TestQuantFactoryPipelineUI(unittest.TestCase):
                                 const r = img ? img.getBoundingClientRect() : (imgBox || el).getBoundingClientRect();
                                 const br = badge ? badge.getBoundingClientRect() : null;
                                 const cs = getComputedStyle(el);
-                                const overlaps = br
-                                    ? !(br.right <= r.left + 0.5 || br.left >= r.right - 0.5 || br.bottom <= r.top + 0.5 || br.top >= r.bottom - 0.5)
-                                    : false;
+                                const bcs = badge ? getComputedStyle(badge) : null;
                                 return {
                                     pl: parseFloat(cs.paddingLeft),
                                     pr: parseFloat(cs.paddingRight),
                                     iw: r.width,
                                     ih: r.height,
-                                    overlaps,
+                                    badgePos: bcs ? bcs.position : null,
+                                    bw: br ? br.width : 0,
+                                    bh: br ? br.height : 0,
+                                    isTopRight: br
+                                        ? (br.top <= r.top + 2 && br.right >= r.right - 2 && br.bottom <= r.top + r.height * 0.72 && br.left >= r.left + r.width * 0.35)
+                                        : true,
                                 };
                             })"""
                         )
@@ -303,7 +306,9 @@ class TestQuantFactoryPipelineUI(unittest.TestCase):
                             self.assertEqual(box["pl"], 0.0, f"Unexpected left padding on {route}: {box}")
                             self.assertEqual(box["pr"], 0.0, f"Unexpected right padding on {route}: {box}")
                             self.assertLessEqual(abs(box["iw"] - box["ih"]), 1, f"Avatar image clipped on {route}: {box}")
-                            self.assertFalse(box["overlaps"], f"Badge covers avatar image on {route}: {box}")
+                            self.assertEqual(box["badgePos"], "absolute", f"Badge must be attached to corner on {route}: {box}")
+                            self.assertLessEqual(box["bw"], 14, f"Broker badge too large on {route}: {box}")
+                            self.assertTrue(box["isTopRight"], f"Broker badge not attached on top-right of avatar on {route}: {box}")
                         assert_no_critical_errors(a_page)
 
                     # Verify /mf/dip-catcher Guide button opens the dedicated mfDipCatcher guide

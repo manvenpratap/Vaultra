@@ -306,15 +306,6 @@
   }
 
   .account-avatar-mobile {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 14px;
-    color: var(--color-accent-ink);
     flex-shrink: 0;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
   }

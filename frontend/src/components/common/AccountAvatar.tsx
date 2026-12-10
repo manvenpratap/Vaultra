@@ -46,7 +46,11 @@ export const AccountAvatar = memo(function AccountAvatar({
   const borderRadius = rounded === 'full' ? '50%' : `${Math.max(6, Math.round(size * 0.28))}px`;
   const fontSize = Math.max(9, Math.round(size * 0.44));
   const hasBadge = showBrokerBadge && (resolvedBroker === 'ZERODHA' || resolvedBroker === 'UPSTOX');
-  const badgeDim = Math.max(12, Math.min(20, Math.round(size * 0.68)));
+  const badgeDim = Math.max(9, Math.min(13, Math.round(size * 0.34)));
+  const badgeOffset = -Math.max(2, Math.round(badgeDim * 0.38));
+  const badgeIconPx = resolvedBroker === 'ZERODHA'
+    ? Math.max(4.5, Number((badgeDim * 0.48).toFixed(1)))
+    : Math.max(5.5, Number((badgeDim * 0.62).toFixed(1)));
 
   const anchorRef = useRef<HTMLSpanElement | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
@@ -139,9 +143,13 @@ export const AccountAvatar = memo(function AccountAvatar({
         position: 'relative',
         display: 'inline-flex',
         alignItems: 'center',
-        gap: hasBadge ? '4px' : undefined,
+        justifyContent: 'center',
+        width: `${size}px`,
         height: `${size}px`,
+        minWidth: `${size}px`,
         minHeight: `${size}px`,
+        marginRight: hasBadge ? '2px' : undefined,
+        borderRadius,
         flexShrink: 0,
         padding: 0,
         boxSizing: 'border-box',
@@ -170,19 +178,24 @@ export const AccountAvatar = memo(function AccountAvatar({
         <span
           className="vaultra-avatar-broker-badge"
           style={{
+            position: 'absolute',
+            top: `${badgeOffset}px`,
+            right: `${badgeOffset}px`,
             width: `${badgeDim}px`,
             height: `${badgeDim}px`,
+            borderRadius: '999px',
+            background: 'var(--bg-card, #191c33)',
+            border: '1px solid var(--bg-primary, #111322)',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.35)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            flexShrink: 0,
             pointerEvents: 'none',
+            zIndex: 2,
           }}
           aria-hidden="true"
         >
-          <span style={{ display: 'inline-flex', transform: `scale(${badgeDim / 16})`, transformOrigin: 'center' }}>
-            <BrokerLogo broker={resolvedBroker} size="xs" />
-          </span>
+          <BrokerLogo broker={resolvedBroker} size={badgeIconPx} variant="icon" />
         </span>
       )}
       {popoverPos && typeof document !== 'undefined' && createPortal(
