@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { toBlob } from 'html-to-image';
 import { Copy, Download, Check } from 'lucide-react';
 import './WidgetContextMenu.css';
 
@@ -12,6 +11,7 @@ interface MenuState {
 }
 
 async function captureWidgetBlob(node: HTMLElement): Promise<Blob> {
+  const { toBlob } = await import('html-to-image');
   const computedBg = getComputedStyle(node).backgroundColor;
   const rootBg = getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim();
   const backgroundColor =

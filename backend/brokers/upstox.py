@@ -5,6 +5,7 @@ Upstox API v2 Client implementation for Vaultra.
 Handles authentication, stock holdings, mutual fund holdings, positions, margins, and order placement.
 """
 from __future__ import annotations
+import io
 import json
 import urllib.request
 import urllib.error
@@ -16,6 +17,8 @@ import os
 import sqlite3
 import time
 import datetime
+import requests
+from requests.adapters import HTTPAdapter
 try:
     import certifi
 except ImportError:
@@ -39,19 +42,66 @@ def _upstox_inst_db_key() -> str:
 
 _SAVED_UPSTOX_INST = state_db.get_state(_upstox_inst_db_key(), {}) or {}
 _UPSTOX_INSTRUMENT_CACHE: Dict[str, str] = dict(_SAVED_UPSTOX_INST) if isinstance(_SAVED_UPSTOX_INST, dict) else {}
+_LAST_UPSTOX_CACHE_PERSIST: float = 0.0
+
 
 def _cache_upstox_instrument(cache_key: str, inst_key: str) -> None:
+    global _LAST_UPSTOX_CACHE_PERSIST
+    if _UPSTOX_INSTRUMENT_CACHE.get(cache_key) == inst_key:
+        return
     _UPSTOX_INSTRUMENT_CACHE[cache_key] = inst_key
+    now = time.monotonic()
+    if (now - _LAST_UPSTOX_CACHE_PERSIST) < 5.0:
+        return
+    _LAST_UPSTOX_CACHE_PERSIST = now
     try:
         state_db.set_state(_upstox_inst_db_key(), _UPSTOX_INSTRUMENT_CACHE)
     except Exception:
         pass
 
 
+_CACHED_SSL_CONTEXT = None
+_UPSTOX_SESSIONS: Dict[str, requests.Session] = {}
+
+
 def _get_ssl_context():
-    if certifi is not None:
-        return ssl.create_default_context(cafile=certifi.where())
-    return ssl.create_default_context()
+    global _CACHED_SSL_CONTEXT
+    if _CACHED_SSL_CONTEXT is None:
+        if certifi is not None:
+            _CACHED_SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+        else:
+            _CACHED_SSL_CONTEXT = ssl.create_default_context()
+    return _CACHED_SSL_CONTEXT
+
+
+def _get_upstox_session(proxy_url: str = "") -> requests.Session:
+    sess = _UPSTOX_SESSIONS.get(proxy_url)
+    if sess is None:
+        sess = requests.Session()
+        adapter = HTTPAdapter(pool_connections=16, pool_maxsize=32)
+        sess.mount("https://", adapter)
+        sess.mount("http://", adapter)
+        if proxy_url:
+            sess.proxies.update({"http": proxy_url, "https": proxy_url})
+        _UPSTOX_SESSIONS[proxy_url] = sess
+    return sess
+
+
+class _PooledUpstoxResp:
+    """Lightweight urllib-compatible response wrapper backed by pooled requests.Session."""
+    def __init__(self, status: int, body: bytes, headers: Any):
+        self.status = status
+        self._body = body
+        self.headers = headers
+
+    def read(self) -> bytes:
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
 
 
 def _make_upstox_request(
@@ -62,10 +112,9 @@ def _make_upstox_request(
     data: Optional[bytes] = None,
     timeout: int = 10
 ):
-    """Execute HTTP request to Upstox API with optional HTTP/HTTPS Proxy support and custom methods."""
-    ssl_ctx = _get_ssl_context()
+    """Execute HTTP request to Upstox API with persistent connection pooling and optional proxy."""
     if not proxy_url:
-        proxy_url = os.getenv("UPSTOX_PROXY") or os.getenv("HTTPS_PROXY") or os.getenv("HTTP_PROXY")
+        proxy_url = os.getenv("UPSTOX_PROXY") or os.getenv("HTTPS_PROXY") or os.getenv("HTTP_PROXY") or ""
 
     req_headers = dict(headers or {})
     if "User-Agent" not in req_headers:
@@ -75,13 +124,24 @@ def _make_upstox_request(
         parsed = urllib.parse.urlparse(proxy_url)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             raise ValueError(f"Invalid proxy URL scheme or host: {proxy_url}")
-        proxy_handler = urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
-        opener = urllib.request.build_opener(proxy_handler, urllib.request.HTTPSHandler(context=ssl_ctx))
-        req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
-        return opener.open(req, timeout=timeout)
-    else:
-        req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
-        return urllib.request.urlopen(req, timeout=timeout, context=ssl_ctx)
+
+    sess = _get_upstox_session(proxy_url)
+    resp = sess.request(
+        method=method.upper(),
+        url=url,
+        headers=req_headers,
+        data=data,
+        timeout=timeout,
+    )
+    if resp.status_code >= 400:
+        raise urllib.error.HTTPError(
+            url,
+            resp.status_code,
+            resp.reason,
+            resp.headers,
+            io.BytesIO(resp.content),
+        )
+    return _PooledUpstoxResp(resp.status_code, resp.content, resp.headers)
 
 
 def test_proxy_egress(proxy_url: str) -> dict:
@@ -596,14 +656,14 @@ class UpstoxClient(BrokerClient):
             db_path = os.path.join(base_dir, "instruments.db")
             if os.path.exists(db_path):
                 try:
-                    con = sqlite3.connect(db_path)
+                    from market_data.symbols import get_instruments_conn
+                    con = get_instruments_conn(db_path)
                     cur = con.cursor()
                     cur.execute(
-                        "SELECT isin, exchange, series FROM instruments WHERE symbol = ? COLLATE NOCASE LIMIT 1",
-                        (clean_sym,)
+                        "SELECT isin, exchange, series FROM instruments WHERE symbol = ? LIMIT 1",
+                        (clean_sym.upper(),)
                     )
                     row = cur.fetchone()
-                    con.close()
                     if row:
                         isin, exch_db, ser_db = row
                         ser_u = str(ser_db or "").upper()

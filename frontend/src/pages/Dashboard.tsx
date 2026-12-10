@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import anime from 'animejs';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -12,7 +11,6 @@ import { MarketTicker } from '../components/research/MarketTicker';
 import { PnLChart } from '../components/portfolio/PnLChart';
 import { RiskGauge } from '../components/portfolio/RiskGauge';
 import { AccountAvatar } from '../components/common/AccountAvatar';
-import { ReturnBreakdownModal } from '../components/portfolio/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/portfolio/DashboardDetailDrawer';
 import { DashboardAdvancedWidgets } from '../components/portfolio/DashboardAdvancedWidgets';
 import { DashboardSixPatterns } from '../components/portfolio/DashboardSixPatterns';
@@ -39,10 +37,20 @@ import {
 } from '../utils/api';
 import { PortfolioSummary, PortfolioDailySummary, Account } from '../types';
 import { formatCurrency, formatAccountingCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
-import { SECTION_HELP_DATA } from '../content/sectionHelpData';
-import { FinancialStatementDashboard } from '../components/tax/FinancialStatementDashboard';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
 import './Dashboard.css';
+
+const FinancialStatementDashboard = lazy(() =>
+  import('../components/tax/FinancialStatementDashboard').then(m => ({ default: m.FinancialStatementDashboard })),
+);
+const ReturnBreakdownModal = lazy(() =>
+  import('../components/portfolio/ReturnBreakdownModal').then(m => ({ default: m.ReturnBreakdownModal })),
+);
+
+function DashboardTickerBar({ symbols }: { symbols: string[] }) {
+  const { quotes } = useMarketData(symbols);
+  return <MarketTicker quotes={quotes} />;
+}
 
 function PanoramicVaultRow({
   account,
@@ -188,35 +196,19 @@ export function Dashboard() {
   const [taxHarvestData, setTaxHarvestData] = useState<any | null>(null);
   const [dailySummary, setDailySummary] = useState<PortfolioDailySummary | null>(null);
 
-  const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
-  const tickerSymbols = dynamicSymbols.length > 0
-    ? Array.from(new Set(['NIFTY 50', 'BANKNIFTY', ...dynamicSymbols.slice(0, 6)]))
-    : ['NIFTY 50', 'BANKNIFTY'];
-
-  const { quotes } = useMarketData(tickerSymbols);
+  const tickerSymbols = useMemo(() => {
+    const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
+    return dynamicSymbols.length > 0
+      ? Array.from(new Set(['NIFTY 50', 'BANKNIFTY', ...dynamicSymbols.slice(0, 6)]))
+      : ['NIFTY 50', 'BANKNIFTY'];
+  }, [summary]);
 
   const [showManagerialStmt, setShowManagerialStmt] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
 
   const [drawerType, setDrawerType] = useState<DrawerType | null>(null);
   const [drawerAccount, setDrawerAccount] = useState<Account | null>(null);
-  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const vaultSectionRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (!vaultSectionRef.current || accounts.length === 0) return;
-    const targets = vaultSectionRef.current.querySelectorAll('.vault-spectrum-seg, .dashboard-vault-row-card');
-    if (targets.length === 0) return;
-    anime.remove(targets);
-    anime({
-      targets,
-      opacity: [0, 1],
-      translateY: [8, 0],
-      delay: anime.stagger(35),
-      duration: 420,
-      easing: 'easeOutCubic',
-    });
-  }, [accounts]);
 
   useEffect(() => {
     let cancelled = false;
@@ -366,8 +358,8 @@ export function Dashboard() {
 
   return (
     <main className="dashboard-page-shell overflow-x-hidden w-full max-w-full">
-      {/* ── Component Arsenal: Infinite Marquee Live Ticker ── */}
-      <MarketTicker quotes={quotes} />
+      {/* ── Component Arsenal: Infinite Marquee Live Ticker (isolated from Dashboard re-renders) ── */}
+      <DashboardTickerBar symbols={tickerSymbols} />
 
       {/* ──────────────────────────────────────────────────────────────────
           CONCISE EXECUTIVE WEALTH COCKPIT HEADER
@@ -386,7 +378,7 @@ export function Dashboard() {
               >
                 <TrendingUp size={15} /> Returns
               </button>
-              <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Cockpit Guide" />
+              <SectionHelpButton guideKey="cockpit" label="Cockpit Guide" />
             </div>
           </div>
 
@@ -667,13 +659,15 @@ export function Dashboard() {
             </div>
           </div>
           {showManagerialStmt && (
-            <FinancialStatementDashboard
-              summary={summary}
-              accounts={accounts}
-              margins={margins}
-              analyzerData={analyzerData}
-              onOpenDrawer={openDrawer}
-            />
+            <Suspense fallback={<LoadingState title="Loading managerial financial statement…" compact />}>
+              <FinancialStatementDashboard
+                summary={summary}
+                accounts={accounts}
+                margins={margins}
+                analyzerData={analyzerData}
+                onOpenDrawer={openDrawer}
+              />
+            </Suspense>
           )}
         </section>
       )}
@@ -795,11 +789,13 @@ export function Dashboard() {
 
       {/* Return Breakdown Modal (legacy / direct diagnostic) */}
       {showReturnModal && (
-        <ReturnBreakdownModal
-          summary={summary}
-          analyzerData={analyzerData}
-          onClose={() => setShowReturnModal(false)}
-        />
+        <Suspense fallback={null}>
+          <ReturnBreakdownModal
+            summary={summary}
+            analyzerData={analyzerData}
+            onClose={() => setShowReturnModal(false)}
+          />
+        </Suspense>
       )}
 
       {/* Detail Drawer */}
@@ -811,12 +807,6 @@ export function Dashboard() {
         accounts={accounts}
         margins={margins}
         selectedAccount={drawerAccount}
-      />
-      {/* Section Documentation & Methodology Help Modal */}
-      <SectionHelpModal
-        isOpen={isHelpOpen}
-        onClose={() => setIsHelpOpen(false)}
-        content={SECTION_HELP_DATA.cockpit}
       />
     </main>
   );

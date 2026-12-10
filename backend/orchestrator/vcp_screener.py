@@ -9,6 +9,7 @@ consolidation bases with contracting volatility and volume dry-up near pivot poi
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import json
 import logging
@@ -96,18 +97,23 @@ class IndianVCPScreener:
         to_date = datetime.date.today()
         from_date = to_date - datetime.timedelta(days=280)  # Need ~200 trading sessions
 
-        for sym in symbols:
-            try:
-                df = await self.data_service.get_stock_history(sym, from_date, to_date)
-                if df.empty or len(df) < 60:
-                    continue
+        sem = asyncio.Semaphore(10)
 
-                res = self.evaluate_symbol(sym, df)
-                if res and res.score >= 50:
-                    candidates.append(res)
-            except Exception as e:
-                logger.debug(f"Error screening {sym} for VCP: {e}")
-                continue
+        async def _eval_sym(sym: str) -> Optional[VCPCandidate]:
+            async with sem:
+                try:
+                    df = await self.data_service.get_stock_history(sym, from_date, to_date)
+                    if df.empty or len(df) < 60:
+                        return None
+                    res = await asyncio.to_thread(self.evaluate_symbol, sym, df)
+                    if res and res.score >= 50:
+                        return res
+                except Exception as e:
+                    logger.debug(f"Error screening {sym} for VCP: {e}")
+                return None
+
+        results = await asyncio.gather(*[_eval_sym(sym) for sym in symbols], return_exceptions=True)
+        candidates = [r for r in results if isinstance(r, VCPCandidate)]
 
         # Sort by score descending (highest quality VCP first)
         candidates.sort(key=lambda c: (c.valid_vcp, c.score), reverse=True)

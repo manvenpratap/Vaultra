@@ -51,6 +51,7 @@ export function useMarketData(symbols: string[] = []) {
     if (wsConnected || !symbolsKey) return;
 
     const pollInterval = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const symbolList = symbolsKey.split(',').filter(Boolean);
         if (symbolList.length === 0) return;

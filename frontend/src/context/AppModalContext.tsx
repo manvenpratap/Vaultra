@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
 import { AppModalHost } from '../components/common/AppModal';
 
 export interface ModalReceiptItem {
@@ -63,15 +63,22 @@ export function AppModalProvider({ children }: { children: ReactNode }) {
     setModalState({ isOpen: true, type: 'info', options });
   }, []);
 
+  const value = useMemo(
+    () => ({ showSuccess, showError, showConfirm, showInfo, closeModal }),
+    [showSuccess, showError, showConfirm, showInfo, closeModal]
+  );
+
   return (
-    <AppModalContext.Provider value={{ showSuccess, showError, showConfirm, showInfo, closeModal }}>
+    <AppModalContext.Provider value={value}>
       {children}
-      <AppModalHost
-        isOpen={modalState.isOpen}
-        type={modalState.type}
-        options={modalState.options}
-        onClose={closeModal}
-      />
+      {modalState.isOpen && (
+        <AppModalHost
+          isOpen={modalState.isOpen}
+          type={modalState.type}
+          options={modalState.options}
+          onClose={closeModal}
+        />
+      )}
     </AppModalContext.Provider>
   );
 }

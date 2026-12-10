@@ -461,15 +461,17 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
     return processedPoints.find(p => p.setup.id === hoveredSetup.id) || null;
   }, [hoveredSetup, processedPoints]);
 
+  const hoverOnlyId = scatterLabelMode === 'hover' ? hoveredSetup?.id : null;
+
   const topLabeledIds = useMemo(() => {
     if (scatterLabelMode === 'hover') {
-      return hoveredSetup ? new Set([hoveredSetup.id]) : new Set<string>();
+      return hoverOnlyId ? new Set([hoverOnlyId]) : new Set<string>();
     }
     if (scatterLabelMode === 'all') {
       return new Set(scatterSetups.map(s => s.id));
     }
 
-    // 'smart': Balanced top 12 highest-conviction setups across Bullish & Bearish + hovered
+    // 'smart': Balanced top 12 highest-conviction setups across Bullish & Bearish
     const rankOf = (s: SMCSetup) => s.score - Math.abs(s.distance_pct) * 3;
     const bull = [...scatterSetups].filter(s => s.direction === 'BULLISH').sort((a, b) => rankOf(b) - rankOf(a));
     const bear = [...scatterSetups].filter(s => s.direction === 'BEARISH').sort((a, b) => rankOf(b) - rankOf(a));
@@ -480,10 +482,8 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
       if (bi < bull.length) picks.push(bull[bi++]);
       if (picks.length < 12 && si < bear.length) picks.push(bear[si++]);
     }
-    const ids = new Set(picks.map(s => s.id));
-    if (hoveredSetup) ids.add(hoveredSetup.id);
-    return ids;
-  }, [scatterSetups, scatterLabelMode, hoveredSetup]);
+    return new Set(picks.map(s => s.id));
+  }, [scatterSetups, scatterLabelMode, hoverOnlyId]);
 
   // Deterministic ring-search placement solver strictly guaranteeing non-overlapping pill labels near their bubbles
   const resolvedLabels = useMemo(() => {
@@ -499,12 +499,8 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
       { x1: ORIGIN_X - 190, y1: ORIGIN_Y - primeBandOffsetPx - 18, x2: ORIGIN_X - 6, y2: ORIGIN_Y - primeBandOffsetPx + 2 },
     ];
 
-    // Place hovered and highest-score setups first so tight clusters fan outward naturally
-    const ordered = [...active].sort((a, b) => {
-      if (hoveredSetup?.id === a.setup.id) return -1;
-      if (hoveredSetup?.id === b.setup.id) return 1;
-      return b.setup.score - a.setup.score;
-    });
+    // Place highest-score setups first so tight clusters fan outward naturally
+    const ordered = [...active].sort((a, b) => b.setup.score - a.setup.score);
     const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
 
     const isFree = (x: number, y: number, w: number, h: number, isBull: boolean) => {
@@ -577,7 +573,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
       }
     }
     return map;
-  }, [processedPoints, topLabeledIds, hoveredSetup, primeBandOffsetPx]);
+  }, [processedPoints, topLabeledIds, primeBandOffsetPx]);
 
   const handleLaunchTrade = (setup: SMCSetup) => {
     const side: 'BUY' | 'SELL' = setup.direction === 'BULLISH' ? 'BUY' : 'SELL';

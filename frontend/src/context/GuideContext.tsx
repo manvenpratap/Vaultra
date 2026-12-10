@@ -1,13 +1,18 @@
-import { useState, useCallback, useMemo, ReactNode } from 'react';
+import { lazy, Suspense, useState, useCallback, useMemo, useEffect, ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { GuideReactContext } from './guideStore';
-import { SECTION_HELP_DATA, resolveRouteGuideKey } from '../content/sectionHelpData';
-import { SectionHelpModal } from '../components/common/SectionHelpModal';
+import { resolveRouteGuideKey } from '../content/routeGuideKeys';
+import type { SectionHelpContent } from '../components/common/SectionHelpModal';
+
+const SectionHelpModal = lazy(() =>
+  import('../components/common/SectionHelpModal').then(m => ({ default: m.SectionHelpModal })),
+);
 
 export function GuideProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [activeGuideKey, setActiveGuideKey] = useState<string | null>(null);
   const [registeredSectionKey, setRegisteredSectionKey] = useState<string | null>(null);
+  const [helpData, setHelpData] = useState<Record<string, SectionHelpContent> | null>(null);
 
   const routeFallbackKey = useMemo(
     () => resolveRouteGuideKey(location.pathname, location.search),
@@ -15,6 +20,15 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   );
 
   const currentPageGuideKey = registeredSectionKey || routeFallbackKey;
+
+  useEffect(() => {
+    if (!activeGuideKey || helpData) return;
+    let alive = true;
+    import('../content/sectionHelpData').then(m => {
+      if (alive) setHelpData(m.SECTION_HELP_DATA);
+    });
+    return () => { alive = false; };
+  }, [activeGuideKey, helpData]);
 
   const openGuide = useCallback(
     (key?: string) => {
@@ -42,19 +56,21 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     [activeGuideKey, currentPageGuideKey, openGuide, closeGuide, registerSectionGuide]
   );
 
-  const activeContent = activeGuideKey
-    ? SECTION_HELP_DATA[activeGuideKey] || SECTION_HELP_DATA[currentPageGuideKey] || SECTION_HELP_DATA.cockpit
+  const activeContent = activeGuideKey && helpData
+    ? helpData[activeGuideKey] || helpData[currentPageGuideKey] || helpData.cockpit
     : null;
 
   return (
     <GuideReactContext.Provider value={value}>
       {children}
       {activeContent && (
-        <SectionHelpModal
-          isOpen={true}
-          onClose={closeGuide}
-          content={activeContent}
-        />
+        <Suspense fallback={null}>
+          <SectionHelpModal
+            isOpen={true}
+            onClose={closeGuide}
+            content={activeContent}
+          />
+        </Suspense>
       )}
     </GuideReactContext.Provider>
   );

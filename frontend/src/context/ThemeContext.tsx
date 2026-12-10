@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { syncPreferenceKey } from '../utils/preferencesSync';
 
 export type ThemeMode = 'dusk' | 'zen' | 'light';
@@ -141,13 +141,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     document.documentElement.classList.add(`theme-${themeMode}`);
   };
 
-  const setTheme = (newTheme: ThemeMode) => {
+  const setTheme = useCallback((newTheme: ThemeMode) => {
     setThemeState(newTheme);
     localStorage.setItem('vaultra_theme', newTheme);
     syncPreferenceKey('vaultra_theme', newTheme);
     document.documentElement.setAttribute('data-theme', newTheme);
     syncColorScheme(newTheme);
-  };
+  }, []);
 
   useEffect(() => {
     const onHydrated = (e: Event) => {
@@ -169,8 +169,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     syncColorScheme(theme);
   }, [theme]);
 
+  const value = useMemo(
+    () => ({ theme, setTheme, themeConfig: THEME_DETAILS[theme], allThemes: ALL_THEMES }),
+    [theme, setTheme]
+  );
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, themeConfig: THEME_DETAILS[theme], allThemes: ALL_THEMES }}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );

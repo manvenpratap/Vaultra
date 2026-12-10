@@ -1,0 +1,38 @@
+[
+  {
+    "archive_id": "VAULT-2023-24-20261210_220718",
+    "financial_year": "2023-24",
+    "assessment_year": "2024-25",
+    "account_id": "ALL",
+    "archived_at": "2026-12-10T22:07:18.439249",
+    "zip_filename": "MultiTrader_Tax_Filing_Pack_FY_2023-24_20261210_220718.zip",
+    "file_size_bytes": 4892,
+    "sha256_checksum": "1d78336b587ce5537fc5c9cb7d8f32bf53d2814e0dfe176b6a7e8003ae9b8175",
+    "statutory_regime": "Pre-Budget 2024 Regime (LTCG 10%, STCG 15%)",
+    "taxpayers_count": 1,
+    "total_gross_gains": 35000.0,
+    "total_tax_payable": 0.0,
+    "ais_readiness_score": 100.0,
+    "is_signed_off": true,
+    "sign_off_note": "ITR-2 Filed & Processed under Section 143(1) with zero demand.",
+    "sign_off_by": "Income Tax Department CPC"
+  },
+  {
+    "archive_id": "VAULT-2024-25-20261210_220718",
+    "financial_year": "2024-25",
+    "assessment_year": "2025-26",
+    "account_id": "ALL",
+    "archived_at": "2026-12-10T22:07:18.438436",
+    "zip_filename": "MultiTrader_Tax_Filing_Pack_FY_2024-25_20261210_220718.zip",
+    "file_size_bytes": 6082,
+    "sha256_checksum": "4f1c03a99b9ac9de6e10780b9f664492962deaca209804646c108eb8757276a6",
+    "statutory_regime": "Union Budget 2024 (LTCG 12.5%, STCG 20%)",
+    "taxpayers_count": 2,
+    "total_gross_gains": 0.0,
+    "total_tax_payable": 0.0,
+    "ais_readiness_score": 94.3,
+    "is_signed_off": true,
+    "sign_off_note": "Reconciled with Form 26AS Part A & AIS v1.3. Section 55(2)(ac) grandfathered.",
+    "sign_off_by": "Senior Tax Auditor"
+  }
+]

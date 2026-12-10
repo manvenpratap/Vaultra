@@ -572,6 +572,9 @@ async def _build_config_and_allocations(
     return config_key, enriched_strategies, family_allocs
 
 
+_PREFLIGHT_CACHE: Dict[Tuple[Any, ...], Tuple[float, Dict[str, Any]]] = {}
+
+
 @router.get("/live-preflight")
 async def get_live_preflight_status(
     request: Request,
@@ -584,8 +587,21 @@ async def get_live_preflight_status(
     stop_loss_pct: float = Query(30.0),
     nifty_spread_width_pts: int = Query(200),
     sensex_spread_width_pts: int = Query(500),
+    force_refresh: bool = Query(False),
 ):
     """Evaluates live real-money readiness checks without raising, returning blockers and check details."""
+    import time as _time
+    cache_k = (
+        capital, style, slippage, broker_account_id or "ALL_VAULTS",
+        max_order_size_lots, mpp_protection_pct, stop_loss_pct,
+        nifty_spread_width_pts, sensex_spread_width_pts,
+    )
+    now_m = _time.monotonic()
+    if not force_refresh and cache_k in _PREFLIGHT_CACHE:
+        ts, cached_res = _PREFLIGHT_CACHE[cache_k]
+        if (now_m - ts) < 15.0:
+            return cached_res
+
     _, enriched_strategies, family_allocs = await _build_config_and_allocations(
         request=request,
         capital=capital,
@@ -607,12 +623,14 @@ async def get_live_preflight_status(
         require_live_quotes=False,
         raise_on_block=False,
     )
-    return {
+    res = {
         "ready": preflight["ready"],
         "blockers": preflight["blockers"],
         "checks": preflight["checks"],
         "spot_quotes": preflight["spot_quotes"],
     }
+    _PREFLIGHT_CACHE[cache_k] = (_time.monotonic(), res)
+    return res
 
 
 @router.post("/deploy")

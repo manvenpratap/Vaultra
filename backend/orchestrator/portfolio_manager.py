@@ -641,7 +641,7 @@ def is_weekly_sip(sip: Union[Dict[str, Any], Any]) -> bool:
 
 
 class PortfolioManager:
-    CACHE_TTL = 4.0  # 4 seconds in-memory cache TTL for rapid multi-tab navigation
+    CACHE_TTL = 15.0  # 15 seconds in-memory cache TTL across tab navigation (invalidated on order mutations)
 
     def __init__(self, orchestrator: Optional[MultiBrokerOrchestrator] = None):
         if orchestrator is None:
@@ -673,6 +673,8 @@ class PortfolioManager:
         """Clears all in-memory portfolio cache."""
         self._cache.clear()
         self._cache_time.clear()
+        if self.orchestrator and hasattr(self.orchestrator, "invalidate_order_cache"):
+            self.orchestrator.invalidate_order_cache()
 
     async def _cached_call(self, key: str, coro_fn, ttl: float = CACHE_TTL, force_refresh: bool = False):
         import time

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { InvestmentProfile, fetchInvestmentProfile } from '../utils/api';
 
 interface ProfileContextType {
@@ -20,24 +20,36 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [showWizard, setShowWizard] = useState(false);
 
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     try {
       const p = await fetchInvestmentProfile();
       setProfile(p);
       if (!p.completed) setShowWizard(true);
     } catch { /* silent */ }
     finally { setLoading(false); }
-  };
+  }, []);
 
-  useEffect(() => { loadProfile(); }, []);
+  const handleSetProfile = useCallback((p: InvestmentProfile) => {
+    setProfile(p);
+    setShowWizard(false);
+  }, []);
 
-  return (
-    <ProfileContext.Provider value={{
-      profile, loading, showWizard,
-      setProfile: (p) => { setProfile(p); setShowWizard(false); },
+  useEffect(() => { loadProfile(); }, [loadProfile]);
+
+  const value = useMemo(
+    () => ({
+      profile,
+      loading,
+      showWizard,
+      setProfile: handleSetProfile,
       setShowWizard,
       refreshProfile: loadProfile,
-    }}>
+    }),
+    [profile, loading, showWizard, handleSetProfile, loadProfile]
+  );
+
+  return (
+    <ProfileContext.Provider value={value}>
       {children}
     </ProfileContext.Provider>
   );

@@ -14,6 +14,7 @@ Enhanced with institutional quant standards from backtesting-frameworks & vector
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import datetime
 import math
@@ -1468,7 +1469,8 @@ class BacktestEngine:
 
         leaderboard = []
         strat_returns_map: Dict[str, List[float]] = {}
-        for st in strategies_to_test:
+
+        async def _eval_strat(st: str):
             try:
                 res = await self.run_backtest(
                     symbol=symbol,
@@ -1480,28 +1482,33 @@ class BacktestEngine:
                     preloaded_df=df,
                     preloaded_bm_df=bm_df
                 )
-                if res.get("status") == "success":
-                    m = res.get("metrics", {})
-                    eq_c = res.get("equity_curve") or []
-                    if len(eq_c) >= 10:
-                        strat_returns_map[st] = pd.Series([float(pt.get("portfolio_value", initial_capital)) for pt in eq_c], dtype=float).pct_change().dropna().tolist()
-                    leaderboard.append({
-                        "strategy_id": st,
-                        "strategy_name": st.upper().replace("_", " "),
-                        "total_return_pct": m.get("total_return_pct", 0.0),
-                        "cagr": m.get("cagr", 0.0),
-                        "sharpe_ratio": m.get("sharpe_ratio", 0.0),
-                        "sortino_ratio": m.get("sortino_ratio", 0.0),
-                        "calmar_ratio": m.get("calmar_ratio", 0.0),
-                        "max_drawdown_pct": m.get("max_drawdown_pct", 0.0),
-                        "win_rate": m.get("win_rate", 0.0),
-                        "total_trades": m.get("total_trades", 0),
-                        "profit_factor": m.get("profit_factor", 0.0),
-                        "wfe_ratio": res.get("walk_forward", {}).get("wfe_ratio", 0.0),
-                        "robustness": res.get("walk_forward", {}).get("verdict", "N/A")
-                    })
+                return st, res
             except Exception as e:
                 logger.warning(f"Error evaluating strategy {st} in compare: {e}")
+                return st, None
+
+        strat_results = await asyncio.gather(*[_eval_strat(st) for st in strategies_to_test])
+        for st, res in strat_results:
+            if res and res.get("status") == "success":
+                m = res.get("metrics", {})
+                eq_c = res.get("equity_curve") or []
+                if len(eq_c) >= 10:
+                    strat_returns_map[st] = pd.Series([float(pt.get("portfolio_value", initial_capital)) for pt in eq_c], dtype=float).pct_change().dropna().tolist()
+                leaderboard.append({
+                    "strategy_id": st,
+                    "strategy_name": st.upper().replace("_", " "),
+                    "total_return_pct": m.get("total_return_pct", 0.0),
+                    "cagr": m.get("cagr", 0.0),
+                    "sharpe_ratio": m.get("sharpe_ratio", 0.0),
+                    "sortino_ratio": m.get("sortino_ratio", 0.0),
+                    "calmar_ratio": m.get("calmar_ratio", 0.0),
+                    "max_drawdown_pct": m.get("max_drawdown_pct", 0.0),
+                    "win_rate": m.get("win_rate", 0.0),
+                    "total_trades": m.get("total_trades", 0),
+                    "profit_factor": m.get("profit_factor", 0.0),
+                    "wfe_ratio": res.get("walk_forward", {}).get("wfe_ratio", 0.0),
+                    "robustness": res.get("walk_forward", {}).get("verdict", "N/A")
+                })
 
         rw = compute_romano_wolf_stepdown(strat_returns_map, n_boot=200) if len(strat_returns_map) >= 2 else {"pvalues": {}}
         for row in leaderboard:
@@ -1539,9 +1546,9 @@ class BacktestEngine:
         df = df.dropna(subset=["CLOSE"]).copy()
         bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
 
-        rows: List[Dict[str, Any]] = []
-        for d_mode in ("longonly", "shortonly", "both"):
-            res = await self.run_backtest(
+        dir_modes = ("longonly", "shortonly", "both")
+        dir_results = await asyncio.gather(*[
+            self.run_backtest(
                 symbol=symbol,
                 strategy_type=strategy_type,
                 from_date=from_date,
@@ -1553,6 +1560,10 @@ class BacktestEngine:
                 segment=segment,
                 direction=d_mode,
             )
+            for d_mode in dir_modes
+        ])
+        rows: List[Dict[str, Any]] = []
+        for d_mode, res in zip(dir_modes, dir_results):
             if res.get("status") == "success":
                 m = res.get("metrics", {})
                 rows.append({
@@ -1589,9 +1600,9 @@ class BacktestEngine:
         df = df.dropna(subset=["CLOSE"]).copy()
         bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
 
-        best: Optional[Dict[str, Any]] = None
-        for strat in ("ema_cross", "rsi", "donchian", "supertrend"):
-            res = await self.run_backtest(
+        quick_strats = ("ema_cross", "rsi", "donchian", "supertrend")
+        quick_res = await asyncio.gather(*[
+            self.run_backtest(
                 symbol=symbol,
                 strategy_type=strat,
                 from_date=from_dt.strftime("%Y-%m-%d"),
@@ -1600,6 +1611,10 @@ class BacktestEngine:
                 preloaded_df=df,
                 preloaded_bm_df=bm_df,
             )
+            for strat in quick_strats
+        ])
+        best: Optional[Dict[str, Any]] = None
+        for strat, res in zip(quick_strats, quick_res):
             if res.get("status") != "success":
                 continue
             m = res.get("metrics", {})

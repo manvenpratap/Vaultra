@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { hydratePreferencesFromBackend } from './utils/preferencesSync';
 import { initGlobalTableSorting } from './utils/tableSort';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { ProfileProvider, useProfile } from './context/ProfileContext';
 import { PortfolioScopeProvider } from './context/PortfolioScopeContext';
 import { MobileNavProvider } from './context/MobileNavContext';
 import { AppModalProvider } from './context/AppModalContext';
-import { CommandPaletteProvider } from './context/CommandPaletteContext';
+import { CommandPaletteProvider, useCommandPalette } from './context/CommandPaletteContext';
 import { QuickTradeProvider, useQuickTrade } from './context/QuickTradeContext';
 import { GuideProvider } from './context/GuideContext';
 import { Sidebar } from './components/layout/Sidebar';
@@ -75,16 +75,45 @@ const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Rep
 import './index.css';
 import { MobileTabBar } from './components/layout/MobileTabBar';
 import { MobileBreadcrumbBack } from './components/layout/MobileBreadcrumbBack';
-import { CommandPalette } from './components/layout/CommandPalette';
-import { AICoPilotStrip } from './components/layout/AICoPilotStrip';
+
+const CommandPalette = lazy(() =>
+  import('./components/layout/CommandPalette').then(m => ({ default: m.CommandPalette })),
+);
+const AICoPilotStrip = lazy(() =>
+  import('./components/layout/AICoPilotStrip').then(m => ({ default: m.AICoPilotStrip })),
+);
 
 const ROUTE_SCROLL_POSITIONS = new Map<string, number>();
 
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();
   const { isOpen, params, openQuickTrade, closeQuickTrade } = useQuickTrade();
+  const { isOpen: isPaletteOpen } = useCommandPalette();
+  const [copilotEnabled, setCopilotEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('multitrader_show_copilot_strip') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const location = useLocation();
   const navType = useNavigationType();
+
+  useEffect(() => {
+    const syncCopilot = () => {
+      try {
+        setCopilotEnabled(localStorage.getItem('multitrader_show_copilot_strip') === 'true');
+      } catch {
+        setCopilotEnabled(false);
+      }
+    };
+    window.addEventListener('vaultra-copilot-strip-changed', syncCopilot);
+    window.addEventListener('storage', syncCopilot);
+    return () => {
+      window.removeEventListener('vaultra-copilot-strip-changed', syncCopilot);
+      window.removeEventListener('storage', syncCopilot);
+    };
+  }, []);
 
   useEffect(() => {
     hydratePreferencesFromBackend();
@@ -308,8 +337,16 @@ function AppInner() {
           />
         </Suspense>
       )}
-      <CommandPalette onQuickTrade={() => openQuickTrade()} />
-      <AICoPilotStrip />
+      {isPaletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette onQuickTrade={() => openQuickTrade()} />
+        </Suspense>
+      )}
+      {copilotEnabled && (
+        <Suspense fallback={null}>
+          <AICoPilotStrip />
+        </Suspense>
+      )}
       <DesignSpellsLayer />
     </>
   );

@@ -9,13 +9,26 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-charts': ['lightweight-charts', 'chart.js', 'react-chartjs-2'],
-          'vendor-d3': ['d3'],
-          'vendor-motion': ['gsap', '@gsap/react', 'animejs'],
-          'vendor-icons': ['lucide-react'],
-          'vendor-capacitor': ['@capacitor/core'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('/scheduler/') ||
+            id.includes('/react-router-dom/') ||
+            id.includes('/react-router/') ||
+            id.includes('/@remix-run/router/')
+          ) {
+            return 'vendor-react';
+          }
+          if (id.includes('/lightweight-charts/')) return 'vendor-tv-charts';
+          if (id.includes('/chart.js/') || id.includes('/react-chartjs-2/')) return 'vendor-charts';
+          if (id.includes('/d3/') || id.includes('/d3-')) return 'vendor-d3';
+          if (id.includes('/gsap/') || id.includes('/@gsap/')) return 'vendor-gsap';
+          if (id.includes('/animejs/')) return 'vendor-anime';
+          if (id.includes('/lucide-react/')) return 'vendor-icons';
+          if (id.includes('/@capacitor/')) return 'vendor-capacitor';
+          return undefined;
         },
       },
     },

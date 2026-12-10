@@ -10,15 +10,40 @@ import {
   reconnectAllAccounts as apiReconnectAll
 } from '../utils/api';
 
-export function useAccounts() {
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [margins, setMargins] = useState<Record<string, MarginInfo>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface SharedAccountsState {
+  accounts: Account[];
+  margins: Record<string, MarginInfo>;
+  loading: boolean;
+  error: string | null;
+}
 
-  const loadData = useCallback(async () => {
+let _sharedAccounts: SharedAccountsState = {
+  accounts: [],
+  margins: {},
+  loading: true,
+  error: null,
+};
+let _lastAccountsFetchMs = 0;
+let _sharedInFlight: Promise<void> | null = null;
+const _accountSubscribers = new Set<(s: SharedAccountsState) => void>();
+
+function _publishAccountsState(next: SharedAccountsState) {
+  _sharedAccounts = next;
+  _accountSubscribers.forEach(cb => cb(next));
+}
+
+async function _loadSharedAccounts(force = false): Promise<void> {
+  if (!force && _sharedAccounts.accounts.length > 0 && (Date.now() - _lastAccountsFetchMs) < 12000) {
+    return;
+  }
+  if (_sharedInFlight && !force) {
+    return _sharedInFlight;
+  }
+  _sharedInFlight = (async () => {
     try {
-      setLoading(true);
+      if (_sharedAccounts.accounts.length === 0) {
+        _publishAccountsState({ ..._sharedAccounts, loading: true });
+      }
       const [accData, marginRes] = await Promise.all([
         fetchAccounts(),
         fetchMargins()
@@ -56,7 +81,6 @@ export function useAccounts() {
         };
       });
 
-      // Calculate holdingsAllocationPct if needed
       const totalHoldings = normalizedAccounts.reduce((sum, a) => sum + (a.holdingsValue || 0), 0);
       normalizedAccounts.forEach(acc => {
         if (acc.holdingsAllocationPct === undefined || isNaN(acc.holdingsAllocationPct)) {
@@ -82,62 +106,83 @@ export function useAccounts() {
         });
       }
 
-      setAccounts(normalizedAccounts);
-      setMargins(marginMap);
-      setError(null);
+      _lastAccountsFetchMs = Date.now();
+      _publishAccountsState({
+        accounts: normalizedAccounts,
+        margins: marginMap,
+        loading: false,
+        error: null,
+      });
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch accounts data');
+      _publishAccountsState({
+        ..._sharedAccounts,
+        loading: false,
+        error: err.message || 'Failed to fetch accounts data',
+      });
     } finally {
-      setLoading(false);
+      _sharedInFlight = null;
     }
+  })();
+  return _sharedInFlight;
+}
+
+export function useAccounts() {
+  const [state, setState] = useState<SharedAccountsState>(_sharedAccounts);
+
+  const loadData = useCallback(async (force = true) => {
+    await _loadSharedAccounts(force);
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    _accountSubscribers.add(setState);
+    _loadSharedAccounts(false);
+    return () => {
+      _accountSubscribers.delete(setState);
+    };
+  }, []);
 
-  const reconnect = async (id: string): Promise<any> => {
+  const reconnect = useCallback(async (id: string): Promise<any> => {
     try {
       const res = await apiReconnect(id);
-      await loadData();
+      await loadData(true);
       return res;
     } catch (err: any) {
       console.error('Reconnect failed', err);
       throw err;
     }
-  };
+  }, [loadData]);
 
-  const saveAccount = async (accountData: any) => {
+  const saveAccount = useCallback(async (accountData: any) => {
     await apiSaveAccount(accountData);
-    await loadData();
-  };
+    await loadData(true);
+  }, [loadData]);
 
-  const deleteAccount = async (id: string) => {
+  const deleteAccount = useCallback(async (id: string) => {
     await apiDeleteAccount(id);
-    await loadData();
-  };
+    await loadData(true);
+  }, [loadData]);
 
-  const updateWeights = async (weightsMap: Record<string, number>) => {
+  const updateWeights = useCallback(async (weightsMap: Record<string, number>) => {
     await apiUpdateWeights(weightsMap);
-    await loadData();
-  };
+    await loadData(true);
+  }, [loadData]);
 
-  const reconnectAll = async (): Promise<any> => {
+  const reconnectAll = useCallback(async (): Promise<any> => {
     try {
       const res = await apiReconnectAll();
-      await loadData();
+      await loadData(true);
       return res;
     } catch (err: any) {
       console.error('Reconnect all failed', err);
       throw err;
     }
-  };
+  }, [loadData]);
 
   return { 
-    accounts, 
-    margins, 
-    loading, 
-    error, 
+    accounts: state.accounts, 
+    margins: state.margins, 
+    loading: state.loading, 
+    error: state.error, 
     refetch: loadData, 
     reconnect,
     saveAccount,

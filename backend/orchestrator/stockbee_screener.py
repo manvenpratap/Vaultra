@@ -9,6 +9,7 @@ Detects institutional demand shocks via:
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import json
 import logging
@@ -86,18 +87,23 @@ class StockbeeIndianScreener:
         to_date = datetime.date.today()
         from_date = to_date - datetime.timedelta(days=120)  # ~80 trading sessions
 
-        for sym in symbols:
-            try:
-                df = await self.data_service.get_stock_history(sym, from_date, to_date)
-                if df.empty or len(df) < 30:
-                    continue
+        sem = asyncio.Semaphore(10)
 
-                res = self.evaluate_symbol(sym, df)
-                if res and res.score >= 50:
-                    candidates.append(res)
-            except Exception as e:
-                logger.debug(f"Error screening {sym} for Stockbee momentum: {e}")
-                continue
+        async def _eval_sym(sym: str) -> Optional[StockbeeCandidate]:
+            async with sem:
+                try:
+                    df = await self.data_service.get_stock_history(sym, from_date, to_date)
+                    if df.empty or len(df) < 30:
+                        return None
+                    res = await asyncio.to_thread(self.evaluate_symbol, sym, df)
+                    if res and res.score >= 50:
+                        return res
+                except Exception as e:
+                    logger.debug(f"Error screening {sym} for Stockbee momentum: {e}")
+                return None
+
+        results = await asyncio.gather(*[_eval_sym(sym) for sym in symbols], return_exceptions=True)
+        candidates = [r for r in results if isinstance(r, StockbeeCandidate)]
 
         # Sort by score descending
         candidates.sort(key=lambda c: c.score, reverse=True)

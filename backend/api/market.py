@@ -175,11 +175,51 @@ async def toggle_polling(payload: PollingToggleRequest):
     }
 
 def _sync_search_instruments(db_path: str, clean_q: str, clean_no_pfx: str, tokens: list[str], limit: int) -> list[dict]:
+    from market_data.symbols import get_instruments_conn
     def _esc(s: str) -> str:
         return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
-    with sqlite3.connect(db_path) as conn:
-        cur = conn.cursor()
+    conn = get_instruments_conn(db_path)
+    cur = conn.cursor()
+    clean_compact = _esc("".join(tokens))
+    esc_no_pfx = _esc(clean_no_pfx)
+    priority_sql = """
+        CASE 
+          WHEN instruments.symbol = ? THEN 1
+          WHEN instruments.symbol = ? THEN 2
+          WHEN instruments.symbol LIKE ? ESCAPE '\\' THEN 3
+          WHEN instruments.symbol LIKE ? ESCAPE '\\' THEN 4
+          WHEN instruments.name LIKE ? ESCAPE '\\' THEN 5
+          ELSE 6
+        END as match_priority
+    """
+    priority_params = [
+        clean_q, clean_no_pfx,
+        f"{clean_compact}%", f"%{clean_compact}%",
+        f"%{esc_no_pfx}%"
+    ]
+
+    rows = None
+    fts_tokens = [re.sub(r"[^A-Za-z0-9]", "", t) for t in tokens]
+    fts_tokens = [f"{ft}*" for ft in fts_tokens if len(ft) >= 2]
+    if fts_tokens and len(fts_tokens) == len(tokens):
+        try:
+            fts_query = " AND ".join(fts_tokens)
+            cur.execute(f"""
+                SELECT instruments.symbol, instruments.name, instruments.exchange, instruments.series,
+                       instruments.lot_size, instruments.expiry, instruments.strike,
+                       {priority_sql}
+                FROM instruments_fts
+                JOIN instruments ON instruments.rowid = instruments_fts.rowid
+                WHERE instruments_fts MATCH ?
+                ORDER BY match_priority, instruments.expiry ASC, length(instruments.symbol), instruments.symbol
+                LIMIT ?
+            """, priority_params + [fts_query, limit])
+            rows = cur.fetchall()
+        except Exception:
+            rows = None
+
+    if rows is None or len(rows) == 0:
         where_clauses = []
         sql_params = []
         for t in tokens:
@@ -187,25 +227,6 @@ def _sync_search_instruments(db_path: str, clean_q: str, clean_no_pfx: str, toke
             where_clauses.append("((symbol LIKE ? ESCAPE '\\') OR (name LIKE ? ESCAPE '\\'))")
             sql_params.extend([f"%{esc_t}%", f"%{esc_t}%"])
         where_sql = " AND ".join(where_clauses)
-
-        clean_compact = _esc("".join(tokens))
-        esc_no_pfx = _esc(clean_no_pfx)
-        priority_sql = """
-            CASE 
-              WHEN symbol = ? THEN 1
-              WHEN symbol = ? THEN 2
-              WHEN symbol LIKE ? ESCAPE '\\' THEN 3
-              WHEN symbol LIKE ? ESCAPE '\\' THEN 4
-              WHEN name LIKE ? ESCAPE '\\' THEN 5
-              ELSE 6
-            END as match_priority
-        """
-        priority_params = [
-            clean_q, clean_no_pfx,
-            f"{clean_compact}%", f"%{clean_compact}%",
-            f"%{esc_no_pfx}%"
-        ]
-
         cur.execute(f"""
             SELECT symbol, name, exchange, series, lot_size, expiry, strike,
                    {priority_sql}
@@ -214,20 +235,20 @@ def _sync_search_instruments(db_path: str, clean_q: str, clean_no_pfx: str, toke
             ORDER BY match_priority, expiry ASC, length(symbol), symbol
             LIMIT ?
         """, priority_params + sql_params + [limit])
-
         rows = cur.fetchall()
-        return [
-            {
-                "symbol": r[0],
-                "name": r[1],
-                "exchange": r[2],
-                "series": r[3],
-                "lot_size": r[4],
-                "expiry": r[5],
-                "strike": r[6]
-            }
-            for r in rows
-        ]
+
+    return [
+        {
+            "symbol": r[0],
+            "name": r[1],
+            "exchange": r[2],
+            "series": r[3],
+            "lot_size": r[4],
+            "expiry": r[5],
+            "strike": r[6]
+        }
+        for r in rows
+    ]
 
 
 @router.get("/instruments/search")
@@ -2876,27 +2897,34 @@ async def _scan_cross_vault_arbitrage(
 
     z_quotes: Dict[str, Any] = {}
     u_quotes: Dict[str, Any] = {}
-
-    if zerodha_client and getattr(zerodha_client, "is_authenticated", False) and hasattr(zerodha_client, "get_quotes"):
-        try:
-            z_quotes = await zerodha_client.get_quotes(symbols) or {}
-        except Exception as ze:
-            logger.debug(f"Zerodha quote fetch for arbitrage: {ze}")
-
-    if upstox_client and getattr(upstox_client, "is_authenticated", False) and hasattr(upstox_client, "get_quotes"):
-        try:
-            u_quotes = await upstox_client.get_quotes(symbols) or {}
-        except Exception as ue:
-            logger.debug(f"Upstox quote fetch for arbitrage: {ue}")
-
-    # Fetch live near-month futures quotes from Zerodha if available
     fut_quotes: Dict[str, Any] = {}
-    if zerodha_client and getattr(zerodha_client, "is_authenticated", False) and hasattr(zerodha_client, "get_quotes"):
-        try:
-            fut_syms = [f"NFO:{s.upper()}{exp_suffix}FUT" for s in symbols]
-            fut_quotes = await zerodha_client.get_quotes(fut_syms) or {}
-        except Exception as fe:
-            logger.debug(f"Zerodha futures quote fetch for arbitrage: {fe}")
+
+    async def _get_z():
+        if zerodha_client and getattr(zerodha_client, "is_authenticated", False) and hasattr(zerodha_client, "get_quotes"):
+            try:
+                return await zerodha_client.get_quotes(symbols) or {}
+            except Exception as ze:
+                logger.debug(f"Zerodha quote fetch for arbitrage: {ze}")
+        return {}
+
+    async def _get_u():
+        if upstox_client and getattr(upstox_client, "is_authenticated", False) and hasattr(upstox_client, "get_quotes"):
+            try:
+                return await upstox_client.get_quotes(symbols) or {}
+            except Exception as ue:
+                logger.debug(f"Upstox quote fetch for arbitrage: {ue}")
+        return {}
+
+    async def _get_fut():
+        if zerodha_client and getattr(zerodha_client, "is_authenticated", False) and hasattr(zerodha_client, "get_quotes"):
+            try:
+                fut_syms = [f"NFO:{s.upper()}{exp_suffix}FUT" for s in symbols]
+                return await zerodha_client.get_quotes(fut_syms) or {}
+            except Exception as fe:
+                logger.debug(f"Zerodha futures quote fetch for arbitrage: {fe}")
+        return {}
+
+    z_quotes, u_quotes, fut_quotes = await asyncio.gather(_get_z(), _get_u(), _get_fut())
 
     opportunities = []
 

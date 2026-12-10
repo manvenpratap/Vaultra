@@ -2,6 +2,7 @@
 from __future__ import annotations
 import asyncio
 import datetime
+import json
 import logging
 from typing import Set, Optional, Any, Dict
 from fastapi import WebSocket
@@ -82,14 +83,22 @@ class MarketDataBroadcaster:
             logger.debug(f"Error streaming SOR telemetry to websocket: {e}")
 
     async def broadcast(self, data: dict):
-        disconnected = set()
-        for connection in list(self.active_connections):
+        if not self.active_connections:
+            return
+        payload_text = json.dumps(data, default=str, separators=(",", ":"))
+        conns = list(self.active_connections)
+
+        async def _send(conn):
             try:
-                await connection.send_json(data)
+                await conn.send_text(payload_text)
+                return None
             except Exception:
-                disconnected.add(connection)
-        for conn in disconnected:
-            self.active_connections.discard(conn)
+                return conn
+
+        results = await asyncio.gather(*[_send(c) for c in conns])
+        for dead in results:
+            if dead is not None:
+                self.active_connections.discard(dead)
 
     async def _get_zerodha_broker(self) -> Optional[Any]:
         candidates = []
@@ -120,27 +129,33 @@ class MarketDataBroadcaster:
             ticks = []
             quotes_map: Dict[str, float] = {}
 
+            holdings = []
+            positions = []
             symbols_to_query = list(TRACKED_SYMBOLS.keys())
             if self.portfolio_manager:
-                if hasattr(self.portfolio_manager, "get_consolidated_holdings"):
-                    try:
-                        holdings = await self.portfolio_manager.get_consolidated_holdings()
-                        for h in (holdings or [])[:15]:
-                            sym = h.get("symbol", "") if isinstance(h, dict) else getattr(h, "symbol", "")
-                            if sym and sym not in symbols_to_query:
-                                symbols_to_query.append(sym)
-                    except Exception as he:
-                        logger.debug(f"Holdings symbols query error: {he}")
+                async def _get_h():
+                    if hasattr(self.portfolio_manager, "get_consolidated_holdings"):
+                        return await self.portfolio_manager.get_consolidated_holdings() or []
+                    return []
 
-                if hasattr(self.portfolio_manager, "get_consolidated_positions"):
-                    try:
-                        positions = await self.portfolio_manager.get_consolidated_positions()
-                        for p in (positions or [])[:15]:
-                            sym = p.get("symbol", "") if isinstance(p, dict) else getattr(p, "symbol", "")
-                            if sym and sym not in symbols_to_query:
-                                symbols_to_query.append(sym)
-                    except Exception as pe:
-                        logger.debug(f"Positions symbols query error: {pe}")
+                async def _get_p():
+                    if hasattr(self.portfolio_manager, "get_consolidated_positions"):
+                        return await self.portfolio_manager.get_consolidated_positions() or []
+                    return []
+
+                h_res, p_res = await asyncio.gather(_get_h(), _get_p(), return_exceptions=True)
+                if isinstance(h_res, list):
+                    holdings = h_res
+                    for h in holdings[:15]:
+                        sym = h.get("symbol", "") if isinstance(h, dict) else getattr(h, "symbol", "")
+                        if sym and sym not in symbols_to_query:
+                            symbols_to_query.append(sym)
+                if isinstance(p_res, list):
+                    positions = p_res
+                    for p in positions[:15]:
+                        sym = p.get("symbol", "") if isinstance(p, dict) else getattr(p, "symbol", "")
+                        if sym and sym not in symbols_to_query:
+                            symbols_to_query.append(sym)
 
             remaining_symbols = set(symbols_to_query)
 
@@ -222,13 +237,9 @@ class MarketDataBroadcaster:
                 self.last_fetched_ticks = ticks
                 await self.broadcast({"type": "ticks", "data": ticks})
 
-            # Calculate Live MTM Telemetry for consolidated portfolio
+            # Calculate Live MTM Telemetry for consolidated portfolio (reusing holdings & positions)
             if self.portfolio_manager:
                 try:
-                    holdings = []
-                    if hasattr(self.portfolio_manager, "get_consolidated_holdings"):
-                        holdings = await self.portfolio_manager.get_consolidated_holdings() or []
-
                     summary = {}
                     if hasattr(self.portfolio_manager, "get_portfolio_summary"):
                         summary = await self.portfolio_manager.get_portfolio_summary() or {}
@@ -247,23 +258,18 @@ class MarketDataBroadcaster:
                     # Compute live position P&L and MTM
                     positions_pnl = 0.0
                     positions_live_val = 0.0
-                    if hasattr(self.portfolio_manager, "get_consolidated_positions"):
-                        try:
-                            positions = await self.portfolio_manager.get_consolidated_positions() or []
-                            for p in positions:
-                                sym = p.get("symbol", "") if isinstance(p, dict) else getattr(p, "symbol", "")
-                                qty = float((p.get("qty") or p.get("total_qty") or 0.0) if isinstance(p, dict) else (getattr(p, "qty", 0.0) or 0.0))
-                                avg_p = float((p.get("avg_price") or p.get("avgPrice") or 0.0) if isinstance(p, dict) else (getattr(p, "avg_price", 0.0) or 0.0))
-                                default_p = float((p.get("current_price") or p.get("currentPrice") or avg_p) if isinstance(p, dict) else (getattr(p, "current_price", avg_p) or avg_p))
-                                cur_p = quotes_map.get(sym, default_p)
-                                if qty != 0:
-                                    pos_pnl = (cur_p - avg_p) * qty
-                                    positions_pnl += pos_pnl
-                                    positions_live_val += (qty * cur_p)
-                                else:
-                                    positions_pnl += float(p.get("pnl", 0.0) or 0.0)
-                        except Exception as pe:
-                            logger.debug(f"Live MTM positions computation error: {pe}")
+                    for p in positions:
+                        sym = p.get("symbol", "") if isinstance(p, dict) else getattr(p, "symbol", "")
+                        qty = float((p.get("qty") or p.get("total_qty") or 0.0) if isinstance(p, dict) else (getattr(p, "qty", 0.0) or 0.0))
+                        avg_p = float((p.get("avg_price") or p.get("avgPrice") or 0.0) if isinstance(p, dict) else (getattr(p, "avg_price", 0.0) or 0.0))
+                        default_p = float((p.get("current_price") or p.get("currentPrice") or avg_p) if isinstance(p, dict) else (getattr(p, "current_price", avg_p) or avg_p))
+                        cur_p = quotes_map.get(sym, default_p)
+                        if qty != 0:
+                            pos_pnl = (cur_p - avg_p) * qty
+                            positions_pnl += pos_pnl
+                            positions_live_val += (qty * cur_p)
+                        else:
+                            positions_pnl += float(p.get("pnl", 0.0) or 0.0)
 
                     # Extract cash and mutual fund balances from summary
                     cash_bal = float((summary.get("total_cash") or summary.get("available_cash") or 0.0) if isinstance(summary, dict) else (getattr(summary, "total_cash", 0.0) or 0.0))
@@ -298,16 +304,26 @@ class MarketDataBroadcaster:
                 except Exception as me:
                     logger.debug(f"Live MTM computation error: {me}")
 
-            # Stream live SOR Level-2 depth and spread telemetry to subscribed clients
+            # Stream live SOR Level-2 depth and spread telemetry to subscribed clients concurrently
             if self.sor_subscribers and self.smart_order_router:
+                active_sor = []
                 for ws, req in list(self.sor_subscribers.items()):
                     if ws in self.active_connections:
-                        try:
-                            await self.send_sor_telemetry(ws, req)
-                        except Exception:
-                            self.sor_subscribers.pop(ws, None)
+                        active_sor.append((ws, req))
                     else:
                         self.sor_subscribers.pop(ws, None)
+                if active_sor:
+                    async def _push_sor(ws, req):
+                        try:
+                            await self.send_sor_telemetry(ws, req)
+                            return None
+                        except Exception:
+                            return ws
+
+                    dead_sor = await asyncio.gather(*[_push_sor(ws, req) for ws, req in active_sor])
+                    for dead_ws in dead_sor:
+                        if dead_ws is not None:
+                            self.sor_subscribers.pop(dead_ws, None)
 
         except Exception as e:
             logger.warning(f"Error fetching ticks: {e}")

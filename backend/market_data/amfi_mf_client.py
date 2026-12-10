@@ -13,6 +13,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 import requests
+from requests.adapters import HTTPAdapter
 import state_db
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,11 @@ class AMFIMutualFundClient:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
+        self._session = requests.Session()
+        adapter = HTTPAdapter(pool_connections=8, pool_maxsize=16)
+        self._session.mount("https://", adapter)
+        self._session.mount("http://", adapter)
+        self._last_persist_ts: float = 0.0
         self._nav_by_isin: Dict[str, Dict[str, Any]] = {}
         self._nav_list: List[Dict[str, Any]] = []
         self._nav_ts: float = 0.0
@@ -74,6 +80,10 @@ class AMFIMutualFundClient:
             logger.debug(f"AMFI state_db hydration skipped: {e}")
 
     def _persist_factsheets(self) -> None:
+        now_m = time.monotonic()
+        if (now_m - self._last_persist_ts) < 15.0:
+            return
+        self._last_persist_ts = now_m
         try:
             # Cap persisted factsheets to 300 most recent entries to keep SQLite compact
             items = sorted(self._kuvera_cache.items(), key=lambda kv: kv[1][0], reverse=True)[:300]
@@ -91,7 +101,7 @@ class AMFIMutualFundClient:
             if not force_refresh and self._nav_by_isin and (time.time() - self._nav_ts) < 43200.0:
                 return self._nav_by_isin
             try:
-                resp = requests.get(_AMFI_NAV_URL, timeout=15)
+                resp = self._session.get(_AMFI_NAV_URL, timeout=15)
                 if resp.status_code != 200:
                     return self._nav_by_isin
                 by_isin: Dict[str, Dict[str, Any]] = {}
@@ -188,7 +198,7 @@ class AMFIMutualFundClient:
             "ter": None,
         }
         try:
-            resp = requests.get(_MFAPI_SCHEME_URL.format(scheme_code=scheme_code), timeout=8)
+            resp = self._session.get(_MFAPI_SCHEME_URL.format(scheme_code=scheme_code), timeout=8)
             if resp.status_code == 200:
                 raw = resp.json() or {}
                 meta = raw.get("meta") or {}
@@ -221,7 +231,7 @@ class AMFIMutualFundClient:
 
         try:
             search_q = (fund_name or isin or "").replace(" - Direct Plan", "").replace(" - Regular Plan", "").strip()
-            r_search = requests.get(
+            r_search = self._session.get(
                 _GROWW_SEARCH_URL,
                 params={"app": "false", "entity_type": "scheme", "q": search_q or query},
                 headers=_HTTP_HEADERS,
@@ -231,7 +241,7 @@ class AMFIMutualFundClient:
                 return None
             hits = (r_search.json() or {}).get("content") or []
             if not hits and isin:
-                r_search = requests.get(
+                r_search = self._session.get(
                     _GROWW_SEARCH_URL,
                     params={"app": "false", "entity_type": "scheme", "q": isin},
                     headers=_HTTP_HEADERS,
@@ -268,7 +278,7 @@ class AMFIMutualFundClient:
             if not slug:
                 return None
 
-            r_det = requests.get(_GROWW_DETAIL_URL.format(slug=slug), headers=_HTTP_HEADERS, timeout=8)
+            r_det = self._session.get(_GROWW_DETAIL_URL.format(slug=slug), headers=_HTTP_HEADERS, timeout=8)
             if r_det.status_code != 200:
                 return None
             d = r_det.json() or {}

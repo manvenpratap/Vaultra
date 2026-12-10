@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { 
   ShieldCheck, 
   RefreshCw, 
@@ -8,8 +8,11 @@ import {
 import { fetchPollingStatus, togglePolling, fetchSessionHealth, fetchBackfillStatus } from '../../utils/api';
 import { useLiveMTM } from '../../hooks/useLiveMTM';
 import { formatCurrency } from '../../utils/formatters';
-import { SystemDiagnosticsModal } from '../accounts/SystemDiagnosticsModal';
 import './SidebarTelemetryCard.css';
+
+const SystemDiagnosticsModal = lazy(() =>
+  import('../accounts/SystemDiagnosticsModal').then(m => ({ default: m.SystemDiagnosticsModal })),
+);
 
 interface SidebarTelemetryCardProps {
   isCollapsed?: boolean;
@@ -71,6 +74,7 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
   useEffect(() => {
     let mounted = true;
     const checkSessions = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchSessionHealth().then(data => {
         if (mounted) setSessionHealth(data);
       }).catch(err => console.warn('[SidebarTelemetry] Session health notice:', err?.message || err));
@@ -328,11 +332,15 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
         </div>
       )}
     </div>
-    <SystemDiagnosticsModal
-      isOpen={isDiagOpen}
-      onClose={() => setIsDiagOpen(false)}
-      isWsConnected={isWsConnected}
-    />
+    {isDiagOpen && (
+      <Suspense fallback={null}>
+        <SystemDiagnosticsModal
+          isOpen={isDiagOpen}
+          onClose={() => setIsDiagOpen(false)}
+          isWsConnected={isWsConnected}
+        />
+      </Suspense>
+    )}
     </>
   );
 }

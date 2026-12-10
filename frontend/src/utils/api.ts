@@ -122,35 +122,39 @@ export async function apiFetch<T>(
   endpoint: string,
   options: RequestInit = {},
   fallback?: T,
-  cacheTtlMs: number = 3500
+  cacheTtlMs: number = 5000
 ): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
   const isGet = method === 'GET';
-  const cacheKey = `${method}:${endpoint}`;
-
-  // Check cache for GET requests
-  if (isGet && cacheTtlMs > 0) {
-    const cached = API_CACHE.get(cacheKey);
-    if (cached && (Date.now() - cached.timestamp) < cached.ttl) {
-      return cached.data as T;
-    }
-  }
-
   // Only state-mutating requests invalidate GET cache (skip read-only analytics/margin POSTs)
   const isReadOnlyPost = method === 'POST' && (
     endpoint.startsWith('/market/tv-scan') ||
     endpoint.startsWith('/market/kite/') ||
     endpoint.startsWith('/ai/analyze') ||
     endpoint.startsWith('/ai/scan') ||
+    endpoint.startsWith('/market-intel/risk/position-size') ||
     endpoint.startsWith('/portfolio/risk/markov-trajectory') ||
     endpoint.startsWith('/portfolio/risk/simulate-stress-test')
   );
+  const canCache = isGet || isReadOnlyPost;
+  const bodyKey = isReadOnlyPost && typeof options.body === 'string' ? `:${options.body}` : '';
+  const cacheKey = `${method}:${endpoint}${bodyKey}`;
+  const effectiveTtl = isReadOnlyPost ? Math.max(cacheTtlMs, 10000) : cacheTtlMs;
+
+  // Check cache for GET & idempotent read-only POST requests
+  if (canCache && effectiveTtl > 0) {
+    const cached = API_CACHE.get(cacheKey);
+    if (cached && (Date.now() - cached.timestamp) < cached.ttl) {
+      return cached.data as T;
+    }
+  }
+
   if (!isGet && !isReadOnlyPost && !endpoint.startsWith('/preferences')) {
     invalidateCache();
   }
 
-  // In-flight deduplication for identical concurrent GET requests
-  if (isGet && IN_FLIGHT_REQUESTS.has(cacheKey)) {
+  // In-flight deduplication for identical concurrent GET / read-only POST requests
+  if (canCache && IN_FLIGHT_REQUESTS.has(cacheKey)) {
     return IN_FLIGHT_REQUESTS.get(cacheKey)!;
   }
 
@@ -191,11 +195,11 @@ export async function apiFetch<T>(
       }
 
       const data = await res.json();
-      if (isGet && cacheTtlMs > 0) {
+      if (canCache && effectiveTtl > 0) {
         API_CACHE.set(cacheKey, {
           data,
           timestamp: Date.now(),
-          ttl: cacheTtlMs
+          ttl: effectiveTtl
         });
       }
       return data;
@@ -215,7 +219,7 @@ export async function apiFetch<T>(
     }
   })();
 
-  if (isGet) {
+  if (canCache) {
     IN_FLIGHT_REQUESTS.set(cacheKey, fetchPromise);
   }
 

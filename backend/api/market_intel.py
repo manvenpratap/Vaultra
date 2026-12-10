@@ -156,7 +156,7 @@ async def get_institutional_flow() -> Dict[str, Any]:
     """Return latest FII/DII net cash market flows, F&O Participant Open Interest, and sentiment score."""
     try:
         engine = get_fii_dii_engine()
-        snapshot = engine.get_latest_sentiment()
+        snapshot = await asyncio.to_thread(engine.get_latest_sentiment)
         return asdict(snapshot)
     except Exception as e:
         logger.error(f"Error fetching institutional flow: {e}")
@@ -290,7 +290,8 @@ async def get_valuation_froth(
                 breadth_score = b_snap.breadth_health_score
         except Exception:
             pass
-        report = engine.evaluate_valuation(
+        report = await asyncio.to_thread(
+            engine.evaluate_valuation,
             pe=pe, gsec_yield=gsec, vix=vix, breadth_score=breadth_score, force_refresh=force_refresh
         )
         return asdict(report)
@@ -446,7 +447,7 @@ async def get_event_calendar(
     """Return Dalal Street statutory trading holidays, Tuesday/Thursday expiry holiday shifts, RBI MPC, and FOMC macro risks."""
     try:
         engine = get_calendar_engine()
-        return engine.generate_calendar_report()
+        return await asyncio.to_thread(engine.generate_calendar_report)
     except Exception as e:
         logger.error(f"Error generating event calendar: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -835,27 +836,34 @@ async def get_premarket_brief() -> Dict[str, Any]:
     ist = zoneinfo.ZoneInfo("Asia/Kolkata")
     now_ist = dt.datetime.now(ist)
 
-    regime = None
-    flow = None
-    calendar = None
-    tz_macro = None
-    try:
-        regime = await get_regime_engine().get_regime_report()
-    except Exception:
-        regime = None
-    try:
-        flow = await get_fii_dii_engine().get_latest_flows()
-    except Exception:
-        flow = None
-    try:
-        calendar = get_calendar_engine().generate_calendar_report()
-    except Exception:
-        calendar = None
-    try:
-        from orchestrator.macro_timezone import get_global_timezone_radar
-        tz_macro = await asyncio.to_thread(get_global_timezone_radar, False)
-    except Exception:
-        tz_macro = None
+    async def _safe_regime():
+        try:
+            return await get_regime_engine().get_regime_report()
+        except Exception:
+            return None
+
+    async def _safe_flow():
+        try:
+            return await get_fii_dii_engine().get_latest_flows()
+        except Exception:
+            return None
+
+    async def _safe_cal():
+        try:
+            return await asyncio.to_thread(get_calendar_engine().generate_calendar_report)
+        except Exception:
+            return None
+
+    async def _safe_tz():
+        try:
+            from orchestrator.macro_timezone import get_global_timezone_radar
+            return await asyncio.to_thread(get_global_timezone_radar, False)
+        except Exception:
+            return None
+
+    regime, flow, calendar, tz_macro = await asyncio.gather(
+        _safe_regime(), _safe_flow(), _safe_cal(), _safe_tz()
+    )
 
     return {
         "status": "success",

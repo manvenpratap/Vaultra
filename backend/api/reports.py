@@ -882,15 +882,16 @@ async def get_buyback_arbitrage(
     holdings = []
     try:
         from orchestrator.portfolio_manager import PortfolioManager
-        pm = PortfolioManager()
+        pm = getattr(request.app.state, "portfolio_manager", None) or PortfolioManager()
         holdings = await pm.get_consolidated_holdings(account_id if account_id != "ALL" else None)
     except Exception as e:
         logger.debug(f"Holdings fetch fallback for buybacks: {e}")
 
-    result = engine.scan_portfolio_for_buybacks(
+    result = await asyncio.to_thread(
+        engine.scan_portfolio_for_buybacks,
         holdings=holdings if holdings else None,
         shareholder_slab_rate=slab_rate,
-        account_id=account_id
+        account_id=account_id,
     )
     return result
 
@@ -922,15 +923,16 @@ async def export_buyback_arbitrage_csv(
     holdings = []
     try:
         from orchestrator.portfolio_manager import PortfolioManager
-        pm = PortfolioManager()
+        pm = getattr(request.app.state, "portfolio_manager", None) or PortfolioManager()
         holdings = await pm.get_consolidated_holdings(account_id if account_id != "ALL" else None)
     except Exception:
         pass
 
-    result = engine.scan_portfolio_for_buybacks(
+    result = await asyncio.to_thread(
+        engine.scan_portfolio_for_buybacks,
         holdings=holdings if holdings else None,
         shareholder_slab_rate=slab_rate,
-        account_id=account_id
+        account_id=account_id,
     )
     csv_content = engine.generate_buyback_csv(result.get("opportunities", []))
 
@@ -4223,39 +4225,61 @@ _DIVIDEND_INFO_CACHE: Dict[str, Dict[str, Any]] = {}
 
 
 def _get_stock_dividend_info(sym: str) -> Dict[str, Any]:
-    """Dynamically fetch live dividend metrics from Yahoo Finance if not in static profiles."""
+    """Dynamically fetch live dividend metrics from Yahoo Finance (fast dividends chart first, .info fallback)."""
     if sym in _DIVIDEND_INFO_CACHE:
         return _DIVIDEND_INFO_CACHE[sym]
 
     try:
         from market_data.symbols import SYMBOL_MAP
         import yfinance as yf
+        import datetime as _dt
         yf_ticker = SYMBOL_MAP.get(sym, f"{sym}.NS")
         t = yf.Ticker(yf_ticker)
-        info = getattr(t, "info", {}) or {}
-        rate = info.get("dividendRate") or info.get("trailingAnnualDividendRate") or 0.0
-        y_pct = info.get("dividendYield") or 0.0
-        if y_pct and y_pct < 1.0:
-            y_pct = round(y_pct * 100.0, 2)
-        name = info.get("shortName") or f"{sym} Ltd."
 
-        rate_f = float(rate or 0.0)
-        yield_f = float(y_pct or 0.0)
-        ex_raw = info.get("exDividendDate")
+        rate_f = 0.0
+        yield_f = 0.0
         last_ex = "-"
-        if ex_raw:
-            try:
-                from datetime import datetime as dt_cls
-                if isinstance(ex_raw, (int, float)):
-                    last_ex = dt_cls.fromtimestamp(ex_raw).strftime("%Y-%m-%d")
-                elif isinstance(ex_raw, str):
-                    last_ex = ex_raw[:10]
-            except Exception:
-                pass
+        name = f"{sym}"
+
+        # Fast path: t.dividends + t.fast_info avoids Yahoo's slow crumb+quoteSummary handshake
+        try:
+            divs = t.dividends
+            if divs is not None and len(divs) > 0:
+                cutoff = _dt.datetime.now(divs.index.tz) - _dt.timedelta(days=370) if getattr(divs.index, "tz", None) else _dt.datetime.now() - _dt.timedelta(days=370)
+                recent = divs[divs.index >= cutoff]
+                rate_f = float(recent.sum()) if len(recent) > 0 else float(divs.iloc[-1])
+                last_ex = str(divs.index[-1])[:10]
+                last_px = float(getattr(t.fast_info, "last_price", 0.0) or 0.0)
+                if last_px > 0 and rate_f > 0:
+                    yield_f = round((rate_f / last_px) * 100.0, 2)
+            else:
+                divs = None
+        except Exception:
+            divs = None
+
+        if divs is None:
+            info = getattr(t, "info", {}) or {}
+            rate = info.get("dividendRate") or info.get("trailingAnnualDividendRate") or 0.0
+            y_pct = info.get("dividendYield") or 0.0
+            if y_pct and y_pct < 1.0:
+                y_pct = round(y_pct * 100.0, 2)
+            name = info.get("shortName") or f"{sym} Ltd."
+            rate_f = float(rate or 0.0)
+            yield_f = float(y_pct or 0.0)
+            ex_raw = info.get("exDividendDate")
+            if ex_raw:
+                try:
+                    from datetime import datetime as dt_cls
+                    if isinstance(ex_raw, (int, float)):
+                        last_ex = dt_cls.fromtimestamp(ex_raw).strftime("%Y-%m-%d")
+                    elif isinstance(ex_raw, str):
+                        last_ex = ex_raw[:10]
+                except Exception:
+                    pass
 
         res = {
-            "annual_dps": rate_f,
-            "yield_pct": yield_f,
+            "annual_dps": round(rate_f, 2),
+            "yield_pct": round(yield_f, 2),
             "freq": "Annual" if rate_f > 0 else "Nil / Growth",
             "last_ex": last_ex,
             "next_ex": "-",

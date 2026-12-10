@@ -9,6 +9,7 @@ and measures the Cyclical vs Defensive capital tilt on Dalal Street.
 """
 from __future__ import annotations
 
+import asyncio
 import datetime
 import statistics
 import logging
@@ -213,9 +214,12 @@ class NSESectorRotationEngine:
             today = datetime.date.today()
             start_date = today - datetime.timedelta(days=365)  # 1 year history
 
-            # 1. Fetch Benchmark NIFTY 50
-            bench_df = await self.data_service.get_stock_history(BENCHMARK_TICKER, start_date, today)
-            if bench_df.empty or len(bench_df) < 60:
+            # 1. Fetch Benchmark NIFTY 50 and all Sector Indices concurrently
+            bench_task = self.data_service.get_stock_history(BENCHMARK_TICKER, start_date, today)
+            sec_tasks = [self.data_service.get_stock_history(item["ticker"], start_date, today) for item in SECTOR_UNIVERSE]
+            fetched_frames = await asyncio.gather(bench_task, *sec_tasks, return_exceptions=True)
+            bench_df = fetched_frames[0]
+            if isinstance(bench_df, BaseException) or bench_df.empty or len(bench_df) < 60:
                 logger.warning("Insufficient live benchmark history for Sector RRG.")
                 return SectorRotationReport(
                     as_of_date=today.isoformat(),
@@ -236,15 +240,14 @@ class NSESectorRotationEngine:
             details: List[SectorRRGDetail] = []
             leading, improving, weakening, lagging = [], [], [], []
 
-            for item in SECTOR_UNIVERSE:
+            for item, sec_df in zip(SECTOR_UNIVERSE, fetched_frames[1:]):
                 key = item["key"]
                 label = item["label"]
                 ticker = item["ticker"]
                 group = item["group"]
 
                 try:
-                    sec_df = await self.data_service.get_stock_history(ticker, start_date, today)
-                    if sec_df.empty or len(sec_df) < 60:
+                    if isinstance(sec_df, BaseException) or sec_df.empty or len(sec_df) < 60:
                         continue
 
                     cur_price = float(sec_df["CLOSE"].iloc[-1])

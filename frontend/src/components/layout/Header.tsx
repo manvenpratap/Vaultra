@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Bell, 
@@ -14,9 +14,27 @@ import {
   BookOpen,
   X 
 } from 'lucide-react';
-import { NotificationDrawer } from './NotificationDrawer';
-import { MobileConnectModal } from '../accounts/MobileConnectModal';
 import { Capacitor } from '@capacitor/core';
+
+const NotificationDrawer = lazy(() =>
+  import('./NotificationDrawer').then(m => ({ default: m.NotificationDrawer })),
+);
+const MobileConnectModal = lazy(() =>
+  import('../accounts/MobileConnectModal').then(m => ({ default: m.MobileConnectModal })),
+);
+
+function LiveIstClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        setNow(new Date());
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <span>{now.toLocaleTimeString('en-IN', { hour12: false })} IST</span>;
+}
 import { getRouteWayfinding } from '../../navigation/navRoutes';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { useMobileNav } from '../../context/MobileNavContext';
@@ -47,7 +65,6 @@ export function Header() {
   const [calendar, setCalendar] = useState<EventCalendarReport | null>(null);
   const [indexQuotes, setIndexQuotes] = useState<Record<string, Quote>>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [currentTime, setCurrentTime] = useState(() => new Date());
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -57,12 +74,6 @@ export function Header() {
   const { openQuickTrade } = useQuickTrade();
   const { openGuide } = useGuide();
   const marketPulseRef = useRef<HTMLDivElement>(null);
-
-  // Live time updater for Market Popover
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Close Market Pulse popover on outside click or Escape
   useEffect(() => {
@@ -121,7 +132,9 @@ export function Header() {
     let mounted = true;
     loadIntel();
     const interval = setInterval(() => {
-      if (mounted) loadIntel();
+      if (mounted && (typeof document === 'undefined' || !document.hidden)) {
+        loadIntel();
+      }
     }, 60000);
     return () => {
       mounted = false;
@@ -243,7 +256,7 @@ export function Header() {
                     <div className="pulse-popover-header-right">
                       <div className="pulse-popover-clock mono">
                         <Clock size={12} />
-                        <span>{currentTime.toLocaleTimeString('en-IN', { hour12: false })} IST</span>
+                        <LiveIstClock />
                       </div>
                       <button
                         type="button"
@@ -594,17 +607,25 @@ export function Header() {
       </header>
 
       {/* Notification Drawer */}
-      <NotificationDrawer 
-        isOpen={isNotifOpen} 
-        onClose={() => setIsNotifOpen(false)} 
-        onUnreadCountChange={setUnreadCount}
-      />
+      {isNotifOpen && (
+        <Suspense fallback={null}>
+          <NotificationDrawer 
+            isOpen={isNotifOpen} 
+            onClose={() => setIsNotifOpen(false)} 
+            onUnreadCountChange={setUnreadCount}
+          />
+        </Suspense>
+      )}
 
       {/* Mobile Connect QR Modal */}
-      <MobileConnectModal
-        isOpen={isMobileModalOpen}
-        onClose={() => setIsMobileModalOpen(false)}
-      />
+      {isMobileModalOpen && (
+        <Suspense fallback={null}>
+          <MobileConnectModal
+            isOpen={isMobileModalOpen}
+            onClose={() => setIsMobileModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

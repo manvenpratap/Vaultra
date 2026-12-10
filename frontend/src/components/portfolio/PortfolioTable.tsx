@@ -16,6 +16,7 @@ import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import { ShimmerPrice } from '../common/ShimmerPrice';
 import { SectionHelpButton } from '../common/SectionHelpModal';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import './PortfolioTable.css';
 
 interface PortfolioTableProps {
@@ -226,6 +227,7 @@ export function PortfolioTable({
   selectedAccountId: _selectedAccountId = 'ALL'
 }: PortfolioTableProps) {
   const { showSuccess, showError } = useAppModal();
+  const isMobileView = useMediaQuery('(max-width: 768px)');
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('vaultra_table_density');
@@ -753,7 +755,8 @@ export function PortfolioTable({
         </div>
       </div>
 
-      {/* ── Table Wrapper (Desktop Multi-Column) ── */}
+      {/* ── Table Wrapper (Desktop Multi-Column — unmounted on mobile) ── */}
+      {!isMobileView && (
       <div 
         className="table-wrapper desktop-table-view" 
         data-density={density}
@@ -1430,8 +1433,10 @@ export function PortfolioTable({
           </tbody>
         </table>
       </div>
+      )}
 
-      {/* ── Native Mobile High-Density Cards View (Zero Sideways Scroll) ── */}
+      {/* ── Native Mobile High-Density Cards View (Zero Sideways Scroll — unmounted on desktop) ── */}
+      {isMobileView && (
       <div className={`mobile-cards-view density-${density}`} data-density={density}>
         {data.length === 0 ? (
           <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
@@ -1778,6 +1783,7 @@ export function PortfolioTable({
           })
         )}
       </div>
+      )}
 
       {groupBy === 'symbol' && dataBySymbol.length > 0 && (
         <TablePagination

@@ -10,6 +10,7 @@ Institutional Statistical Pair & Basket Arbitrage Engine for Liquid NSE Equities
 """
 from __future__ import annotations
 
+import asyncio
 import datetime
 import logging
 import math
@@ -364,6 +365,26 @@ class NSEPairTradingEngine:
             start_date = today - datetime.timedelta(days=250)
             details: List[PairAnalysisDetail] = []
 
+            # Pre-fetch every distinct symbol across pairs & baskets concurrently
+            unique_tickers = {
+                str(item["stock_a"]) for item in NSE_BENCHMARK_PAIRS
+            } | {
+                str(item["stock_b"]) for item in NSE_BENCHMARK_PAIRS
+            } | {
+                f"{sym}.NS" for bk in NSE_SECTOR_BASKETS for sym in bk["symbols"]
+            }
+            sem = asyncio.Semaphore(10)
+
+            async def _fetch_sym(ticker: str):
+                async with sem:
+                    return ticker, await self.data_service.get_stock_history(ticker, start_date, today)
+
+            fetched_pairs = await asyncio.gather(*[_fetch_sym(t) for t in sorted(unique_tickers)], return_exceptions=True)
+            hist_map: Dict[str, pd.DataFrame] = {}
+            for entry in fetched_pairs:
+                if isinstance(entry, tuple) and len(entry) == 2 and isinstance(entry[1], pd.DataFrame):
+                    hist_map[entry[0]] = entry[1]
+
             for item in NSE_BENCHMARK_PAIRS:
                 pair_id = str(item["pair_id"])
                 stock_a = str(item["stock_a"])
@@ -375,8 +396,8 @@ class NSEPairTradingEngine:
                 lot_b = int(item["lot_b"])
 
                 try:
-                    df_a = await self.data_service.get_stock_history(stock_a, start_date, today)
-                    df_b = await self.data_service.get_stock_history(stock_b, start_date, today)
+                    df_a = hist_map.get(stock_a, pd.DataFrame())
+                    df_b = hist_map.get(stock_b, pd.DataFrame())
 
                     if df_a.empty or df_b.empty or len(df_a) < 60 or len(df_b) < 60:
                         continue
@@ -488,7 +509,7 @@ class NSEPairTradingEngine:
                 try:
                     dfs = []
                     for sym in syms:
-                        d = await self.data_service.get_stock_history(f"{sym}.NS", start_date, today)
+                        d = hist_map.get(f"{sym}.NS", pd.DataFrame())
                         if d.empty or len(d) < 60:
                             break
                         dfs.append(d[["DATE", "CLOSE"]].rename(columns={"CLOSE": sym}))

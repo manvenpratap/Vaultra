@@ -1556,7 +1556,7 @@ async def parse_cas_file(
             raise HTTPException(status_code=400, detail="Uploaded statement file is empty.")
 
         parser = CASParser()
-        result = parser.parse_file(contents, file.filename or "statement.pdf", password=password)
+        result = await asyncio.to_thread(parser.parse_file, contents, file.filename or "statement.pdf", password=password)
         return {"success": True, **result}
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
@@ -2388,15 +2388,26 @@ def _match_mf_to_etf(
     }
 
 
+_ETF_HIST_CACHE: tuple[float, Any] = (0.0, None)
+
+
 def _evaluate_etf_universe_sync(monthly_amount: float, source_ter: float) -> List[Dict[str, Any]]:
+    global _ETF_HIST_CACHE
+    import time as _time
     import yfinance as yf
 
     yf_syms = [e["yf"] for e in SMART_ETF_UNIVERSE]
+    now_m = _time.monotonic()
     hist = None
-    try:
-        hist = yf.download(yf_syms, period="1mo", interval="1d", group_by="ticker", progress=False, threads=True)
-    except Exception:
-        hist = None
+    if _ETF_HIST_CACHE[1] is not None and (now_m - _ETF_HIST_CACHE[0]) < 120.0:
+        hist = _ETF_HIST_CACHE[1]
+    else:
+        try:
+            hist = yf.download(yf_syms, period="1mo", interval="1d", group_by="ticker", progress=False, threads=True)
+            if hist is not None and not hist.empty:
+                _ETF_HIST_CACHE = (now_m, hist)
+        except Exception:
+            hist = None
 
     evaluated: List[Dict[str, Any]] = []
     for etf in SMART_ETF_UNIVERSE:
@@ -2475,16 +2486,22 @@ async def get_smart_sip_sweep_advisor(
     3) Evaluates live ETF market price vs fair-value anchor, slippage/liquidity, and flags Discount/Glitch opportunities.
     """
     from market_data.amfi_mf_client import get_amfi_client
-    factsheet = await asyncio.to_thread(get_amfi_client().get_scheme_factsheet_by_query, fund_name, isin or "")
+    factsheet, pre_etfs = await asyncio.gather(
+        asyncio.to_thread(get_amfi_client().get_scheme_factsheet_by_query, fund_name, isin or ""),
+        asyncio.to_thread(_evaluate_etf_universe_sync, monthly_amount, float(source_ter or 0.0)),
+    )
     live_ter = factsheet.get("ter") if factsheet else None
     effective_ter = float(source_ter) if source_ter is not None else (float(live_ter) if live_ter is not None else 0.0)
 
-    match_info = _match_mf_to_etf(
-        fund_name,
-        live_holdings=factsheet.get("holdings") if factsheet else None,
-        live_category=factsheet.get("category") if factsheet else None,
+    match_info, etfs = await asyncio.gather(
+        asyncio.to_thread(
+            _match_mf_to_etf,
+            fund_name,
+            live_holdings=factsheet.get("holdings") if factsheet else None,
+            live_category=factsheet.get("category") if factsheet else None,
+        ),
+        asyncio.to_thread(_evaluate_etf_universe_sync, monthly_amount, effective_ter) if source_ter is None and effective_ter != 0.0 else asyncio.sleep(0, result=pre_etfs),
     )
-    etfs = await asyncio.to_thread(_evaluate_etf_universe_sync, monthly_amount, effective_ter)
     sim_map = match_info.get("sim_map", {})
     detail_map = match_info.get("detail_map", {})
     for e in etfs:

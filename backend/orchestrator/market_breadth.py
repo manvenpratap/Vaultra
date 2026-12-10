@@ -231,10 +231,22 @@ class NSEMarketBreadthEngine:
             adv_count, dec_count, unch_count = 0, 0, 0
             nh_count, nl_count = 0, 0
 
-            for sym in sample_tickers:
+            from market_data.nse_client import get_nse_client
+            sem = asyncio.Semaphore(10)
+
+            async def _fetch_sample(sym: str):
+                async with sem:
+                    return await self.data_service.get_stock_history(sym, start_date, today)
+
+            sample_tasks = [_fetch_sample(sym) for sym in sample_tickers]
+            nse_task = asyncio.to_thread(get_nse_client().get_index_constituents, "NIFTY 500")
+            all_results = await asyncio.gather(nse_task, *sample_tasks, return_exceptions=True)
+            nse_500 = all_results[0] if not isinstance(all_results[0], BaseException) else {}
+            sample_dfs = all_results[1:]
+
+            for sym, df in zip(sample_tickers, sample_dfs):
                 try:
-                    df = await self.data_service.get_stock_history(sym, start_date, today)
-                    if df.empty or len(df) < 20:
+                    if isinstance(df, BaseException) or df.empty or len(df) < 20:
                         continue
                     total_stocks += 1
                     closes = df["CLOSE"].to_numpy(dtype=float)
@@ -279,8 +291,6 @@ class NSEMarketBreadthEngine:
                 return self._build_unavailable_snapshot()
 
             # Fetch live NIFTY 500 constituent advances/declines/52W H/L from NSE
-            from market_data.nse_client import get_nse_client
-            nse_500 = await asyncio.to_thread(get_nse_client().get_index_constituents, "NIFTY 500")
             nse_rows = [
                 r for r in ((nse_500 or {}).get("data") or [])
                 if str(r.get("symbol", "")).upper() != "NIFTY 500"

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sqlite3
+import threading
 import time
 import pandas as pd
 import datetime
@@ -13,6 +14,18 @@ import yfinance as yf
 from .symbols import clean_symbol
 
 logger = logging.getLogger(__name__)
+_WAREHOUSE_LOCAL = threading.local()
+
+
+def _configure_warehouse_conn(conn: sqlite3.Connection, init_wal: bool = False) -> None:
+    if init_wal:
+        conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute("PRAGMA temp_store=MEMORY;")
+    conn.execute("PRAGMA cache_size=-16000;")
+    conn.execute("PRAGMA mmap_size=67108864;")
+    conn.execute("PRAGMA busy_timeout=3000;")
+
 
 class HistoricalDataService:
     CACHE_TTL = 300.0  # 5 minutes cache for historical OHLCV data
@@ -23,11 +36,33 @@ class HistoricalDataService:
         self._db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "ohlcv_cache.db"))
         self._init_warehouse()
 
+    def _get_warehouse_conn(self) -> sqlite3.Connection:
+        conns = getattr(_WAREHOUSE_LOCAL, "conns", None)
+        if conns is None:
+            conns = {}
+            _WAREHOUSE_LOCAL.conns = conns
+        conn = conns.get(self._db_path)
+        if conn is not None:
+            try:
+                conn.execute("SELECT 1")
+                return conn
+            except sqlite3.Error:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+                conns.pop(self._db_path, None)
+        conn = sqlite3.connect(self._db_path, timeout=3.0, check_same_thread=False)
+        _configure_warehouse_conn(conn, init_wal=False)
+        conns[self._db_path] = conn
+        return conn
+
     def _init_warehouse(self) -> None:
         try:
             os.makedirs(os.path.dirname(self._db_path), exist_ok=True)
             conn = sqlite3.connect(self._db_path, timeout=3.0)
             try:
+                _configure_warehouse_conn(conn, init_wal=True)
                 conn.execute(
                     """
                     CREATE TABLE IF NOT EXISTS ohlcv (
@@ -52,26 +87,23 @@ class HistoricalDataService:
         if not os.path.exists(self._db_path):
             return pd.DataFrame()
         try:
-            conn = sqlite3.connect(self._db_path, timeout=2.0)
-            try:
-                df = pd.read_sql_query(
-                    "SELECT date AS DATE, open AS OPEN, high AS HIGH, low AS LOW, close AS CLOSE, volume AS VOLUME "
-                    "FROM ohlcv WHERE symbol = ? AND date >= ? AND date <= ? ORDER BY date ASC",
-                    conn,
-                    params=(sym, start_str, end_str),
-                )
-                req_start = datetime.datetime.strptime(start_str, "%Y-%m-%d").date()
-                req_end = datetime.datetime.strptime(end_str, "%Y-%m-%d").date()
-                span_days = max(1, (req_end - req_start).days)
-                min_expected = 35 if span_days >= 90 else 20
-                if df.empty or len(df) < min_expected:
-                    return pd.DataFrame()
-                last_cached = datetime.datetime.strptime(str(df["DATE"].iloc[-1]), "%Y-%m-%d").date()
-                if (req_end - last_cached).days > 4:
-                    return pd.DataFrame()
-                return df
-            finally:
-                conn.close()
+            conn = self._get_warehouse_conn()
+            df = pd.read_sql_query(
+                "SELECT date AS DATE, open AS OPEN, high AS HIGH, low AS LOW, close AS CLOSE, volume AS VOLUME "
+                "FROM ohlcv WHERE symbol = ? AND date >= ? AND date <= ? ORDER BY date ASC",
+                conn,
+                params=(sym, start_str, end_str),
+            )
+            req_start = datetime.datetime.strptime(start_str, "%Y-%m-%d").date()
+            req_end = datetime.datetime.strptime(end_str, "%Y-%m-%d").date()
+            span_days = max(1, (req_end - req_start).days)
+            min_expected = 35 if span_days >= 90 else 20
+            if df.empty or len(df) < min_expected:
+                return pd.DataFrame()
+            last_cached = datetime.datetime.strptime(str(df["DATE"].iloc[-1]), "%Y-%m-%d").date()
+            if (req_end - last_cached).days > 4:
+                return pd.DataFrame()
+            return df
         except Exception:
             return pd.DataFrame()
 
@@ -80,18 +112,17 @@ class HistoricalDataService:
             return
         try:
             rows = [
-                (sym, str(r["DATE"]), float(r["OPEN"]), float(r["HIGH"]), float(r["LOW"]), float(r["CLOSE"]), float(r["VOLUME"]))
-                for r in df.to_dict(orient="records")
+                (sym, str(d), float(o), float(h), float(l), float(c), float(v))
+                for d, o, h, l, c, v in zip(
+                    df["DATE"], df["OPEN"], df["HIGH"], df["LOW"], df["CLOSE"], df["VOLUME"]
+                )
             ]
-            conn = sqlite3.connect(self._db_path, timeout=3.0)
-            try:
+            conn = self._get_warehouse_conn()
+            with conn:
                 conn.executemany(
                     "INSERT OR REPLACE INTO ohlcv (symbol, date, open, high, low, close, volume) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     rows,
                 )
-                conn.commit()
-            finally:
-                conn.close()
         except Exception as e:
             logger.debug(f"OHLCV warehouse write error: {e}")
 
@@ -99,12 +130,9 @@ class HistoricalDataService:
         if not os.path.exists(self._db_path):
             return {"symbols": 0, "total_bars": 0, "db_path": self._db_path}
         try:
-            conn = sqlite3.connect(self._db_path, timeout=2.0)
-            try:
-                row = conn.execute("SELECT COUNT(DISTINCT symbol), COUNT(*) FROM ohlcv").fetchone()
-                return {"symbols": int(row[0] or 0), "total_bars": int(row[1] or 0), "db_path": self._db_path}
-            finally:
-                conn.close()
+            conn = self._get_warehouse_conn()
+            row = conn.execute("SELECT COUNT(DISTINCT symbol), COUNT(*) FROM ohlcv").fetchone()
+            return {"symbols": int(row[0] or 0), "total_bars": int(row[1] or 0), "db_path": self._db_path}
         except Exception:
             return {"symbols": 0, "total_bars": 0, "db_path": self._db_path}
 

@@ -69,8 +69,10 @@ class NewsAggregator:
       return
     self._is_fetching = True
     try:
-      news_items: List[Dict[str, Any]] = []
-      for feed in VERIFIED_NEWS_FEEDS:
+      from concurrent.futures import ThreadPoolExecutor
+
+      def _fetch_one_rss(feed: Dict[str, Any]) -> List[Dict[str, Any]]:
+        out_items: List[Dict[str, Any]] = []
         try:
           feed_url = str(feed["url"])
           feed_source = str(feed["source"])
@@ -92,7 +94,7 @@ class NewsAggregator:
               clean_title = title.strip().replace('\u2014', '-').replace('\u2013', '-')
 
               if clean_title:
-                news_items.append({
+                out_items.append({
                   "id": f"rss_{feed_source.lower().replace(' ', '_')}_{idx}",
                   "title": clean_title,
                   "summary": clean_summary[:280] if clean_summary else clean_title,
@@ -105,30 +107,39 @@ class NewsAggregator:
                   "keywords": clean_title.lower().split() + clean_summary.lower().split(),
                 })
         except Exception:
-          continue
+          pass
+        return out_items
 
-      # Supplement with Market-Lab India Google News RSS tagged RESULTS / POLICY / NEWS
-      try:
-        seen_titles = {it["title"].lower()[:60] for it in news_items}
-        gnews = fetch_google_sector_news("sensex OR nifty OR rbi OR sebi india", days=7, limit=12)
-        for idx, g in enumerate(gnews):
-          gt = str(g.get("title") or "").strip()
-          if gt and gt.lower()[:60] not in seen_titles:
-            seen_titles.add(gt.lower()[:60])
-            news_items.append({
-              "id": f"gnews_{idx}",
-              "title": gt,
-              "summary": gt,
-              "source": g.get("source") or "Google News India",
-              "category": "India Markets RSS",
-              "event_tag": g.get("event_tag") or classify_news_event_tag(gt),
-              "published_at": g.get("published_at") or datetime.now(timezone.utc).isoformat(),
-              "url": g.get("url") or "",
-              "trust_score": 90,
-              "keywords": gt.lower().split(),
-            })
-      except Exception:
-        pass
+      news_items: List[Dict[str, Any]] = []
+      with ThreadPoolExecutor(max_workers=min(6, len(VERIFIED_NEWS_FEEDS) + 1)) as pool:
+        rss_futures = [pool.submit(_fetch_one_rss, feed) for feed in VERIFIED_NEWS_FEEDS]
+        gnews_future = pool.submit(fetch_google_sector_news, "sensex OR nifty OR rbi OR sebi india", 7, 12)
+        for fut in rss_futures:
+          try:
+            news_items.extend(fut.result())
+          except Exception:
+            pass
+        try:
+          seen_titles = {it["title"].lower()[:60] for it in news_items}
+          gnews = gnews_future.result()
+          for idx, g in enumerate(gnews):
+            gt = str(g.get("title") or "").strip()
+            if gt and gt.lower()[:60] not in seen_titles:
+              seen_titles.add(gt.lower()[:60])
+              news_items.append({
+                "id": f"gnews_{idx}",
+                "title": gt,
+                "summary": gt,
+                "source": g.get("source") or "Google News India",
+                "category": "India Markets RSS",
+                "event_tag": g.get("event_tag") or classify_news_event_tag(gt),
+                "published_at": g.get("published_at") or datetime.now(timezone.utc).isoformat(),
+                "url": g.get("url") or "",
+                "trust_score": 90,
+                "keywords": gt.lower().split(),
+              })
+        except Exception:
+          pass
 
       if news_items:
         self._cached_news = news_items

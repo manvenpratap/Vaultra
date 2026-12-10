@@ -33,6 +33,7 @@ import math
 import os
 import sqlite3
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -715,25 +716,50 @@ class MarkovRegimeEngine:
         to_date = datetime.date.today()
         from_date = to_date - datetime.timedelta(days=lookback_days)
 
-        def _fetch_returns(sym_list: List[str]) -> Dict[str, pd.Series]:
-            out: Dict[str, pd.Series] = {}
+        # Short-TTL cache for identical equity weights & MF total
+        mf_total_hint = sum(
+            float(m.get("current_value") or m.get("currentValue") or 0.0)
+            for m in (mf_holdings or [])
+        )
+        beta_cache_key = (
+            tuple((s, round(v, 0)) for s, v in top_items),
+            round(mf_total_hint, 0),
+            lookback_days,
+            to_date.isoformat(),
+        )
+        cache_store = getattr(self, "_emp_beta_cache", None)
+        if cache_store is None:
+            cache_store = {}
+            self._emp_beta_cache = cache_store
+        cached_beta = cache_store.get(beta_cache_key)
+        if cached_beta is not None and (time.monotonic() - cached_beta[0]) < 900.0:
+            return cached_beta[1]
+
+        def _fetch_one(raw_sym: str) -> Tuple[str, Optional[pd.Series]]:
+            yf_sym = clean_symbol(raw_sym)
             end_excl = (to_date + datetime.timedelta(days=1)).isoformat()
             start_iso = from_date.isoformat()
-            for raw_sym in sym_list:
-                yf_sym = clean_symbol(raw_sym)
-                try:
-                    hist = yf.Ticker(yf_sym).history(start=start_iso, end=end_excl, auto_adjust=False)
-                    if hist.empty or len(hist) < 30:
-                        continue
-                    s = hist["Close"].copy()
-                    if getattr(s.index, "tz", None) is not None:
-                        s.index = s.index.tz_localize(None)
-                    s.index = pd.to_datetime(s.index).normalize()
-                    s = s[~s.index.duplicated(keep="last")].pct_change().dropna()
-                    if len(s) >= 25:
-                        out[raw_sym] = s
-                except Exception:
-                    continue
+            try:
+                hist = yf.Ticker(yf_sym).history(start=start_iso, end=end_excl, auto_adjust=False)
+                if hist.empty or len(hist) < 30:
+                    return raw_sym, None
+                s = hist["Close"].copy()
+                if getattr(s.index, "tz", None) is not None:
+                    s.index = s.index.tz_localize(None)
+                s.index = pd.to_datetime(s.index).normalize()
+                s = s[~s.index.duplicated(keep="last")].pct_change().dropna()
+                if len(s) >= 25:
+                    return raw_sym, s
+            except Exception:
+                pass
+            return raw_sym, None
+
+        def _fetch_returns(sym_list: List[str]) -> Dict[str, pd.Series]:
+            out: Dict[str, pd.Series] = {}
+            with ThreadPoolExecutor(max_workers=min(8, max(1, len(sym_list)))) as pool:
+                for raw_sym, series in pool.map(_fetch_one, sym_list):
+                    if series is not None:
+                        out[raw_sym] = series
             return out
 
         sym_returns = await asyncio.to_thread(_fetch_returns, ["^NSEI"] + [s for s, _ in top_items])
@@ -778,11 +804,17 @@ class MarkovRegimeEngine:
         blended_beta = ((equity_beta * total_eq_val) + (1.0 * mf_total)) / total_port if total_port > 0 else equity_beta
         blended_beta = round(max(0.2, min(2.5, blended_beta)), 3)
 
-        return blended_beta, "empirical_holdings_covariance", {
-            "equity_beta": round(equity_beta, 3),
-            "coverage_pct_of_equity": round((measured_val / total_eq_val) * 100.0, 1),
-            "top_holdings_beta": components,
-        }
+        result = (
+            blended_beta,
+            "empirical_holdings_covariance",
+            {
+                "equity_beta": round(equity_beta, 3),
+                "coverage_pct_of_equity": round((measured_val / total_eq_val) * 100.0, 1),
+                "top_holdings_beta": components,
+            },
+        )
+        cache_store[beta_cache_key] = (time.monotonic(), result)
+        return result
 
     @staticmethod
     def run_mcmc_simulation(

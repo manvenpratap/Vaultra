@@ -13,6 +13,7 @@ import datetime
 import logging
 import math
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -23,7 +24,7 @@ from market_data.historical import HistoricalDataService
 logger = logging.getLogger(__name__)
 
 _ANALYSIS_CACHE: Dict[str, tuple[float, Dict[str, Any]]] = {}
-_CACHE_TTL = 300.0  # 5 minutes
+_CACHE_TTL = 900.0  # 15 minutes
 
 INDIA_THEMES: Dict[str, Dict[str, Any]] = {
     "pli_electronics": {
@@ -201,17 +202,22 @@ class MultibaggerResearchEngine:
         ticker = yf.Ticker(f"{sym}.NS")
         info = ticker.info or {}
         if not info.get("regularMarketPrice") and not info.get("currentPrice"):
-            # Try BSE fallback if NSE metadata is absent
             bse = yf.Ticker(f"{sym}.BO")
             bse_info = bse.info or {}
             if bse_info.get("regularMarketPrice") or bse_info.get("currentPrice"):
                 ticker = bse
                 info = bse_info
 
-        inc = getattr(ticker, "income_stmt", None)
-        bs = getattr(ticker, "balance_sheet", None)
-        cf = getattr(ticker, "cashflow", None)
-        return {"info": info, "inc": inc, "bs": bs, "cf": cf}
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            f_inc = pool.submit(getattr, ticker, "income_stmt", None)
+            f_bs = pool.submit(getattr, ticker, "balance_sheet", None)
+            f_cf = pool.submit(getattr, ticker, "cashflow", None)
+            return {
+                "info": info,
+                "inc": f_inc.result(),
+                "bs": f_bs.result(),
+                "cf": f_cf.result(),
+            }
 
     async def analyze_symbol(self, raw_symbol: str, force_refresh: bool = False) -> Dict[str, Any]:
         sym = _clean_sym(raw_symbol)
@@ -607,10 +613,14 @@ class MultibaggerResearchEngine:
 
         sec_filter = (sector or "").strip().lower()
         scope_norm = (scope or "ALL_500").strip().upper()
-        scored_rows: List[Dict[str, Any]] = []
-        for sym, meta in universe_syms.items():
-            if sec_filter and sec_filter != "all" and sec_filter not in meta["sector"].lower():
-                continue
+        filtered_items = [
+            (sym, meta)
+            for sym, meta in universe_syms.items()
+            if not (sec_filter and sec_filter != "all" and sec_filter not in meta["sector"].lower())
+        ]
+
+        def _score_stage1(item):
+            sym, meta = item
             df = load_market_lab_bars(sym, "1d")
             above_200 = None
             ret_6m = 0.0
@@ -628,14 +638,17 @@ class MultibaggerResearchEngine:
                     ret_6m = ((last_c / float(closes.iloc[0])) - 1.0) * 100.0 if float(closes.iloc[0]) > 0 else 0.0
                     rank_score = max(-20.0, min(40.0, ret_6m))
             if scope_norm == "ABOVE_200DMA" and above_200 is False:
-                continue
-            scored_rows.append({
+                return None
+            return {
                 "symbol": sym,
                 "sector": meta["sector"],
                 "above_200dma": above_200,
                 "ret_6m_pct": round(ret_6m, 2),
                 "stage1_score": round(rank_score, 2),
-            })
+            }
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            scored_rows = [r for r in pool.map(_score_stage1, filtered_items) if r is not None]
 
         scored_rows.sort(key=lambda r: r["stage1_score"], reverse=True)
         limit_clamped = max(10, min(150, int(max_candidates)))
@@ -657,7 +670,9 @@ class MultibaggerResearchEngine:
         if self._scan_task and not self._scan_task.done():
             self._scan_task.cancel()
 
-        stage1 = self.build_stage1_market_universe(scope=scope, sector=sector, max_candidates=max_symbols)
+        stage1 = await asyncio.to_thread(
+            self.build_stage1_market_universe, scope=scope, sector=sector, max_candidates=max_symbols
+        )
         targets = [r["symbol"] for r in stage1["selected"]]
         job_id = f"mbscan_{int(time.time())}"
         self._scan_results = []

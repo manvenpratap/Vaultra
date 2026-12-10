@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react';
 
 interface CommandPaletteContextType {
   isOpen: boolean;
@@ -11,6 +11,8 @@ const CommandPaletteContext = createContext<CommandPaletteContextType | undefine
 
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
 
   const openPalette = useCallback(() => setIsOpen(true), []);
   const closePalette = useCallback(() => setIsOpen(false), []);
@@ -23,7 +25,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
         e.preventDefault();
         e.stopPropagation();
         setIsOpen(prev => !prev);
-      } else if (e.key === 'Escape' && isOpen) {
+      } else if (e.key === 'Escape' && isOpenRef.current) {
         e.preventDefault();
         e.stopPropagation();
         setIsOpen(false);
@@ -32,10 +34,15 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener('keydown', handleKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
-  }, [isOpen]);
+  }, []);
+
+  const value = useMemo(
+    () => ({ isOpen, openPalette, closePalette, togglePalette }),
+    [isOpen, openPalette, closePalette, togglePalette]
+  );
 
   return (
-    <CommandPaletteContext.Provider value={{ isOpen, openPalette, closePalette, togglePalette }}>
+    <CommandPaletteContext.Provider value={value}>
       {children}
     </CommandPaletteContext.Provider>
   );

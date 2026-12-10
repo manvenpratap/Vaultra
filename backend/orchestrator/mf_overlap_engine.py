@@ -13,6 +13,8 @@ Calculates:
 from __future__ import annotations
 import logging
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any, List, Optional, Tuple, Set
 
 logger = logging.getLogger(__name__)
@@ -529,6 +531,10 @@ def resolve_stock_factor(symbol: str, sector: Optional[str] = None) -> str:
     return "GROWTH"
 
 
+_OVERLAP_CACHE: Dict[Tuple[Any, ...], Tuple[float, Dict[str, Any]]] = {}
+_OVERLAP_CACHE_TTL = 120.0
+
+
 class MFOverlapEngine:
     """Core analytical engine for mutual fund overlap and underlying composition."""
 
@@ -543,6 +549,16 @@ class MFOverlapEngine:
         Returns pairwise matrix, underlying stock breakdown, combined equity exposure,
         portfolio overlap index, concurrent SIP validation, and AI diagnostic observations.
         """
+        cache_fp = (
+            tuple(sorted((str(m.get("tradingsymbol") or m.get("fund_name") or ""), round(float(m.get("current_value") or m.get("currentValue") or 0), 0)) for m in (mf_holdings or []))),
+            tuple(sorted((str(h.get("symbol") or h.get("tradingsymbol") or ""), round(float(h.get("qty") or h.get("quantity") or 0), 2)) for h in (stock_holdings or []))),
+            tuple(sorted((str(s.get("fund_name") or s.get("tradingsymbol") or ""), str(s.get("status") or ""), round(float(s.get("installment_amount") or 0), 0)) for s in (sips or []))),
+        )
+        now_m = time.monotonic()
+        cached_item = _OVERLAP_CACHE.get(cache_fp)
+        if cached_item is not None and (now_m - cached_item[0]) < _OVERLAP_CACHE_TTL:
+            return cached_item[1]
+
         if not mf_holdings:
             return {
                 "funds": [],
@@ -606,7 +622,7 @@ class MFOverlapEngine:
                 for m in mf_holdings
             ) or 100000.0
 
-        fund_profiles: List[Dict[str, Any]] = []
+        parsed_inputs: List[Tuple[int, str, str, float, str]] = []
         for idx, mf in enumerate(mf_holdings):
             raw_n = mf.get("fund_name") or mf.get("fundName") or ""
             raw_s = mf.get("tradingsymbol") or mf.get("symbol") or ""
@@ -626,7 +642,17 @@ class MFOverlapEngine:
             isin_arg = str(raw_s or "").strip().upper()
             if not isin_arg.startswith("INF"):
                 isin_arg = ""
-            category, top_holdings = _resolve_fund_constituents(fund_name, isin_arg)
+            parsed_inputs.append((idx, fund_name, fund_symbol, cur_val, isin_arg))
+
+        # Resolve all scheme constituents in parallel instead of sequential network requests
+        with ThreadPoolExecutor(max_workers=min(8, max(1, len(parsed_inputs)))) as pool:
+            resolved_constituents = list(
+                pool.map(lambda row: _resolve_fund_constituents(row[1], row[4]), parsed_inputs)
+            )
+
+        fund_profiles: List[Dict[str, Any]] = []
+        for (idx, fund_name, fund_symbol, cur_val, _), (category, top_holdings) in zip(parsed_inputs, resolved_constituents):
+            mf = mf_holdings[idx]
             weight_in_portfolio = (cur_val / total_mf_value) * 100.0
 
             fund_profiles.append({
@@ -1486,7 +1512,7 @@ class MFOverlapEngine:
             shock_multiplier=1.0
         )
 
-        return {
+        result_payload = {
             "funds": fund_profiles,
             "pairwise_matrix": pairwise_matrix,
             "overlap_index": overlap_index,
@@ -1510,3 +1536,7 @@ class MFOverlapEngine:
             "combined_portfolio_total": round(combined_portfolio_total, 2),
             "unique_stocks_count": len(all_unique_symbols)
         }
+        if len(_OVERLAP_CACHE) > 24:
+            _OVERLAP_CACHE.pop(next(iter(_OVERLAP_CACHE)))
+        _OVERLAP_CACHE[cache_fp] = (time.monotonic(), result_payload)
+        return result_payload

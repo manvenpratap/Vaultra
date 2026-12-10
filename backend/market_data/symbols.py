@@ -8,11 +8,51 @@ import math
 import os
 import sqlite3
 import ssl
+import threading
 import time
 import urllib.request
 from typing import Dict, Set, List, Any, Optional, Tuple
 
 DEFAULT_INSTRUMENTS_DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "instruments.db")
+_INST_LOCAL = threading.local()
+_INST_INDEXED_PATHS: set[str] = set()
+_LOT_SIZE_CACHE: Dict[Tuple[str, str], Tuple[float, int]] = {}
+
+
+def get_instruments_conn(db_path: str = DEFAULT_INSTRUMENTS_DB_PATH) -> sqlite3.Connection:
+    """Return a thread-local SQLite connection to instruments.db with WAL/mmap tuned once."""
+    abs_path = os.path.abspath(db_path)
+    conns: Dict[str, sqlite3.Connection] = getattr(_INST_LOCAL, "conns", None) or {}
+    _INST_LOCAL.conns = conns
+    conn = conns.get(abs_path)
+    if conn is not None:
+        try:
+            conn.execute("SELECT 1")
+            return conn
+        except sqlite3.Error:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            conns.pop(abs_path, None)
+    conn = sqlite3.connect(abs_path, timeout=3.0, check_same_thread=False)
+    conn.execute("PRAGMA temp_store=MEMORY;")
+    conn.execute("PRAGMA cache_size=-16000;")
+    conn.execute("PRAGMA mmap_size=67108864;")
+    if abs_path not in _INST_INDEXED_PATHS:
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_inst_exch_ser_exp_sym "
+                "ON instruments(exchange, series, expiry, symbol)"
+            )
+            conn.commit()
+        except Exception:
+            pass
+        _INST_INDEXED_PATHS.add(abs_path)
+    conns[abs_path] = conn
+    return conn
 
 INDEX_SPOT_QUOTES: Dict[str, Tuple[str, float]] = {
     "NIFTY": ("NSE:NIFTY 50", 50.0),
@@ -35,11 +75,17 @@ def round_to_tick(price: float, tick_size: float = 0.05) -> float:
 def get_lot_size(symbol: str) -> int:
     """Resolve canonical F&O lot size from instruments.db first, then FNO_LOT_SIZES."""
     sym_u = symbol.strip().upper().replace("NSE:", "").replace("NFO:", "").replace("BSE:", "").replace("BFO:", "")
+    if not sym_u:
+        return 1
+    today_str = datetime.date.today().isoformat()
+    cache_key = (sym_u, today_str)
+    cached = _LOT_SIZE_CACHE.get(cache_key)
+    if cached is not None and (time.monotonic() - cached[0]) < 300.0:
+        return cached[1]
     db_path = DEFAULT_INSTRUMENTS_DB_PATH
     if os.path.exists(db_path):
         try:
-            conn = sqlite3.connect(db_path, timeout=2.0)
-            today_str = datetime.date.today().isoformat()
+            conn = get_instruments_conn(db_path)
             row = conn.execute(
                 """
                 SELECT lot_size FROM instruments
@@ -62,12 +108,15 @@ def get_lot_size(symbol: str) -> int:
                     """,
                     (f"{sym_u}%", f"{sym_u} %", today_str),
                 ).fetchone()
-            conn.close()
             if row and int(row[0]) > 0:
-                return int(row[0])
+                val = int(row[0])
+                _LOT_SIZE_CACHE[cache_key] = (time.monotonic(), val)
+                return val
         except Exception:
             pass
-    return FNO_LOT_SIZES.get(sym_u, 1)
+    val = FNO_LOT_SIZES.get(sym_u, 1)
+    _LOT_SIZE_CACHE[cache_key] = (time.monotonic(), val)
+    return val
 
 
 FNO_LOT_SIZES: Dict[str, int] = {
@@ -293,15 +342,23 @@ def resolve_symbol_exchange(symbol: str, explicit_exchange: Optional[str] = None
     return _lookup_instrument_exchange(raw), raw
 
 
+_FNO_SYNC_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+
+
 def sync_live_fno_instruments(force: bool = False, db_path: Optional[str] = None) -> Dict[str, Any]:
     """Synchronizes active NFO (NSE F&O) & BFO (BSE F&O) option/futures masters from Kite instruments feed."""
     target_db = db_path or DEFAULT_INSTRUMENTS_DB_PATH
     today_str = datetime.date.today().isoformat()
 
+    if not force:
+        cached = _FNO_SYNC_CACHE.get(target_db)
+        if cached is not None and (time.monotonic() - cached[0]) < 300.0:
+            return cached[1]
+
     if not force and os.path.exists(target_db):
         age_sec = time.time() - os.path.getmtime(target_db)
         try:
-            conn = sqlite3.connect(target_db, timeout=2.0)
+            conn = get_instruments_conn(target_db)
             nfo_cnt = conn.execute(
                 "SELECT COUNT(*) FROM instruments WHERE exchange = 'NFO' AND series IN ('CE', 'PE') AND expiry >= ?",
                 (today_str,),
@@ -310,9 +367,10 @@ def sync_live_fno_instruments(force: bool = False, db_path: Optional[str] = None
                 "SELECT COUNT(*) FROM instruments WHERE exchange = 'BFO' AND series IN ('CE', 'PE') AND expiry >= ?",
                 (today_str,),
             ).fetchone()[0]
-            conn.close()
             if age_sec < 12 * 3600 and nfo_cnt > 0 and bfo_cnt > 0:
-                return {"synced": False, "reason": "FRESH", "nfo_active": nfo_cnt, "bfo_active": bfo_cnt}
+                res = {"synced": False, "reason": "FRESH", "nfo_active": nfo_cnt, "bfo_active": bfo_cnt}
+                _FNO_SYNC_CACHE[target_db] = (time.monotonic(), res)
+                return res
         except Exception:
             pass
 
@@ -438,50 +496,47 @@ def resolve_live_option_contract(
     if not os.path.exists(target_db):
         return None
 
-    conn = sqlite3.connect(target_db, timeout=2.0)
-    try:
-        cols = {c[1] for c in conn.execute("PRAGMA table_info(instruments)").fetchall()}
-        has_tick = "tick_size" in cols
+    conn = get_instruments_conn(target_db)
+    cols = {c[1] for c in conn.execute("PRAGMA table_info(instruments)").fetchall()}
+    has_tick = "tick_size" in cols
+    exp_row = conn.execute(
+        """
+        SELECT MIN(expiry) FROM instruments
+        WHERE exchange = ? AND series = ? AND symbol LIKE ? AND expiry >= ? AND lot_size > 0
+        """,
+        (exch, opt, f"{idx}%", min_exp_str),
+    ).fetchone()
+    chosen_expiry = exp_row[0] if exp_row and exp_row[0] else None
+    if not chosen_expiry:
         exp_row = conn.execute(
             """
             SELECT MIN(expiry) FROM instruments
             WHERE exchange = ? AND series = ? AND symbol LIKE ? AND expiry >= ? AND lot_size > 0
             """,
-            (exch, opt, f"{idx}%", min_exp_str),
+            (exch, opt, f"{idx}%", today_str),
         ).fetchone()
         chosen_expiry = exp_row[0] if exp_row and exp_row[0] else None
-        if not chosen_expiry:
-            exp_row = conn.execute(
-                """
-                SELECT MIN(expiry) FROM instruments
-                WHERE exchange = ? AND series = ? AND symbol LIKE ? AND expiry >= ? AND lot_size > 0
-                """,
-                (exch, opt, f"{idx}%", today_str),
-            ).fetchone()
-            chosen_expiry = exp_row[0] if exp_row and exp_row[0] else None
-        if not chosen_expiry:
-            return None
+    if not chosen_expiry:
+        return None
 
-        tick_expr = "COALESCE(tick_size, 0.05)" if has_tick else "0.05"
-        row = conn.execute(
-            f"""
-            SELECT symbol, exchange, expiry, strike, lot_size, {tick_expr}
-            FROM instruments
-            WHERE exchange = ? AND series = ? AND symbol LIKE ? AND expiry = ? AND lot_size > 0
-            ORDER BY ABS(strike - ?) ASC LIMIT 1
-            """,
-            (exch, opt, f"{idx}%", chosen_expiry, target_strike),
-        ).fetchone()
-        if not row:
-            return None
-        return {
-            "symbol": row[0],
-            "exchange": row[1],
-            "expiry": row[2],
-            "strike": float(row[3]),
-            "lot_size": int(row[4]),
-            "tick_size": float(row[5] or 0.05),
-            "option_type": opt,
-        }
-    finally:
-        conn.close()
+    tick_expr = "COALESCE(tick_size, 0.05)" if has_tick else "0.05"
+    row = conn.execute(
+        f"""
+        SELECT symbol, exchange, expiry, strike, lot_size, {tick_expr}
+        FROM instruments
+        WHERE exchange = ? AND series = ? AND symbol LIKE ? AND expiry = ? AND lot_size > 0
+        ORDER BY ABS(strike - ?) ASC LIMIT 1
+        """,
+        (exch, opt, f"{idx}%", chosen_expiry, target_strike),
+    ).fetchone()
+    if not row:
+        return None
+    return {
+        "symbol": row[0],
+        "exchange": row[1],
+        "expiry": row[2],
+        "strike": float(row[3]),
+        "lot_size": int(row[4]),
+        "tick_size": float(row[5] or 0.05),
+        "option_type": opt,
+    }

@@ -151,23 +151,39 @@ export const PortfolioScopeProvider: React.FC<{ children: React.ReactNode }> = (
     }
   }, [scope, selectedAccountId, accounts, setIndividualScope, setConsolidatedScope]);
 
+  const value = useMemo(
+    () => ({
+      scope,
+      selectedAccountId,
+      activeAccount,
+      accounts,
+      loading,
+      tradeExecutionFilter,
+      setTradeExecutionFilter,
+      toggleTradeExecutionFilter,
+      setConsolidatedScope,
+      setIndividualScope,
+      toggleScope,
+      refreshAccounts: loadAccounts,
+    }),
+    [
+      scope,
+      selectedAccountId,
+      activeAccount,
+      accounts,
+      loading,
+      tradeExecutionFilter,
+      setTradeExecutionFilter,
+      toggleTradeExecutionFilter,
+      setConsolidatedScope,
+      setIndividualScope,
+      toggleScope,
+      loadAccounts,
+    ]
+  );
+
   return (
-    <PortfolioScopeContext.Provider
-      value={{
-        scope,
-        selectedAccountId,
-        activeAccount,
-        accounts,
-        loading,
-        tradeExecutionFilter,
-        setTradeExecutionFilter,
-        toggleTradeExecutionFilter,
-        setConsolidatedScope,
-        setIndividualScope,
-        toggleScope,
-        refreshAccounts: loadAccounts,
-      }}
-    >
+    <PortfolioScopeContext.Provider value={value}>
       {children}
     </PortfolioScopeContext.Provider>
   );

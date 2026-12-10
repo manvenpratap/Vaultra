@@ -1,21 +1,16 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { PortfolioTable } from '../components/portfolio/PortfolioTable';
 import '../components/portfolio/PortfolioTable.css';
 import { useQuickTrade } from '../context/QuickTradeContext';
-import { FamilyWealthAnalyzer } from '../components/portfolio/FamilyWealthAnalyzer';
-import { AuctionYieldScanner } from '../components/portfolio/AuctionYieldScanner';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/accounts/BrokerLogo';
 import { AccountAvatar } from '../components/common/AccountAvatar';
 import { InstrumentLogo } from '../components/common/InstrumentLogo';
-import { MFOverlapAnalyzer } from '../components/mf/MFOverlapAnalyzer';
-import { FamilyRebalancingSection } from '../components/portfolio/FamilyRebalancingSection';
-import { SmartSIPSweepModal } from '../components/mf/SmartSIPSweepModal';
-import { CASImporterModal } from '../components/mf/CASImporterModal';
-import { RegularToDirectSwitchModal } from '../components/mf/RegularToDirectSwitchModal';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useAppModal } from '../context/AppModalContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { LoadingState } from '../components/common/StateView';
 import {
   fetchHoldings,
   fetchMFHoldings,
@@ -35,8 +30,29 @@ import {
 } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent, resolveSipFundDisplay } from '../utils/formatters';
-import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
-import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
+
+const FamilyWealthAnalyzer = lazy(() =>
+  import('../components/portfolio/FamilyWealthAnalyzer').then(m => ({ default: m.FamilyWealthAnalyzer })),
+);
+const AuctionYieldScanner = lazy(() =>
+  import('../components/portfolio/AuctionYieldScanner').then(m => ({ default: m.AuctionYieldScanner })),
+);
+const MFOverlapAnalyzer = lazy(() =>
+  import('../components/mf/MFOverlapAnalyzer').then(m => ({ default: m.MFOverlapAnalyzer })),
+);
+const FamilyRebalancingSection = lazy(() =>
+  import('../components/portfolio/FamilyRebalancingSection').then(m => ({ default: m.FamilyRebalancingSection })),
+);
+const SmartSIPSweepModal = lazy(() =>
+  import('../components/mf/SmartSIPSweepModal').then(m => ({ default: m.SmartSIPSweepModal })),
+);
+const CASImporterModal = lazy(() =>
+  import('../components/mf/CASImporterModal').then(m => ({ default: m.CASImporterModal })),
+);
+const RegularToDirectSwitchModal = lazy(() =>
+  import('../components/mf/RegularToDirectSwitchModal').then(m => ({ default: m.RegularToDirectSwitchModal })),
+);
 import {
   Layers, Activity, PieChart, BarChart3, Plus,
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
@@ -586,7 +602,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
   const [trajectoryData, setTrajectoryData] = useState<any>(null);
   const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
   const [isSavingTargets, setIsSavingTargets] = useState(false);
-  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const isMobileView = useMediaQuery('(max-width: 768px)');
 
   type PortfolioTab = 'holdings' | 'positions' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'rebalance' | 'auctions';
 
@@ -1326,7 +1342,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                 <h1 className="portfolio-hero-title v-hero-title" style={{ margin: 0 }}>
                   Portfolio &amp; Wealth Allocator
                 </h1>
-                <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Portfolio Guide" />
+                <SectionHelpButton guideKey="portfolio" label="Portfolio Guide" />
               </div>
 
               <div className="portfolio-hero-actions v-hero-actions">
@@ -1379,7 +1395,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
             <div className="portfolio-section-header">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
                 <h2 className="portfolio-section-heading">Asset Telemetry &amp; Breakdown</h2>
-                <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
+                <SectionHelpButton guideKey="portfolio" />
               </div>
             </div>
 
@@ -1859,7 +1875,8 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                   </div>
                 </div>
 
-                {/* Desktop Multi-Column Table View */}
+                {/* Desktop Multi-Column Table View (unmounted on mobile) */}
+                {!isMobileView && (
                 <div className="table-wrapper desktop-table-view" data-density={density}>
                   <table data-density={density}>
                     <thead>
@@ -2122,8 +2139,10 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                     </tbody>
                   </table>
                 </div>
+                )}
 
-                {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
+                {/* Native Mobile High-Density Mutual Fund Cards View (unmounted on desktop) */}
+                {isMobileView && (
                 <div className={`mobile-cards-view density-${density}`} data-density={density}>
                   {filteredMfHoldings.length === 0 ? (
                     <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
@@ -2297,66 +2316,69 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                     })
                   )}
                 </div>
+                )}
               </div>
               )}
               {mfSection === 'factors' && (
                 <MFStyleBoxMatrix mfHoldings={mfHoldings} mfConvictionMap={mfConvictionMap} />
               )}
               {mfSection !== 'schemes' && (
-              <MFOverlapAnalyzer
-                accountId={selectedAccountId}
-                accounts={accounts}
-                sips={sips}
-                initialTab={
-                  mfSection === 'profiles' ? 'funds'
-                    : mfSection === 'overlap' ? 'matrix'
-                    : mfSection === 'stocks' ? 'stocks'
-                    : mfSection === 'allocation' ? 'sectors'
-                    : mfSection === 'mcap' ? 'mcap'
-                    : mfSection === 'factors' ? 'factors'
-                    : mfSection === 'stress' ? 'stress'
-                    : mfSection === 'observations' ? 'observations'
-                    : mfSection === 'swp' ? 'smart_swp'
-                    : undefined
-                }
-                visibleTabs={
-                  mfSection === 'profiles' ? ['funds']
-                    : mfSection === 'overlap' ? ['matrix']
-                    : mfSection === 'stocks' ? ['stocks']
-                    : mfSection === 'allocation' ? ['sectors']
-                    : mfSection === 'mcap' ? ['mcap']
-                    : mfSection === 'factors' ? ['factors']
-                    : mfSection === 'stress' ? ['stress']
-                    : mfSection === 'observations' ? ['observations']
-                    : mfSection === 'swp' ? ['smart_swp']
-                    : undefined
-                }
-                pageTitle={
-                  mfSection === 'profiles' ? 'Scheme Holdings & Profiles'
-                    : mfSection === 'overlap' ? 'Overlap Matrix'
-                    : mfSection === 'stocks' ? 'Cross-Asset Stocks'
-                    : mfSection === 'allocation' ? 'Sector Mix'
-                    : mfSection === 'mcap' ? 'Market-Cap Drift'
-                    : mfSection === 'factors' ? 'Factor Radar & Box'
-                    : mfSection === 'stress' ? 'Crisis Stress Simulator'
-                    : mfSection === 'observations' ? 'Diagnostic Audit'
-                    : mfSection === 'swp' ? 'Withdrawals (SWP)'
-                    : undefined
-                }
-                pageSubtitle={
-                  mfSection === 'profiles' ? 'Mutual fund folio holdings, TER profiles, factsheet mapping, and top underlying constituents.'
-                    : mfSection === 'overlap' ? 'Pairwise scheme overlap chord matrix, stock-cluster network topology, and high-overlap consolidation.'
-                    : mfSection === 'stocks' ? 'Look-through equity exposure combining direct Demat shares and mutual fund underlying holdings.'
-                    : mfSection === 'allocation' ? 'Consolidated Demat + Mutual Fund industry exposure benchmarked against Nifty 50 sector weights.'
-                    : mfSection === 'mcap' ? 'SEBI Large, Mid, and Small-Cap distribution compared against Conservative, Moderate, and Aggressive risk targets.'
-                    : mfSection === 'factors' ? 'Smart Beta 5-factor Quality / Momentum / Value / Low-Vol / Alpha tilts and tactical ETF hedging blueprints.'
-                    : mfSection === 'stress' ? 'Historical Black Swan & severe market crash simulation across your combined equity and fund exposure.'
-                    : mfSection === 'observations' ? 'Categorized AI diagnostic observations covering dual-SIP fee drag, Demat conflicts, and folio hygiene.'
-                    : mfSection === 'swp' ? 'Tax-minimized FIFO Systematic Withdrawal planner preserving your ₹1.25L annual LTCG exemption.'
-                    : undefined
-                }
-                hideKpiStrip={mfSection === 'allocation' || mfSection === 'mcap' || mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations' || mfSection === 'sips' || mfSection === 'swp'}
-              />
+              <Suspense fallback={<LoadingState title="Loading Mutual Fund Overlap & Analytics…" compact />}>
+                <MFOverlapAnalyzer
+                  accountId={selectedAccountId}
+                  accounts={accounts}
+                  sips={sips}
+                  initialTab={
+                    mfSection === 'profiles' ? 'funds'
+                      : mfSection === 'overlap' ? 'matrix'
+                      : mfSection === 'stocks' ? 'stocks'
+                      : mfSection === 'allocation' ? 'sectors'
+                      : mfSection === 'mcap' ? 'mcap'
+                      : mfSection === 'factors' ? 'factors'
+                      : mfSection === 'stress' ? 'stress'
+                      : mfSection === 'observations' ? 'observations'
+                      : mfSection === 'swp' ? 'smart_swp'
+                      : undefined
+                  }
+                  visibleTabs={
+                    mfSection === 'profiles' ? ['funds']
+                      : mfSection === 'overlap' ? ['matrix']
+                      : mfSection === 'stocks' ? ['stocks']
+                      : mfSection === 'allocation' ? ['sectors']
+                      : mfSection === 'mcap' ? ['mcap']
+                      : mfSection === 'factors' ? ['factors']
+                      : mfSection === 'stress' ? ['stress']
+                      : mfSection === 'observations' ? ['observations']
+                      : mfSection === 'swp' ? ['smart_swp']
+                      : undefined
+                  }
+                  pageTitle={
+                    mfSection === 'profiles' ? 'Scheme Holdings & Profiles'
+                      : mfSection === 'overlap' ? 'Overlap Matrix'
+                      : mfSection === 'stocks' ? 'Cross-Asset Stocks'
+                      : mfSection === 'allocation' ? 'Sector Mix'
+                      : mfSection === 'mcap' ? 'Market-Cap Drift'
+                      : mfSection === 'factors' ? 'Factor Radar & Box'
+                      : mfSection === 'stress' ? 'Crisis Stress Simulator'
+                      : mfSection === 'observations' ? 'Diagnostic Audit'
+                      : mfSection === 'swp' ? 'Withdrawals (SWP)'
+                      : undefined
+                  }
+                  pageSubtitle={
+                    mfSection === 'profiles' ? 'Mutual fund folio holdings, TER profiles, factsheet mapping, and top underlying constituents.'
+                      : mfSection === 'overlap' ? 'Pairwise scheme overlap chord matrix, stock-cluster network topology, and high-overlap consolidation.'
+                      : mfSection === 'stocks' ? 'Look-through equity exposure combining direct Demat shares and mutual fund underlying holdings.'
+                      : mfSection === 'allocation' ? 'Consolidated Demat + Mutual Fund industry exposure benchmarked against Nifty 50 sector weights.'
+                      : mfSection === 'mcap' ? 'SEBI Large, Mid, and Small-Cap distribution compared against Conservative, Moderate, and Aggressive risk targets.'
+                      : mfSection === 'factors' ? 'Smart Beta 5-factor Quality / Momentum / Value / Low-Vol / Alpha tilts and tactical ETF hedging blueprints.'
+                      : mfSection === 'stress' ? 'Historical Black Swan & severe market crash simulation across your combined equity and fund exposure.'
+                      : mfSection === 'observations' ? 'Categorized AI diagnostic observations covering dual-SIP fee drag, Demat conflicts, and folio hygiene.'
+                      : mfSection === 'swp' ? 'Tax-minimized FIFO Systematic Withdrawal planner preserving your ₹1.25L annual LTCG exemption.'
+                      : undefined
+                  }
+                  hideKpiStrip={mfSection === 'allocation' || mfSection === 'mcap' || mfSection === 'factors' || mfSection === 'stress' || mfSection === 'observations' || mfSection === 'sips' || mfSection === 'swp'}
+                />
+              </Suspense>
               )}
             </div>
           )}
@@ -2541,7 +2563,8 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                 </div>
               </div>
 
-              {/* Desktop Multi-Column Table View */}
+              {/* Desktop Multi-Column Table View (unmounted on mobile) */}
+              {!isMobileView && (
               <div className="table-wrapper desktop-table-view" data-density={density}>
                 <table data-density={density}>
                   <thead>
@@ -2801,8 +2824,10 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                   </tbody>
                 </table>
               </div>
+              )}
 
-              {/* Native Mobile High-Density SIP Cards View (FIXED: Real SIP cards instead of copied MF cards) */}
+              {/* Native Mobile High-Density SIP Cards View (unmounted on desktop) */}
+              {isMobileView && (
               <div className={`mobile-cards-view density-${density}`} data-density={density}>
                 {filteredSips.length === 0 ? (
                   <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
@@ -3002,15 +3027,20 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                   })
                 )}
               </div>
+              )}
 
               {/* ── Smart SIP Sweep Modal ── */}
-              <SmartSIPSweepModal
-                isOpen={isSweepModalOpen}
-                onClose={() => setIsSweepModalOpen(false)}
-                sip={selectedSweepSip}
-                accounts={accounts}
-                onSuccess={() => loadData(true)}
-              />
+              {isSweepModalOpen && (
+                <Suspense fallback={null}>
+                  <SmartSIPSweepModal
+                    isOpen={isSweepModalOpen}
+                    onClose={() => setIsSweepModalOpen(false)}
+                    sip={selectedSweepSip}
+                    accounts={accounts}
+                    onSuccess={() => loadData(true)}
+                  />
+                </Suspense>
+              )}
 
               {/* ── Modify SIP Modal ── */}
               {modifySipModal && (
@@ -3108,21 +3138,23 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
           {activeTab === 'analyzer' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               {analyzerData ? (
-                <FamilyWealthAnalyzer
-                  analyzerData={analyzerData}
-                  initialSection={analyzerSection}
-                  trajectoryData={trajectoryData}
-                  onSelectAccountScope={(accId) => {
-                    setIndividualScope(accId);
-                    handleSwitchTabAndScroll('holdings');
-                  }}
-                  onSwitchToRebalance={() => {
-                    handleSwitchTabAndScroll('rebalance');
-                  }}
-                  onSwitchToAllocationEditor={() => {
-                    handleSwitchTabAndScroll('rebalance');
-                  }}
-                />
+                <Suspense fallback={<LoadingState title="Loading Wealth Analyzer…" compact />}>
+                  <FamilyWealthAnalyzer
+                    analyzerData={analyzerData}
+                    initialSection={analyzerSection}
+                    trajectoryData={trajectoryData}
+                    onSelectAccountScope={(accId) => {
+                      setIndividualScope(accId);
+                      handleSwitchTabAndScroll('holdings');
+                    }}
+                    onSwitchToRebalance={() => {
+                      handleSwitchTabAndScroll('rebalance');
+                    }}
+                    onSwitchToAllocationEditor={() => {
+                      handleSwitchTabAndScroll('rebalance');
+                    }}
+                  />
+                </Suspense>
               ) : (
                 <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
                   <Activity size={28} className="animate-spin" style={{ margin: '0 auto 12px', display: 'block', color: 'var(--accent-cyan)' }} />
@@ -3136,25 +3168,29 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
           {/* Tab: Family Vault Target Allocations & Drift Rebalancing */}
           {activeTab === 'rebalance' && (
             <div className="portfolio-rebalance-tab-wrap">
-              <FamilyRebalancingSection
-                accounts={accounts}
-                totalHoldingsValue={totalPortfolioValue}
-                targetWeights={targetWeights}
-                totalTargetSum={totalTargetSum}
-                isTargetSumValid={isTargetSumValid}
-                isSavingTargets={isSavingTargets}
-                onResetToHoldings={handleResetToHoldings}
-                onEqualize={handleEqualize}
-                onTargetWeightChange={handleTargetWeightChange}
-                onSaveTargets={handleSaveRebalanceTargets}
-                onRebalanceComplete={() => loadData(true)}
-              />
+              <Suspense fallback={<LoadingState title="Loading Rebalancing Engine…" compact />}>
+                <FamilyRebalancingSection
+                  accounts={accounts}
+                  totalHoldingsValue={totalPortfolioValue}
+                  targetWeights={targetWeights}
+                  totalTargetSum={totalTargetSum}
+                  isTargetSumValid={isTargetSumValid}
+                  isSavingTargets={isSavingTargets}
+                  onResetToHoldings={handleResetToHoldings}
+                  onEqualize={handleEqualize}
+                  onTargetWeightChange={handleTargetWeightChange}
+                  onSaveTargets={handleSaveRebalanceTargets}
+                  onRebalanceComplete={() => loadData(true)}
+                />
+              </Suspense>
             </div>
           )}
 
           {/* Tab: Exchange Auction Market Yield Scanner (Kite v3) */}
           {activeTab === 'auctions' && (
-            <AuctionYieldScanner accountId={selectedAccountId} />
+            <Suspense fallback={<LoadingState title="Loading Auction Yield Scanner…" compact />}>
+              <AuctionYieldScanner accountId={selectedAccountId} />
+            </Suspense>
           )}
         </>
       )}
@@ -3259,28 +3295,29 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
           </div>
         </div>
       )}
-      {/* Section Documentation & Methodology Help Modal */}
-      <SectionHelpModal
-        isOpen={isHelpOpen}
-        onClose={() => setIsHelpOpen(false)}
-        content={SECTION_HELP_DATA.portfolio}
-      />
-
       {/* Mutual Fund CAS Statement Importer Modal */}
-      <CASImporterModal
-        isOpen={isCasModalOpen}
-        onClose={() => setIsCasModalOpen(false)}
-        onImportSuccess={() => loadData(true)}
-        accounts={accounts}
-      />
+      {isCasModalOpen && (
+        <Suspense fallback={null}>
+          <CASImporterModal
+            isOpen={isCasModalOpen}
+            onClose={() => setIsCasModalOpen(false)}
+            onImportSuccess={() => loadData(true)}
+            accounts={accounts}
+          />
+        </Suspense>
+      )}
 
       {/* 1-Click Regular-to-Direct Switch Engine Modal */}
-      <RegularToDirectSwitchModal
-        isOpen={isSwitchModalOpen}
-        onClose={() => setIsSwitchModalOpen(false)}
-        onSwitchSuccess={() => loadData(true)}
-        accountId={selectedAccountId}
-      />
+      {isSwitchModalOpen && (
+        <Suspense fallback={null}>
+          <RegularToDirectSwitchModal
+            isOpen={isSwitchModalOpen}
+            onClose={() => setIsSwitchModalOpen(false)}
+            onSwitchSuccess={() => loadData(true)}
+            accountId={selectedAccountId}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }

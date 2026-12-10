@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import datetime
-from typing import Any, Dict, List, Optional, Union
+import time
+from typing import Any, Dict, List, Optional, Tuple, Union
 import state_db
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
 from market_data.symbols import apportion_units, resolve_symbol_exchange
@@ -32,6 +33,11 @@ class MultiBrokerOrchestrator:
         self.token_manager = token_manager
         self.dispatch_lock = asyncio.Lock()
         self.session_orders: List[Order] = self._load_persisted_orders()
+        self._order_book_cache: Dict[str, Tuple[float, List[Order]]] = {}
+        self._order_book_in_flight: Dict[str, asyncio.Future] = {}
+
+    def invalidate_order_cache(self) -> None:
+        self._order_book_cache.clear()
 
     def _load_persisted_orders(self) -> List[Order]:
         loaded: List[Order] = []
@@ -223,9 +229,34 @@ class MultiBrokerOrchestrator:
             if len(self.session_orders) > 500:
                 self.session_orders = self.session_orders[:500]
             self.persist_session_orders()
+            self.invalidate_order_cache()
             return responses
 
-    async def get_consolidated_order_book(self, account_id: Optional[str] = None) -> List[Order]:
+    async def get_consolidated_order_book(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Order]:
+        cache_key = account_id or "ALL"
+        now = time.monotonic()
+        cached = self._order_book_cache.get(cache_key)
+        if not force_refresh and cached is not None and (now - cached[0]) < 4.0:
+            return cached[1]
+        in_flight = self._order_book_in_flight.get(cache_key)
+        if in_flight is not None:
+            return await in_flight
+        fut = asyncio.get_running_loop().create_future()
+        self._order_book_in_flight[cache_key] = fut
+        try:
+            res = await self._fetch_consolidated_order_book_uncached(account_id)
+            self._order_book_cache[cache_key] = (time.monotonic(), res)
+            if not fut.done():
+                fut.set_result(res)
+            return res
+        except Exception as e:
+            if not fut.done():
+                fut.set_exception(e)
+            raise
+        finally:
+            self._order_book_in_flight.pop(cache_key, None)
+
+    async def _fetch_consolidated_order_book_uncached(self, account_id: Optional[str] = None) -> List[Order]:
         clients = [c for c in self.clients if c.is_authenticated]
         if account_id and account_id != 'ALL':
             clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]

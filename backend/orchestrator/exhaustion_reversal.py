@@ -10,6 +10,7 @@ Generates exact trigger levels, protective stop-loss, and multi-EMA mean-reversi
 """
 from __future__ import annotations
 
+import asyncio
 import datetime
 import logging
 from dataclasses import dataclass, field
@@ -113,134 +114,137 @@ class ExhaustionReversalEngine:
 
             candidates: List[ExhaustionSetup] = []
 
-            for ticker in UNIVERSE_TICKERS:
+            sem = asyncio.Semaphore(10)
+
+            async def _scan_one(ticker: str):
                 sym = ticker.replace(".NS", "")
-                try:
-                    df = await self.data_service.get_stock_history(ticker, start_date, today)
-                    if df.empty or len(df) < 50:
-                        continue
+                async with sem:
+                    try:
+                        df = await self.data_service.get_stock_history(ticker, start_date, today)
+                        if df.empty or len(df) < 50:
+                            return []
 
-                    closes = df["CLOSE"].to_numpy(dtype=float)
-                    highs = df["HIGH"].to_numpy(dtype=float)
-                    lows = df["LOW"].to_numpy(dtype=float)
-                    opens = df["OPEN"].to_numpy(dtype=float)
-                    volumes = df["VOLUME"].to_numpy(dtype=float)
+                        closes = df["CLOSE"].to_numpy(dtype=float)
+                        highs = df["HIGH"].to_numpy(dtype=float)
+                        lows = df["LOW"].to_numpy(dtype=float)
+                        opens = df["OPEN"].to_numpy(dtype=float)
+                        volumes = df["VOLUME"].to_numpy(dtype=float)
 
-                    cur_c = float(closes[-1])
-                    cur_o = float(opens[-1])
-                    cur_h = float(highs[-1])
-                    cur_l = float(lows[-1])
-                    cur_v = float(volumes[-1])
-                    prev_c = float(closes[-2])
+                        cur_c = float(closes[-1])
+                        cur_o = float(opens[-1])
+                        cur_h = float(highs[-1])
+                        cur_l = float(lows[-1])
+                        cur_v = float(volumes[-1])
+                        prev_c = float(closes[-2])
 
-                    day_range = cur_h - cur_l
-                    if day_range <= 0.0:
-                        continue
+                        day_range = cur_h - cur_l
+                        if day_range <= 0.0:
+                            return []
 
-                    chg_pct = round(((cur_c / prev_c) - 1.0) * 100.0, 2)
-                    atr14 = compute_atr14(highs, lows, closes)
-                    vol_slice = volumes[-min(50, len(volumes)):]
-                    vol50_avg = float(sum(vol_slice) / max(1, len(vol_slice)))
-                    vol_mult = round(cur_v / max(vol50_avg, 1.0), 2)
+                        chg_pct = round(((cur_c / prev_c) - 1.0) * 100.0, 2)
+                        atr14 = compute_atr14(highs, lows, closes)
+                        vol_slice = volumes[-min(50, len(volumes)):]
+                        vol50_avg = float(sum(vol_slice) / max(1, len(vol_slice)))
+                        vol_mult = round(cur_v / max(vol50_avg, 1.0), 2)
 
-                    # 20 EMA
-                    k = 2.0 / 21.0
-                    ema20 = float(sum(closes[:20]) / 20.0)
-                    for p in closes[20:]:
-                        ema20 = p * k + ema20 * (1.0 - k)
+                        # 20 EMA
+                        k = 2.0 / 21.0
+                        ema20 = float(sum(closes[:20]) / 20.0)
+                        for p in closes[20:]:
+                            ema20 = p * k + ema20 * (1.0 - k)
 
-                    atr_ext = round((cur_c - ema20) / max(atr14, 0.01), 2)
-                    upper_wick = round(((cur_h - max(cur_o, cur_c)) / day_range) * 100.0, 1)
-                    lower_wick = round(((min(cur_o, cur_c) - cur_l) / day_range) * 100.0, 1)
+                        atr_ext = round((cur_c - ema20) / max(atr14, 0.01), 2)
+                        upper_wick = round(((cur_h - max(cur_o, cur_c)) / day_range) * 100.0, 1)
+                        lower_wick = round(((min(cur_o, cur_c) - cur_l) / day_range) * 100.0, 1)
 
-                    # Pattern 1: Parabolic Buying Climax Top
-                    # Extended >= 2.8 ATR above 20 EMA, Volume >= 2.2x 50-DMA, Upper shadow >= 35% or red close
-                    if atr_ext >= 2.8 and vol_mult >= 2.2 and (upper_wick >= 35.0 or cur_c < cur_o):
-                        score = min(100.0, 50.0 + (atr_ext * 8.0) + (vol_mult * 5.0) + (upper_wick * 0.2))
-                        trigger = round(cur_l - 0.05, 2)
-                        stop = round(cur_h + (0.002 * cur_h), 2)
-                        t1 = round(ema20, 2)
-                        c50 = closes[-min(50, len(closes)):]
-                        t2 = round(float(sum(c50) / max(1, len(c50))), 2)
-                        r_risk = max(stop - trigger, 0.05)
-                        rr = round((trigger - t1) / r_risk, 1) if t1 < trigger else 1.0
-
-                        candidates.append(
-                            ExhaustionSetup(
-                                symbol=sym,
-                                ticker=ticker,
-                                as_of_date=today.isoformat(),
-                                pattern_type="CLIMAX_TOP",
-                                pattern_label="Parabolic Buying Climax Top",
-                                exhaustion_score=round(score, 1),
-                                current_price=round(cur_c, 2),
-                                change_pct=chg_pct,
-                                volume_surge_multiple=vol_mult,
-                                atr_extension_multiple=atr_ext,
-                                wick_percentage=upper_wick,
-                                trigger_price=trigger,
-                                stop_loss_price=stop,
-                                target_1=t1,
-                                target_1_label="20 EMA Target",
-                                target_2=t2,
-                                target_2_label="50 DMA Target",
-                                risk_reward_ratio=max(1.0, rr),
-                                action_directive=f"Tighten stops. Short trigger active below ₹{trigger:.2f} with stop at ₹{stop:.2f}.",
-                                fno_eligible=True,
-                                notes=[
-                                    f"Price extended {atr_ext}x ATR above 20 EMA",
-                                    f"Volume surge {vol_mult}x with {upper_wick}% upper rejection wick",
-                                    "Exhaustion blow-off risk elevated"
-                                ]
+                        found: List[ExhaustionSetup] = []
+                        if atr_ext >= 2.8 and vol_mult >= 2.2 and (upper_wick >= 35.0 or cur_c < cur_o):
+                            score = min(100.0, 50.0 + (atr_ext * 8.0) + (vol_mult * 5.0) + (upper_wick * 0.2))
+                            trigger = round(cur_l - 0.05, 2)
+                            stop = round(cur_h + (0.002 * cur_h), 2)
+                            t1 = round(ema20, 2)
+                            c50 = closes[-min(50, len(closes)):]
+                            t2 = round(float(sum(c50) / max(1, len(c50))), 2)
+                            r_risk = max(stop - trigger, 0.05)
+                            rr = round((trigger - t1) / r_risk, 1) if t1 < trigger else 1.0
+                            found.append(
+                                ExhaustionSetup(
+                                    symbol=sym,
+                                    ticker=ticker,
+                                    as_of_date=today.isoformat(),
+                                    pattern_type="CLIMAX_TOP",
+                                    pattern_label="Parabolic Buying Climax Top",
+                                    exhaustion_score=round(score, 1),
+                                    current_price=round(cur_c, 2),
+                                    change_pct=chg_pct,
+                                    volume_surge_multiple=vol_mult,
+                                    atr_extension_multiple=atr_ext,
+                                    wick_percentage=upper_wick,
+                                    trigger_price=trigger,
+                                    stop_loss_price=stop,
+                                    target_1=t1,
+                                    target_1_label="20 EMA Target",
+                                    target_2=t2,
+                                    target_2_label="50 DMA Target",
+                                    risk_reward_ratio=max(1.0, rr),
+                                    action_directive=f"Tighten stops. Short trigger active below ₹{trigger:.2f} with stop at ₹{stop:.2f}.",
+                                    fno_eligible=True,
+                                    notes=[
+                                        f"Price extended {atr_ext}x ATR above 20 EMA",
+                                        f"Volume surge {vol_mult}x with {upper_wick}% upper rejection wick",
+                                        "Exhaustion blow-off risk elevated"
+                                    ]
+                                )
                             )
-                        )
-
-                    # Pattern 2: Washout Capitulation Bottom
-                    # 20-day low, Volume >= 2.0x 50-DMA, Lower shadow >= 38%, close in upper half
-                    l20 = lows[-min(20, len(lows)):]
-                    lowest_20 = float(min(l20))
-                    if cur_l <= lowest_20 and vol_mult >= 2.0 and lower_wick >= 38.0 and cur_c >= (cur_l + 0.45 * day_range):
-                        score = min(100.0, 50.0 + (vol_mult * 8.0) + (lower_wick * 0.4))
-                        trigger = round(cur_h + 0.05, 2)
-                        stop = round(cur_l - (0.002 * cur_l), 2)
-                        t1 = round(ema20, 2)
-                        c50 = closes[-min(50, len(closes)):]
-                        t2 = round(float(sum(c50) / max(1, len(c50))), 2)
-                        r_risk = max(trigger - stop, 0.05)
-                        rr = round((t1 - trigger) / r_risk, 1) if t1 > trigger else 1.5
-
-                        candidates.append(
-                            ExhaustionSetup(
-                                symbol=sym,
-                                ticker=ticker,
-                                as_of_date=today.isoformat(),
-                                pattern_type="WASHOUT_BOTTOM",
-                                pattern_label="Washout Capitulation Bottom",
-                                exhaustion_score=round(score, 1),
-                                current_price=round(cur_c, 2),
-                                change_pct=chg_pct,
-                                volume_surge_multiple=vol_mult,
-                                atr_extension_multiple=atr_ext,
-                                wick_percentage=lower_wick,
-                                trigger_price=trigger,
-                                stop_loss_price=stop,
-                                target_1=t1,
-                                target_1_label="20 EMA Mean Reversion",
-                                target_2=t2,
-                                target_2_label="50 DMA Target",
-                                risk_reward_ratio=max(1.0, rr),
-                                action_directive=f"Buy trigger on break above ₹{trigger:.2f} with stop at ₹{stop:.2f}.",
-                                fno_eligible=True,
-                                notes=[
-                                    f"Undercut 20-day low with {vol_mult}x volume surge",
-                                    f"{lower_wick}% lower absorption wick confirms institutional demand",
-                                    "Closed in upper half of day range"
-                                ]
+                        l20 = lows[-min(20, len(lows)):]
+                        lowest_20 = float(min(l20))
+                        if cur_l <= lowest_20 and vol_mult >= 2.0 and lower_wick >= 38.0 and cur_c >= (cur_l + 0.45 * day_range):
+                            score = min(100.0, 50.0 + (vol_mult * 8.0) + (lower_wick * 0.4))
+                            trigger = round(cur_h + 0.05, 2)
+                            stop = round(cur_l - (0.002 * cur_l), 2)
+                            t1 = round(ema20, 2)
+                            c50 = closes[-min(50, len(closes)):]
+                            t2 = round(float(sum(c50) / max(1, len(c50))), 2)
+                            r_risk = max(trigger - stop, 0.05)
+                            rr = round((t1 - trigger) / r_risk, 1) if t1 > trigger else 1.5
+                            found.append(
+                                ExhaustionSetup(
+                                    symbol=sym,
+                                    ticker=ticker,
+                                    as_of_date=today.isoformat(),
+                                    pattern_type="WASHOUT_BOTTOM",
+                                    pattern_label="Washout Capitulation Bottom",
+                                    exhaustion_score=round(score, 1),
+                                    current_price=round(cur_c, 2),
+                                    change_pct=chg_pct,
+                                    volume_surge_multiple=vol_mult,
+                                    atr_extension_multiple=atr_ext,
+                                    wick_percentage=lower_wick,
+                                    trigger_price=trigger,
+                                    stop_loss_price=stop,
+                                    target_1=t1,
+                                    target_1_label="20 EMA Mean Reversion",
+                                    target_2=t2,
+                                    target_2_label="50 DMA Target",
+                                    risk_reward_ratio=max(1.0, rr),
+                                    action_directive=f"Buy trigger on break above ₹{trigger:.2f} with stop at ₹{stop:.2f}.",
+                                    fno_eligible=True,
+                                    notes=[
+                                        f"Undercut 20-day low with {vol_mult}x volume surge",
+                                        f"{lower_wick}% lower absorption wick confirms institutional demand",
+                                        "Closed in upper half of day range"
+                                    ]
+                                )
                             )
-                        )
+                        return found
+                    except Exception as ex:
+                        logger.debug(f"Error checking exhaustion for {ticker}: {ex}")
+                        return []
 
-                except Exception as ex:
-                    logger.debug(f"Error checking exhaustion for {ticker}: {ex}")
+            batch_res = await asyncio.gather(*[_scan_one(t) for t in UNIVERSE_TICKERS], return_exceptions=True)
+            for item_res in batch_res:
+                if isinstance(item_res, list):
+                    candidates.extend(item_res)
 
             climax_c = sum(1 for c in candidates if c.pattern_type in ["CLIMAX_TOP", "EARNINGS_REACTION_FAILURE"])
             washout_c = sum(1 for c in candidates if c.pattern_type == "WASHOUT_BOTTOM")

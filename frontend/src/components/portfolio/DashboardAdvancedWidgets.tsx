@@ -424,13 +424,11 @@ export function DashboardAdvancedWidgets({
       anime.remove(satDots);
       anime({
         targets: satDots,
-        scale: [1, 1.35],
-        opacity: [0.8, 1],
-        direction: 'alternate',
-        loop: true,
-        delay: anime.stagger(200),
-        duration: 1400,
-        easing: 'easeInOutSine',
+        scale: [0.6, 1],
+        opacity: [0, 1],
+        delay: anime.stagger(80),
+        duration: 450,
+        easing: 'easeOutCubic',
       });
     }
   }, [vaultSlices, deck]);

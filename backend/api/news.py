@@ -43,7 +43,7 @@ async def get_market_news_and_suggestions(
     except Exception as e:
       logger.warning(f"News impact holdings fetch error: {e}")
 
-  analysis = news_aggregator.analyze_holding_impact(stock_holdings or [], mf_holdings or [])
+  analysis = await asyncio.to_thread(news_aggregator.analyze_holding_impact, stock_holdings or [], mf_holdings or [])
   return analysis
 
 @router.get("/holding-impact", response_model=Dict[str, Any])
@@ -62,7 +62,7 @@ async def get_holding_news_impact(
     except Exception as e:
       logger.warning(f"News holding impact fetch error: {e}")
 
-  analysis = news_aggregator.analyze_holding_impact(stock_holdings or [])
+  analysis = await asyncio.to_thread(news_aggregator.analyze_holding_impact, stock_holdings or [])
   if symbol:
     sym_upper = symbol.upper()
     impact_list = analysis.get("holding_impact_map", {}).get(sym_upper, [])

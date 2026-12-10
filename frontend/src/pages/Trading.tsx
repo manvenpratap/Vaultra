@@ -1,30 +1,50 @@
-import { useState, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { OrderForm } from '../components/trading/OrderForm';
-import { TrailingStopPanel } from '../components/trading/TrailingStopPanel';
-import { WatchlistManager } from '../components/trading/WatchlistManager';
 import { KiteTerminalWorkspace, TerminalPanelId, PANEL_META } from '../components/trading/KiteTerminalWorkspace';
 import { useQuickTrade } from '../context/QuickTradeContext';
-import { MultiChartGrid } from '../components/trading/MultiChartGrid';
-import { MarketDepthMatrix } from '../components/trading/MarketDepthMatrix';
-import { TerminalAiBriefPanel } from '../components/trading/TerminalAiBriefPanel';
 import { TickerAutocomplete } from '../components/trading/TickerAutocomplete';
 import { MarketTicker } from '../components/research/MarketTicker';
-import { GTTManager } from '../components/trading/GTTManager';
 import { EmptyState, LoadingState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { AccountAvatar } from '../components/common/AccountAvatar';
-import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
+import type { PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
-import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, triggerUpstoxPanicKill, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts, fetchPaperPositions } from '../utils/api';
+import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, triggerUpstoxPanicKill, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchPaperPositions } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { usePortfolioScope, filterByExecutionFilter, isPaperRecord } from '../context/PortfolioScopeContext';
-import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
-import { SECTION_HELP_DATA } from '../content/sectionHelpData';
-import { MobileExecutionBottomSheet, MobileExecSheetTab } from '../components/trading/MobileExecutionBottomSheet';
+import { SectionHelpButton } from '../components/common/SectionHelpModal';
+import type { MobileExecSheetTab } from '../components/trading/MobileExecutionBottomSheet';
+
+const OrderForm = lazy(() =>
+  import('../components/trading/OrderForm').then(m => ({ default: m.OrderForm })),
+);
+const TrailingStopPanel = lazy(() =>
+  import('../components/trading/TrailingStopPanel').then(m => ({ default: m.TrailingStopPanel })),
+);
+const WatchlistManager = lazy(() =>
+  import('../components/trading/WatchlistManager').then(m => ({ default: m.WatchlistManager })),
+);
+const MultiChartGrid = lazy(() =>
+  import('../components/trading/MultiChartGrid').then(m => ({ default: m.MultiChartGrid })),
+);
+const MarketDepthMatrix = lazy(() =>
+  import('../components/trading/MarketDepthMatrix').then(m => ({ default: m.MarketDepthMatrix })),
+);
+const TerminalAiBriefPanel = lazy(() =>
+  import('../components/trading/TerminalAiBriefPanel').then(m => ({ default: m.TerminalAiBriefPanel })),
+);
+const GTTManager = lazy(() =>
+  import('../components/trading/GTTManager').then(m => ({ default: m.GTTManager })),
+);
+const MobileExecutionBottomSheet = lazy(() =>
+  import('../components/trading/MobileExecutionBottomSheet').then(m => ({ default: m.MobileExecutionBottomSheet })),
+);
+const OrderPreFlightModal = lazy(() =>
+  import('../components/common/OrderPreFlightModal').then(m => ({ default: m.OrderPreFlightModal })),
+);
 import { playKillSwitchSound, playRiskAlertSound } from '../utils/soundService';
 import { ShimmerPrice } from '../components/common/ShimmerPrice';
 import {
@@ -166,8 +186,6 @@ export function Trading({ section }: TradingProps = {}) {
     return localStorage.getItem('vaultra_show_sidebar') !== 'false';
   });
 
-  const [isHelpOpen, setIsHelpOpen] = useState(false);
-
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -266,11 +284,10 @@ export function Trading({ section }: TradingProps = {}) {
   const [isSubmittingModify, setIsSubmittingModify] = useState<boolean>(false);
   const [preFlightInstruction, setPreFlightInstruction] = useState<PreFlightInstruction | null>(null);
   const [isSubmittingPreFlight, setIsSubmittingPreFlight] = useState<boolean>(false);
-  const [accountsList, setAccountsList] = useState<any[]>([]);
   const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(true);
   const [isRefreshingPositions, setIsRefreshingPositions] = useState<boolean>(true);
 
-  const { tradeExecutionFilter, setTradeExecutionFilter } = usePortfolioScope();
+  const { accounts: accountsList, tradeExecutionFilter, setTradeExecutionFilter } = usePortfolioScope();
 
   // Real-Time Positions & Lower Console State
   type LowerConsoleTab = 'positions' | 'holdings' | 'audit_log';
@@ -280,12 +297,6 @@ export function Trading({ section }: TradingProps = {}) {
   const [positions, setPositions] = useState<any[]>([]);
   const [paperPositions, setPaperPositions] = useState<any[]>([]);
   const [holdingsList, setHoldingsList] = useState<any[]>([]);
-
-  useEffect(() => {
-    fetchAccounts().then(accs => {
-      if (Array.isArray(accs)) setAccountsList(accs);
-    }).catch(() => { });
-  }, []);
 
   // Strict mutual exclusivity: Real vs Paper trades
   const activePositions = useMemo(() => {
@@ -2204,7 +2215,9 @@ export function Trading({ section }: TradingProps = {}) {
           </span>
         </div>
         <div style={{ flex: 1, minHeight: 0 }}>
-          {renderTerminalPanel(targetPanel)}
+          <Suspense fallback={<LoadingState title="Loading panel…" compact />}>
+            {renderTerminalPanel(targetPanel)}
+          </Suspense>
         </div>
       </div>
     );
@@ -2212,6 +2225,7 @@ export function Trading({ section }: TradingProps = {}) {
 
   return (
     <main className={`trading-page-shell terminal-container overflow-x-hidden w-full max-w-full mobile-active-${mobileTab}`}>
+      <Suspense fallback={<LoadingState title="Loading Trading Console…" compact />}>
       {/* Scope Ribbon (Desktop) */}
       <ScopeIndicatorBanner />
 
@@ -2450,7 +2464,7 @@ export function Trading({ section }: TradingProps = {}) {
             <h1 className="trading-hero-title v-hero-title" style={{ margin: 0 }}>
               Execution Terminal (OMS)
             </h1>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Terminal Guide" />
+            <SectionHelpButton guideKey="trading" label="Terminal Guide" />
           </div>
 
           <div className="trading-hero-actions v-hero-actions">
@@ -2509,7 +2523,7 @@ export function Trading({ section }: TradingProps = {}) {
         <div className="trading-section-header">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <h2 className="trading-section-heading">Execution Workspace &amp; Depth</h2>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
+            <SectionHelpButton guideKey="trading" />
           </div>
         </div>
 
@@ -3315,19 +3329,16 @@ export function Trading({ section }: TradingProps = {}) {
         document.body
       )}
       {/* Universal Pre-Flight Instruction Verification Modal */}
-      <OrderPreFlightModal
-        isOpen={Boolean(preFlightInstruction)}
-        instruction={preFlightInstruction}
-        isSubmitting={isSubmittingPreFlight}
-        onConfirm={handleConfirmPreFlight}
-        onCancel={() => setPreFlightInstruction(null)}
-      />
-      {/* Section Documentation & Methodology Help Modal */}
-      <SectionHelpModal
-        isOpen={isHelpOpen}
-        onClose={() => setIsHelpOpen(false)}
-        content={SECTION_HELP_DATA.trading}
-      />
+      {Boolean(preFlightInstruction) && (
+        <OrderPreFlightModal
+          isOpen={true}
+          instruction={preFlightInstruction}
+          isSubmitting={isSubmittingPreFlight}
+          onConfirm={handleConfirmPreFlight}
+          onCancel={() => setPreFlightInstruction(null)}
+        />
+      )}
+      </Suspense>
     </main>
   );
 }

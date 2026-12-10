@@ -263,7 +263,7 @@ async def get_mf_overlap(request: Request, account_id: Optional[str] = None, ref
     )
 
     engine = MFOverlapEngine()
-    return engine.analyze_overlap(mf_holdings, holdings, sips=sips)
+    return await asyncio.to_thread(engine.analyze_overlap, mf_holdings, holdings, sips)
 
 @router.post("/risk/simulate-stress-test")
 async def simulate_stress_test(req: SimulateStressTestRequest, request: Request):
@@ -280,10 +280,11 @@ async def simulate_stress_test(req: SimulateStressTestRequest, request: Request)
         pm.get_consolidated_sips(req.account_id, force_refresh=False),
     )
     overlap_engine = MFOverlapEngine()
-    overlap_res = overlap_engine.analyze_overlap(mf_holdings, holdings, sips=sips)
+    overlap_res = await asyncio.to_thread(overlap_engine.analyze_overlap, mf_holdings, holdings, sips)
 
     stress_engine = PortfolioStressEngine()
-    return stress_engine.simulate_stress_test(
+    return await asyncio.to_thread(
+        stress_engine.simulate_stress_test,
         unified_sectors=overlap_res.get("unified_sectors", []),
         market_cap_distribution=overlap_res.get("market_cap_distribution", {}),
         combined_portfolio_total=overlap_res.get("combined_portfolio_total", 0.0),
@@ -291,7 +292,7 @@ async def simulate_stress_test(req: SimulateStressTestRequest, request: Request)
         total_mf_value=overlap_res.get("total_mf_value", 0.0),
         selected_scenario_id=req.scenario_id,
         shock_multiplier=req.shock_multiplier,
-        custom_market_shock_pct=req.custom_market_shock_pct
+        custom_market_shock_pct=req.custom_market_shock_pct,
     )
 
 @router.get("/analyzer")
@@ -914,22 +915,36 @@ async def _execute_markov_trajectory(
     if portfolio_beta is not None:
         resolved_beta = float(portfolio_beta)
         beta_source = "custom_input"
+        regime_payload = await engine.get_regime_analysis(
+            lookback_years=lookback_years,
+            force_refresh=force_refresh,
+            include_internal=True,
+        )
     elif rm is not None and hasattr(rm, "get_portfolio_beta"):
         resolved_beta = float(rm.get_portfolio_beta(holdings, mf_holdings))
         beta_source = "risk_manager"
+        regime_payload = await engine.get_regime_analysis(
+            lookback_years=lookback_years,
+            force_refresh=force_refresh,
+            include_internal=True,
+        )
     elif rm is not None and getattr(rm, "portfolio_beta", None) is not None:
         resolved_beta = float(getattr(rm, "portfolio_beta"))
         beta_source = "risk_manager"
-    else:
-        resolved_beta, beta_source, beta_details = await engine.compute_empirical_portfolio_beta(
-            holdings, mf_holdings
+        regime_payload = await engine.get_regime_analysis(
+            lookback_years=lookback_years,
+            force_refresh=force_refresh,
+            include_internal=True,
         )
-
-    regime_payload = await engine.get_regime_analysis(
-        lookback_years=lookback_years,
-        force_refresh=force_refresh,
-        include_internal=True,
-    )
+    else:
+        (resolved_beta, beta_source, beta_details), regime_payload = await asyncio.gather(
+            engine.compute_empirical_portfolio_beta(holdings, mf_holdings),
+            engine.get_regime_analysis(
+                lookback_years=lookback_years,
+                force_refresh=force_refresh,
+                include_internal=True,
+            ),
+        )
     if regime_payload.get("status") != "ok":
         return regime_payload
 

@@ -38,6 +38,13 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     logger.info("Starting Vaultra API...")
 
+    # Raise AnyIO worker thread cap so concurrent endpoints never queue on the 40-thread default
+    try:
+        from anyio import to_thread
+        to_thread.current_default_thread_limiter().total_tokens = 128
+    except Exception:
+        pass
+
     # Initialize Core Services
     state_db.init_db()
     token_manager = TokenManager()
@@ -136,7 +143,7 @@ async def add_server_timing_header(request: Request, call_next):
     return response
 
 
-app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=4)
 
 app.add_middleware(
     CORSMiddleware,
@@ -146,7 +153,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+_LAN_IP_CACHE: tuple[float, str] = (0.0, "127.0.0.1")
+
+
 def get_lan_ip() -> str:
+    global _LAN_IP_CACHE
+    now = _time.monotonic()
+    if _LAN_IP_CACHE[0] > 0 and (now - _LAN_IP_CACHE[0]) < 60.0:
+        return _LAN_IP_CACHE[1]
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect(('10.255.255.255', 1))
@@ -155,6 +169,7 @@ def get_lan_ip() -> str:
         ip = '127.0.0.1'
     finally:
         s.close()
+    _LAN_IP_CACHE = (now, ip)
     return ip
 
 app.include_router(api_router)
@@ -213,9 +228,26 @@ async def server_info():
     }
 
 
+_DIAG_CACHE: tuple[float, dict | None] = (0.0, None)
+_DIAG_LOCK = asyncio.Lock()
+
+
 @app.get("/api/system/diagnostics")
-async def get_system_diagnostics():
+async def get_system_diagnostics(force_refresh: bool = False):
     """Live system-wide SOC & NOC health, process, daemon, security, database, broker, and feed diagnostics."""
+    global _DIAG_CACHE
+    now_mono = _time.monotonic()
+    if not force_refresh and _DIAG_CACHE[1] is not None and (now_mono - _DIAG_CACHE[0]) < 20.0:
+        return _DIAG_CACHE[1]
+    async with _DIAG_LOCK:
+        now_mono = _time.monotonic()
+        if not force_refresh and _DIAG_CACHE[1] is not None and (now_mono - _DIAG_CACHE[0]) < 20.0:
+            return _DIAG_CACHE[1]
+        return await _compute_system_diagnostics()
+
+
+async def _compute_system_diagnostics():
+    global _DIAG_CACHE
     import asyncio
     import datetime
     import os
@@ -672,7 +704,7 @@ async def get_system_diagnostics():
     has_critical = any(i["severity"] == "critical" for i in incidents)
     overall_status = "down" if ok_channels == 0 else ("degraded" if (has_critical or ok_channels < len(channels) or len(incidents) > 0) else "healthy")
 
-    return {
+    payload = {
         "status": overall_status,
         "checked_at": datetime.datetime.now().isoformat(),
         "total_probe_ms": round((time.perf_counter() - t_start) * 1000, 1),
@@ -685,3 +717,5 @@ async def get_system_diagnostics():
         "channels": channels,
         "incidents": incidents,
     }
+    _DIAG_CACHE = (_time.monotonic(), payload)
+    return payload

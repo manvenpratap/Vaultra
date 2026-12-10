@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 export interface QuickTradeParams {
   symbol?: string;
@@ -30,8 +30,13 @@ export function QuickTradeProvider({ children }: { children: React.ReactNode }) 
     setIsOpen(false);
   }, []);
 
+  const value = useMemo(
+    () => ({ isOpen, params, openQuickTrade, closeQuickTrade }),
+    [isOpen, params, openQuickTrade, closeQuickTrade]
+  );
+
   return (
-    <QuickTradeContext.Provider value={{ isOpen, params, openQuickTrade, closeQuickTrade }}>
+    <QuickTradeContext.Provider value={value}>
       {children}
     </QuickTradeContext.Provider>
   );
