@@ -108,8 +108,9 @@ export function MobileExecutionBottomSheet({
   // Filter positions and orders by REAL vs PAPER
   const activePositions = positions.filter(p => tradeExecutionFilter === 'PAPER' ? p.is_paper : !p.is_paper);
   const activeLogs = executionLogs.filter(log => tradeExecutionFilter === 'PAPER' ? log.is_paper : !log.is_paper);
+  const todayLogs = activeLogs.filter(log => log.isToday !== false);
 
-  const filteredLogs = activeLogs.filter(log => {
+  const filteredLogs = todayLogs.filter(log => {
     const st = (log.status || '').toUpperCase();
     if (orderBookFilter === 'OPEN') return st === 'OPEN' || st === 'TRIGGER_PENDING' || st === 'PENDING';
     if (orderBookFilter === 'COMPLETED') return st === 'COMPLETE' || st === 'FILLED' || st === 'EXECUTED';
@@ -191,7 +192,7 @@ export function MobileExecutionBottomSheet({
             <BookOpen size={13} />
             <span>Order Book</span>
             <span className="mobile-sheet-badge">
-              {activeLogs.length}
+              {todayLogs.length}
             </span>
           </button>
 

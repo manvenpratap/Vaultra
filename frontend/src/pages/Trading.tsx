@@ -203,6 +203,10 @@ export function Trading({ section }: TradingProps = {}) {
   });
 
   useEffect(() => {
+    if (section === 'audit_log') {
+      setActiveLowerTab('audit_log');
+      return;
+    }
     if (section) return;
     const pathTab = location.pathname.replace('/trading/', '') as DockTab;
     const effectiveTab = (['order_form', 'trailing_stop', 'gtt', 'market_depth', 'audit_log'].includes(pathTab) ? pathTab : urlTab);
@@ -270,7 +274,9 @@ export function Trading({ section }: TradingProps = {}) {
 
   // Real-Time Positions & Lower Console State
   type LowerConsoleTab = 'positions' | 'holdings' | 'audit_log';
-  const [activeLowerTab, setActiveLowerTab] = useState<LowerConsoleTab>('positions');
+  const [activeLowerTab, setActiveLowerTab] = useState<LowerConsoleTab>(
+    section === 'audit_log' ? 'audit_log' : 'positions'
+  );
   const [positions, setPositions] = useState<any[]>([]);
   const [paperPositions, setPaperPositions] = useState<any[]>([]);
   const [holdingsList, setHoldingsList] = useState<any[]>([]);
@@ -1621,8 +1627,9 @@ export function Trading({ section }: TradingProps = {}) {
   const renderPositionsAndAuditDock = () => {
     const totalPnl = activePositions.reduce((sum, p) => sum + (p.pnl || p.total_pnl || 0), 0);
     const totalInvested = activePositions.reduce((sum, p) => sum + ((p.avgPrice || p.avg_price || 0) * (p.qty || p.total_qty || 0)), 0);
-    const realOrdersCount = filterByExecutionFilter(executionLogs, 'REAL').length;
-    const paperOrdersCount = filterByExecutionFilter(executionLogs, 'PAPER').length;
+    const todayAllLogs = executionLogs.filter(o => o.isToday !== false);
+    const realOrdersCount = filterByExecutionFilter(todayAllLogs, 'REAL').length;
+    const paperOrdersCount = filterByExecutionFilter(todayAllLogs, 'PAPER').length;
 
     return (
       <div id="terminal-positions-and-orders" className="dock-card terminal-pane-positions">
@@ -1652,7 +1659,7 @@ export function Trading({ section }: TradingProps = {}) {
               onClick={() => setActiveLowerTab('audit_log')}
             >
               <BookOpen size={14} /> {tradeExecutionFilter === 'PAPER' ? 'Paper Order Book' : 'Order Book & Blotter'}
-              <span className="dock-badge-count mono">{activeExecutionLogs.length}</span>
+              <span className="dock-badge-count mono">{todayExecutionLogs.length}</span>
             </button>
           </div>
 

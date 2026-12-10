@@ -267,6 +267,34 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     a_page.keyboard.press("Escape")
                     assert_no_critical_errors(a_page)
                     a_ctx.close()
+                    # Verify Order Book count badges only count today's orders (excluding historical)
+                    now_iso = time.strftime("%Y-%m-%dT%H:%M:%S")
+                    old_iso = "2024-01-15T10:00:00"
+                    t_ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+                    t_page = t_ctx.new_page()
+                    t_page.route("**/api/portfolio/**", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
+                    t_page.route("**/api/accounts/", lambda route: route.fulfill(status=200, content_type="application/json", body='[{"account_id":"acc1","user_id":"ZT01","broker":"zerodha","label":"MainVault","is_authenticated":true}]'))
+                    t_page.route(
+                        "**/api/orders*",
+                        lambda route: route.fulfill(
+                            status=200,
+                            content_type="application/json",
+                            body=f'[{{"order_id":"o1","tradingsymbol":"INFY","transaction_type":"BUY","quantity":5,"price":1500,"status":"COMPLETE","order_timestamp":"{now_iso}","broker":"zerodha","account_id":"acc1"}},{{"order_id":"o2","tradingsymbol":"TCS","transaction_type":"BUY","quantity":2,"price":3800,"status":"COMPLETE","order_timestamp":"{old_iso}","broker":"zerodha","account_id":"acc1"}},{{"order_id":"o3","tradingsymbol":"SBIN","transaction_type":"SELL","quantity":10,"price":800,"status":"CANCELLED","order_timestamp":"{old_iso}","broker":"zerodha","account_id":"acc1"}}]',
+                        ),
+                    )
+                    t_page.goto(f"{base_url}/trading/audit_log", wait_until="domcontentloaded", timeout=20000)
+                    t_page.wait_for_selector(".dock-tab-btn.audit .dock-badge-count", timeout=10000)
+                    t_page.wait_for_function(
+                        "() => document.querySelector('.order-book-pills')?.innerText.includes('2')",
+                        timeout=5000,
+                    )
+                    self.assertEqual(t_page.locator(".dock-tab-btn.audit .dock-badge-count").inner_text().strip(), "1")
+                    self.assertEqual(t_page.locator(".trade-mode-toggle-btn.real .mode-count-pill").inner_text().strip(), "1")
+                    pill_counts = [el.inner_text().strip() for el in t_page.locator(".order-book-pills .order-book-pill-count").all()]
+                    # All Orders (Today)=1, Open=0, Executed Today=1, Cancelled=0, Historical=2
+                    self.assertEqual(pill_counts, ["1", "0", "1", "0", "2"])
+                    assert_no_critical_errors(t_page)
+                    t_ctx.close()
                 finally:
                     browser.close()
         finally:
