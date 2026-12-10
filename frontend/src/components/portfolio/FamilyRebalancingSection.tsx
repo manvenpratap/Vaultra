@@ -1454,7 +1454,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                 <span>Ann. Vol: <strong>{quantOptData.portfolio_vol_annual_pct}%</strong> · Daily CVaR95: <strong>{quantOptData.cvar_95_daily_pct}%</strong></span>
               </div>
             )}
-            <table className="rebalance-table">
+            <table className="rebalance-table mobile-card-table">
               <thead>
                 <tr>
                   <th>SYMBOL</th>
@@ -1469,13 +1469,13 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                 {quantOptData.comparison.map((c: any) => (
                   <tr key={c.symbol}>
                     <td className="mono font-bold">{c.symbol}</td>
-                    <td className="mono">{c.current_weight_pct}%</td>
-                    <td className="mono text-cyan">{c.optimal_weight_pct}%</td>
-                    <td className={`mono ${c.delta_pct > 0 ? 'profit' : c.delta_pct < 0 ? 'loss' : ''}`}>
+                    <td className="mono" data-label="Current Weight">{c.current_weight_pct}%</td>
+                    <td className="mono text-cyan" data-label={`Optimal (${quantOptData.method?.toUpperCase() || quantOptMethod.toUpperCase()})`}>{c.optimal_weight_pct}%</td>
+                    <td className={`mono ${c.delta_pct > 0 ? 'profit' : c.delta_pct < 0 ? 'loss' : ''}`} data-label="Delta">
                       {c.delta_pct > 0 ? `+${c.delta_pct}%` : `${c.delta_pct}%`}
                     </td>
-                    <td className="mono">{c.risk_contribution_pct}%</td>
-                    <td className="mono" style={{ color: 'var(--accent-amber)' }}>
+                    <td className="mono" data-label="Risk Contrib.">{c.risk_contribution_pct}%</td>
+                    <td className="mono" data-label="Var. Drag (-½σ²)" style={{ color: 'var(--accent-amber)' }}>
                       {c.variance_drag_pct !== undefined ? `-${c.variance_drag_pct}%/yr` : '—'}
                     </td>
                   </tr>

@@ -776,7 +776,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                                   </div>
                                   {filteredRows.length > 0 ? (
                                     <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
-                                      <table className="audit-mini-table mono">
+                                      <table className="audit-mini-table mono mobile-card-table">
                                         <thead>
                                           <tr>
                                             <th>Symbol</th>
@@ -800,14 +800,14 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                                             return (
                                               <tr key={`${s.kind}-${s.symbol}`}>
                                                 <td className="sym">{s.symbol}</td>
-                                                <td>
+                                                <td data-label="Scope">
                                                   <span style={{ fontSize: '9.5px', fontWeight: 700, color: badgeColor }}>
                                                     {badgeLabel}
                                                   </span>
                                                 </td>
-                                                <td className="num">{s.mf_weight.toFixed(1)}%</td>
-                                                <td className="num">{s.etf_weight.toFixed(1)}%</td>
-                                                <td className="num" style={{ color: s.kind === 'shared' && Math.abs(diff) <= 3 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                                                <td className="num" data-label="MF %">{s.mf_weight.toFixed(1)}%</td>
+                                                <td className="num" data-label="ETF %">{s.etf_weight.toFixed(1)}%</td>
+                                                <td className="num" data-label="Diff" style={{ color: s.kind === 'shared' && Math.abs(diff) <= 3 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
                                                   {diff >= 0 ? '+' : ''}{diff.toFixed(1)}%
                                                 </td>
                                               </tr>
@@ -828,7 +828,7 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                             <div className="audit-subcard-title">
                               Sector Weight Comparison (Cosine {od.sector_cosine_pct}%)
                             </div>
-                            <table className="audit-mini-table mono">
+                            <table className="audit-mini-table mono mobile-card-table">
                               <thead>
                                 <tr>
                                   <th>Sector</th>
@@ -840,8 +840,8 @@ export const SmartSIPSweepModal: React.FC<SmartSIPSweepModalProps> = ({
                                 {sectorKeys.slice(0, 6).map(sec => (
                                   <tr key={sec}>
                                     <td>{sec}</td>
-                                    <td className="num">{(od.mf_sectors?.[sec] || 0).toFixed(1)}%</td>
-                                    <td className="num">{(od.etf_sectors?.[sec] || 0).toFixed(1)}%</td>
+                                    <td className="num" data-label="MF %">{(od.mf_sectors?.[sec] || 0).toFixed(1)}%</td>
+                                    <td className="num" data-label="ETF %">{(od.etf_sectors?.[sec] || 0).toFixed(1)}%</td>
                                   </tr>
                                 ))}
                               </tbody>

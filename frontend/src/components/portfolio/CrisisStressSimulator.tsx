@@ -574,7 +574,7 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
           </div>
 
           <div className="comparison-table-wrapper">
-            <table className="comparison-table">
+            <table className="comparison-table mobile-card-table">
               <thead>
                 <tr>
                   <th>Historical Crisis</th>
@@ -595,11 +595,11 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
                     style={{ cursor: 'pointer' }}
                   >
                     <td className="strong">{c.name}</td>
-                    <td className="text-muted text-xs">{c.date_range}</td>
-                    <td className="mono text-red">{c.broad_market_shock_pct}%</td>
-                    <td className="mono text-red strong">{c.portfolio_simulated_loss_pct}%</td>
-                    <td className="mono text-red">{formatCurrency(c.portfolio_simulated_loss_rupee)}</td>
-                    <td>
+                    <td className="text-muted text-xs" data-label="Period">{c.date_range}</td>
+                    <td className="mono text-red" data-label="Nifty Drop">{c.broad_market_shock_pct}%</td>
+                    <td className="mono text-red strong" data-label="Portfolio DD">{c.portfolio_simulated_loss_pct}%</td>
+                    <td className="mono text-red" data-label="Capital Loss">{formatCurrency(c.portfolio_simulated_loss_rupee)}</td>
+                    <td data-label="Resilience">
                       <span className={`status-pill-small ${
                         c.resilience_rating === 'CRITICAL_VULNERABILITY' ? 'red' :
                         c.resilience_rating === 'ELEVATED_RISK' ? 'amber' :
@@ -608,7 +608,7 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
                         {c.resilience_rating.replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="mono text-cyan">{c.recovery_months} mo</td>
+                    <td className="mono text-cyan" data-label="Recovery">{c.recovery_months} mo</td>
                   </tr>
                 ))}
               </tbody>
@@ -628,7 +628,7 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
           </div>
 
           <div className="stress-sectors-table-wrapper">
-            <table className="stress-sectors-table">
+            <table className="stress-sectors-table mobile-card-table">
               <thead>
                 <tr>
                   <th>Sector</th>
@@ -645,17 +645,17 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
                   return (
                     <tr key={sec.sector}>
                       <td className="strong">{sec.sector}</td>
-                      <td className="mono">
+                      <td className="mono" data-label="Pre-Shock Value">
                         {formatCurrency(sec.initial_value)} ({sec.initial_weight_pct}%)
                       </td>
-                      <td className={`mono ${isGain ? 'text-green' : 'text-red'} strong`}>
+                      <td className={`mono ${isGain ? 'text-green' : 'text-red'} strong`} data-label="Sector Shock %">
                         {isGain ? `+${sec.simulated_shock_pct}%` : `${sec.simulated_shock_pct}%`}
                       </td>
-                      <td className={`mono ${isGain ? 'text-green' : 'text-red'} strong`}>
+                      <td className={`mono ${isGain ? 'text-green' : 'text-red'} strong`} data-label="Net Capital Impact">
                         {formatCurrency(sec.simulated_pnl_rupee)}
                       </td>
-                      <td className="mono">{formatCurrency(sec.post_shock_value)}</td>
-                      <td className="text-xs text-muted mono">
+                      <td className="mono" data-label="Post-Shock Value">{formatCurrency(sec.post_shock_value)}</td>
+                      <td className="text-xs text-muted mono mobile-span-full" data-label="Demat vs MF Split">
                         Demat: {formatCurrency(sec.direct_loss)} | MF: {formatCurrency(sec.mf_loss)}
                       </td>
                     </tr>

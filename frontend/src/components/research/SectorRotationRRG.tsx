@@ -977,7 +977,7 @@ export function SectorRotationRRG() {
         hideLabel="Hide Table"
       >
         <div className="rrg-table-wrapper">
-          <table className="rrg-table">
+          <table className="rrg-table mobile-card-table">
             <thead>
               <tr>
                 <th>Sector Index</th>
@@ -999,25 +999,25 @@ export function SectorRotationRRG() {
                     <strong>{sec.label}</strong>
                     <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{sec.ticker}</div>
                   </td>
-                  <td>
+                  <td data-label="Group">
                     <span style={{ textTransform: 'capitalize', color: 'var(--text-secondary)' }}>{sec.group}</span>
                   </td>
-                  <td>
+                  <td data-label="Quadrant">
                     <span className={`badge-quadrant ${sec.quadrant.toLowerCase()}`}>{sec.quadrant}</span>
                   </td>
-                  <td>₹{sec.current_price.toLocaleString('en-IN')}</td>
-                  <td style={{ color: sec.change_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 600 }}>
+                  <td data-label="LTP (₹)">₹{sec.current_price.toLocaleString('en-IN')}</td>
+                  <td data-label="1D Chg" style={{ color: sec.change_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 600 }}>
                     {sec.change_pct >= 0 ? '+' : ''}{sec.change_pct}%
                   </td>
-                  <td><strong>{sec.rs_ratio}</strong></td>
-                  <td><strong>{sec.rs_momentum}</strong></td>
-                  <td style={{ color: sec.dma50_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                  <td data-label="RS-Ratio"><strong>{sec.rs_ratio}</strong></td>
+                  <td data-label="RS-Momentum"><strong>{sec.rs_momentum}</strong></td>
+                  <td data-label="vs 50-DMA" style={{ color: sec.dma50_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                     {sec.dma50_distance_pct >= 0 ? '+' : ''}{sec.dma50_distance_pct}%
                   </td>
-                  <td style={{ color: sec.dma200_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                  <td data-label="vs 200-DMA" style={{ color: sec.dma200_distance_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                     {sec.dma200_distance_pct >= 0 ? '+' : ''}{sec.dma200_distance_pct}%
                   </td>
-                  <td>{sec.weeks_in_quadrant} weeks</td>
+                  <td data-label="Weeks Held">{sec.weeks_in_quadrant} weeks</td>
                 </tr>
               ))}
             </tbody>

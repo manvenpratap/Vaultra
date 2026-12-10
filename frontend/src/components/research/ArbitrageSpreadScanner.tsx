@@ -556,7 +556,7 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
 
       {/* Opportunities Table */}
       <div className="arb-table-wrapper table-responsive">
-        <table className="arb-table">
+        <table className="arb-table mobile-card-table">
           <thead>
             <tr>
               <th>Security</th>
@@ -593,16 +593,16 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                       )}
                     </div>
                   </td>
-                  <td className="mono" style={{ textAlign: 'right', fontWeight: 700 }}>
+                  <td className="mono" data-label="Spot LTP" style={{ textAlign: 'right', fontWeight: 700 }}>
                     ₹{opp.spot_ltp?.toFixed(2)}
                   </td>
-                  <td>
+                  <td data-label="Zerodha vs Upstox">
                     <div className="mono" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                       <div>Kite: ₹{opp.zerodha_ltp?.toFixed(2)}</div>
                       <div>Upstox: ₹{opp.upstox_ltp?.toFixed(2)}</div>
                     </div>
                   </td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td data-label="Inter-Broker Spread" style={{ textAlign: 'right' }}>
                     <div className="mono bold" style={{ color: opp.inter_broker_spread_pct >= 0.05 ? 'var(--profit-green)' : 'var(--text-primary)' }}>
                       {opp.inter_broker_spread_pct}%
                     </div>
@@ -610,16 +610,16 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                       ₹{opp.inter_broker_spread_inr?.toFixed(2)} diff
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Near-Month FUT">
                     <div className="mono" style={{ fontSize: '12px' }}>
                       <strong>{opp.futures_symbol}</strong>
                       <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>₹{opp.futures_ltp?.toFixed(2)}</div>
                     </div>
                   </td>
-                  <td className="mono" style={{ textAlign: 'right', fontWeight: 700, color: opp.basis_points > 0 ? 'var(--profit-green)' : 'var(--text-primary)' }}>
+                  <td className="mono" data-label="Basis (Pts)" style={{ textAlign: 'right', fontWeight: 700, color: opp.basis_points > 0 ? 'var(--profit-green)' : 'var(--text-primary)' }}>
                     +{opp.basis_points?.toFixed(2)}
                   </td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td data-label="Net Carry Yield" style={{ textAlign: 'right' }}>
                     <div className="mono bold" style={{ fontSize: '13px', color: opp.net_annualized_yield_pct >= 6.0 ? 'var(--profit-green)' : 'var(--text-primary)' }}>
                       {opp.net_annualized_yield_pct}% p.a.
                     </div>
@@ -627,7 +627,7 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                       gross: {opp.gross_annualized_yield_pct}%
                     </span>
                   </td>
-                  <td>
+                  <td className="mobile-span-full" data-label="Status & Action">
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                       <span className={opp.status === 'ACTIONABLE' ? 'arb-badge-actionable' : 'arb-badge-watchlist'}>
                         {opp.status}
@@ -637,7 +637,7 @@ export function ArbitrageSpreadScanner({ accountId: propAccountId }: ArbitrageSp
                       </span>
                     </div>
                   </td>
-                  <td style={{ textAlign: 'center' }}>
+                  <td className="mobile-span-full" style={{ textAlign: 'center' }}>
                     <button
                       className="btn"
                       onClick={() => handleOpenExecution(opp, opp.is_covered_demat ? 'CASH_AND_CARRY' : (opp.inter_broker_spread_pct >= 0.08 ? 'INTER_BROKER' : 'CASH_AND_CARRY'))}

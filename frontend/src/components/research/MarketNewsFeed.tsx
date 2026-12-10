@@ -267,7 +267,7 @@ export function MarketNewsFeed() {
           </div>
 
           <div className="rebalance-signals-table-wrap">
-            <table className="rebalance-signals-table">
+            <table className="rebalance-signals-table mobile-card-table">
               <thead>
                 <tr>
                   <th>Symbol</th>
@@ -293,15 +293,15 @@ export function MarketNewsFeed() {
                           )}
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Signal">
                         <span className={`badge ${getSignalBadgeClass(sug.action)}`} style={{ fontSize: '10px', whiteSpace: 'nowrap' }}>
                           {sug.action.replace(/_/g, ' ')} ({sug.rebalance_pct > 0 ? '+' : ''}{sug.rebalance_pct}%)
                         </span>
                       </td>
-                      <td className="mono" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
+                      <td className="mono" data-label="Confidence" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
                         {sug.confidence ?? '-'}%
                       </td>
-                      <td>
+                      <td className="mobile-span-full" data-label="AI Reasoning">
                         <div className="rebalance-reason">{sug.reasoning}</div>
                         {sug.news_title && (
                           <div className="rebalance-catalyst-title">
@@ -309,10 +309,10 @@ export function MarketNewsFeed() {
                           </div>
                         )}
                       </td>
-                      <td className="num mono" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                      <td className="num mono" data-label="Rec. Amount" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                         {sug.suggested_amount > 0 ? formatCurrency(sug.suggested_amount) : '-'}
                       </td>
-                      <td className="act">
+                      <td className="act mobile-span-full">
                         {isHold ? (
                           <span className="rebalance-hold-label">Hold</span>
                         ) : (

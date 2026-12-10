@@ -1019,7 +1019,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
         </>
       ) : viewMode === 'table' ? (
         <div className="smc-table-wrapper">
-          <table className="smc-table">
+          <table className="smc-table mobile-card-table">
             <thead>
               <tr>
                 {[
@@ -1052,31 +1052,31 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
                 return (
                   <tr key={setup.id} onClick={() => setPreviewSetup(setup)} style={{ cursor: 'pointer' }}>
                     <td className="font-bold">{setup.symbol}</td>
-                    <td>
+                    <td data-label="Setup Type">
                       <span className="smc-type-pill">
                         {setup.setup_type === 'ORDER_BLOCK' ? 'OB' : setup.setup_type === 'SWEEP' ? 'SWEEP' : 'FVG'}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Direction">
                       <span className={`smc-dir-pill ${isBull ? 'bull' : 'bear'}`}>
                         {isBull ? 'BULLISH DEMAND' : 'BEARISH SUPPLY'}
                       </span>
                     </td>
-                    <td className="font-mono">
+                    <td className="font-mono" data-label="Zone Bounds">
                       {formatCurrency(setup.zone_low)} - {formatCurrency(setup.zone_high)}
                     </td>
-                    <td className="font-mono">{formatCurrency(setup.last_price)}</td>
-                    <td className={`font-mono ${Math.abs(setup.distance_pct) <= 1.0 ? 'text-amber' : ''}`}>
+                    <td className="font-mono" data-label="Last Price">{formatCurrency(setup.last_price)}</td>
+                    <td className={`font-mono ${Math.abs(setup.distance_pct) <= 1.0 ? 'text-amber' : ''}`} data-label="Distance">
                       {setup.distance_pct > 0 ? `+${setup.distance_pct}%` : `${setup.distance_pct}%`}
                     </td>
-                    <td className="font-mono text-muted">
+                    <td className="font-mono text-muted" data-label="Vol / Displ">
                       {setup.volume_ratio}x | {setup.displacement_ratio}x
                     </td>
-                    <td className="font-mono font-bold text-emerald">{setup.score.toFixed(0)}</td>
-                    <td>
+                    <td className="font-mono font-bold text-emerald" data-label="Score">{setup.score.toFixed(0)}</td>
+                    <td data-label="Status">
                       <span className="smc-status-pill">{setup.status}</span>
                     </td>
-                    <td className="text-right">
+                    <td className="text-right mobile-span-full">
                       <div className="smc-table-actions">
                         <button
                           className="smc-table-btn"

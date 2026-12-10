@@ -512,7 +512,7 @@ export function EventCalendarWidget() {
         </div>
 
         <div style={{ overflowX: 'auto' }}>
-          <table className="event-table">
+          <table className="event-table mobile-card-table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -528,19 +528,19 @@ export function EventCalendarWidget() {
                 eventsPagination.paginatedItems.map((ev, idx) => (
                   <tr key={idx}>
                     <td className="font-mono" style={{ whiteSpace: 'nowrap' }}>{ev.date}</td>
-                    <td style={{ fontWeight: 600 }}>{ev.title}</td>
-                    <td>
+                    <td className="mobile-span-full" data-label="Event / Release" style={{ fontWeight: 600 }}>{ev.title}</td>
+                    <td data-label="Category">
                       <span className="alpha-sector-pill">{ev.category}</span>
                     </td>
-                    <td>
+                    <td data-label="Impact">
                       <span className={`impact-badge impact-${ev.impact.toLowerCase()}`}>
                         {ev.impact}
                       </span>
                     </td>
-                    <td className="font-mono" style={{ color: 'var(--accent-cyan)' }}>
+                    <td className="font-mono" data-label="Days Remaining" style={{ color: 'var(--accent-cyan)' }}>
                       {ev.days_remaining === 0 ? 'Today' : `${ev.days_remaining}d`}
                     </td>
-                    <td style={{ color: 'var(--text-muted)' }}>{ev.directive}</td>
+                    <td className="mobile-span-full" data-label="Guidance" style={{ color: 'var(--text-muted)' }}>{ev.directive}</td>
                   </tr>
                 ))
               ) : (

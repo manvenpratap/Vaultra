@@ -2293,7 +2293,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
 
               {showInferredLeaderboard && (
                 <div className="inferred-leaderboard-wrap">
-                  <table className="inferred-leaderboard-table">
+                  <table className="inferred-leaderboard-table mobile-card-table">
                     <thead>
                       <tr>
                         <th onClick={() => handleLeadSort('rank')} className="sortable">
@@ -2363,27 +2363,28 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                       {leaderboardPagination.paginatedItems.map((item) => (
                         <tr key={item.strategy_id} className={item.rank === 1 ? 'champion-row' : ''}>
                           <td>
-                            <span className={`rank-pill ${item.rank === 1 ? 'rank-gold' : ''}`}>
-                              #{item.rank}
-                            </span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <span className={`rank-pill ${item.rank === 1 ? 'rank-gold' : ''}`}>
+                                #{item.rank}
+                              </span>
+                              <strong>{item.strategy_name}</strong>
+                              {item.rank === 1 && <span className="champion-badge">CHAMPION</span>}
+                            </div>
                           </td>
-                          <td>
-                            <strong>{item.strategy_name}</strong>
-                            {item.rank === 1 && <span className="champion-badge">CHAMPION</span>}
-                          </td>
-                          <td><span className="category-pill">{item.category}</span></td>
-                          <td className="mono font-bold text-cyan">{item.inference_score}</td>
-                          <td className="mono text-emerald">{item.probability_of_profit}%</td>
-                          <td className="mono">{item.calmar_ratio}</td>
-                          <td className="mono">{item.sharpe_ratio}</td>
-                          <td className="mono">{item.win_rate}%</td>
-                          <td className="mono">{item.total_trades}</td>
-                          <td>
+                          <td data-label="Strategy"><strong>{item.strategy_name}</strong></td>
+                          <td data-label="Category"><span className="category-pill">{item.category}</span></td>
+                          <td className="mono font-bold text-cyan" data-label="Inference Score">{item.inference_score}</td>
+                          <td className="mono text-emerald" data-label="Prob. of Profit">{item.probability_of_profit}%</td>
+                          <td className="mono" data-label="Calmar">{item.calmar_ratio}</td>
+                          <td className="mono" data-label="Sharpe">{item.sharpe_ratio}</td>
+                          <td className="mono" data-label="Win Rate">{item.win_rate}%</td>
+                          <td className="mono" data-label="Trades">{item.total_trades}</td>
+                          <td data-label="WFE Robustness">
                             <span className={`wfe-pill ${item.robustness.toLowerCase()}`}>
                               {item.wfe_ratio}% ({item.robustness})
                             </span>
                           </td>
-                          <td>
+                          <td className="mobile-span-full">
                             <button
                               type="button"
                               className="btn-select-model"

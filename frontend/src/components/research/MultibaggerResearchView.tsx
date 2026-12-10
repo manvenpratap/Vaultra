@@ -752,7 +752,7 @@ export function MultibaggerResearchView() {
             <p className="text-muted" style={{ fontSize: '13px' }}>No connected equity holdings found to audit.</p>
           ) : (
             <div className="mb-table-wrap">
-              <table className="mb-table">
+              <table className="mb-table mobile-card-table">
                 <thead>
                   <tr>
                     <th>Stock</th>
@@ -784,8 +784,8 @@ export function MultibaggerResearchView() {
                           </div>
                         </div>
                       </td>
-                      <td className="right-align mono">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
-                      <td className="right-align mono">
+                      <td className="right-align mono" data-label="CMP">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
+                      <td className="right-align mono" data-label="Score (/80)">
                         <span className="mb-score-cell">
                           <span className="mb-score-track">
                             <span
@@ -799,10 +799,10 @@ export function MultibaggerResearchView() {
                           <span><strong>{row.score}</strong>/80 ({Number(row.score_pct).toFixed(0)}%)</span>
                         </span>
                       </td>
-                      <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
-                      <td className="right-align mono">{fmtVal(row.financials.roce_pct, '%')}</td>
-                      <td className="right-align mono">{fmtVal(row.financials.pe_ratio, 'x')}</td>
-                      <td className="right-align mono">
+                      <td data-label="Conviction"><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
+                      <td className="right-align mono" data-label="ROCE">{fmtVal(row.financials.roce_pct, '%')}</td>
+                      <td className="right-align mono" data-label="P/E">{fmtVal(row.financials.pe_ratio, 'x')}</td>
+                      <td className="right-align mono" data-label="Red Flags">
                         <span className={`mb-flag-pill ${row.red_flags.length === 0 ? 'clean' : 'warn'}`}>
                           {row.red_flags.length === 0 ? '0 Clean' : `${row.red_flags.length} Flag${row.red_flags.length > 1 ? 's' : ''}`}
                         </span>
@@ -859,7 +859,7 @@ export function MultibaggerResearchView() {
             <p className="text-muted" style={{ fontSize: '13px' }}>No watchlisted equity stocks found for the selected list.</p>
           ) : (
             <div className="mb-table-wrap">
-              <table className="mb-table">
+              <table className="mb-table mobile-card-table">
                 <thead>
                   <tr>
                     <th>Stock</th>
@@ -891,8 +891,8 @@ export function MultibaggerResearchView() {
                           </div>
                         </div>
                       </td>
-                      <td className="right-align mono">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
-                      <td className="right-align mono">
+                      <td className="right-align mono" data-label="CMP">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
+                      <td className="right-align mono" data-label="Score (/80)">
                         <span className="mb-score-cell">
                           <span className="mb-score-track">
                             <span
@@ -906,10 +906,10 @@ export function MultibaggerResearchView() {
                           <span><strong>{row.score}</strong>/80 ({Number(row.score_pct).toFixed(0)}%)</span>
                         </span>
                       </td>
-                      <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
-                      <td className="right-align mono">{fmtVal(row.financials.roce_pct, '%')}</td>
-                      <td className="right-align mono">{fmtVal(row.financials.pe_ratio, 'x')}</td>
-                      <td className="right-align mono">
+                      <td data-label="Conviction"><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
+                      <td className="right-align mono" data-label="ROCE">{fmtVal(row.financials.roce_pct, '%')}</td>
+                      <td className="right-align mono" data-label="P/E">{fmtVal(row.financials.pe_ratio, 'x')}</td>
+                      <td className="right-align mono" data-label="Red Flags">
                         <span className={`mb-flag-pill ${row.red_flags.length === 0 ? 'clean' : 'warn'}`}>
                           {row.red_flags.length === 0 ? '0 Clean' : `${row.red_flags.length} Flag${row.red_flags.length > 1 ? 's' : ''}`}
                         </span>
@@ -944,7 +944,7 @@ export function MultibaggerResearchView() {
             <LoadingState compact title="Scoring theme leaders from live NSE data…" />
           ) : (
             <div className="mb-table-wrap">
-              <table className="mb-table">
+              <table className="mb-table mobile-card-table">
                 <thead>
                   <tr>
                     <th>Stock</th>
@@ -976,8 +976,8 @@ export function MultibaggerResearchView() {
                           </div>
                         </div>
                       </td>
-                      <td className="right-align mono">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
-                      <td className="right-align mono">
+                      <td className="right-align mono" data-label="CMP">{row.cmp ? formatCurrency(row.cmp) : 'N/A'}</td>
+                      <td className="right-align mono" data-label="Score (/80)">
                         <span className="mb-score-cell">
                           <span className="mb-score-track">
                             <span
@@ -991,10 +991,10 @@ export function MultibaggerResearchView() {
                           <span><strong>{row.score}</strong>/80 ({Number(row.score_pct).toFixed(0)}%)</span>
                         </span>
                       </td>
-                      <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
-                      <td className="right-align mono">{fmtVal(row.financials.rev_cagr_3y, '%')}</td>
-                      <td className="right-align mono">{fmtVal(row.financials.roce_pct, '%')}</td>
-                      <td className="right-align mono">{fmtVal(row.technicals.rs_6m_vs_nifty, '%')}</td>
+                      <td data-label="Conviction"><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{row.conviction_tier.replace(/_/g, ' ')}</span></td>
+                      <td className="right-align mono" data-label="Rev 3Y CAGR">{fmtVal(row.financials.rev_cagr_3y, '%')}</td>
+                      <td className="right-align mono" data-label="ROCE">{fmtVal(row.financials.roce_pct, '%')}</td>
+                      <td className="right-align mono" data-label="6M RS vs Nifty">{fmtVal(row.technicals.rs_6m_vs_nifty, '%')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1158,7 +1158,7 @@ export function MultibaggerResearchView() {
             </div>
           ) : (
             <div className="mb-table-wrap">
-              <table className="mb-table">
+              <table className="mb-table mobile-card-table">
                 <thead>
                   <tr>
                     <th>Stock</th>
@@ -1190,12 +1190,12 @@ export function MultibaggerResearchView() {
                           </div>
                         </div>
                       </td>
-                      <td className="right-align mono">{fmtCr(row.market_cap)}</td>
-                      <td className="right-align mono"><strong>{row.score}</strong>/80</td>
-                      <td><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{String(row.conviction_tier).replace(/_/g, ' ')}</span></td>
-                      <td className="right-align mono">{fmtVal(row.financials?.roce_pct, '%')}</td>
-                      <td className="right-align mono">{fmtVal(row.financials?.debt_to_equity, 'x')}</td>
-                      <td className="right-align mono">{fmtVal(row.technicals?.rs_6m_vs_nifty, '%')}</td>
+                      <td className="right-align mono" data-label="MCap">{fmtCr(row.market_cap)}</td>
+                      <td className="right-align mono" data-label="Score"><strong>{row.score}</strong>/80</td>
+                      <td data-label="Tier"><span className={`mb-tier-pill ${tierClass(row.conviction_tier)}`}>{String(row.conviction_tier).replace(/_/g, ' ')}</span></td>
+                      <td className="right-align mono" data-label="ROCE">{fmtVal(row.financials?.roce_pct, '%')}</td>
+                      <td className="right-align mono" data-label="D/E">{fmtVal(row.financials?.debt_to_equity, 'x')}</td>
+                      <td className="right-align mono" data-label="6M RS">{fmtVal(row.technicals?.rs_6m_vs_nifty, '%')}</td>
                     </tr>
                   ))}
                 </tbody>

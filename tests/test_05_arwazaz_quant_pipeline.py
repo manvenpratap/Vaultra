@@ -84,7 +84,7 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     # Mobile 390x844 check
                     m_ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
                     m_page = m_ctx.new_page()
-                    for route in ["/lab", "/lab/brain", "/lab/calendar", "/lab/opportunities"]:
+                    for route in ["/lab", "/lab/brain", "/lab/calendar", "/lab/opportunities", "/lab/multibagger", "/lab/arbitrage", "/lab/rrg", "/lab/smc"]:
                         m_page.goto(f"{base_url}{route}", wait_until="domcontentloaded", timeout=20000)
                         m_page.wait_for_timeout(700)
                         assert_no_critical_errors(m_page)
@@ -93,18 +93,44 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                             "() => document.documentElement.scrollWidth - window.innerWidth"
                         )
                         self.assertLessEqual(overflow, 2, f"Horizontal overflow on mobile {route}: {overflow}px")
-                    # Verify Complete Multi-Method Candidate Matrix uses mobile cards without horizontal overflow
-                    m_page.locator('[data-testid="reveal-opportunity-matrix-btn"]').click()
-                    m_page.wait_for_selector(".opp-mobile-cards", timeout=5000)
-                    self.assertFalse(m_page.locator(".opp-table-wrap").is_visible())
-                    opp_body_pad = m_page.evaluate(
-                        "() => parseFloat(getComputedStyle(document.querySelector('.opp-page-shell .progressive-reveal-body')).paddingLeft)"
-                    )
-                    self.assertEqual(opp_body_pad, 0.0)
-                    opp_overflow = m_page.evaluate(
+                        if route == "/lab/opportunities":
+                            # Verify Complete Multi-Method Candidate Matrix uses flat rows without horizontal overflow
+                            m_page.locator('[data-testid="reveal-opportunity-matrix-btn"]').click()
+                            m_page.wait_for_selector(".opp-mobile-cards", timeout=5000)
+                            self.assertFalse(m_page.locator(".opp-table-wrap").is_visible())
+                            opp_body_pad = m_page.evaluate(
+                                "() => parseFloat(getComputedStyle(document.querySelector('.opp-page-shell .progressive-reveal-body')).paddingLeft)"
+                            )
+                            self.assertEqual(opp_body_pad, 0.0)
+                            opp_overflow = m_page.evaluate(
+                                "() => document.documentElement.scrollWidth - window.innerWidth"
+                            )
+                            self.assertLessEqual(opp_overflow, 2, f"Horizontal overflow on mobile matrix: {opp_overflow}px")
+                    # Verify Quantitative Equity Weight Optimizer (Ledoit-Wolf) renders mobile-card-table cleanly
+                    m_page.route("**/api/accounts/", lambda r: r.fulfill(status=200, content_type="application/json", body='[{"account_id":"acc1","user_id":"ZT01","broker":"zerodha","label":"MainVault","is_authenticated":true,"holdings_value":100000},{"account_id":"acc2","user_id":"UP02","broker":"upstox","label":"SecondVault","is_authenticated":true,"holdings_value":50000}]'))
+                    def _handle_rebalance_portfolio(r):
+                        u = r.request.url
+                        if "/portfolio/holdings" in u:
+                            b = '[{"symbol":"INFY","tradingsymbol":"INFY","qty":10,"avgPrice":1500,"ltp":1600,"pnl":1000,"accountId":"acc1","broker":"zerodha"}]'
+                        elif "/portfolio/optimize" in u:
+                            b = '{"method":"hrp","cov_method":"ledoit_wolf","rmt_lambda_plus":1.42,"signal_factors_count":2,"noise_factors_count":3,"portfolio_vol_annual_pct":14.2,"cvar_95_daily_pct":1.8,"comparison":[{"symbol":"INFY","current_weight_pct":50,"optimal_weight_pct":60,"delta_pct":10,"risk_contribution_pct":45,"variance_drag_pct":0.4}]}'
+                        elif "/portfolio/summary" in u or "/portfolio/mf-conviction" in u:
+                            b = "{}"
+                        else:
+                            b = "[]"
+                        r.fulfill(status=200, content_type="application/json", body=b)
+                    m_page.route("**/api/portfolio/**", _handle_rebalance_portfolio)
+                    m_page.goto(f"{base_url}/portfolio/rebalance", wait_until="domcontentloaded", timeout=20000)
+                    opt_btn = m_page.locator("button:has-text('Optimize Weights')")
+                    opt_btn.wait_for(state="visible", timeout=10000)
+                    opt_btn.scroll_into_view_if_needed()
+                    opt_btn.click()
+                    m_page.wait_for_selector("table.rebalance-table.mobile-card-table tbody tr", timeout=5000)
+                    self.assertFalse(m_page.locator("table.rebalance-table.mobile-card-table thead").is_visible())
+                    rebal_overflow = m_page.evaluate(
                         "() => document.documentElement.scrollWidth - window.innerWidth"
                     )
-                    self.assertLessEqual(opp_overflow, 2, f"Horizontal overflow on mobile matrix: {opp_overflow}px")
+                    self.assertLessEqual(rebal_overflow, 2, f"Horizontal overflow on mobile rebalance optimizer: {rebal_overflow}px")
                     # Verify mobile + button is on the right-hand side and opens fade-out backdrop + sub-menu
                     cta_box = m_page.locator(".mobile-center-cta").bounding_box()
                     last_tab_box = m_page.locator(".mobile-tab-item").last.bounding_box()

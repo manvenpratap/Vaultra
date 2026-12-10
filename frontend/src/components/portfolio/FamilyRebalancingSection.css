@@ -1066,6 +1066,13 @@
   }
   .spectra-header-controls {
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .spectra-header-controls .rebalance-btn {
+    width: 100%;
+    justify-content: center;
   }
   .spectra-view-switcher {
     width: 100%;
