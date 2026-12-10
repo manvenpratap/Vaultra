@@ -16,7 +16,7 @@ from orchestrator.multibagger_engine import INDIA_THEMES, MultibaggerResearchEng
 from orchestrator.strategy_brain import add_brain_note, compute_execution_leak_heatmap, delete_brain_note, list_brain_notes
 
 
-class TestArwazazQuantPipeline(unittest.TestCase):
+class TestQuantFactoryPipeline(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self._tmp.close()

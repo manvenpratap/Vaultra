@@ -1,5 +1,5 @@
 """
-Regression test verifying Phases 1-3 @arwazaz_ quant pipeline additions:
+Regression test verifying Phases 1-3 Quant Factory pipeline additions:
 - /lab: Connected Quant Factory Pipeline Map (.ql-pipeline-map)
 - /lab/backtest: Data Factory & Gauntlet UI hooks
 - /lab/algos: 4-Rung Promotion Ladder, Alpha-Drift Watchdog, Kill Card
@@ -30,7 +30,7 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-class TestArwazazQuantPipelineUI(unittest.TestCase):
+class TestQuantFactoryPipelineUI(unittest.TestCase):
     def test_quant_pipeline_routes_and_mobile_layout(self) -> None:
         port = _free_port()
         proc = subprocess.Popen(
