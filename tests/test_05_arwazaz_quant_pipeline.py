@@ -84,7 +84,7 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                     # Mobile 390x844 check
                     m_ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
                     m_page = m_ctx.new_page()
-                    for route in ["/lab", "/lab/brain", "/lab/calendar"]:
+                    for route in ["/lab", "/lab/brain", "/lab/calendar", "/lab/opportunities"]:
                         m_page.goto(f"{base_url}{route}", wait_until="domcontentloaded", timeout=20000)
                         m_page.wait_for_timeout(700)
                         assert_no_critical_errors(m_page)
@@ -93,6 +93,14 @@ class TestArwazazQuantPipelineUI(unittest.TestCase):
                             "() => document.documentElement.scrollWidth - window.innerWidth"
                         )
                         self.assertLessEqual(overflow, 2, f"Horizontal overflow on mobile {route}: {overflow}px")
+                    # Verify Complete Multi-Method Candidate Matrix uses mobile cards without horizontal overflow
+                    m_page.locator('[data-testid="reveal-opportunity-matrix-btn"]').click()
+                    m_page.wait_for_selector(".opp-mobile-cards", timeout=5000)
+                    self.assertFalse(m_page.locator(".opp-table-wrap").is_visible())
+                    opp_overflow = m_page.evaluate(
+                        "() => document.documentElement.scrollWidth - window.innerWidth"
+                    )
+                    self.assertLessEqual(opp_overflow, 2, f"Horizontal overflow on mobile matrix: {opp_overflow}px")
                     # Verify mobile + button is on the right-hand side and opens fade-out backdrop + sub-menu
                     cta_box = m_page.locator(".mobile-center-cta").bounding_box()
                     last_tab_box = m_page.locator(".mobile-tab-item").last.bounding_box()

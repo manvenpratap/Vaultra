@@ -891,6 +891,60 @@ export function OpportunityCombinator() {
             </tbody>
           </table>
         </div>
+        <div className="opp-mobile-cards">
+          {filtered.map(item => (
+            <div key={item.symbol} className="opp-mobile-card">
+              <div className="opp-mobile-card-head">
+                <div className="opp-mobile-card-title">
+                  <div className="opp-mobile-card-sym-row">
+                    <strong className="mono">{item.symbol}</strong>
+                    {item.isHeld && (
+                      <span className="opp-method-tag" style={{ color: '#f59e0b', borderColor: 'rgba(245,158,11,0.45)' }}>
+                        HELD{item.heldPnlPct !== null ? ` ${item.heldPnlPct >= 0 ? '+' : ''}${item.heldPnlPct.toFixed(1)}%` : ''}
+                      </span>
+                    )}
+                  </div>
+                  <div className="opp-table-sub">{item.sector}</div>
+                </div>
+                <span className="opp-score-badge mono">{Math.round(item.compositeScore)}</span>
+              </div>
+              <div className="opp-mobile-card-setup">{item.primarySetup}</div>
+              <div className="opp-method-tags">
+                {item.methods.map(m => (
+                  <span key={m} className="opp-method-tag">{m}</span>
+                ))}
+              </div>
+              <div className="opp-mobile-card-metrics">
+                <div>
+                  <span className="opp-stat-lbl">PRICE</span>
+                  <span className="mono">{item.price > 0 ? formatCurrency(item.price) : '—'}</span>
+                </div>
+                <div>
+                  <span className="opp-stat-lbl">TARGET</span>
+                  <span className="mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>
+                    {item.targetPrice !== null ? formatCurrency(item.targetPrice) : 'Z=0.0'}
+                  </span>
+                </div>
+                <div>
+                  <span className="opp-stat-lbl">STOP LOSS</span>
+                  <span className="mono" style={{ color: 'var(--loss-red)', fontWeight: 700 }}>
+                    {item.stopLoss !== null ? formatCurrency(item.stopLoss) : '|Z|≥3.5'}
+                  </span>
+                </div>
+                <div>
+                  <span className="opp-stat-lbl">TIME PERIOD</span>
+                  <span className="mono">{item.timePeriod}</span>
+                </div>
+                <div>
+                  <span className="opp-stat-lbl">EASY MONEY</span>
+                  <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                    {Math.round(item.easeScore)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </ProgressiveReveal>
 
       {/* Subtle footer links to specialized scanners */}
