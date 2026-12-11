@@ -7944,6 +7944,7 @@ export interface VCPCandidate {
   execution_state: 'PRE_BREAKOUT' | 'BREAKING_OUT' | 'BASE_FORMING' | 'EXTENDED';
   pivot_price: number;
   stop_loss: number;
+  target_price?: number | null;
   risk_pct: number;
   num_contractions: number;
   contractions: ContractionWave[];
@@ -7964,6 +7965,7 @@ export interface StockbeeCandidate {
   close_range_position_pct: number;
   pivot_price: number;
   stop_loss: number;
+  target_price?: number | null;
   risk_pct: number;
   score: number;
   sector: string;

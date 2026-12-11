@@ -53,6 +53,7 @@ class VCPCandidate:
     volume_dryup: bool
     rs_estimate: float
     notes: str
+    target_price: Optional[float] = None
 
 class IndianVCPScreener:
     def __init__(self, data_service: Optional[HistoricalDataService] = None):
@@ -186,8 +187,25 @@ class IndianVCPScreener:
         stage2_passed = stage2_score >= 70.0
 
         # ── 2. ATR & ZigZag Contraction Detection ───────────────────────────
-        contractions, pivot_price, stop_loss = self._detect_contractions(clean_df)
+        contractions, pivot_price, structural_stop_loss = self._detect_contractions(clean_df)
         num_contractions = len(contractions)
+
+        # Anchor tactical VCP stop-loss to tight right-side contraction (10d swing low / 1.5*ATR),
+        # capped at Minervini's ~10% max pivot risk so wide 30d base sweeps don't project +80% 2.5R targets
+        tr_tail = (highs[-min(14, n):] - lows[-min(14, n):])
+        atr14 = float(np.mean(tr_tail)) if len(tr_tail) > 0 else current_price * 0.02
+        tight_low_10 = float(lows[-min(10, n):].min()) * 0.995
+        price_anchor = min(pivot_price, current_price) if pivot_price > 0 and current_price > 0 else (pivot_price or current_price)
+        tactical_floor = min(tight_low_10, price_anchor - 1.5 * atr14)
+        stop_loss = round(max(structural_stop_loss, tactical_floor, price_anchor * 0.90), 2)
+        if stop_loss >= price_anchor * 0.99:
+            stop_loss = round(max(structural_stop_loss, price_anchor * 0.92), 2)
+
+        # Tactical 2.5R target capped by conservative 9% breakout risk (Minervini +15–28% 2–8w window)
+        swing_risk = min(max(0.0, pivot_price - stop_loss), pivot_price * 0.09)
+        target_price = round(pivot_price + 2.5 * swing_risk, 2)
+        if current_price > 0 and current_price < pivot_price * 0.92:
+            target_price = round(min(target_price, current_price * 1.28), 2)
 
         # ── 3. Volume Contraction Test ──────────────────────────────────────
         vol_50_avg = float(np.mean(volumes[-min(50, n):]))
@@ -243,6 +261,9 @@ class IndianVCPScreener:
         vcp_score = (stage2_score * 0.40) + (35.0 if valid_vcp else 15.0) + (15.0 if volume_dryup else 5.0)
         if execution_state in ["PRE_BREAKOUT", "BREAKING_OUT"]:
             vcp_score += 10.0
+        final_depth = contractions[-1].depth_pct if contractions else 0.0
+        if final_depth > 18.0:
+            vcp_score -= 10.0
         vcp_score = float(min(100.0, max(0.0, round(vcp_score, 1))))
 
         sector = get_sector(symbol)
@@ -264,7 +285,8 @@ class IndianVCPScreener:
             stage2_passed=stage2_passed,
             volume_dryup=volume_dryup,
             rs_estimate=rs_estimate,
-            notes=" • ".join(notes)
+            notes=" • ".join(notes),
+            target_price=target_price,
         )
 
     def _detect_contractions(self, df: pd.DataFrame) -> Tuple[List[Contraction], float, float]:

@@ -905,7 +905,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                     <span className="alpha-lvl-label">Target (2.5R)</span>
                     <span className="alpha-lvl-val text-emerald">
                       {(() => {
-                        const tgt = c.pivot_price + 2.5 * Math.max(0, c.pivot_price - c.stop_loss);
+                        const tgt = c.target_price ?? (c.pivot_price + 2.5 * Math.min(c.pivot_price * 0.09, Math.max(0, c.pivot_price - c.stop_loss)));
                         return `${formatCurrency(tgt)}${formatTargetUpsideSuffix(tgt, c.current_price || c.pivot_price)}`;
                       })()}
                     </span>

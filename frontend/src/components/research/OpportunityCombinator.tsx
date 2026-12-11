@@ -202,7 +202,8 @@ export function OpportunityCombinator() {
     vcpList.forEach(v => {
       const entry = v.pivot_price ?? v.current_price ?? null;
       const sl = v.stop_loss ?? null;
-      const tgt = v.target_price ?? (entry && sl && entry > sl ? Number((entry + 2.5 * (entry - sl)).toFixed(2)) : null);
+      const cappedRisk = entry && sl && entry > sl ? Math.min(entry * 0.09, entry - sl) : 0;
+      const tgt = v.target_price ?? (entry && sl && entry > sl ? Number((entry + 2.5 * cappedRisk).toFixed(2)) : null);
       upsert(
         v.symbol,
         'VCP Breakout',
@@ -786,6 +787,21 @@ export function OpportunityCombinator() {
               </div>
 
               <div className="opp-pick-stats mono">
+                <div>
+                  <span className="opp-stat-lbl">CMP</span>
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    {item.price > 0 ? (
+                      <>
+                        {formatCurrency(item.price)}
+                        {item.changePct !== 0 && (
+                          <span style={{ fontSize: '10.5px', marginLeft: '4px', color: item.changePct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                            {item.changePct >= 0 ? '+' : ''}{item.changePct.toFixed(1)}%
+                          </span>
+                        )}
+                      </>
+                    ) : 'Spread'}
+                  </strong>
+                </div>
                 <div>
                   <span className="opp-stat-lbl">TARGET</span>
                   <strong style={{ color: 'var(--profit-green)' }}>
