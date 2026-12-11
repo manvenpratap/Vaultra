@@ -142,6 +142,101 @@ def _solve_stationary_distribution(P: np.ndarray) -> np.ndarray:
     return pi / s if s > 0 else np.full(k, 1.0 / k, dtype=float)
 
 
+def run_baum_welch_em(
+    X_rows: List[List[float]],
+    pi_init_in: List[float],
+    means_in: List[List[float]],
+    variances_in: List[List[float]],
+    A_in: List[List[float]],
+    max_iters: int = 100,
+) -> Tuple[List[List[float]], List[List[float]], List[List[float]], List[List[float]], bool, int, float]:
+    """Run Rabiner-scaled 3-state diagonal Gaussian Baum-Welch EM on plain numeric sequences."""
+    X = np.asarray(X_rows, dtype=float)
+    pi_init = np.asarray(pi_init_in, dtype=float).copy()
+    means = np.asarray(means_in, dtype=float).copy()
+    variances = np.asarray(variances_in, dtype=float).copy()
+    A = np.asarray(A_in, dtype=float).copy()
+
+    T, D = X.shape
+    K = len(pi_init)
+    prev_ll = -np.inf
+    gamma = np.full((T, K), 1.0 / K, dtype=float)
+    converged = False
+    n_iters = 0
+    two_pi_term = D * math.log(2.0 * math.pi)
+
+    for it in range(max_iters):
+        n_iters = it + 1
+        log_B = np.zeros((T, K), dtype=float)
+        for k in range(K):
+            vk = variances[k]
+            diff = X - means[k]
+            log_B[:, k] = -0.5 * (
+                two_pi_term
+                + float(np.sum(np.log(vk)))
+                + np.sum((diff * diff) / vk, axis=1)
+            )
+
+        m_max = np.max(log_B, axis=1, keepdims=True)
+        B = np.exp(log_B - m_max)
+
+        alpha = np.zeros((T, K), dtype=float)
+        c = np.zeros(T, dtype=float)
+        alpha[0] = pi_init * B[0]
+        c[0] = float(alpha[0].sum()) or 1e-300
+        alpha[0] /= c[0]
+
+        for t in range(1, T):
+            alpha[t] = (alpha[t - 1] @ A) * B[t]
+            c[t] = float(alpha[t].sum()) or 1e-300
+            alpha[t] /= c[t]
+
+        ll = float(np.sum(np.log(c) + m_max[:, 0]))
+
+        beta = np.ones((T, K), dtype=float)
+        for t in range(T - 2, -1, -1):
+            beta[t] = A @ (B[t + 1] * beta[t + 1])
+            s = float(beta[t].sum()) or 1e-300
+            beta[t] /= s
+
+        gamma = alpha * beta
+        gamma_sum = np.maximum(gamma.sum(axis=1, keepdims=True), 1e-300)
+        gamma /= gamma_sum
+
+        xi_sum = np.zeros((K, K), dtype=float)
+        for t in range(T - 1):
+            mat = (alpha[t][:, None] * A) * (B[t + 1] * beta[t + 1])[None, :]
+            ms = float(mat.sum())
+            if ms > 0:
+                xi_sum += mat / ms
+
+        pi_init = gamma[0] / max(float(gamma[0].sum()), 1e-12)
+        row_sums = np.maximum(xi_sum.sum(axis=1, keepdims=True), 1e-12)
+        A = xi_sum / row_sums
+
+        nk = np.maximum(gamma.sum(axis=0), 1e-6)
+        for k in range(K):
+            w = gamma[:, k : k + 1]
+            means[k] = (w * X).sum(axis=0) / nk[k]
+            diff = X - means[k]
+            variances[k] = np.maximum(((w * (diff * diff)).sum(axis=0) / nk[k]), 0.0) + 1e-3
+
+        if abs(ll - prev_ll) < 1e-4:
+            converged = True
+            break
+        prev_ll = ll
+
+    return (
+        gamma.tolist(),
+        A.tolist(),
+        means.tolist(),
+        variances.tolist(),
+        bool(converged),
+        int(n_iters),
+        float(prev_ll),
+    )
+
+
 def _compute_monthly_xirr(
     initial_corpus: float,
     monthly_sip: float,
@@ -403,71 +498,18 @@ class MarkovRegimeEngine:
         )
 
         # Baum-Welch EM with Rabiner scaling
-        prev_ll = -np.inf
-        gamma = np.full((T, K), 1.0 / K, dtype=float)
-        converged = False
-        n_iters = 0
-
-        for it in range(100):
-            n_iters = it + 1
-            log_B = np.zeros((T, K), dtype=float)
-            for k in range(K):
-                vk = variances[k]
-                diff = X - means[k]
-                log_B[:, k] = -0.5 * (
-                    D * math.log(2.0 * math.pi)
-                    + float(np.sum(np.log(vk)))
-                    + np.sum((diff * diff) / vk, axis=1)
-                )
-
-            m_max = np.max(log_B, axis=1, keepdims=True)
-            B = np.exp(log_B - m_max)
-
-            alpha = np.zeros((T, K), dtype=float)
-            c = np.zeros(T, dtype=float)
-            alpha[0] = pi_init * B[0]
-            c[0] = float(alpha[0].sum()) or 1e-300
-            alpha[0] /= c[0]
-
-            for t in range(1, T):
-                alpha[t] = (alpha[t - 1] @ A) * B[t]
-                c[t] = float(alpha[t].sum()) or 1e-300
-                alpha[t] /= c[t]
-
-            ll = float(np.sum(np.log(c) + m_max[:, 0]))
-
-            beta = np.ones((T, K), dtype=float)
-            for t in range(T - 2, -1, -1):
-                beta[t] = A @ (B[t + 1] * beta[t + 1])
-                s = float(beta[t].sum()) or 1e-300
-                beta[t] /= s
-
-            gamma = alpha * beta
-            gamma_sum = np.maximum(gamma.sum(axis=1, keepdims=True), 1e-300)
-            gamma /= gamma_sum
-
-            xi_sum = np.zeros((K, K), dtype=float)
-            for t in range(T - 1):
-                mat = (alpha[t][:, None] * A) * (B[t + 1] * beta[t + 1])[None, :]
-                ms = float(mat.sum())
-                if ms > 0:
-                    xi_sum += mat / ms
-
-            pi_init = gamma[0] / max(float(gamma[0].sum()), 1e-12)
-            row_sums = np.maximum(xi_sum.sum(axis=1, keepdims=True), 1e-12)
-            A = xi_sum / row_sums
-
-            nk = np.maximum(gamma.sum(axis=0), 1e-6)
-            for k in range(K):
-                w = gamma[:, k : k + 1]
-                means[k] = (w * X).sum(axis=0) / nk[k]
-                diff = X - means[k]
-                variances[k] = np.maximum(((w * (diff * diff)).sum(axis=0) / nk[k]), 0.0) + 1e-3
-
-            if abs(ll - prev_ll) < 1e-4:
-                converged = True
-                break
-            prev_ll = ll
+        gamma_rows, A_rows, means_rows, var_rows, converged, n_iters, prev_ll = run_baum_welch_em(
+            X.tolist(),
+            pi_init.tolist(),
+            means.tolist(),
+            variances.tolist(),
+            A.tolist(),
+            100,
+        )
+        gamma = np.asarray(gamma_rows, dtype=float)
+        A = np.asarray(A_rows, dtype=float)
+        means = np.asarray(means_rows, dtype=float)
+        variances = np.asarray(var_rows, dtype=float)
 
         raw_states = np.argmax(gamma, axis=1)
         rets_1d = df["ret_1d"].to_numpy(dtype=float)
@@ -1076,3 +1118,22 @@ def get_markov_regime_engine() -> MarkovRegimeEngine:
     if _markov_regime_engine is None:
         _markov_regime_engine = MarkovRegimeEngine()
     return _markov_regime_engine
+
+# >>> fast-anything: orchestrator.markov_regime.run_baum_welch_em >>>
+# Uses the verified Rust port. FAST_ANYTHING_DISABLE=1 runs the Python above instead.
+# Undo with:  fast-anything disable orchestrator.markov_regime.run_baum_welch_em
+def _fast_anything_load():
+    import os, sys
+    if os.environ.get("FAST_ANYTHING_DISABLE"):
+        return None
+    lib = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.fast/lib"))
+    if lib not in sys.path:
+        sys.path.append(lib)
+    try:
+        from fa_orchestrator_markov_regime_run_baum_welch_em import run_baum_welch_em
+    except ImportError:
+        return None
+    return run_baum_welch_em
+run_baum_welch_em = _fast_anything_load() or run_baum_welch_em
+del _fast_anything_load
+# <<< fast-anything: orchestrator.markov_regime.run_baum_welch_em <<<
