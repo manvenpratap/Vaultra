@@ -4,6 +4,7 @@ import {
   Sparkles,
   RefreshCw,
   ArrowUpRight,
+  ArrowUpDown,
   Layers,
   Zap,
   Compass,
@@ -26,7 +27,9 @@ import { ProgressiveReveal } from '../common/ProgressiveReveal';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 import { useRegisterSectionGuide } from '../../context/guideStore';
 import { useQuickTrade } from '../../context/QuickTradeContext';
-import { formatCurrency, formatTargetUpsideSuffix } from '../../utils/formatters';
+import { useTablePagination } from '../../hooks/useTablePagination';
+import { TablePagination } from '../common/TablePagination';
+import { formatCurrency, formatTargetUpsideSuffix, calcTargetUpsidePct } from '../../utils/formatters';
 import './OpportunityCombinator.css';
 
 interface UnifiedOpportunity {
@@ -61,6 +64,8 @@ export function OpportunityCombinator() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterMode, setFilterMode] = useState<FilterMode>('ALL');
+  const [matrixSortKey, setMatrixSortKey] = useState<'default' | 'symbol' | 'price' | 'target' | 'stop' | 'ease' | 'score'>('default');
+  const [matrixSortDir, setMatrixSortDir] = useState<'asc' | 'desc'>('desc');
   const [hoveredSym, setHoveredSym] = useState<string | null>(null);
   const [pinnedSym, setPinnedSym] = useState<string | null>(null);
   const [heldMap, setHeldMap] = useState<Map<string, { qty: number; pnlPct: number }>>(new Map());
@@ -329,6 +334,42 @@ export function OpportunityCombinator() {
         return unified;
     }
   }, [unified, filterMode]);
+
+  const toggleMatrixSort = (key: typeof matrixSortKey) => {
+    if (matrixSortKey === key) {
+      setMatrixSortDir(d => (d === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setMatrixSortKey(key);
+      setMatrixSortDir(key === 'symbol' ? 'asc' : 'desc');
+    }
+  };
+
+  const sortedMatrix = useMemo(() => {
+    if (matrixSortKey === 'default') return filtered;
+    const mul = matrixSortDir === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      switch (matrixSortKey) {
+        case 'symbol':
+          return mul * a.symbol.localeCompare(b.symbol);
+        case 'price':
+          return mul * ((a.price || 0) - (b.price || 0));
+        case 'target': {
+          const ua = calcTargetUpsidePct(a.targetPrice, a.price, a.direction) ?? -999;
+          const ub = calcTargetUpsidePct(b.targetPrice, b.price, b.direction) ?? -999;
+          return mul * (ua - ub);
+        }
+        case 'stop':
+          return mul * ((a.stopLoss || 0) - (b.stopLoss || 0));
+        case 'ease':
+          return mul * (a.easeScore - b.easeScore);
+        case 'score':
+        default:
+          return mul * (a.compositeScore - b.compositeScore);
+      }
+    });
+  }, [filtered, matrixSortKey, matrixSortDir]);
+
+  const matrixPagination = useTablePagination(sortedMatrix, 15);
 
   const activeFocusSym = hoveredSym ?? pinnedSym;
   const focusItem = filtered.find(i => i.symbol === activeFocusSym) || null;
@@ -860,70 +901,159 @@ export function OpportunityCombinator() {
         hideLabel="Hide Matrix"
       >
         <div className="opp-table-wrap">
-          <table className="opp-table">
+          <table className="opp-table standard-table">
             <thead>
               <tr>
-                <th>Symbol / Pair</th>
-                <th>Methods Firing</th>
+                <th className={`sortable ${matrixSortKey === 'symbol' ? `sort-${matrixSortDir}` : ''}`} onClick={() => toggleMatrixSort('symbol')}>
+                  <span className="th-content">Symbol / Pair <ArrowUpDown size={11} className="sort-icon" /></span>
+                </th>
+                <th>Methods</th>
                 <th>Primary Setup</th>
-                <th className="right-align">Price</th>
-                <th className="right-align">Target</th>
-                <th className="right-align">Stop Loss</th>
-                <th className="right-align">Time Period</th>
-                <th className="right-align">Easy Money</th>
-                <th className="right-align">Score</th>
+                <th className={`right-align sortable ${matrixSortKey === 'price' ? `sort-${matrixSortDir}` : ''}`} onClick={() => toggleMatrixSort('price')}>
+                  <span className="th-content right-align">Price (1D) <ArrowUpDown size={11} className="sort-icon" /></span>
+                </th>
+                <th className={`right-align sortable ${matrixSortKey === 'target' ? `sort-${matrixSortDir}` : ''}`} onClick={() => toggleMatrixSort('target')}>
+                  <span className="th-content right-align">Target <ArrowUpDown size={11} className="sort-icon" /></span>
+                </th>
+                <th className={`right-align sortable ${matrixSortKey === 'stop' ? `sort-${matrixSortDir}` : ''}`} onClick={() => toggleMatrixSort('stop')}>
+                  <span className="th-content right-align">Stop Loss <ArrowUpDown size={11} className="sort-icon" /></span>
+                </th>
+                <th className="right-align">Horizon</th>
+                <th className={`right-align sortable ${matrixSortKey === 'ease' ? `sort-${matrixSortDir}` : ''}`} onClick={() => toggleMatrixSort('ease')}>
+                  <span className="th-content right-align">Easy <ArrowUpDown size={11} className="sort-icon" /></span>
+                </th>
+                <th className={`right-align sortable ${matrixSortKey === 'score' ? `sort-${matrixSortDir}` : ''}`} onClick={() => toggleMatrixSort('score')}>
+                  <span className="th-content right-align">Score <ArrowUpDown size={11} className="sort-icon" /></span>
+                </th>
+                <th className="right-align">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map(item => (
-                <tr key={item.symbol}>
-                  <td>
-                    <strong className="mono">{item.symbol}</strong>
-                    {item.isHeld && (
-                      <span className="opp-method-tag" style={{ marginLeft: 6, color: '#f59e0b', borderColor: 'rgba(245,158,11,0.45)' }}>
-                        HELD{item.heldPnlPct !== null ? ` ${item.heldPnlPct >= 0 ? '+' : ''}${item.heldPnlPct.toFixed(1)}%` : ''}
-                      </span>
-                    )}
-                    <div className="opp-table-sub">{item.sector}</div>
-                  </td>
-                  <td>
-                    <div className="opp-method-tags">
-                      {item.methods.map(m => (
-                        <span key={m} className="opp-method-tag">{m}</span>
-                      ))}
-                    </div>
-                  </td>
-                  <td>{item.primarySetup}</td>
-                  <td className="right-align mono">{item.price > 0 ? formatCurrency(item.price) : '—'}</td>
-                  <td className="right-align mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>
-                    {item.targetPrice !== null
-                      ? `${formatCurrency(item.targetPrice)}${formatTargetUpsideSuffix(item.targetPrice, item.price, null, item.direction)}`
-                      : 'Z=0.0'}
-                  </td>
-                  <td className="right-align mono" style={{ color: 'var(--loss-red)', fontWeight: 700 }}>
-                    {item.stopLoss !== null ? formatCurrency(item.stopLoss) : '|Z|≥3.5'}
-                  </td>
-                  <td className="right-align mono">{item.timePeriod}</td>
-                  <td className="right-align mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                    {Math.round(item.easeScore)}
-                  </td>
-                  <td className="right-align mono" style={{ fontWeight: 800 }}>
-                    {Math.round(item.compositeScore)}
-                  </td>
-                </tr>
-              ))}
+              {matrixPagination.paginatedItems.map(item => {
+                const upsidePct = calcTargetUpsidePct(item.targetPrice, item.price, item.direction);
+                const slPct = item.stopLoss && item.price > 0 ? ((item.stopLoss - item.price) / item.price) * 100 : null;
+                return (
+                  <tr key={item.symbol}>
+                    <td>
+                      <div className="opp-sym-cell">
+                        {item.direction !== 'PAIR' && <InstrumentLogo symbol={item.symbol} type="equity" size={22} />}
+                        <div style={{ minWidth: 0 }}>
+                          <div className="opp-sym-top">
+                            <strong className="mono">{item.symbol}</strong>
+                            {item.isHeld && (
+                              <span className="opp-held-tag mono">
+                                HELD{item.heldPnlPct !== null ? ` ${item.heldPnlPct >= 0 ? '+' : ''}${item.heldPnlPct.toFixed(1)}%` : ''}
+                              </span>
+                            )}
+                          </div>
+                          <div className="opp-table-sub">{item.sector}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="opp-method-tags">
+                        {item.methods.map(m => (
+                          <span key={m} className="opp-method-tag">{m}</span>
+                        ))}
+                      </div>
+                    </td>
+                    <td>
+                      <span className="opp-setup-text">{item.primarySetup}</span>
+                    </td>
+                    <td className="right-align mono">
+                      {item.price > 0 ? (
+                        <div className="opp-cell-pair">
+                          <span className="opp-cell-primary">{formatCurrency(item.price)}</span>
+                          {item.changePct !== 0 && (
+                            <span className="opp-cell-sub" style={{ color: item.changePct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                              {item.changePct >= 0 ? '+' : ''}{item.changePct.toFixed(1)}%
+                            </span>
+                          )}
+                        </div>
+                      ) : '—'}
+                    </td>
+                    <td className="right-align mono">
+                      {item.targetPrice !== null ? (
+                        <div className="opp-cell-pair">
+                          <span className="opp-cell-primary" style={{ color: 'var(--profit-green)' }}>
+                            {formatCurrency(item.targetPrice)}
+                          </span>
+                          {upsidePct !== null && (
+                            <span className="opp-cell-sub" style={{ color: upsidePct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                              ({upsidePct >= 0 ? '+' : ''}{upsidePct.toFixed(1)}%)
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="opp-cell-primary" style={{ color: 'var(--profit-green)' }}>Z=0.0</span>
+                      )}
+                    </td>
+                    <td className="right-align mono">
+                      {item.stopLoss !== null ? (
+                        <div className="opp-cell-pair">
+                          <span className="opp-cell-primary" style={{ color: 'var(--loss-red)' }}>
+                            {formatCurrency(item.stopLoss)}
+                          </span>
+                          {slPct !== null && (
+                            <span className="opp-cell-sub" style={{ color: 'var(--text-muted)' }}>
+                              ({slPct >= 0 ? '+' : ''}{slPct.toFixed(1)}%)
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="opp-cell-primary" style={{ color: 'var(--loss-red)' }}>|Z|≥3.5</span>
+                      )}
+                    </td>
+                    <td className="right-align mono" style={{ whiteSpace: 'nowrap' }}>{item.timePeriod}</td>
+                    <td className="right-align mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                      {Math.round(item.easeScore)}
+                    </td>
+                    <td className="right-align mono">
+                      <span className="opp-table-score">{Math.round(item.compositeScore)}</span>
+                    </td>
+                    <td className="right-align">
+                      <div className="opp-row-actions">
+                        {item.direction !== 'PAIR' && (
+                          <button
+                            type="button"
+                            className="opp-row-action-btn"
+                            onClick={() => openQuickTrade({
+                              symbol: item.symbol,
+                              initialTxType: item.direction === 'SHORT' ? 'SELL' : 'BUY',
+                              initialPrice: item.price || 0,
+                            })}
+                            title={`Stage order for ${item.symbol}`}
+                          >
+                            <Zap size={12} /> Stage
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="opp-row-icon-btn"
+                          onClick={() => navigate(`/lab/backtest?symbol=${encodeURIComponent(item.symbol.split('/')[0])}`)}
+                          title={`Backtest ${item.symbol}`}
+                          aria-label={`Backtest ${item.symbol}`}
+                        >
+                          <ArrowUpRight size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
         <div className="opp-mobile-cards">
-          {filtered.map(item => (
+          {matrixPagination.paginatedItems.map(item => (
             <div key={item.symbol} className="opp-mobile-card">
               <div className="opp-mobile-card-head">
                 <div className="opp-mobile-card-title">
                   <div className="opp-mobile-card-sym-row">
+                    {item.direction !== 'PAIR' && <InstrumentLogo symbol={item.symbol} type="equity" size={20} />}
                     <strong className="mono">{item.symbol}</strong>
                     {item.isHeld && (
-                      <span className="opp-method-tag" style={{ color: '#f59e0b', borderColor: 'rgba(245,158,11,0.45)' }}>
+                      <span className="opp-held-tag mono">
                         HELD{item.heldPnlPct !== null ? ` ${item.heldPnlPct >= 0 ? '+' : ''}${item.heldPnlPct.toFixed(1)}%` : ''}
                       </span>
                     )}
@@ -940,7 +1070,7 @@ export function OpportunityCombinator() {
               </div>
               <div className="opp-mobile-card-metrics">
                 <div>
-                  <span className="opp-stat-lbl">PRICE</span>
+                  <span className="opp-stat-lbl">CMP</span>
                   <span className="mono">{item.price > 0 ? formatCurrency(item.price) : '—'}</span>
                 </div>
                 <div>
@@ -971,6 +1101,18 @@ export function OpportunityCombinator() {
             </div>
           ))}
         </div>
+        {sortedMatrix.length > 0 && (
+          <div className="opp-matrix-pagination">
+            <TablePagination
+              currentPage={matrixPagination.currentPage}
+              totalItems={matrixPagination.totalItems}
+              pageSize={matrixPagination.pageSize}
+              onPageChange={matrixPagination.setCurrentPage}
+              onPageSizeChange={matrixPagination.setPageSize}
+              pageSizeOptions={[15, 25, 50, 100]}
+            />
+          </div>
+        )}
       </ProgressiveReveal>
 
       {/* Subtle footer links to specialized scanners */}

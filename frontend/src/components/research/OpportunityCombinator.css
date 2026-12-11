@@ -251,13 +251,27 @@
 }
 
 .opp-method-tag {
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 600;
   padding: 2px 7px;
   border-radius: 6px;
+  border: none;
+  white-space: nowrap;
   background: color-mix(in srgb, var(--color-accent, #6366f1) 12%, transparent);
   color: var(--text-primary);
-  border: 1px solid color-mix(in srgb, var(--color-accent, #6366f1) 28%, transparent);
+}
+
+.opp-held-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: none;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--accent-amber, #f59e0b) 14%, transparent);
+  color: var(--accent-amber, #f59e0b);
 }
 
 .opp-pick-stats {
@@ -322,7 +336,12 @@
 
 .opp-table-wrap {
   overflow-x: auto;
-  margin-top: 12px;
+  margin-top: 0;
+}
+
+.opp-page-shell .progressive-reveal-body {
+  padding: 0 0 12px;
+  border-top: none;
 }
 
 .opp-mobile-cards {
@@ -330,18 +349,22 @@
 }
 
 .opp-mobile-card {
-  padding: 12px;
+  position: relative;
+  padding: 12px 14px;
   border-radius: 0;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
 
-.opp-mobile-card:last-child {
-  border-bottom: none;
+.opp-mobile-card:not(:last-child)::after {
+  content: '';
+  display: block;
+  height: 1px;
+  background: var(--border-subtle, rgba(255, 255, 255, 0.065));
+  margin: 6px 0 -6px;
 }
 
 .opp-mobile-card-head {
@@ -387,26 +410,147 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .opp-table th {
-  padding: 10px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 9px 10px;
   text-align: left;
+  font-family: inherit;
   font-size: 11px;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
-  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-section, rgba(255, 255, 255, 0.03));
+  border-bottom: none;
+  white-space: nowrap;
 }
 
 .opp-table td {
-  padding: 10px 10px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.opp-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.opp-table tbody tr:hover {
+  background: var(--color-paper-3, rgba(255, 255, 255, 0.035));
 }
 
 .opp-table th.right-align,
 .opp-table td.right-align {
   text-align: right;
+}
+
+.opp-sym-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+}
+
+.opp-sym-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.opp-setup-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.opp-cell-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  white-space: nowrap;
+}
+
+.opp-cell-primary {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.opp-cell-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.opp-table-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--profit-green) 12%, transparent);
+  color: var(--profit-green);
+}
+
+.opp-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.opp-row-action-btn,
+.opp-row-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  min-height: 26px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.opp-row-action-btn {
+  padding: 0 9px;
+  background: color-mix(in srgb, var(--accent-cyan) 13%, transparent);
+  color: var(--text-primary);
+}
+
+.opp-row-action-btn:hover {
+  background: color-mix(in srgb, var(--accent-cyan) 22%, transparent);
+}
+
+.opp-row-icon-btn {
+  width: 26px;
+  padding: 0;
+  background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+  color: var(--text-secondary);
+}
+
+.opp-row-icon-btn:hover {
+  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
+  color: var(--text-primary);
+}
+
+.opp-matrix-pagination {
+  padding: 8px 16px 4px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .opp-table-sub {
