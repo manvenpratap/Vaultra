@@ -24,6 +24,9 @@ const InvestmentProfileWizard = lazy(() =>
 const QuickTradeDrawer = lazy(() =>
   import('./components/trading/QuickTradeDrawer').then(m => ({ default: m.QuickTradeDrawer })),
 );
+const DevBreakUiToggle = import.meta.env.DEV
+  ? lazy(() => import('./dev/BreakUiToggle').then(m => ({ default: m.BreakUiToggle })))
+  : null;
 
 // Layout components (thin wrappers, not lazy)
 import { QuantLabLayout } from './layouts/QuantLabLayout';
@@ -348,6 +351,11 @@ function AppInner() {
         </Suspense>
       )}
       <DesignSpellsLayer />
+      {import.meta.env.DEV && DevBreakUiToggle && (
+        <Suspense fallback={null}>
+          <DevBreakUiToggle />
+        </Suspense>
+      )}
     </>
   );
 }

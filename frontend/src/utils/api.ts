@@ -171,6 +171,14 @@ export async function apiFetch<T>(
   const cacheKey = `${method}:${endpoint}${bodyKey}`;
   const effectiveTtl = isReadOnlyPost ? Math.max(cacheTtlMs, 10000) : cacheTtlMs;
 
+  if (import.meta.env.DEV && canCache) {
+    const { maybeGetDevFixture } = await import('../dev/breakUiFixtures');
+    const devFixture = maybeGetDevFixture<T>(endpoint);
+    if (devFixture !== undefined) {
+      return devFixture;
+    }
+  }
+
   // Check cache for GET & idempotent read-only POST requests
   if (canCache && effectiveTtl > 0) {
     const cached = API_CACHE.get(cacheKey);
