@@ -202,6 +202,7 @@ export const AccountAvatar = memo(function AccountAvatar({
       {popoverPos && typeof document !== 'undefined' && createPortal(
         <div
           role="tooltip"
+          className="account-avatar-popover"
           style={{
             position: 'fixed',
             top: `${popoverPos.top}px`,

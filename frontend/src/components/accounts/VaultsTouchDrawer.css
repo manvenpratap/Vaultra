@@ -48,7 +48,11 @@
 }
 
 .vaults-touch-sheet-overlay.open .vaults-touch-sheet {
-  transform: translateY(0);
+  transform: translateY(var(--sheet-drag-y, 0px));
+}
+
+.vaults-touch-sheet.is-dragging {
+  transition: none !important;
 }
 
 [data-theme="light"] .vaults-touch-sheet {

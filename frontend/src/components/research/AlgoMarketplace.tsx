@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as d3 from 'd3';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import { formatInrZero } from '../../utils/formatters';
 import { 
   Shield, 
@@ -1808,16 +1809,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               <span>Edit Limits</span>
             </button>
 
-            <button
-              type="button"
+            <HoldToConfirmButton
               className="scheduler-btn-killswitch"
-              onClick={handleKillSwitchFlatten}
+              onConfirm={handleKillSwitchFlatten}
+              holdHint="Hold to flatten"
               disabled={isKilling}
-              title="Emergency Kill-Switch: flatten all open positions and disarm active bots immediately"
+              title="Emergency Kill-Switch: flatten all open positions and disarm active bots"
             >
               <AlertOctagon size={13} />
               <span>{isKilling ? 'Flattening...' : 'Kill-Switch Flatten'}</span>
-            </button>
+            </HoldToConfirmButton>
 
             <button
               type="button"
@@ -1934,16 +1935,16 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 Risk: {schedulerStatus.system_links?.risk_engine || 'STANDBY'}
               </span>
             </div>
-            <button
-              type="button"
+            <HoldToConfirmButton
               className="scheduler-btn-killswitch algo-kill-wide"
-              onClick={handleKillSwitchFlatten}
+              onConfirm={handleKillSwitchFlatten}
+              holdHint="Hold to flatten"
               disabled={isKilling}
-              data-tooltip="Immediately flatten all open positions and disarm scheduler"
+              data-tooltip="Hold 1.2s to flatten all open positions and disarm scheduler"
             >
               <AlertOctagon size={14} />
               <span>{isKilling ? 'FLATTENING...' : 'KILL · FLATTEN ALL POSITIONS'}</span>
-            </button>
+            </HoldToConfirmButton>
           </div>
 
           {Array.isArray(schedulerStatus.strategy_versions) && schedulerStatus.strategy_versions.length > 0 && (
@@ -2210,17 +2211,17 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
             <SectionHelpButton guideKey="labBlotter" title="12-Algo Paper MTM Blotter Guide" />
 
             {openCount > 0 ? (
-              <button
-                type="button"
+              <HoldToConfirmButton
                 className="btn-paper-squareoff"
-                onClick={handleSquareOffPaper}
+                onConfirm={handleSquareOffPaper}
+                holdHint="Hold to square off"
                 disabled={isSquaringOff}
-                title="Square off all open paper positions immediately"
-                data-tooltip="Close all open paper contracts immediately and lock MTM into Realized P&L"
+                title="Square off all open paper positions"
+                data-tooltip="Hold 1.2s to close all open paper contracts and lock MTM into Realized P&L"
               >
                 <AlertOctagon size={12} />
                 <span>{isSquaringOff ? 'Squaring Off...' : 'Square Off All Positions'}</span>
-              </button>
+              </HoldToConfirmButton>
             ) : (
               <button
                 type="button"

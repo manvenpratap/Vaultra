@@ -758,6 +758,78 @@ table tbody tr {
   box-shadow: var(--depth-surface-3layer);
 }
 
+/* ── H2. GATED MOTION OPPORTUNITIES (HOLD-TO-CONFIRM, TOASTS & POPOVERS) ─── */
+
+.hold-confirm-btn {
+  position: relative;
+  overflow: clip;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: transform 140ms var(--emil-ease-out);
+}
+
+.hold-confirm-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.24);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 180ms var(--emil-ease-out);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hold-confirm-btn.is-holding {
+  transform: scale(0.975);
+}
+
+.hold-confirm-btn.is-holding::before {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path var(--hold-duration, 1200ms) linear;
+}
+
+.hold-confirm-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+
+.vaultra-floating-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: rgba(0, 230, 118, 0.95);
+  color: #020617;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 32px rgba(0, 230, 118, 0.3);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 180ms var(--emil-ease-out), transform 200ms var(--emil-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(100%) scale(0.96);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-avatar-popover {
+    transform-origin: top left;
+    transition: opacity 150ms var(--emil-ease-out), transform 150ms var(--emil-ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.95) translateY(-4px);
+    }
+  }
+}
+
 /* ── I. REDUCED MOTION: KEEP OPACITY, REMOVE POSITION/SCALE MOTION ───────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -769,11 +841,30 @@ table tbody tr {
 
   .spell-scroll-top-pill,
   .spell-aurora-toast,
+  .vaultra-floating-toast,
+  .account-avatar-popover,
+  .widget-ctx-menu,
+  .widget-ctx-toast,
+  .dc-toast-banner,
+  .factor-expanded-content,
+  .mobile-cards-list,
+  .state-modal-container,
+  .hold-confirm-btn,
+  .hold-confirm-btn::before,
   .app-modal-content,
   .modal-content,
   .modal-dialog {
     transition: opacity 180ms ease !important;
     transform: none !important;
+  }
+
+  .hold-confirm-btn::before {
+    clip-path: none !important;
+    opacity: 0;
+  }
+
+  .hold-confirm-btn.is-holding::before {
+    opacity: 1;
   }
 
   .spell-copy-spark,

@@ -241,23 +241,9 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
     <main className="accounts-page-shell overflow-x-hidden w-full max-w-full">
       {/* Notification Toast */}
       {toastMessage && (
-        <div style={{
-          position: 'fixed',
-          bottom: '24px',
-          right: '24px',
-          background: 'rgba(0, 230, 118, 0.95)',
-          color: '#020617',
-          padding: '12px 20px',
-          borderRadius: '12px',
-          fontWeight: '600',
-          boxShadow: '0 8px 32px rgba(0, 230, 118, 0.3)',
-          zIndex: 2000,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
+        <div className="vaultra-floating-toast" role="status" aria-live="polite">
           <ShieldCheck size={18} />
-          {toastMessage}
+          <span>{toastMessage}</span>
         </div>
       )}
 

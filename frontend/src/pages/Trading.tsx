@@ -9,6 +9,7 @@ import { EmptyState, LoadingState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { AccountAvatar } from '../components/common/AccountAvatar';
+import { HoldToConfirmButton } from '../components/common/HoldToConfirmButton';
 import type { PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
@@ -3315,14 +3316,14 @@ export function Trading({ section }: TradingProps = {}) {
               >
                 Cancel &amp; Keep Orders Active
               </button>
-              <button
-                type="button"
+              <HoldToConfirmButton
                 className="btn-panic-confirm"
-                onClick={handleCancelAllOrders}
+                onConfirm={handleCancelAllOrders}
+                holdHint="Hold to cancel all"
                 disabled={isCancellingAll}
               >
                 {isCancellingAll ? 'Cancelling All Orders...' : 'Yes, Cancel All Open Orders Now'}
-              </button>
+              </HoldToConfirmButton>
             </div>
           </div>
         </div>,

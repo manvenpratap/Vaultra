@@ -148,6 +148,13 @@
   margin-bottom: 16px;
   font-size: 12px;
   line-height: 1.4;
+  transition:
+    opacity 180ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 180ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 .dc-toast-banner.success {

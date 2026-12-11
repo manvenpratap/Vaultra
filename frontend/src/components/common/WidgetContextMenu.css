@@ -11,6 +11,14 @@
   flex-direction: column;
   gap: 2px;
   backdrop-filter: blur(12px);
+  transform-origin: var(--transform-origin, top left);
+  transition:
+    opacity 150ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 150ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.95) translateY(-4px);
+  }
 }
 
 .widget-ctx-header {
@@ -61,4 +69,11 @@
   font-size: 12px;
   font-weight: 700;
   box-shadow: 0 8px 24px rgba(5, 150, 105, 0.35);
+  transition:
+    opacity 180ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 200ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  @starting-style {
+    opacity: 0;
+    transform: translateY(100%) scale(0.96);
+  }
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   KeyRound, 
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Account } from '../../types';
 import { AccountAvatar } from '../common/AccountAvatar';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import { useAccounts } from '../../hooks/useAccounts';
 import { fetchUpstoxKillSwitch, setUpstoxKillSwitch, triggerUpstoxPanicKill } from '../../utils/api';
 import './VaultsTouchDrawer.css';
@@ -236,6 +237,71 @@ export function VaultsTouchDrawer({
     }
   };
 
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const dragStateRef = useRef<{ active: boolean; startY: number; startTime: number }>({
+    active: false,
+    startY: 0,
+    startTime: 0,
+  });
+
+  useEffect(() => {
+    if (!isOpen) {
+      dragCleanupRef.current?.();
+      setDragOffsetY(0);
+      setIsDraggingSheet(false);
+    }
+  }, [isOpen]);
+
+  useEffect(() => () => {
+    dragCleanupRef.current?.();
+  }, []);
+
+  const handleSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    dragCleanupRef.current?.();
+    dragStateRef.current = { active: true, startY: e.clientY, startTime: performance.now() };
+    setIsDraggingSheet(true);
+
+    const onMove = (ev: PointerEvent) => {
+      if (!dragStateRef.current.active) return;
+      const dy = ev.clientY - dragStateRef.current.startY;
+      // Rubber-band slightly above resting detent; 1:1 tracking downward
+      setDragOffsetY(dy < 0 ? Math.max(-28, dy * 0.15) : dy);
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      dragCleanupRef.current = null;
+    };
+
+    const onEnd = (ev: PointerEvent) => {
+      if (!dragStateRef.current.active) return;
+      const dy = ev.clientY - dragStateRef.current.startY;
+      const elapsed = Math.max(1, performance.now() - dragStateRef.current.startTime);
+      const velocity = dy / elapsed;
+      dragStateRef.current.active = false;
+      setIsDraggingSheet(false);
+      cleanup();
+
+      const isTap = Math.abs(dy) < 6 && elapsed < 260;
+      if (isTap || dy > 110 || (dy > 24 && velocity > 0.35)) {
+        setDragOffsetY(0);
+        onClose();
+      } else {
+        setDragOffsetY(0);
+      }
+    };
+
+    dragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  };
+
   if (!isOpen && typeof document === 'undefined') return null;
 
   const content = (
@@ -248,9 +314,24 @@ export function VaultsTouchDrawer({
       aria-modal="true"
       aria-label="Vaults & Governance Controls"
     >
-      <div className="vaults-touch-sheet">
+      <div
+        className={`vaults-touch-sheet ${isDraggingSheet ? 'is-dragging' : ''}`}
+        style={isOpen && dragOffsetY !== 0 ? { ['--sheet-drag-y' as string]: `${Math.round(dragOffsetY)}px` } : undefined}
+      >
         {/* Drag Handle */}
-        <div role="button" tabIndex={0} className="vaults-sheet-drag-handle" onClick={onClose} title="Tap or swipe to close">
+        <div
+          role="button"
+          tabIndex={0}
+          className="vaults-sheet-drag-handle"
+          onPointerDown={handleSheetPointerDown}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onClose();
+            }
+          }}
+          title="Tap or swipe down to close"
+        >
           <div className="vaults-sheet-drag-pill" />
         </div>
 
@@ -632,14 +713,14 @@ export function VaultsTouchDrawer({
                       >
                         Cancel
                       </button>
-                      <button
-                        type="button"
+                      <HoldToConfirmButton
                         className="vaults-panic-execute-btn"
-                        onClick={handleTriggerPanicKill}
+                        onConfirm={handleTriggerPanicKill}
+                        holdHint="Hold to flush"
                         disabled={isPanicFlushing}
                       >
                         {isPanicFlushing ? 'Flushing Positions...' : 'CONFIRM PANIC FLUSH'}
-                      </button>
+                      </HoldToConfirmButton>
                     </div>
                   </div>
                 )}

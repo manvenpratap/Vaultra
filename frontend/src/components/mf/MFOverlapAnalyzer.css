@@ -4194,6 +4194,13 @@
   margin-top: 4px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
+  transition:
+    opacity 180ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 180ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 .factor-drilldown-grid {
