@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { formatTargetUpsideSuffix } from '../utils/formatters';
+import { formatCurrency, formatTargetUpsideSuffix } from '../utils/formatters';
+import { InstrumentLogo } from '../components/common/InstrumentLogo';
 import { 
   fetchAISignals, 
   streamAnalyzeSymbolAI,
@@ -248,6 +249,7 @@ export function AICommand() {
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [confidenceFilter, setConfidenceFilter] = useState('ALL');
   const [activeSignalSearch, setActiveSignalSearch] = useState('');
+  const [expandedTickets, setExpandedTickets] = useState<Record<string, boolean>>({});
 
   const filteredActiveSignals = activeSignals.filter((sig: any) => {
     // Search query (Symbol or Ticket ID)
@@ -1041,46 +1043,57 @@ export function AICommand() {
 
           {!(loading || scanLoading || portfolioScanLoading) && filteredActiveSignals.length > 0 ? (
             <div className="signal-cards-grid">
-              {filteredActiveSignals.map((sig: any) => (
+              {filteredActiveSignals.map((sig: any) => {
+                const cmp = Number(sig.cmp) || 0;
+                const sl = Number(sig.stop_loss) || 0;
+                const slPct = cmp > 0 && sl > 0 ? ((sl - cmp) / cmp) * 100 : null;
+                const allReasons: string[] = sig.reasoning || [];
+                const isExpanded = Boolean(expandedTickets[sig.ticket_id]);
+                const visibleReasons = isExpanded ? allReasons : allReasons.slice(0, 3);
+                const hiddenCount = Math.max(0, allReasons.length - 3);
+                const actionCls =
+                  sig.action.includes('BUY') ? 'action-badge-strong-buy' :
+                  sig.action.includes('REDUCE') ? 'action-badge-sell' :
+                  sig.action.includes('HEDGE') ? 'action-badge-buy' : 'action-badge-sell';
 
+                return (
                 <div key={sig.ticket_id} className="signal-card">
                   <div>
                     <div className="signal-header">
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
-                          {getCategoryBadge(sig.category)}
-                          {sig.exchange && (
-                            <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--bg-surface)', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
-                              {sig.exchange}
-                            </span>
-                          )}
-                          {sig.agent_consensus && (
-                            <span
-                              className="ai-card-consensus-pill"
-                              data-tooltip={`6-Agent Consensus: ${sig.agent_consensus.approvals}/${sig.agent_consensus.total_agents} approve · ${sig.spotter_closer_pipeline?.kelly || ''}`}
-                            >
-                              {sig.agent_consensus.approvals}/{sig.agent_consensus.total_agents} Agents
-                            </span>
-                          )}
+                      <div className="signal-identity">
+                        <InstrumentLogo symbol={sig.symbol} type="equity" size={32} />
+                        <div style={{ minWidth: 0 }}>
+                          <div className="signal-title-row">
+                            <h3>{sig.symbol}</h3>
+                            {sig.exchange && (
+                              <span className="signal-exch-tag mono">{sig.exchange}</span>
+                            )}
+                          </div>
+                          <div className="signal-meta-sub">
+                            {getCategoryBadge(sig.category)}
+                            {sig.agent_consensus && (
+                              <span
+                                className="ai-card-consensus-pill mono"
+                                data-tooltip={`Agent Consensus: ${sig.agent_consensus.approvals}/${sig.agent_consensus.total_agents} approve · ${sig.spotter_closer_pipeline?.kelly || ''}`}
+                              >
+                                {sig.agent_consensus.approvals}/{sig.agent_consensus.total_agents} Agents
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <h3 style={{ margin: '2px 0 0 0', fontSize: '20px' }}>{sig.symbol}</h3>
                       </div>
-                      <span className={
-                        sig.action.includes('BUY') ? 'action-badge-strong-buy' :
-                        sig.action.includes('REDUCE') ? 'action-badge-sell' :
-                        sig.action.includes('HEDGE') ? 'action-badge-buy' : 'action-badge-sell'
-                      }>
+                      <span className={actionCls}>
                         {sig.action.replace(/_/g, ' ')}
                       </span>
                     </div>
 
-                    <div style={{ marginBottom: '14px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)' }}>
-                        <span>AI Confidence Score</span>
-                        <span className="mono" style={{ fontWeight: 700, color: 'var(--color-accent)' }}>{sig.confidence}%</span>
+                    <div className="signal-confidence-wrap">
+                      <div className="signal-confidence-head">
+                        <span>AI Confidence</span>
+                        <span className="mono signal-confidence-val">{sig.confidence}%</span>
                       </div>
                       <div className="confidence-bar-bg">
-                        <div className="confidence-bar-fill" style={{ width: `${sig.confidence}%` }}></div>
+                        <div className="confidence-bar-fill" style={{ width: `${Math.min(100, Math.max(0, Number(sig.confidence) || 0))}%` }} />
                       </div>
                     </div>
 
@@ -1088,32 +1101,38 @@ export function AICommand() {
                     {sig.option_details && (
                       <div className="option-details-box">
                         <div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>OPTION CONTRACT HEDGE</div>
+                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>OPTION CONTRACT HEDGE</div>
                           <strong style={{ color: 'var(--accent-amber)' }}>{sig.symbol} {sig.option_details.strike_price} {sig.option_details.option_type} ({sig.option_details.expiry})</strong>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>EST. MONTHLY YIELD</div>
-                          <strong className="mono text-success">+₹{sig.option_details.estimated_income?.toLocaleString()}</strong>
+                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>EST. MONTHLY YIELD</div>
+                          <strong className="mono text-success">+₹{sig.option_details.estimated_income?.toLocaleString('en-IN')}</strong>
                         </div>
                       </div>
                     )}
 
                     <div className="signal-prices">
-                      <div>
+                      <div className="signal-price-cell">
                         <div className="price-block-label">Market Price</div>
-                        <div className="price-block-val mono">₹{sig.cmp?.toFixed(2)}</div>
+                        <div className="price-block-val mono">{formatCurrency(sig.cmp)}</div>
                       </div>
-                      <div>
+                      <div className="signal-price-cell">
                         <div className="price-block-label">{sig.category === 'PORTFOLIO_REBALANCE' ? 'Target Price' : 'Target'}</div>
                         <div className="price-block-val mono text-success">
-                          ₹{sig.target?.toFixed(2)}{formatTargetUpsideSuffix(sig.target, sig.cmp, sig.potential_roi, sig.action)}
+                          {formatCurrency(sig.target)}
+                          <span className="signal-pct-tag">{formatTargetUpsideSuffix(sig.target, sig.cmp, sig.potential_roi, sig.action)}</span>
                         </div>
                       </div>
-                      <div>
+                      <div className="signal-price-cell">
                         <div className="price-block-label">Stop Loss</div>
-                        <div className="price-block-val mono text-danger">₹{sig.stop_loss?.toFixed(2)}</div>
+                        <div className="price-block-val mono text-danger">
+                          {formatCurrency(sig.stop_loss)}
+                          {slPct !== null && (
+                            <span className="signal-pct-tag muted"> ({slPct >= 0 ? '+' : ''}{slPct.toFixed(1)}%)</span>
+                          )}
+                        </div>
                       </div>
-                      <div>
+                      <div className="signal-price-cell">
                         <div className="price-block-label">Time Period</div>
                         <div className="price-block-val mono" style={{ color: 'var(--accent-cyan)' }}>
                           {sig.suggested_holding_period || sig.investment_horizon || '1–3 Months'}
@@ -1122,16 +1141,16 @@ export function AICommand() {
                     </div>
 
                     <div className="reasoning-list">
-                      {sig.reasoning?.map((r: string, idx: number) => {
+                      {visibleReasons.map((r: string, idx: number) => {
                         const cleanText = r.replace(/^[🟢🟡🔴]\s*/, '');
                         return (
                           <div key={idx} className="reasoning-item">
-                            <span 
-                              style={{ 
+                            <span
+                              style={{
                                 color: sig.category === 'PORTFOLIO_REBALANCE' ? 'var(--accent-amber)' : sig.category === 'DERIVATIVES_HEDGE' ? '#ba68c8' : 'var(--accent-cyan)',
                                 flexShrink: 0,
                                 fontSize: '11px',
-                                lineHeight: '1.4'
+                                lineHeight: '1.45'
                               }}
                             >
                               ▸
@@ -1140,21 +1159,31 @@ export function AICommand() {
                           </div>
                         );
                       })}
+                      {hiddenCount > 0 && (
+                        <button
+                          type="button"
+                          className="reasoning-toggle-btn mono"
+                          onClick={() => setExpandedTickets(prev => ({ ...prev, [sig.ticket_id]: !isExpanded }))}
+                        >
+                          {isExpanded ? 'Show fewer' : `+${hiddenCount} more signal${hiddenCount > 1 ? 's' : ''}`}
+                        </button>
+                      )}
                     </div>
                   </div>
 
                   <div className="signal-actions">
-                    <button className="btn-approve" onClick={() => handleApprove(sig.ticket_id)}>
-                      <span className="btn-icon-disc"><CheckCircle2 size={13} /></span>
+                    <button type="button" className="btn-approve" onClick={() => handleApprove(sig.ticket_id)}>
+                      <CheckCircle2 size={14} />
                       <span>Approve &amp; Dispatch</span>
                     </button>
-                    <button className="btn-reject" onClick={() => handleReject(sig.ticket_id)}>
-                      <span className="btn-icon-disc"><XCircle size={13} /></span>
+                    <button type="button" className="btn-reject" onClick={() => handleReject(sig.ticket_id)}>
+                      <XCircle size={14} />
                       <span>Reject</span>
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             !loading && (
