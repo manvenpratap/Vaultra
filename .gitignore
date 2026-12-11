@@ -81,6 +81,7 @@ backend/data/*.csv
 
 graphify-out/
 .hallmark/
+.fast/
 
 # Universal Pipeline local resources
 tests/screenshots/
