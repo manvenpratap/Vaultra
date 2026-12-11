@@ -440,3 +440,16 @@
   background: color-mix(in srgb, var(--loss-red, #ef4444) 24%, transparent);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .telemetry-pulse-ring {
+    animation: none;
+    opacity: 0;
+  }
+  .telemetry-mode-pill,
+  .telemetry-shield-badge,
+  .sidebar-telemetry-card {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
+    transform: none !important;
+  }
+}
+

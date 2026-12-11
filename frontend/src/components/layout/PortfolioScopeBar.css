@@ -54,7 +54,7 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 150ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   white-space: nowrap;
   user-select: none;
   min-width: 0;
@@ -161,15 +161,19 @@
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.16s ease, transform 0.16s ease;
+  transform-origin: left center;
+  transform: translateY(-50%) translateX(-4px) scale(0.97);
+  transition: opacity 130ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)), transform 130ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.15);
   z-index: 1200;
 }
 
-.scope-btn.mini:hover::after {
-  opacity: 1;
-  transform: translateY(-50%) translateX(0);
+@media (hover: hover) and (pointer: fine) {
+  .scope-btn.mini:hover::after {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0) scale(1);
+  }
 }
 
 /* ── Dropdown Menu (opens upward from docked footer scope bar) ─────────── */
@@ -188,7 +192,12 @@
   padding: 8px;
   box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
   z-index: 1100;
-  animation: scopeDropdownSlide 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: bottom left;
+  transition: opacity 170ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)), transform 170ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  @starting-style {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
 }
 
 .account-dropdown-menu.collapsed-flyout {
@@ -196,17 +205,10 @@
   top: auto;
   left: calc(100% + 12px);
   width: 280px;
-}
-
-@keyframes scopeDropdownSlide {
-  from {
+  transform-origin: left bottom;
+  @starting-style {
     opacity: 0;
-    transform: translateY(6px) scale(0.97);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateX(-4px) scale(0.96);
   }
 }
 
@@ -387,4 +389,17 @@
 [data-theme="light"] .account-weight-tag {
   color: #1e293b;
   font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scope-btn,
+  .scope-btn.mini::after,
+  .account-dropdown-menu,
+  .account-dropdown-menu.collapsed-flyout {
+    transition: opacity 160ms ease, background-color 140ms ease, color 140ms ease !important;
+    transform: none !important;
+  }
+  .scope-btn.mini::after {
+    transform: translateY(-50%) !important;
+  }
 }
