@@ -26,7 +26,7 @@ import { ProgressiveReveal } from '../common/ProgressiveReveal';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 import { useRegisterSectionGuide } from '../../context/guideStore';
 import { useQuickTrade } from '../../context/QuickTradeContext';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatTargetUpsideSuffix } from '../../utils/formatters';
 import './OpportunityCombinator.css';
 
 interface UnifiedOpportunity {
@@ -624,7 +624,11 @@ export function OpportunityCombinator() {
                     <>
                       <span>
                         <strong style={{ color: 'var(--text-primary)' }}>{focusItem.symbol}</strong> · {focusItem.price > 0 ? formatCurrency(focusItem.price) : 'Spread'}
-                        {` · Target ${focusItem.targetPrice !== null ? formatCurrency(focusItem.targetPrice) : 'Z=0.0'}`}
+                        {` · Target ${
+                          focusItem.targetPrice !== null
+                            ? `${formatCurrency(focusItem.targetPrice)}${formatTargetUpsideSuffix(focusItem.targetPrice, focusItem.price, null, focusItem.direction)}`
+                            : 'Z=0.0'
+                        }`}
                         {` · SL ${focusItem.stopLoss !== null ? formatCurrency(focusItem.stopLoss) : '|Z|≥3.5'}`}
                         {` · ${focusItem.timePeriod}`}
                       </span>
@@ -785,7 +789,9 @@ export function OpportunityCombinator() {
                 <div>
                   <span className="opp-stat-lbl">TARGET</span>
                   <strong style={{ color: 'var(--profit-green)' }}>
-                    {item.targetPrice !== null ? formatCurrency(item.targetPrice) : 'Z=0.0 Mean'}
+                    {item.targetPrice !== null
+                      ? `${formatCurrency(item.targetPrice)}${formatTargetUpsideSuffix(item.targetPrice, item.price, null, item.direction)}`
+                      : 'Z=0.0 Mean'}
                   </strong>
                 </div>
                 <div>
@@ -874,7 +880,9 @@ export function OpportunityCombinator() {
                   <td>{item.primarySetup}</td>
                   <td className="right-align mono">{item.price > 0 ? formatCurrency(item.price) : '—'}</td>
                   <td className="right-align mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>
-                    {item.targetPrice !== null ? formatCurrency(item.targetPrice) : 'Z=0.0'}
+                    {item.targetPrice !== null
+                      ? `${formatCurrency(item.targetPrice)}${formatTargetUpsideSuffix(item.targetPrice, item.price, null, item.direction)}`
+                      : 'Z=0.0'}
                   </td>
                   <td className="right-align mono" style={{ color: 'var(--loss-red)', fontWeight: 700 }}>
                     {item.stopLoss !== null ? formatCurrency(item.stopLoss) : '|Z|≥3.5'}
@@ -922,7 +930,9 @@ export function OpportunityCombinator() {
                 <div>
                   <span className="opp-stat-lbl">TARGET</span>
                   <span className="mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>
-                    {item.targetPrice !== null ? formatCurrency(item.targetPrice) : 'Z=0.0'}
+                    {item.targetPrice !== null
+                      ? `${formatCurrency(item.targetPrice)}${formatTargetUpsideSuffix(item.targetPrice, item.price, null, item.direction)}`
+                      : 'Z=0.0'}
                   </span>
                 </div>
                 <div>

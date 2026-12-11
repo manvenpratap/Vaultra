@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchInstrumentAnalytics, fetchMultibaggerAnalysis, fetchResearchDossier, fetchSymbolSwingInspector, MultibaggerAnalysis } from '../../utils/api';
-import { formatCurrency, getPnlClass } from '../../utils/formatters';
+import { formatCurrency, formatTargetUpsideSuffix, getPnlClass } from '../../utils/formatters';
 import {
   X, TrendingUp, BarChart2, Zap, Activity, Info, Gem,
   AlertTriangle, CheckCircle2, Newspaper, ExternalLink
@@ -580,9 +580,9 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                       </div>
                       {consensus.target_mean ? (
                         <div className="im-consensus-targets mono">
-                          <div><span>Low</span><strong>{formatCurrency(consensus.target_low)}</strong></div>
-                          <div><span>Mean Target</span><strong style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(consensus.target_mean)}</strong></div>
-                          <div><span>High</span><strong style={{ color: 'var(--accent-lime)' }}>{formatCurrency(consensus.target_high)}</strong></div>
+                          <div><span>Low</span><strong>{formatCurrency(consensus.target_low)}{formatTargetUpsideSuffix(consensus.target_low, ltp)}</strong></div>
+                          <div><span>Mean Target</span><strong style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(consensus.target_mean)}{formatTargetUpsideSuffix(consensus.target_mean, ltp)}</strong></div>
+                          <div><span>High</span><strong style={{ color: 'var(--accent-lime)' }}>{formatCurrency(consensus.target_high)}{formatTargetUpsideSuffix(consensus.target_high, ltp)}</strong></div>
                           <div><span>Analysts</span><strong>{consensus.analyst_count ?? '—'}</strong></div>
                         </div>
                       ) : (
@@ -907,7 +907,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
 
                         <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px', fontSize: '12px' }}>
                           <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>STOP LOSS</span><strong>{formatCurrency(swingData.setup.stop_loss)}</strong></div>
-                          <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>TARGET (2.5R)</span><strong style={{ color: 'var(--profit-green)' }}>{formatCurrency(swingData.setup.target)}</strong></div>
+                          <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>TARGET (2.5R)</span><strong style={{ color: 'var(--profit-green)' }}>{formatCurrency(swingData.setup.target)}{formatTargetUpsideSuffix(swingData.setup.target, swingData.setup.trigger_price || ltp)}</strong></div>
                           <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>RISK : REWARD</span><strong>1 : {swingData.setup.rr_ratio}</strong></div>
                           <div><span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '10px' }}>RS 63D</span><strong style={{ color: swingData.setup.rs63_pct >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>{swingData.setup.rs63_pct >= 0 ? '+' : ''}{swingData.setup.rs63_pct}%</strong></div>
                         </div>

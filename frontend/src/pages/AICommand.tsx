@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { formatTargetUpsideSuffix } from '../utils/formatters';
 import { 
   fetchAISignals, 
   streamAnalyzeSymbolAI,
@@ -651,7 +652,9 @@ export function AICommand() {
                 </div>
                 <div>
                   <div className="price-block-label">Target</div>
-                  <div className="price-block-val mono text-success">₹{searchResult.target?.toFixed(2)} (+{searchResult.potential_roi}%)</div>
+                  <div className="price-block-val mono text-success">
+                    ₹{searchResult.target?.toFixed(2)}{formatTargetUpsideSuffix(searchResult.target, searchResult.cmp, searchResult.potential_roi, searchResult.action)}
+                  </div>
                 </div>
                 <div>
                   <div className="price-block-label">Stop Loss</div>
@@ -1102,7 +1105,9 @@ export function AICommand() {
                       </div>
                       <div>
                         <div className="price-block-label">{sig.category === 'PORTFOLIO_REBALANCE' ? 'Target Price' : 'Target'}</div>
-                        <div className="price-block-val mono text-success">₹{sig.target?.toFixed(2)}</div>
+                        <div className="price-block-val mono text-success">
+                          ₹{sig.target?.toFixed(2)}{formatTargetUpsideSuffix(sig.target, sig.cmp, sig.potential_roi, sig.action)}
+                        </div>
                       </div>
                       <div>
                         <div className="price-block-label">Stop Loss</div>
@@ -1466,7 +1471,7 @@ export function AICommand() {
                           const cmp = Number(t.cmp) || 0;
                           const tgt = Number(t.target) || 0;
                           const sl = Number(t.stop_loss) || 0;
-                          const tgtPct = cmp > 0 && tgt > 0 ? ((tgt - cmp) / cmp) * 100 : null;
+                          const tgtSuffix = formatTargetUpsideSuffix(tgt, cmp, t.potential_roi, t.action);
                           const slPct = cmp > 0 && sl > 0 ? ((sl - cmp) / cmp) * 100 : null;
                           return (
                             <div key={t.symbol} className="ai-desk-row">
@@ -1479,7 +1484,7 @@ export function AICommand() {
                                 </div>
                                 <span className="ai-desk-row-meta mono">
                                   Tgt <span style={{ color: 'var(--profit-green)' }}>₹{tgt.toFixed(1)}</span>
-                                  {tgtPct !== null ? ` (${tgtPct >= 0 ? '+' : ''}${tgtPct.toFixed(1)}%)` : ''}
+                                  {tgtSuffix}
                                   {' · '}SL <span style={{ color: 'var(--loss-red)' }}>₹{sl.toFixed(1)}</span>
                                   {slPct !== null ? ` (${slPct.toFixed(1)}%)` : ''}
                                   {' · '}1–3 Wks

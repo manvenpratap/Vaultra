@@ -5,7 +5,7 @@ import {
   Layers, BarChart2, Eye, Zap, AlertCircle, Clock, Crosshair
 } from 'lucide-react';
 import { fetchSMCScanner } from '../../utils/api';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatTargetUpsideSuffix } from '../../utils/formatters';
 import { useQuickTrade } from '../../context/QuickTradeContext';
 import { useTablePagination, useTableSort } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
@@ -74,7 +74,7 @@ function SmcZoneLadderSvg({ setup }: { setup: SMCSetup }) {
 
   // Collision-free Y placement for right-side price tags (minimum 20px vertical separation)
   const rawTags = [
-    { key: 'target', rawY: yTarget, label: `TARGET 2R · ${formatCurrency(target2R)}`, color: 'var(--profit-green, #5eead4)' },
+    { key: 'target', rawY: yTarget, label: `TARGET 2R · ${formatCurrency(target2R)}${formatTargetUpsideSuffix(target2R, entry, null, setup.direction)}`, color: 'var(--profit-green, #5eead4)' },
     { key: 'entry', rawY: yEntry, label: `ENTRY · ${formatCurrency(entry)}`, color: 'var(--text-primary)' },
     { key: 'stop', rawY: yStop, label: `STOP · ${formatCurrency(stop)}`, color: 'var(--loss-red, #fb7185)' },
   ].sort((a, b) => a.rawY - b.rawY);
@@ -1749,11 +1749,14 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, s
               <div className="smc-spec-row">
                 <span className="smc-spec-label">Target (1:2 Risk-Reward)</span>
                 <span className="smc-spec-val font-mono text-amber font-bold">
-                  {formatCurrency(
-                    previewSetup.direction === 'BULLISH'
-                      ? previewSetup.zone_high + 2 * (previewSetup.zone_high - previewSetup.zone_low)
-                      : previewSetup.zone_low - 2 * (previewSetup.zone_high - previewSetup.zone_low)
-                  )}
+                  {(() => {
+                    const entryPx = previewSetup.direction === 'BULLISH' ? previewSetup.zone_high : previewSetup.zone_low;
+                    const tgt2R =
+                      previewSetup.direction === 'BULLISH'
+                        ? previewSetup.zone_high + 2 * (previewSetup.zone_high - previewSetup.zone_low)
+                        : previewSetup.zone_low - 2 * (previewSetup.zone_high - previewSetup.zone_low);
+                    return `${formatCurrency(tgt2R)}${formatTargetUpsideSuffix(tgt2R, entryPx, null, previewSetup.direction)}`;
+                  })()}
                 </span>
               </div>
               <div className="smc-spec-row">

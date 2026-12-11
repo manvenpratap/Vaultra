@@ -52,6 +52,34 @@ export const formatPercent = (value: number | undefined | null): string => {
   return `${sign}${num.toFixed(2)}%`;
 };
 
+/** Computes signed target upside percentage relative to basePrice (inverting sign for SHORT/SELL/BEAR setups). */
+export const calcTargetUpsidePct = (
+  target: number | null | undefined,
+  basePrice: number | null | undefined,
+  direction?: string | null,
+): number | null => {
+  if (target === null || target === undefined || basePrice === null || basePrice === undefined) return null;
+  if (!Number.isFinite(target) || !Number.isFinite(basePrice) || target <= 0 || basePrice <= 0) return null;
+  const raw = ((target - basePrice) / basePrice) * 100;
+  const isShort = typeof direction === 'string' && /SELL|BEAR|SHORT|CLIMAX_TOP/i.test(direction);
+  return isShort ? -raw : raw;
+};
+
+/** Formats " (+12.4%)" upside suffix from explicit presetPct (if non-zero) or target vs basePrice. */
+export const formatTargetUpsideSuffix = (
+  target: number | null | undefined,
+  basePrice: number | null | undefined,
+  presetPct?: number | null,
+  direction?: string | null,
+): string => {
+  const pct =
+    presetPct !== undefined && presetPct !== null && Number.isFinite(presetPct) && presetPct !== 0
+      ? presetPct
+      : calcTargetUpsidePct(target, basePrice, direction);
+  if (pct === null || !Number.isFinite(pct)) return '';
+  return ` (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+};
+
 export const formatNumber = (value: number | undefined | null): string => {
   const num = typeof value === 'number' && !isNaN(value) ? value : 0;
   return numberFormatter.format(num);

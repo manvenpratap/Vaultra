@@ -476,7 +476,7 @@
     ],
     "stage2_passed": true,
     "volume_dryup": true,
-    "rs_estimate": 58.5,
+    "rs_estimate": 58.4,
     "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 Pre-breakout watch (<2.5% to pivot)"
   },
   {
@@ -1118,6 +1118,46 @@
     "volume_dryup": true,
     "rs_estimate": 75.6,
     "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 3.4% below pivot"
+  },
+  {
+    "symbol": "DRREDDY",
+    "sector": "Pharma & Healthcare",
+    "current_price": 1437.0,
+    "change_pct": 3.86,
+    "score": 70.0,
+    "valid_vcp": false,
+    "execution_state": "PRE_BREAKOUT",
+    "pivot_price": 1441.8,
+    "stop_loss": 1215.6,
+    "risk_pct": 15.69,
+    "num_contractions": 3,
+    "contractions": [
+      {
+        "number": 1,
+        "depth_pct": 6.4,
+        "length_days": 30,
+        "high_price": 1208.1,
+        "low_price": 1130.2
+      },
+      {
+        "number": 2,
+        "depth_pct": 9.8,
+        "length_days": 30,
+        "high_price": 1252.8,
+        "low_price": 1130.0
+      },
+      {
+        "number": 3,
+        "depth_pct": 15.7,
+        "length_days": 30,
+        "high_price": 1441.8,
+        "low_price": 1215.6
+      }
+    ],
+    "stage2_passed": true,
+    "volume_dryup": false,
+    "rs_estimate": 70.7,
+    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
   },
   {
     "symbol": "CIPLA",
@@ -1798,46 +1838,6 @@
     "volume_dryup": true,
     "rs_estimate": 51.1,
     "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Volume Dry-up active \u2022 5.6% below pivot"
-  },
-  {
-    "symbol": "DRREDDY",
-    "sector": "Pharma & Healthcare",
-    "current_price": 1437.0,
-    "change_pct": 3.86,
-    "score": 64.3,
-    "valid_vcp": false,
-    "execution_state": "PRE_BREAKOUT",
-    "pivot_price": 1441.8,
-    "stop_loss": 1215.6,
-    "risk_pct": 15.69,
-    "num_contractions": 3,
-    "contractions": [
-      {
-        "number": 1,
-        "depth_pct": 6.4,
-        "length_days": 30,
-        "high_price": 1208.1,
-        "low_price": 1130.2
-      },
-      {
-        "number": 2,
-        "depth_pct": 9.8,
-        "length_days": 30,
-        "high_price": 1252.8,
-        "low_price": 1130.0
-      },
-      {
-        "number": 3,
-        "depth_pct": 15.7,
-        "length_days": 30,
-        "high_price": 1441.8,
-        "low_price": 1215.6
-      }
-    ],
-    "stage2_passed": true,
-    "volume_dryup": false,
-    "rs_estimate": 70.7,
-    "notes": "Stage 2 Uptrend confirmed \u2022 3T Base forming (Irregular decay) \u2022 Pre-breakout watch (<2.5% to pivot)"
   },
   {
     "symbol": "GUFICBIO",

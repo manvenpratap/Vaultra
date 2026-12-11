@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { Holding, Position, Account } from '../../types';
-import { formatCurrency, formatPercent, getPnlClass } from '../../utils/formatters';
+import { formatCurrency, formatPercent, formatTargetUpsideSuffix, getPnlClass } from '../../utils/formatters';
 import {
   ChevronDown, ChevronRight, Search, Info, RefreshCw, Cpu,
   TrendingUp, TrendingDown, Minus, AlignJustify, LayoutList,
@@ -193,11 +193,10 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
                 <div className="ai-sig-pop-lbl">Target Price</div>
                 <div className="mono" style={{ fontWeight: 700, color: s.fg, fontSize: '13px' }}>
                   ₹{target.toFixed(2)}
-                  {roi !== 0 && (
-                    <span style={{ fontSize: '11px', marginLeft: '4px', opacity: 0.8 }}>
-                      ({roi > 0 ? '+' : ''}{roi.toFixed(1)}%)
-                    </span>
-                  )}
+                  {(() => {
+                    const suffix = formatTargetUpsideSuffix(target, cmp, roi, action);
+                    return suffix ? <span style={{ fontSize: '11px', marginLeft: '2px', opacity: 0.8 }}>{suffix.trim()}</span> : null;
+                  })()}
                 </div>
               </div>
             </div>

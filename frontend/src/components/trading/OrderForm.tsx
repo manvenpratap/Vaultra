@@ -6,7 +6,7 @@ import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes, fetchAmoStatus, fetchExposureCoach, calculatePositionSize, fetchEventCalendar, fetchEquitySafetyCheck, prefetchInstrumentAnalytics } from '../../utils/api';
 import { getAmoWindowClientStatus, ClientAmoStatus } from '../../utils/marketHours';
 import { OrderRequest } from '../../types';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatTargetUpsideSuffix } from '../../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../../utils/orderSplit';
 import { getSpotIndexMapping, TRADABLE_DEFAULT_SYMBOL } from '../../utils/indices';
 import { 
@@ -872,8 +872,18 @@ export function OrderForm({
           <div className="inbound-setup-levels mono">
             {initialTriggerPrice && <span>Trigger: ₹{initialTriggerPrice.toLocaleString('en-IN')}</span>}
             {initialStopLoss && <span className="text-rose">• Invalidation SL: ₹{initialStopLoss.toLocaleString('en-IN')}</span>}
-            {initialTarget && <span className="text-emerald">• Target 1: ₹{initialTarget.toLocaleString('en-IN')}</span>}
-            {setupMeta?.target2 && <span className="text-emerald">• Target 2: ₹{setupMeta.target2.toLocaleString('en-IN')}</span>}
+            {initialTarget && (
+              <span className="text-emerald">
+                • Target 1: ₹{initialTarget.toLocaleString('en-IN')}
+                {formatTargetUpsideSuffix(initialTarget, initialTriggerPrice || effectivePrice, null, initialSide)}
+              </span>
+            )}
+            {setupMeta?.target2 && (
+              <span className="text-emerald">
+                • Target 2: ₹{setupMeta.target2.toLocaleString('en-IN')}
+                {formatTargetUpsideSuffix(setupMeta.target2, initialTriggerPrice || effectivePrice, null, initialSide)}
+              </span>
+            )}
             {initialTriggerPrice && initialStopLoss && (
               <span style={{ color: 'var(--text-muted)' }}>
                 • Est. Risk: ₹{Math.round(Math.abs(initialTriggerPrice - initialStopLoss) * qty).toLocaleString('en-IN')}

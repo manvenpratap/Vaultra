@@ -13,7 +13,7 @@ import {
   VCPCandidate, ContractionWave, StockbeeCandidate, PairAnalysisDetail, ExhaustionSetup 
 } from '../../utils/api';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatTargetUpsideSuffix } from '../../utils/formatters';
 import { PairBasketModal } from './PairBasketModal';
 import './AlphaScreeners.css';
 import { SectionHelpButton } from '../common/SectionHelpModal';
@@ -904,7 +904,10 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   <div className="alpha-level-cell">
                     <span className="alpha-lvl-label">Target (2.5R)</span>
                     <span className="alpha-lvl-val text-emerald">
-                      {formatCurrency(c.pivot_price + 2.5 * Math.max(0, c.pivot_price - c.stop_loss))}
+                      {(() => {
+                        const tgt = c.pivot_price + 2.5 * Math.max(0, c.pivot_price - c.stop_loss);
+                        return `${formatCurrency(tgt)}${formatTargetUpsideSuffix(tgt, c.current_price || c.pivot_price)}`;
+                      })()}
                     </span>
                   </div>
                   <div className="alpha-level-cell">
@@ -1023,7 +1026,10 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   <div className="alpha-level-cell">
                     <span className="alpha-lvl-label">Target (2.0R)</span>
                     <span className="alpha-lvl-val text-emerald">
-                      {formatCurrency(c.pivot_price + 2.0 * Math.max(0, c.pivot_price - c.stop_loss))}
+                      {(() => {
+                        const tgt = c.pivot_price + 2.0 * Math.max(0, c.pivot_price - c.stop_loss);
+                        return `${formatCurrency(tgt)}${formatTargetUpsideSuffix(tgt, c.current_price || c.pivot_price)}`;
+                      })()}
                     </span>
                   </div>
                   <div className="alpha-level-cell">
@@ -1288,7 +1294,10 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   </div>
                   <div className="alpha-level-cell">
                     <span className="alpha-lvl-label">Target 1</span>
-                    <span className="alpha-lvl-val text-emerald">{formatCurrency(c.target_1)}</span>
+                    <span className="alpha-lvl-val text-emerald">
+                      {formatCurrency(c.target_1)}
+                      {formatTargetUpsideSuffix(c.target_1, c.current_price || c.trigger_price, null, c.pattern_type)}
+                    </span>
                   </div>
                   <div className="alpha-level-cell">
                     <span className="alpha-lvl-label">Time Period</span>
