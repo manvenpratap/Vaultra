@@ -8,17 +8,27 @@ import {
   ChevronDown,
   ChevronRight,
   Command,
+  Layers,
+  Apple,
+  Sun,
 } from 'lucide-react';
 import { NAV_SECTIONS, SubNavItem, findNavMatch, hasDescendantPath } from '../../navigation/navRoutes';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { useMobileNav } from '../../context/MobileNavContext';
 import { useCommandPalette } from '../../context/CommandPaletteContext';
+import { useTheme, ThemeMode } from '../../context/ThemeContext';
 import { VaultraLogo } from './VaultraLogo';
 import { SidebarTelemetryCard } from './SidebarTelemetryCard';
 import { PortfolioScopeBar } from './PortfolioScopeBar';
 import './Sidebar.css';
 
 const primaryNav = NAV_SECTIONS;
+
+const SIDEBAR_THEME_OPTIONS: { id: ThemeMode; label: string; title: string; icon: typeof Layers }[] = [
+  { id: 'dusk', label: 'Linear', title: 'Linear Midnight Amber', icon: Layers },
+  { id: 'zen', label: 'Glass', title: 'Apple Liquid Glass', icon: Apple },
+  { id: 'light', label: 'Light', title: 'Editorial Daylight', icon: Sun },
+];
 
 // Responsive resolution tiers:
 // - 'mobile': <= 768px (off-canvas drawer with backdrop)
@@ -41,6 +51,13 @@ export function Sidebar() {
   const { scope } = usePortfolioScope();
   const { isSidebarOpen, closeSidebar } = useMobileNav();
   const { openPalette, isOpen: isPaletteOpen } = useCommandPalette();
+  const { theme, setTheme, themeConfig } = useTheme();
+
+  const cycleSidebarTheme = () => {
+    const idx = SIDEBAR_THEME_OPTIONS.findIndex((o) => o.id === theme);
+    const next = SIDEBAR_THEME_OPTIONS[(idx + 1) % SIDEBAR_THEME_OPTIONS.length];
+    setTheme(next.id);
+  };
   
   // Track explicit manual collapse/expand overrides within current session
   const userManualOverride = useRef<boolean>(
@@ -595,6 +612,53 @@ export function Sidebar() {
         {/* Master Scope Controller */}
         <div className="sidebar-scope-wrap">
           <PortfolioScopeBar isCollapsed={isCollapsed && !isSidebarOpen} />
+        </div>
+
+        {/* Quick Theme Switcher */}
+        <div className="sidebar-theme-wrap">
+          {isCollapsed && !isSidebarOpen ? (
+            <button
+              type="button"
+              className="sidebar-theme-cycle-btn"
+              onClick={cycleSidebarTheme}
+              data-tooltip={`Theme: ${themeConfig.name} (Click to switch)`}
+              title={`Theme: ${themeConfig.name} — Click to switch`}
+              aria-label={`Switch theme from ${themeConfig.name}`}
+            >
+              {(() => {
+                const ActiveIcon = SIDEBAR_THEME_OPTIONS.find((o) => o.id === theme)?.icon || Sun;
+                return (
+                  <ActiveIcon
+                    size={14}
+                    className="sidebar-theme-cycle-icon"
+                    style={{ color: themeConfig.primaryAccent }}
+                  />
+                );
+              })()}
+            </button>
+          ) : (
+            <div className="sidebar-theme-track" role="radiogroup" aria-label="Workspace theme">
+              {SIDEBAR_THEME_OPTIONS.map((opt) => {
+                const ThemeIcon = opt.icon;
+                const isActive = theme === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isActive}
+                    className={`sidebar-theme-btn ${isActive ? 'active' : ''}`}
+                    onClick={() => setTheme(opt.id)}
+                    title={opt.title}
+                    data-tooltip={opt.title}
+                  >
+                    <ThemeIcon size={11} className="sidebar-theme-btn-icon" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Quick Action / Command Palette Trigger */}

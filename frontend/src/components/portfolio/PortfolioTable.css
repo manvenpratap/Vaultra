@@ -620,8 +620,9 @@ button.ai-sig-pill.is-compact,
 }
 
 .table-wrapper table[data-density="compact"] .btn-table-action {
+  height: 20px;
   min-height: 20px;
-  padding: 1px 6px;
+  padding: 0 7px;
   font-size: 10px;
   border-radius: 4px;
 }
@@ -722,9 +723,11 @@ button.ai-sig-pill.is-compact,
 }
 
 .table-wrapper table[data-density="comfortable"] .btn-table-action {
-  min-height: 28px;
-  padding: 5px 12px;
-  font-size: 11.5px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 11px;
+  font-size: 11px;
+  border-radius: 6px;
 }
 
 .empty-state {
@@ -1084,20 +1087,31 @@ button.ai-sig-pill.is-compact,
 }
 
 .btn-table-action {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 4px 10px;
-  min-height: 26px;
-  border-radius: 6px;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  padding: 0 9px;
+  height: 24px;
+  min-height: 24px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  white-space: nowrap;
   font-family: var(--font-mono, monospace);
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   outline: 2px solid transparent;
+}
+
+.btn-table-action:hover {
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  color: var(--text-primary);
 }
 
 .btn-table-action:focus-visible {
@@ -1107,41 +1121,41 @@ button.ai-sig-pill.is-compact,
 
 .btn-table-action.btn-buy,
 .btn-table-action.btn-add {
-  background: color-mix(in srgb, var(--profit-green) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--profit-green) 35%, transparent);
+  background: color-mix(in srgb, var(--profit-green) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profit-green) 24%, transparent);
   color: var(--profit-green);
 }
 
 .btn-table-action.btn-buy:hover,
 .btn-table-action.btn-add:hover {
-  background: color-mix(in srgb, var(--profit-green) 24%, transparent);
-  border-color: var(--profit-green);
+  background: color-mix(in srgb, var(--profit-green) 20%, transparent);
+  border-color: color-mix(in srgb, var(--profit-green) 55%, transparent);
   color: var(--profit-green);
 }
 
 .btn-table-action.btn-sell,
 .btn-table-action.btn-exit {
-  background: color-mix(in srgb, var(--loss-red) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--loss-red) 35%, transparent);
-  color: color-mix(in srgb, var(--loss-red) 85%, var(--color-accent-ink));
+  background: color-mix(in srgb, var(--loss-red) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--loss-red) 24%, transparent);
+  color: color-mix(in srgb, var(--loss-red) 88%, var(--text-primary));
 }
 
 .btn-table-action.btn-sell:hover,
 .btn-table-action.btn-exit:hover {
-  background: color-mix(in srgb, var(--loss-red) 24%, transparent);
-  border-color: var(--loss-red);
+  background: color-mix(in srgb, var(--loss-red) 20%, transparent);
+  border-color: color-mix(in srgb, var(--loss-red) 55%, transparent);
   color: var(--loss-red);
 }
 
 .btn-table-action.btn-convert {
-  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, transparent);
+  background: color-mix(in srgb, var(--accent-amber) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 24%, transparent);
   color: var(--accent-amber);
 }
 
 .btn-table-action.btn-convert:hover {
-  background: color-mix(in srgb, var(--accent-amber) 24%, transparent);
-  border-color: var(--accent-amber);
+  background: color-mix(in srgb, var(--accent-amber) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent-amber) 55%, transparent);
 }
 
 /* ── 6. VAULT SUBTOTAL ROW ─────────────────────────────────────────────────── */
@@ -1838,7 +1852,6 @@ button.ai-sig-pill.is-compact,
 [data-theme="zen"] .density-toggle-group,
 [data-theme="zen"] .search-box,
 [data-theme="zen"] .toolbar-count-badge,
-[data-theme="zen"] .btn-table-action,
 [data-theme="zen"] .collapse-toggle-all-btn,
 [data-theme="zen"] .table-toolbar .toolbar-action-btn,
 [data-theme="zen"] .table-toolbar .section-help-trigger-btn,
@@ -1846,6 +1859,11 @@ button.ai-sig-pill.is-compact,
 [data-theme="zen"] .density-btn {
   border-radius: 980px !important;
   transition: transform 0.1s ease-out, background-color 0.15s ease !important;
+}
+
+[data-theme="zen"] .btn-table-action {
+  border-radius: 6px !important;
+  transition: transform 0.1s ease-out, background-color 0.15s ease, border-color 0.15s ease !important;
 }
 
 [data-theme="zen"] .btn-table-action:active,

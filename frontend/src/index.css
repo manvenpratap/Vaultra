@@ -428,19 +428,21 @@ a:hover {
     touch-action: manipulation;
   }
 
-  button,
-  select,
-  .nav-item,
-  .dock-tab-btn,
-  a,
-  .mobile-tab-item,
-  .bento-interactive-card,
-  .mobile-holding-card,
-  .dashboard-vault-row-card,
-  .dashboard-action-card,
-  .portfolio-action-card,
-  .account-card,
-  .view-mode-pill-btn {
+  :where(
+    button,
+    select,
+    .nav-item,
+    .dock-tab-btn,
+    a,
+    .mobile-tab-item,
+    .bento-interactive-card,
+    .mobile-holding-card,
+    .dashboard-vault-row-card,
+    .dashboard-action-card,
+    .portfolio-action-card,
+    .account-card,
+    .view-mode-pill-btn
+  ) {
     min-height: 44px;
     -webkit-tap-highlight-color: transparent !important;
     touch-action: manipulation !important;
@@ -3623,13 +3625,15 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
-button:not(.apple-switch),
-.icon-btn,
-.tab-btn,
-.pill-toggle-btn,
-select,
-input[type="checkbox"],
-input[type="radio"] {
+:where(
+  button:not(.apple-switch),
+  .icon-btn,
+  .tab-btn,
+  .pill-toggle-btn,
+  select,
+  input[type="checkbox"],
+  input[type="radio"]
+) {
   min-height: 36px;
   touch-action: manipulation;
 }

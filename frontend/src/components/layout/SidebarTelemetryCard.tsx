@@ -196,11 +196,15 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
             {pollingMode === 'PAUSED' && <PauseCircle size={13} color="var(--accent-amber, #f59e0b)" />}
           </button>
         </div>
-        <SystemDiagnosticsModal
-          isOpen={isDiagOpen}
-          onClose={() => setIsDiagOpen(false)}
-          isWsConnected={isWsConnected}
-        />
+        {isDiagOpen && (
+          <Suspense fallback={null}>
+            <SystemDiagnosticsModal
+              isOpen={isDiagOpen}
+              onClose={() => setIsDiagOpen(false)}
+              isWsConnected={isWsConnected}
+            />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -334,11 +338,15 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
     </div>
     {isDiagOpen && (
       <Suspense fallback={null}>
-        <SystemDiagnosticsModal
-          isOpen={isDiagOpen}
-          onClose={() => setIsDiagOpen(false)}
-          isWsConnected={isWsConnected}
-        />
+        {isDiagOpen && (
+          <Suspense fallback={null}>
+            <SystemDiagnosticsModal
+              isOpen={isDiagOpen}
+              onClose={() => setIsDiagOpen(false)}
+              isWsConnected={isWsConnected}
+            />
+          </Suspense>
+        )}
       </Suspense>
     )}
     </>
