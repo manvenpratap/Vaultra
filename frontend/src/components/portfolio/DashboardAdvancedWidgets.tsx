@@ -1395,7 +1395,7 @@ export function DashboardAdvancedWidgets({
               <span className="dash-live-dot" />
               {hoveredTile
                 ? `${hoveredTile.sym} · ${hoveredTile.pct >= 0 ? '+' : ''}${hoveredTile.pct.toFixed(1)}%`
-                : `${treemapRects.length} Positions`}
+                : `${treemapRects.length} ${treemapRects.length === 1 ? 'Position' : 'Positions'}`}
             </span>
           </div>
 

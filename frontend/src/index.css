@@ -1615,8 +1615,9 @@ button.btn-primary {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: var(--control-height, 34px);
-  padding: 0 16px;
+  min-height: var(--control-height, 34px);
+  height: auto;
+  padding: 6px 16px;
   border-radius: var(--control-radius, 6px);
   background-color: var(--color-accent, #6366f1);
   background: var(--btn-primary-bg, var(--color-accent));
@@ -1648,8 +1649,9 @@ button.btn-secondary {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: var(--control-height, 34px);
-  padding: 0 16px;
+  min-height: var(--control-height, 34px);
+  height: auto;
+  padding: 6px 16px;
   border-radius: var(--control-radius, 6px);
   background: var(--bg-surface);
   color: var(--text-primary);
@@ -2446,9 +2448,11 @@ button.btn-secondary {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
   position: relative;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .btn-primary::after {
@@ -2484,7 +2488,9 @@ button.btn-secondary {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .btn-secondary:hover {
@@ -4126,7 +4132,7 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
 
 .spell-shimmer-btn {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
 }
 

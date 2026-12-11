@@ -50,10 +50,11 @@
 
 .spec-mover-row {
   display: grid;
-  grid-template-columns: minmax(104px, auto) 1fr auto;
+  grid-template-columns: minmax(0, 1.35fr) minmax(32px, 1fr) auto;
   align-items: center;
   gap: 6px;
   width: 100%;
+  min-width: 0;
   background: transparent;
   border: none;
   padding: 1.5px 4px;
@@ -80,12 +81,16 @@
   font-weight: 800;
   color: var(--text-primary);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .spec-mover-val {
   font-size: 9.5px;
   color: var(--text-muted);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .spec-mover-pct {

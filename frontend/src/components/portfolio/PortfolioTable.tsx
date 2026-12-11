@@ -315,7 +315,7 @@ export function PortfolioTable({
         message: `${sym} intraday position converted to CNC delivery holding.`,
         receipt: [
           { label: 'SYMBOL', value: sym },
-          { label: 'QUANTITY', value: `${qty} Units` },
+          { label: 'QUANTITY', value: `${qty} ${qty === 1 ? 'Unit' : 'Units'}` },
           { label: 'FROM PRODUCT', value: 'MIS (Intraday)' },
           { label: 'TO PRODUCT', value: 'CNC (Delivery)' },
           { label: 'VAULT ACCOUNT', value: accId },
@@ -1192,7 +1192,10 @@ export function PortfolioTable({
                           </span>
                         </td>
                         <td className="mono right-align" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                          {items.reduce((s, it) => s + (it.qty ?? it.total_qty ?? 0), 0)} Units
+                          {(() => {
+                            const totalUnits = items.reduce((s, it) => s + (it.qty ?? it.total_qty ?? 0), 0);
+                            return `${totalUnits} ${totalUnits === 1 ? 'Unit' : 'Units'}`;
+                          })()}
                         </td>
                         <td></td>
                         <td className="mono right-align bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
@@ -1476,12 +1479,12 @@ export function PortfolioTable({
                     <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
                       <ChevronRight size={15} />
                     </span>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', minWidth: 0, flex: 1, maxWidth: '100%' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, width: '100%', maxWidth: '100%' }}>
                         <AccountAvatar account={accounts.find(a => a.id === accId || a.userId === accId)} label={getAccountLabel(accId)} broker={getAccountBroker(accId)} size={20} />
                         <span className="mobile-account-title" title={getAccountLabel(accId)}>{getAccountLabel(accId)}</span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap', maxWidth: '100%' }}>
                         <span>{items.length} {isHoldings ? (items.length === 1 ? 'Equity' : 'Equities') : (items.length === 1 ? 'Position' : 'Positions')}</span>
                         <span>·</span>
                         <span>{acctWeight.toFixed(1)}% of Portfolio</span>

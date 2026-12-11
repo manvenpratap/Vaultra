@@ -787,10 +787,12 @@
 
 /* ── 6. Primary Quick Trade Action CTA ────────────────────────────────────── */
 .header-quicktrade-btn {
-  height: 32px;
-  padding: 0 14px;
+  min-height: 32px;
+  height: auto;
+  padding: 5px 14px;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.2;
   border-radius: var(--control-radius, 8px);
   background-color: var(--color-accent, #2563eb);
   background: var(--btn-primary-bg, var(--color-accent));
@@ -800,7 +802,8 @@
   justify-content: center;
   gap: 6px;
   flex-shrink: 0;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
   outline: 2px solid transparent;
   transition: transform var(--dur-micro, 120ms) ease, box-shadow var(--dur-short, 200ms) ease, filter 0.15s ease;
 }

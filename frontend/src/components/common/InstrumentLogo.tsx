@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { getApiBase } from '../../utils/api';
+import { extractGraphemeInitial } from '../../utils/formatters';
 import './InstrumentLogo.css';
 
 export const INSTRUMENT_ICONS_KEY = 'multitrader_show_instrument_icons';
@@ -41,12 +42,20 @@ function cleanBaseSymbol(raw: string): string {
 
 function getInitials(symbol: string, name?: string, type?: string): string {
   if (type === 'mf' && name) {
-    const words = name.replace(/[^a-zA-Z0-9\s]/g, '').trim().split(/\s+/);
-    if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-    if (words[0]) return words[0].slice(0, 2).toUpperCase();
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) {
+      const a = extractGraphemeInitial(words[0], '');
+      const b = extractGraphemeInitial(words[1], '');
+      if (a && b) return `${a}${b}`;
+    }
+    if (words[0]) {
+      return Array.from(words[0]).slice(0, 2).join('').toLocaleUpperCase();
+    }
   }
   const clean = cleanBaseSymbol(symbol).replace(/[^A-Z0-9]/g, '');
-  return (clean.slice(0, 2) || 'EQ').toUpperCase();
+  if (clean) return clean.slice(0, 2).toUpperCase();
+  const rawChars = Array.from((symbol || '').trim()).slice(0, 2).join('').toLocaleUpperCase();
+  return rawChars || 'EQ';
 }
 
 export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }: InstrumentLogoProps) {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Account, MarginInfo } from '../../types';
 import { RefreshCw, Edit3, Trash2, Key, Lock } from 'lucide-react';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, middleTruncate } from '../../utils/formatters';
 import { BrokerLogo } from './BrokerLogo';
 import { AccountAvatar } from '../common/AccountAvatar';
 import './AccountCard.css';
@@ -57,7 +57,9 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
               <BrokerLogo broker={account.broker} size="xs" />
             </div>
             <div className="account-sub-mobile">
-              <span className="account-userid-mobile mono">{account.userId || account.id}</span>
+              <span className="account-userid-mobile mono" title={account.userId || account.id}>
+                {middleTruncate(account.userId || account.id, 14)}
+              </span>
               <span className="dot-sep">·</span>
               <span className="account-alloc-mobile mono bold">{allocPct.toFixed(1)}% Alloc</span>
             </div>
@@ -142,20 +144,24 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
 
       {/* ── Desktop Full Card View ── */}
       <div className="account-card-desktop-body">
-        <div className="account-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div className="account-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
             <AccountAvatar
               account={account}
               size={42}
               rounded="md"
               style={{ boxShadow: '0 4px 14px rgba(0,0,0,0.3)' }}
             />
-            <div>
-              <h3 className="account-label" style={{ fontSize: '16px', fontWeight: '700' }}>{account.label}</h3>
-              <span className="account-userid mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{account.userId || account.id}</span>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <h3 className="account-label" style={{ fontSize: '16px', fontWeight: '700' }} title={account.label}>{account.label}</h3>
+              <span className="account-userid mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }} title={account.userId || account.id}>
+                {middleTruncate(account.userId || account.id, 18)}
+              </span>
             </div>
           </div>
-          <BrokerLogo broker={account.broker} size="sm" />
+          <div style={{ flexShrink: 0 }}>
+            <BrokerLogo broker={account.broker} size="sm" />
+          </div>
         </div>
 
         <div className="account-status-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>

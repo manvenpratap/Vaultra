@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { formatCurrency, formatTargetUpsideSuffix } from '../utils/formatters';
 import { InstrumentLogo } from '../components/common/InstrumentLogo';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from '../components/common/TablePagination';
 import { 
   fetchAISignals, 
   streamAnalyzeSymbolAI,
@@ -283,6 +285,8 @@ export function AICommand() {
     return true;
   });
 
+
+  const signalsPagination = useTablePagination(filteredActiveSignals, 15);
 
   const isFiltered = activeSignalSearch !== '' || actionFilter !== 'ALL' || categoryFilter !== 'ALL' || confidenceFilter !== 'ALL';
 
@@ -1042,8 +1046,9 @@ export function AICommand() {
           )}
 
           {!(loading || scanLoading || portfolioScanLoading) && filteredActiveSignals.length > 0 ? (
+            <>
             <div className="signal-cards-grid">
-              {filteredActiveSignals.map((sig: any) => {
+              {signalsPagination.paginatedItems.map((sig: any) => {
                 const cmp = Number(sig.cmp) || 0;
                 const sl = Number(sig.stop_loss) || 0;
                 const slPct = cmp > 0 && sl > 0 ? ((sl - cmp) / cmp) * 100 : null;
@@ -1185,6 +1190,17 @@ export function AICommand() {
                 );
               })}
             </div>
+            {filteredActiveSignals.length > signalsPagination.pageSize && (
+              <TablePagination
+                currentPage={signalsPagination.currentPage}
+                totalItems={signalsPagination.totalItems}
+                pageSize={signalsPagination.pageSize}
+                onPageChange={signalsPagination.setCurrentPage}
+                onPageSizeChange={signalsPagination.setPageSize}
+                pageSizeOptions={[15, 25, 50]}
+              />
+            )}
+            </>
           ) : (
             !loading && (
               isFiltered ? (

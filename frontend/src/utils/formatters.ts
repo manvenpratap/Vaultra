@@ -399,3 +399,34 @@ export const resolveSipFundDisplay = (
   };
 };
 
+/** Middle-truncate long unbreakable identifiers while keeping both head and tail legible. */
+export function middleTruncate(raw: string, maxLen = 18): string {
+  const clean = (raw || '').trim();
+  if (!clean) return '';
+  const chars = Array.from(clean);
+  if (chars.length <= maxLen) return clean;
+  const keepStart = Math.max(4, Math.ceil((maxLen - 1) / 2));
+  const keepEnd = Math.max(4, Math.floor((maxLen - 1) / 2));
+  return `${chars.slice(0, keepStart).join('')}…${chars.slice(-keepEnd).join('')}`;
+}
+
+/** Extract the first intact visual grapheme cluster for initials without splitting surrogate pairs/emojis. */
+export function extractGraphemeInitial(raw: string, fallback = 'A'): string {
+  const clean = (raw || '').trim();
+  if (!clean) return fallback;
+  let first = '';
+  const SegmenterCtor = (Intl as any)?.Segmenter;
+  if (typeof SegmenterCtor === 'function') {
+    const seg = new SegmenterCtor(undefined, { granularity: 'grapheme' });
+    const iter = seg.segment(clean)[Symbol.iterator]();
+    const step = iter.next();
+    if (!step.done && step.value?.segment) {
+      first = step.value.segment;
+    }
+  }
+  if (!first) {
+    first = Array.from(clean)[0] || fallback;
+  }
+  return first.toLocaleUpperCase();
+}
+

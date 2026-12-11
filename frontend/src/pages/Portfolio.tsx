@@ -1631,7 +1631,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
                     {formatCurrency(totalMfValue)}
                   </div>
                   <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {mfHoldings.length} Funds · {sips.length} Active SIPs
+                    {mfHoldings.length} {mfHoldings.length === 1 ? 'Fund' : 'Funds'} · {sips.length} Active {sips.length === 1 ? 'SIP' : 'SIPs'}
                   </div>
                   <div className="portfolio-card-action-cue">
                     <span>{isDetailedCollapsed ? `Inspect ${mfHoldings.length} Funds` : (activeTab === 'mf' ? 'Viewing Funds Below' : `Inspect ${mfHoldings.length} Funds`)}</span>
@@ -1666,7 +1666,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
               <div className="portfolio-header-left">
                 <h2 className="portfolio-section-heading" style={{ margin: 0 }}>Detailed Holdings &amp; Exposure</h2>
                 <span className="portfolio-section-sub">
-                  {holdings.length} Equities · {mfHoldings.length} Funds · {sips.length} SIPs · {formatCurrency(totalPortfolioValue)}
+                  {holdings.length} {holdings.length === 1 ? 'Equity' : 'Equities'} · {mfHoldings.length} {mfHoldings.length === 1 ? 'Fund' : 'Funds'} · {sips.length} {sips.length === 1 ? 'SIP' : 'SIPs'} · {formatCurrency(totalPortfolioValue)}
                 </span>
               </div>
               <button
@@ -1784,7 +1784,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
 
                     <div className="toolbar-count-badge">
                       <span className="mono bold">{filteredMfHoldings.length}</span>
-                      <span style={{ opacity: 0.7 }}>Schemes</span>
+                      <span style={{ opacity: 0.7 }}>{filteredMfHoldings.length === 1 ? 'Scheme' : 'Schemes'}</span>
                       {mfFilter ? (
                         <span className="filtered-tag">filtered</span>
                       ) : (
@@ -2481,7 +2481,7 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
 
                   <div className="toolbar-count-badge">
                     <span className="mono bold">{filteredSips.length}</span>
-                    <span style={{ opacity: 0.7 }}>SIPs</span>
+                    <span style={{ opacity: 0.7 }}>{filteredSips.length === 1 ? 'SIP' : 'SIPs'}</span>
                     {sipsFilter ? (
                       <span className="filtered-tag">filtered</span>
                     ) : (

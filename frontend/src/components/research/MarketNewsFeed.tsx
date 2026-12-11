@@ -433,7 +433,7 @@ export function MarketNewsFeed() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span className="badge badge-secondary" style={{ fontSize: '10px', background: 'rgba(255,255,255,0.06)', maxWidth: '120px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={item.source}>
+                  <span className="badge badge-secondary" style={{ fontSize: '10px', background: 'rgba(255,255,255,0.06)', maxWidth: 'min(220px, 100%)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={item.source}>
                     {item.source}
                   </span>
                   <span className="category-badge-tech">{item.category}</span>

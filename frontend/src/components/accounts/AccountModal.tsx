@@ -514,6 +514,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 className="input-field"
                 placeholder="e.g. Father, Mother, Self"
                 value={label}
+                maxLength={64}
                 onChange={e => setLabel(e.target.value)}
                 required
               />
@@ -529,6 +530,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 className="input-field mono"
                 placeholder={broker === 'zerodha' ? 'e.g. AB1234' : 'e.g. 9876543210 / API Key'}
                 value={userId}
+                maxLength={51}
                 onChange={e => { setUserId(e.target.value); setTestResult(null); }}
                 aria-describedby="acct-userid-hint"
                 required
@@ -782,6 +784,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                     className="input-field mono upstox-proxy-input"
                     placeholder="e.g. http://user:pass@13.233.45.67:8888 (Optional)"
                     value={proxyUrl}
+                    maxLength={512}
                     onChange={e => {
                       setProxyUrl(e.target.value);
                       setProxyTestResult(null);

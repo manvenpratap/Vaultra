@@ -201,9 +201,13 @@
 
   .news-tab-btn {
     justify-content: center;
-    padding: 8px 10px;
+    padding: 8px 8px;
     font-size: 11px;
     min-height: 40px;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+    min-width: 0;
   }
 }
 

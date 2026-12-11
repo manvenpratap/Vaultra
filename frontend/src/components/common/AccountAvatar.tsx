@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Account } from '../../types';
+import { extractGraphemeInitial } from '../../utils/formatters';
 import { BrokerLogo } from '../accounts/BrokerLogo';
 
 const SAFE_AVATAR_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
@@ -41,7 +42,7 @@ export const AccountAvatar = memo(function AccountAvatar({
   const resolvedBroker = (broker || account?.broker || '').toUpperCase();
   const rawPhoto = (avatarUrl ?? account?.avatarUrl ?? account?.avatar_url ?? '').trim();
   const resolvedPhoto = rawPhoto && SAFE_AVATAR_RE.test(rawPhoto) ? rawPhoto : '';
-  const initial = resolvedLabel.trim().charAt(0).toUpperCase() || 'A';
+  const initial = extractGraphemeInitial(resolvedLabel, 'A');
   const bg = resolvedBroker === 'UPSTOX' ? '#6b21a8' : '#0043a8';
   const borderRadius = rounded === 'full' ? '50%' : `${Math.max(6, Math.round(size * 0.28))}px`;
   const fontSize = Math.max(9, Math.round(size * 0.44));

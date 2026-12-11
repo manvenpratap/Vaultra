@@ -1326,18 +1326,21 @@ button.ai-sig-pill.is-compact,
 
   .mobile-account-group-header {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 6px 10px;
-    background: color-mix(in srgb, var(--text-primary) 3.5%, var(--bg-card));
-    border: 1px solid var(--border-subtle);
-    background: color-mix(in srgb, var(--accent-cyan) 7%, transparent); border-color: color-mix(in srgb, var(--accent-cyan) 28%, transparent);
+    background: color-mix(in srgb, var(--accent-cyan) 7%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-cyan) 28%, transparent);
     border-radius: 8px;
     cursor: pointer;
     text-align: left;
     transition: background 0.15s ease;
     min-height: 38px;
+    overflow: hidden;
   }
 
   .mobile-account-group-header:active {
@@ -1348,12 +1351,15 @@ button.ai-sig-pill.is-compact,
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+    flex: 1;
   }
 
   .mobile-chevron-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
@@ -1373,11 +1379,12 @@ button.ai-sig-pill.is-compact,
     color: var(--accent-amber);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    max-width: clamp(140px, 45vw, 240px);
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    display: inline-block;
+    display: block;
   }
 
   .mobile-header-right {
@@ -1385,6 +1392,17 @@ button.ai-sig-pill.is-compact,
     flex-direction: column;
     align-items: flex-end;
     gap: 1px;
+    flex-shrink: 0;
+    max-width: 48%;
+    min-width: 0;
+  }
+
+  .mobile-header-val,
+  .mobile-account-pnl {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .mobile-header-val {
