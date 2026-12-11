@@ -14,6 +14,7 @@ import {
 } from '../../utils/api';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
 import { formatCurrency, formatTargetUpsideSuffix } from '../../utils/formatters';
+import { prefersReducedMotion } from '../../utils/motionBudget';
 import { PairBasketModal } from './PairBasketModal';
 import './AlphaScreeners.css';
 import { SectionHelpButton } from '../common/SectionHelpModal';
@@ -522,19 +523,19 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
           : exhaustionCandidates.filter(c => isHeld(c.symbol)).length;
 
   useEffect(() => {
-    if (!gridRef.current) return;
+    if (!gridRef.current || prefersReducedMotion()) return;
     const cards = gridRef.current.querySelectorAll('.alpha-candidate-card');
     if (cards.length === 0) return;
     anime.remove(cards);
     anime({
-      targets: cards,
+      targets: Array.from(cards).slice(0, 6),
       opacity: [0, 1],
-      translateY: [10, 0],
+      translateY: [8, 0],
       delay: anime.stagger(24),
-      duration: 360,
+      duration: 220,
       easing: 'easeOutCubic',
     });
-  }, [activeTab, heldOnly, searchQuery, vcpFilter, stockbeeFilter, pairFilter, exhaustionFilter, loading]);
+  }, [activeTab]);
 
   return (
     <div className="alpha-screeners-container">

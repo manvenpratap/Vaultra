@@ -18,6 +18,11 @@ export interface MotionBudget {
 
 const STORAGE_KEY = 'vaultra_battery_saver_override';
 
+export const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function getBatterySaverOverride(): boolean {
   if (typeof window === 'undefined') return false;
   try {

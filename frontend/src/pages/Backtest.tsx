@@ -5074,7 +5074,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     setStopLossPct(4);
                     setTargetPct(15);
                   }}
-                  style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(0, 245, 212, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                  style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(0, 245, 212, 0.25)', transition: 'transform 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, background-color 160ms ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                 >
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -5107,7 +5107,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     setStopLossPct(5);
                     setTargetPct(15);
                   }}
-                  style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(255, 159, 28, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                  style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(255, 159, 28, 0.25)', transition: 'transform 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, background-color 160ms ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                 >
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -5140,7 +5140,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     setStopLossPct(4);
                     setTargetPct(10);
                   }}
-                  style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(139, 92, 246, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                  style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(139, 92, 246, 0.25)', transition: 'transform 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, background-color 160ms ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                 >
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -5173,7 +5173,7 @@ export function Backtest({ embedded = false, initialTab }: BacktestProps = {}) {
                     setStopLossPct(4);
                     setTargetPct(10);
                   }}
-                  style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(56, 189, 248, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                  style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(56, 189, 248, 0.25)', transition: 'transform 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, background-color 160ms ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                 >
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>

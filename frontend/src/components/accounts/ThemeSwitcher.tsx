@@ -12,6 +12,7 @@ import {
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ThemeDesignSystemPreview } from './ThemeDesignSystemPreview';
+import { prefersReducedMotion } from '../../utils/motionBudget';
 import './ThemeSwitcher.css';
 
 gsap.registerPlugin(useGSAP);
@@ -38,18 +39,18 @@ export function ThemeSwitcher() {
   // GSAP: High-end kinetic entrance and spring choreography
   useGSAP(
     () => {
-      if (!containerRef.current) return;
+      if (!containerRef.current || prefersReducedMotion()) return;
       gsap.fromTo(
         '.theme-card-shell',
-        { opacity: 0, y: 20, scale: 0.98 },
-        { 
-          opacity: 1, 
-          y: 0, 
-          scale: 1, 
-          duration: 0.55, 
-          stagger: 0.07, 
+        { opacity: 0, y: 12, scale: 0.985 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.24,
+          stagger: 0.04,
           ease: 'power3.out',
-          clearProps: 'transform,opacity'
+          clearProps: 'transform,opacity',
         }
       );
     },

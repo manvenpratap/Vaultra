@@ -403,25 +403,9 @@ input[type="range"]::-webkit-slider-thumb {
     box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4), 0 0 16px color-mix(in srgb, var(--accent-cyan, #38bdf8) 25%, transparent);
   }
 
-  .nav-item:hover svg,
-  .sidebar-nav-item:hover svg,
-  .nav-sub-item:hover svg {
-    transform: translateX(2px);
-  }
-
-  .sidebar-toggle-btn:hover svg,
-  .sidebar-collapse-btn:hover svg {
-    transform: scale(1.08);
-  }
-
   .notification-bell-btn:hover svg,
   .notif-btn:hover svg {
     animation: spellBellSwing 280ms var(--emil-ease-out);
-  }
-
-  .theme-toggle-btn:hover svg,
-  .header-theme-btn:hover svg {
-    transform: rotate(18deg);
   }
 
   .mobile-breadcrumb-back:hover svg {
@@ -737,16 +721,12 @@ table tbody tr {
     }
   }
 
-  .craft-stagger-list > :nth-child(-n+8) {
+  .craft-stagger-list > :nth-child(-n+4) {
     animation: craftRowReveal var(--craft-enter-ms, 180ms) var(--emil-ease-out) both;
   }
   .craft-stagger-list > :nth-child(2) { animation-delay: 36ms; }
   .craft-stagger-list > :nth-child(3) { animation-delay: 72ms; }
   .craft-stagger-list > :nth-child(4) { animation-delay: 108ms; }
-  .craft-stagger-list > :nth-child(5) { animation-delay: 144ms; }
-  .craft-stagger-list > :nth-child(6) { animation-delay: 180ms; }
-  .craft-stagger-list > :nth-child(7) { animation-delay: 216ms; }
-  .craft-stagger-list > :nth-child(8) { animation-delay: 252ms; }
 
   @keyframes craftStepForward {
     from { opacity: 0; transform: translateX(16px); }

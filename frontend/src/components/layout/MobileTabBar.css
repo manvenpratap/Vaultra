@@ -125,7 +125,12 @@
     height: 2px;
     background: var(--color-accent);
     border-radius: 999px;
-    transition: width 0.2s ease;
+    transform-origin: center;
+    transition: transform 160ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)), opacity 140ms ease;
+    @starting-style {
+      opacity: 0;
+      transform: scaleX(0.4);
+    }
   }
 
   .mobile-tab-item.active .tab-label {

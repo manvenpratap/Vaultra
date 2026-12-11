@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Account, MarginInfo, PortfolioDailySummary } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
+import { prefersReducedMotion } from '../../utils/motionBudget';
 import {
   CapitalSpectrumCardContent,
   MoodFlowCardContent,
@@ -318,16 +319,19 @@ export function DashboardAdvancedWidgets({
     }));
   }, [normalizedHoldings, totalHoldingsValue]);
 
+  const animatedDeckRefs = useRef<{ treemap?: boolean; orbit?: boolean; sunburst?: boolean }>({});
+
   useEffect(() => {
-    if (!treemapRef.current || treemapRects.length === 0) return;
+    if (!treemapRef.current || treemapRects.length === 0 || animatedDeckRefs.current.treemap || prefersReducedMotion()) return;
+    animatedDeckRefs.current.treemap = true;
     const nodes = treemapRef.current.querySelectorAll('.dash-treemap-tile');
     anime.remove(nodes);
     anime({
       targets: nodes,
       opacity: [0, 1],
-      scale: [0.88, 1],
-      delay: anime.stagger(28),
-      duration: 480,
+      scale: [0.94, 1],
+      delay: anime.stagger(20),
+      duration: 240,
       easing: 'easeOutCubic',
     });
   }, [treemapRects, deck]);
@@ -408,26 +412,27 @@ export function DashboardAdvancedWidgets({
   }, [accounts, margins]);
 
   useEffect(() => {
-    if (!orbitRef.current || vaultSlices.arcs.length === 0) return;
+    if (!orbitRef.current || vaultSlices.arcs.length === 0 || animatedDeckRefs.current.orbit || prefersReducedMotion()) return;
+    animatedDeckRefs.current.orbit = true;
     const paths = orbitRef.current.querySelectorAll('.dash-orbit-arc');
     const satDots = orbitRef.current.querySelectorAll('.dash-orbit-sat-dot');
     anime.remove(paths);
     anime({
       targets: paths,
       opacity: [0, 1],
-      scale: [0.85, 1],
-      delay: anime.stagger(55),
-      duration: 600,
-      easing: 'easeOutElastic(1, 0.8)',
+      scale: [0.93, 1],
+      delay: anime.stagger(35),
+      duration: 260,
+      easing: 'easeOutCubic',
     });
     if (satDots.length > 0) {
       anime.remove(satDots);
       anime({
         targets: satDots,
-        scale: [0.6, 1],
+        scale: [0.85, 1],
         opacity: [0, 1],
-        delay: anime.stagger(80),
-        duration: 450,
+        delay: anime.stagger(40),
+        duration: 240,
         easing: 'easeOutCubic',
       });
     }
@@ -465,18 +470,18 @@ export function DashboardAdvancedWidgets({
   }, [normalizedHoldings, momentumMode]);
 
   useEffect(() => {
-    if (!momentumRef.current || momentumBars.length === 0) return;
+    if (!momentumRef.current || momentumBars.length === 0 || prefersReducedMotion()) return;
     const fills = momentumRef.current.querySelectorAll('.dash-momentum-fill');
     anime.remove(fills);
     anime({
       targets: fills,
       scaleX: [0, 1],
-      opacity: [0.2, 1],
-      delay: anime.stagger(40),
-      duration: 520,
+      opacity: [0.3, 1],
+      delay: anime.stagger(25),
+      duration: 240,
       easing: 'easeOutQuart',
     });
-  }, [momentumBars, deck]);
+  }, [momentumMode]);
 
   // ── Widget 4: D3 Alpha Tier & Holdings Sunburst ─────────────────────────
   const sunburstRef = useRef<SVGSVGElement | null>(null);
@@ -553,15 +558,16 @@ export function DashboardAdvancedWidgets({
   }, [normalizedHoldings]);
 
   useEffect(() => {
-    if (!sunburstRef.current || sunburstNodes.length === 0) return;
+    if (!sunburstRef.current || sunburstNodes.length === 0 || animatedDeckRefs.current.sunburst || prefersReducedMotion()) return;
+    animatedDeckRefs.current.sunburst = true;
     const arcs = sunburstRef.current.querySelectorAll('.dash-sunburst-arc');
     anime.remove(arcs);
     anime({
       targets: arcs,
       opacity: [0, 1],
-      scale: [0.9, 1],
-      delay: anime.stagger(18),
-      duration: 460,
+      scale: [0.94, 1],
+      delay: anime.stagger(16),
+      duration: 240,
       easing: 'easeOutCubic',
     });
   }, [sunburstNodes, deck]);
@@ -993,21 +999,21 @@ export function DashboardAdvancedWidgets({
   }, [analyzerData, taxHarvestData, eqVal, mfVal, totalAvailableCash]);
 
   useEffect(() => {
-    if (!matrixRef.current || vaultSlices.arcs.length === 0) return;
+    if (!matrixRef.current || vaultSlices.arcs.length === 0 || prefersReducedMotion()) return;
     const bars = matrixRef.current.querySelectorAll('.dash-matrix-svg-bar');
     anime.remove(bars);
     anime({
       targets: bars,
       scaleX: [0, 1],
       opacity: [0.35, 1],
-      delay: anime.stagger(35),
-      duration: 460,
+      delay: anime.stagger(25),
+      duration: 240,
       easing: 'easeOutQuart',
     });
-  }, [vaultSlices, marginChartMode, deck]);
+  }, [marginChartMode]);
 
   useEffect(() => {
-    if (!deckGridRef.current) return;
+    if (!deckGridRef.current || prefersReducedMotion()) return;
     const cards = deckGridRef.current.querySelectorAll('.dash-adv-card');
     const kpis = deckGridRef.current.querySelectorAll('.dash-summary-kpi, .dash-orbit-kpi');
     const regimeSegs = deckGridRef.current.querySelectorAll('.dash-regime-seg');
@@ -1015,10 +1021,10 @@ export function DashboardAdvancedWidgets({
       anime.remove(cards);
       anime({
         targets: cards,
-        opacity: [0.85, 1],
-        translateY: [8, 0],
-        delay: anime.stagger(35),
-        duration: 420,
+        opacity: [0.9, 1],
+        translateY: [6, 0],
+        delay: anime.stagger(24),
+        duration: 220,
         easing: 'easeOutCubic',
       });
     }
@@ -1027,10 +1033,10 @@ export function DashboardAdvancedWidgets({
       anime({
         targets: kpis,
         opacity: [0, 1],
-        translateY: [5, 0],
-        delay: anime.stagger(25),
-        duration: 380,
-        easing: 'easeOutQuad',
+        translateY: [4, 0],
+        delay: anime.stagger(20),
+        duration: 220,
+        easing: 'easeOutCubic',
       });
     }
     if (regimeSegs.length > 0) {
@@ -1038,8 +1044,8 @@ export function DashboardAdvancedWidgets({
       anime({
         targets: regimeSegs,
         scaleX: [0, 1],
-        delay: anime.stagger(65),
-        duration: 520,
+        delay: anime.stagger(35),
+        duration: 240,
         easing: 'easeOutQuart',
       });
     }
@@ -1050,13 +1056,13 @@ export function DashboardAdvancedWidgets({
         anime({
           targets: dailyBars,
           scaleX: [0, 1],
-          delay: anime.stagger(30),
-          duration: 460,
+          delay: anime.stagger(25),
+          duration: 240,
           easing: 'easeOutQuart',
         });
       }
     }
-  }, [algoStatus, markovRegime, analyzerData, dailySummary, dailyView, deck]);
+  }, [dailyView]);
 
   const visibleDeck = deck.filter((w) => w.visible);
 

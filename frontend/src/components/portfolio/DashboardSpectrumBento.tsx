@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
+import { prefersReducedMotion } from '../../utils/motionBudget';
 import './DashboardSpectrumBento.css';
 
 export interface SpectrumSliceProps {
@@ -82,29 +83,34 @@ export function CapitalSpectrumCardContent({
     return { arcs, legend, total };
   }, [eqVal, mfVal, totalAvailableCash, totalUsedMargin]);
 
+  const hasAnimatedDonut = useRef(false);
+  const hasAnimatedLegend = useRef(false);
+
   useEffect(() => {
-    if (!donutRef.current || spectrumData.arcs.length === 0) return;
+    if (!donutRef.current || spectrumData.arcs.length === 0 || hasAnimatedDonut.current || prefersReducedMotion()) return;
+    hasAnimatedDonut.current = true;
     const paths = donutRef.current.querySelectorAll('.spec-donut-arc');
     anime.remove(paths);
     anime({
       targets: paths,
       opacity: [0, 1],
-      scale: [0.86, 1],
-      delay: anime.stagger(55),
-      duration: 540,
-      easing: 'easeOutElastic(1, 0.8)',
+      scale: [0.92, 1],
+      delay: anime.stagger(35),
+      duration: 240,
+      easing: 'easeOutCubic',
     });
   }, [spectrumData.arcs]);
 
   useEffect(() => {
-    if (!bodyRef.current) return;
+    if (!bodyRef.current || hasAnimatedLegend.current || prefersReducedMotion()) return;
+    hasAnimatedLegend.current = true;
     const bars = bodyRef.current.querySelectorAll('.spec-legend-bar-fill');
     anime.remove(bars);
     anime({
       targets: bars,
       scaleX: [0, 1],
-      delay: anime.stagger(40),
-      duration: 480,
+      delay: anime.stagger(30),
+      duration: 240,
       easing: 'easeOutQuart',
     });
   }, [spectrumData.legend]);
@@ -282,17 +288,17 @@ export function PortfolioMoversCardContent({ liveHoldings }: MoversWidgetProps) 
   }, [liveHoldings, moverMode]);
 
   useEffect(() => {
-    if (!moversRef.current || (gainers.length === 0 && losers.length === 0)) return;
+    if (!moversRef.current || (gainers.length === 0 && losers.length === 0) || prefersReducedMotion()) return;
     const bars = moversRef.current.querySelectorAll('.spec-mover-bar-fill');
     anime.remove(bars);
     anime({
       targets: bars,
       scaleX: [0, 1],
-      delay: anime.stagger(30),
-      duration: 460,
+      delay: anime.stagger(25),
+      duration: 240,
       easing: 'easeOutQuart',
     });
-  }, [gainers, losers]);
+  }, [moverMode]);
 
   return (
     <>
@@ -420,18 +426,21 @@ export function MoodFlowCardContent({ fiiDiiData, marketMoodData }: MoodFlowWidg
   );
   const maxFlow = Math.max(1, Math.abs(fiiNet), Math.abs(diiNet));
 
+  const hasAnimatedFlow = useRef(false);
+
   useEffect(() => {
-    if (!flowRef.current) return;
+    if (!flowRef.current || hasAnimatedFlow.current || prefersReducedMotion()) return;
+    hasAnimatedFlow.current = true;
     const fills = flowRef.current.querySelectorAll('.spec-flow-anim, .spec-mood-meter-fill');
     anime.remove(fills);
     anime({
       targets: fills,
       scaleX: [0, 1],
-      delay: anime.stagger(50),
-      duration: 500,
+      delay: anime.stagger(35),
+      duration: 240,
       easing: 'easeOutQuart',
     });
-  }, [fiiNet, diiNet, hasFiiDii, marketMoodData]);
+  }, [hasFiiDii]);
 
   return (
     <div className="spec-mood-flow-body" ref={flowRef}>

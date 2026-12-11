@@ -274,7 +274,7 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
                   cursor: 'pointer',
                   textAlign: 'left',
                   width: '100%',
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, box-shadow 160ms ease',
                 }}
                 onMouseEnter={e => { if (!isSelected) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-cyan)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 12px color-mix(in srgb, var(--accent-cyan) 15%, transparent)'; } }}
                 onMouseLeave={e => { if (!isSelected) { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)'; (e.currentTarget as HTMLElement).style.boxShadow = 'none'; } }}
@@ -289,7 +289,7 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
                   background: isSelected ? 'rgba(0, 245, 212, 0.12)' : 'var(--bg-secondary, rgba(255,255,255,0.03))',
                   border: isSelected ? '1px solid var(--accent-cyan)' : '1px solid var(--glass-border)',
                   flexShrink: 0,
-                  transition: 'all 0.2s ease'
+                  transition: 'background-color 160ms ease, border-color 160ms ease'
                 }}>
                   {opt.icon}
                 </div>

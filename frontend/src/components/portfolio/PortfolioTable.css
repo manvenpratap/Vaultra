@@ -1071,10 +1071,12 @@ button.ai-sig-pill.is-compact,
 }
 
 .weight-meter-fill {
+  width: 100%;
   height: 100%;
   background: linear-gradient(90deg, var(--accent-cyan), var(--profit-green));
   border-radius: 2px;
-  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: left center;
+  transition: transform 240ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 /* ── 5. QUICK TRADE ACTION BUTTONS IN TABLE ───────────────────────────────── */

@@ -8,9 +8,9 @@ export function SubPageTabs() {
   const match = findNavMatch(pathname);
   const children = match?.child?.children || match?.sub?.children;
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const [indicator, setIndicator] = useState<{ x: number; width: number; visible: boolean }>({
-    x: 0,
-    width: 0,
+  const [indicator, setIndicator] = useState<{ left: number; right: number; visible: boolean }>({
+    left: 0,
+    right: 0,
     visible: false,
   });
 
@@ -23,9 +23,11 @@ export function SubPageTabs() {
         setIndicator(prev => (prev.visible ? { ...prev, visible: false } : prev));
         return;
       }
+      const totalWidth = container.scrollWidth || container.clientWidth;
+      const right = Math.max(0, totalWidth - (activeEl.offsetLeft + activeEl.offsetWidth));
       setIndicator({
-        x: activeEl.offsetLeft,
-        width: activeEl.offsetWidth,
+        left: activeEl.offsetLeft,
+        right,
         visible: true,
       });
     };
@@ -45,8 +47,7 @@ export function SubPageTabs() {
           className="subpage-tab-indicator"
           aria-hidden="true"
           style={{
-            transform: `translateX(${indicator.x}px)`,
-            width: `${indicator.width}px`,
+            clipPath: `inset(0px ${indicator.right}px 0px ${indicator.left}px round 8px)`,
             opacity: indicator.visible ? 1 : 0,
           }}
         />

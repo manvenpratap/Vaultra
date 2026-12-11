@@ -776,7 +776,6 @@ a:hover {
   border-radius: var(--radius-card, 10px);
   border: 1px solid transparent;
   box-shadow: var(--card-shadow);
-  transition: padding 0.2s cubic-bezier(0.16, 1, 0.3, 1), margin 0.2s ease;
 }
 
 .v-hero-container,
@@ -2076,7 +2075,6 @@ button.btn-secondary {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: page-enter 0.3s var(--transition-normal) both;
 }
 
 .stat-card-compact {
@@ -2462,7 +2460,6 @@ button.btn-secondary {
 }
 
 .btn-primary:hover {
-  transform: translateY(-1px);
   box-shadow: var(--card-shadow-hover);
   filter: brightness(1.06);
 }
@@ -2493,7 +2490,6 @@ button.btn-secondary {
 .btn-secondary:hover {
   background: var(--bg-card-hover);
   border-color: var(--glass-border-bright);
-  transform: translateY(-1px);
 }
 
 .btn-secondary:active {
@@ -2520,7 +2516,14 @@ button.btn-secondary {
 .btn-danger:hover {
   background: rgba(255, 42, 109, 0.18);
   border-color: rgba(255, 42, 109, 0.5);
-  transform: translateY(-1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .btn-danger:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .btn-danger:active {
@@ -3187,11 +3190,11 @@ table[data-density="comfortable"] td {
 }
 
 .fade-in {
-  animation: fade-in 0.3s ease both;
+  animation: fade-in 180ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
 }
 
 .fade-in-scale {
-  animation: fade-in-scale 0.25s ease both;
+  animation: fade-in-scale 180ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
 }
 
 .pulse-dot-green {
@@ -4495,7 +4498,7 @@ table:not([data-no-sort]) thead th[data-auto-sorted="true"][aria-sort="descendin
   .tick-shimmer-up,
   .tick-shimmer-down {
     animation: none !important;
-    transition: none !important;
+    transition: background-color 180ms ease, opacity 180ms ease !important;
   }
 }
 

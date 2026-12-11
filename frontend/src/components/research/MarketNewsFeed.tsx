@@ -426,7 +426,7 @@ export function MarketNewsFeed() {
                 border: '1px solid var(--glass-border)', 
                 borderRadius: '10px', 
                 padding: '16px',
-                transition: 'all 0.2s ease',
+                transition: 'border-color 160ms ease, background-color 160ms ease',
                 cursor: 'pointer'
               }}
               onClick={() => setSelectedNews(item)}

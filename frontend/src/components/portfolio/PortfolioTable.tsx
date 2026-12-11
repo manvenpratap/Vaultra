@@ -1075,7 +1075,7 @@ export function PortfolioTable({
                                     <div className="weight-meter-track" title={`${itemWeight.toFixed(2)}% of total portfolio`}>
                                       <div
                                         className="weight-meter-fill"
-                                        style={{ width: `${Math.min(Math.max(itemWeight * 3, 4), 100)}%` }}
+                                        style={{ transform: `scaleX(${Math.min(Math.max(itemWeight * 3, 4), 100) / 100})` }}
                                       />
                                     </div>
                                   </div>
@@ -1299,7 +1299,7 @@ export function PortfolioTable({
                           <div className="weight-meter-track" title={`${group.weight.toFixed(2)}% of total portfolio`}>
                             <div
                               className="weight-meter-fill"
-                              style={{ width: `${Math.min(Math.max(group.weight * 3, 4), 100)}%` }}
+                              style={{ transform: `scaleX(${Math.min(Math.max(group.weight * 3, 4), 100) / 100})` }}
                             />
                           </div>
                         </div>
