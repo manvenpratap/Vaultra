@@ -351,7 +351,11 @@ function AppInner() {
         </Suspense>
       )}
       <DesignSpellsLayer />
-      {import.meta.env.DEV && DevBreakUiToggle && (
+      {import.meta.env.DEV && DevBreakUiToggle && typeof window !== 'undefined' && (
+        new URLSearchParams(window.location.search).has('data') ||
+        new URLSearchParams(window.location.search).has('breakui') ||
+        Boolean(sessionStorage.getItem('vaultra_break_ui_mode'))
+      ) && (
         <Suspense fallback={null}>
           <DevBreakUiToggle />
         </Suspense>

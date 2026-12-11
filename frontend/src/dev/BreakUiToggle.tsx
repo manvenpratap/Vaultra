@@ -10,6 +10,10 @@ const MODES: { id: DevDataMode; label: string }[] = [
 
 export function BreakUiToggle() {
   const active = getDevDataMode();
+  const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const visible = Boolean(params?.has('data') || params?.has('breakui') || active !== 'live');
+
+  if (!visible) return null;
 
   return (
     <div
@@ -62,6 +66,27 @@ export function BreakUiToggle() {
           </button>
         );
       })}
+      <button
+        type="button"
+        aria-label="Hide Break-UI bar"
+        title="Exit Break-UI mode and hide bar"
+        onClick={() => setDevDataMode('live')}
+        style={{
+          border: 'none',
+          borderRadius: '6px',
+          padding: '5px 7px',
+          minHeight: '24px',
+          height: '24px',
+          cursor: 'pointer',
+          fontFamily: 'inherit',
+          fontSize: '12px',
+          fontWeight: 700,
+          background: 'transparent',
+          color: '#6b7280',
+        }}
+      >
+        ×
+      </button>
     </div>
   );
 }

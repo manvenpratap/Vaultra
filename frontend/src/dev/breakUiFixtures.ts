@@ -35,6 +35,7 @@ export function setDevDataMode(mode: DevDataMode): void {
     if (mode === 'live') {
       sessionStorage.removeItem(STORAGE_KEY);
       url.searchParams.delete('data');
+      url.searchParams.delete('breakui');
     } else {
       sessionStorage.setItem(STORAGE_KEY, mode);
       url.searchParams.set('data', mode);
