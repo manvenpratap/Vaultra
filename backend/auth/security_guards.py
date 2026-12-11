@@ -7,6 +7,7 @@ import ipaddress
 import re
 import time
 import unicodedata
+from urllib.parse import urlparse
 import xml.etree.ElementTree as ET
 from typing import Any, Deque, Dict, Iterable, Mapping, Optional, Tuple
 
@@ -45,6 +46,44 @@ def _extract_host_without_port(raw_host: str) -> str:
     if h.count(":") == 1:
         return h.rsplit(":", 1)[0]
     return h
+
+
+def is_loopback_peer(peer_ip: Optional[str]) -> bool:
+    """Return True for local loopback peers and ASGI testclient."""
+    if not peer_ip:
+        return False
+    clean = str(peer_ip).strip().lower()
+    if clean in {"127.0.0.1", "::1", "localhost", "testclient"}:
+        return True
+    try:
+        return ipaddress.ip_address(clean).is_loopback
+    except ValueError:
+        return False
+
+
+def validate_proxy_url(raw_url: Optional[str]) -> str:
+    """Validate optional proxy URL and block loopback/link-local SSRF destinations."""
+    clean = (raw_url or "").strip()
+    if not clean:
+        return ""
+    if len(clean) > 512 or any(ch.isspace() or ord(ch) < 32 for ch in clean):
+        raise ValueError("Proxy URL contains invalid whitespace or control characters")
+    parsed = urlparse(clean)
+    if (parsed.scheme or "").lower() not in {"http", "https", "socks5", "socks5h"}:
+        raise ValueError("Proxy URL scheme must be http, https, socks5, or socks5h")
+    host = (parsed.hostname or "").strip().lower()
+    if not host:
+        raise ValueError("Proxy URL must include a valid hostname")
+    if host in {"localhost", "127.0.0.1", "::1", "0.0.0.0", "169.254.169.254", "metadata.google.internal"}:
+        raise ValueError("Proxy URL cannot point to loopback or cloud metadata addresses")
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast:
+            raise ValueError("Proxy URL cannot point to loopback, link-local, or unspecified IP addresses")
+    except ValueError as ve:
+        if "Proxy URL" in str(ve):
+            raise
+    return clean
 
 
 def is_allowed_host(raw_host: Optional[str]) -> bool:

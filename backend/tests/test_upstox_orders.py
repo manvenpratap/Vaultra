@@ -6,6 +6,7 @@ and order cancellation logic in UpstoxClient.
 """
 import os
 import sys
+os.environ.setdefault("DEV_MODE", "True")
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import asyncio
 from config import AccountConfig

@@ -30,6 +30,7 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
   const [qrSvg, setQrSvg] = useState<string>('');
   const [copied, setCopied] = useState(false);
   const [serverOnline, setServerOnline] = useState<boolean>(false);
+  const [pairToken, setPairToken] = useState<string>('');
 
   // Fetch dynamic server info (always fresh, never cached)
   useEffect(() => {
@@ -40,20 +41,27 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
         if (!active) return;
         if (res && res.lan_ip) {
           setLanIp(res.lan_ip);
+          setPairToken(typeof res.pair_token === 'string' ? res.pair_token : '');
           setServerOnline(true);
         } else {
+          setPairToken('');
           setServerOnline(false);
         }
       })
       .catch(() => {
-        if (active) setServerOnline(false);
+        if (active) {
+          setPairToken('');
+          setServerOnline(false);
+        }
       });
     return () => {
       active = false;
     };
   }, [isOpen]);
 
-  const mobileUrl = lanIp ? `http://${lanIp}:${port}` : '';
+  const mobileUrl = lanIp
+    ? `http://${lanIp}:${port}${pairToken ? `?pair_token=${encodeURIComponent(pairToken)}` : ''}`
+    : '';
 
   // Generate QR code SVG when mobileUrl changes
   useEffect(() => {

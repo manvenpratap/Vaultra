@@ -8,7 +8,7 @@ import {
 import { playMicroTickSound } from '../../utils/soundService';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
-import { fetchSectorReplayAndThemes } from '../../utils/api';
+import { fetchSectorReplayAndThemes, getApiBase, getLanPairHeaders } from '../../utils/api';
 import './SectorRotationRRG.css';
 import { SectionHelpButton } from '../common/SectionHelpModal';
 import { ProgressiveReveal } from '../common/ProgressiveReveal';
@@ -108,10 +108,11 @@ export function SectorRotationRRG() {
     setError(null);
     try {
       const q = forceRefresh ? '?force_refresh=true' : '';
+      const hdrs = getLanPairHeaders();
       const [rotRes, breadthRes, valRes] = await Promise.all([
-        fetch(`/api/market-intel/sector-rotation${q}`),
-        fetch(`/api/market-intel/market-breadth${q}`),
-        fetch(`/api/market-intel/valuation-froth${q}`)
+        fetch(`${getApiBase()}/market-intel/sector-rotation${q}`, { headers: hdrs }),
+        fetch(`${getApiBase()}/market-intel/market-breadth${q}`, { headers: hdrs }),
+        fetch(`${getApiBase()}/market-intel/valuation-froth${q}`, { headers: hdrs })
       ]);
 
       if (!rotRes.ok || !breadthRes.ok || !valRes.ok) {

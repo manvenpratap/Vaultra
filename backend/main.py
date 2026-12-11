@@ -2,10 +2,12 @@
 from __future__ import annotations
 import asyncio
 from collections import deque
+import os
+import secrets
 import socket
 import time as _time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -16,8 +18,10 @@ import state_db
 from auth.token_manager import TokenManager
 from auth.security_guards import (
     SlidingWindowRateLimiter,
+    constant_time_equals,
     inspect_smuggling_and_poison_headers,
     is_allowed_host,
+    is_loopback_peer,
 )
 from orchestrator import (
     MultiBrokerOrchestrator,
@@ -81,8 +85,36 @@ async def lifespan(app: FastAPI):
     market_broadcaster.is_running = False
     await bg_task
 
-app = FastAPI(title="Vaultra API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(
+    title="Vaultra API",
+    version="1.0.0",
+    lifespan=lifespan,
+    docs_url="/docs" if DEV_MODE else None,
+    redoc_url="/redoc" if DEV_MODE else None,
+    openapi_url="/openapi.json" if DEV_MODE else None,
+)
 app.state.rate_limiter = SlidingWindowRateLimiter()
+app.state.lan_pair_token = os.getenv("VAULTRA_LAN_TOKEN", "").strip() or secrets.token_urlsafe(24)
+
+
+@app.exception_handler(HTTPException)
+async def sanitize_http_exception_handler(request: Request, exc: HTTPException):
+    if exc.status_code >= 500:
+        logger.error("Internal HTTP %s on %s %s: %s", exc.status_code, request.method, request.url.path, exc.detail)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": "Internal server error. Check server logs for details."},
+        )
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=exc.headers)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error. Check server logs for details."},
+    )
 
 _RECENT_LATENCIES: deque[tuple[str, float]] = deque(maxlen=200)
 _SENSITIVE_RATE_PREFIXES = (
@@ -110,6 +142,16 @@ async def add_server_timing_header(request: Request, call_next):
     if path.startswith("/api/") and request.method != "OPTIONS":
         # Rate limit strictly by TCP peer IP, ignoring spoofable X-Forwarded-For headers
         peer_ip = request.client.host if request.client else "unknown"
+        if path not in {"/api/health", "/api/server-info"} and not is_loopback_peer(peer_ip):
+            expected_token = getattr(app.state, "lan_pair_token", "")
+            auth_hdr = request.headers.get("authorization", "")
+            bearer_tok = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+            pair_tok = request.headers.get("x-vaultra-pair-token", "").strip() or bearer_tok
+            if not expected_token or not constant_time_equals(pair_tok, expected_token):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "LAN pairing token required. Pair via Mobile Connect QR from localhost."},
+                )
         limiter: SlidingWindowRateLimiter = getattr(app.state, "rate_limiter", None) or SlidingWindowRateLimiter()
         is_sensitive_write = request.method in {"POST", "PUT", "PATCH", "DELETE"} and path.startswith(_SENSITIVE_RATE_PREFIXES)
         bucket = "sensitive_write" if is_sensitive_write else "api_general"
@@ -130,6 +172,11 @@ async def add_server_timing_header(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+    response.headers.setdefault(
+        "Content-Security-Policy-Report-Only",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' ws: wss: https://scanner.tradingview.com https://query1.finance.yahoo.com; frame-ancestors 'self'",
+    )
     if path.startswith(("/assets/", "/fonts/")) and "Cache-Control" not in response.headers:
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif path.startswith("/api/"):
@@ -211,12 +258,13 @@ async def health_check():
     return {"status": "ok", "service": "Vaultra Desktop Vault Server", "dev_mode": DEV_MODE}
 
 @app.get("/api/server-info")
-async def server_info():
+async def server_info(request: Request):
     lan_ip = get_lan_ip()
     active_vaults = 0
     if hasattr(app.state, 'orchestrator') and app.state.orchestrator:
         active_vaults = len([c for c in app.state.orchestrator.clients if (c.is_authenticated() if callable(getattr(c, 'is_authenticated', False)) else bool(getattr(c, 'is_authenticated', False)))])
-    return {
+    peer_ip = request.client.host if request.client else ""
+    payload = {
         "service": "Vaultra Desktop Vault Server",
         "status": "online",
         "lan_ip": lan_ip,
@@ -226,6 +274,9 @@ async def server_info():
         "localhost_endpoint": "http://127.0.0.1:8001",
         "authenticated_vaults": active_vaults
     }
+    if is_loopback_peer(peer_ip):
+        payload["pair_token"] = getattr(app.state, "lan_pair_token", "")
+    return payload
 
 
 _DIAG_CACHE: tuple[float, dict | None] = (0.0, None)

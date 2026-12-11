@@ -41,6 +41,7 @@ def main():
     root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
     backend_dir = os.path.join(root_dir, "backend")
     sub_env = os.environ.copy()
+    sub_env.setdefault("DEV_MODE", "True")
     existing_pp = sub_env.get("PYTHONPATH", "")
     sub_env["PYTHONPATH"] = f"{backend_dir}{os.pathsep}{existing_pp}" if existing_pp else backend_dir
 

@@ -23,7 +23,7 @@ class AccountConfig:
     proxy_url: str = ""
     avatar_url: str = ""
 
-DEV_MODE: bool = os.getenv("DEV_MODE", "True").lower() in ("true", "1", "yes")
+DEV_MODE: bool = os.getenv("DEV_MODE", "False").lower() in ("true", "1", "yes")
 
 def _get_accounts_file() -> str:
     path = os.getenv("ACCOUNTS_FILE") or os.path.expanduser("~/.omnitrader_accounts.json")

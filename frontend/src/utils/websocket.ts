@@ -3,6 +3,15 @@ import { Capacitor } from '@capacitor/core';
 
 type Listener = (data: any) => void;
 
+import { getLanPairToken } from './api';
+
+function withPairToken(wsUrl: string): string {
+  const token = getLanPairToken();
+  if (!token) return wsUrl;
+  const sep = wsUrl.includes('?') ? '&' : '?';
+  return `${wsUrl}${sep}pair_token=${encodeURIComponent(token)}`;
+}
+
 function getWsUrl(): string {
   const custom = typeof window !== 'undefined' ? localStorage.getItem('multitrader_api_base') : null;
   if (custom) {
@@ -11,7 +20,7 @@ function getWsUrl(): string {
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
         const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
         const basePath = parsed.pathname.replace(/\/$/, '');
-        return `${wsProto}//${parsed.host}${basePath}/ws`;
+        return withPairToken(`${wsProto}//${parsed.host}${basePath}/ws`);
       }
     } catch {
       // Ignore malformed multitrader_api_base override and fall back safely
@@ -21,13 +30,13 @@ function getWsUrl(): string {
   if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
     const platform = Capacitor.getPlatform();
     if (platform === 'android') {
-      return 'ws://10.0.2.2:8001/ws';
+      return withPairToken('ws://10.0.2.2:8001/ws');
     }
-    return 'ws://127.0.0.1:8001/ws';
+    return withPairToken('ws://127.0.0.1:8001/ws');
   }
 
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${window.location.host}/ws`;
+  return withPairToken(`${protocol}//${window.location.host}/ws`);
 }
 
 export type WebSocketConnectionState = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING';

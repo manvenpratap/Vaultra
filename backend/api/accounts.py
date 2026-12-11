@@ -7,7 +7,7 @@ from typing import Dict, Optional
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel, Field
 from config import AccountConfig
-from auth.security_guards import validate_safe_identifier
+from auth.security_guards import validate_proxy_url, validate_safe_identifier
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
@@ -164,7 +164,10 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
 
     pwd = payload.password.strip()
     totp = payload.totp_secret.strip()
-    proxy = (payload.proxy_url or "").strip()
+    try:
+        proxy = validate_proxy_url(payload.proxy_url)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     if existing_client:
         if not pwd:
             pwd = getattr(existing_client.config, "password", "")
@@ -256,7 +259,10 @@ async def test_credentials(payload: AccountCreateUpdateRequest, request: Request
 
     alloc_weight = float(payload.allocation_weight) if payload.allocation_weight is not None else 0.0
 
-    proxy = (payload.proxy_url or "").strip()
+    try:
+        proxy = validate_proxy_url(payload.proxy_url)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     if existing_client and not proxy and hasattr(existing_client.config, "proxy_url"):
         proxy = getattr(existing_client.config, "proxy_url", "")
 

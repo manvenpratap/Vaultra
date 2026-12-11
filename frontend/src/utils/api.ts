@@ -2,6 +2,36 @@ import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSum
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 export type { Account };
 
+const LAN_PAIR_TOKEN_KEY = 'vaultra_lan_pair_token';
+
+/**
+ * Extract, persist (session-only), and return the backend LAN pairing token.
+ * Strips `?pair_token=` from the URL bar once captured so credentials do not
+ * linger in browser history or referer headers.
+ */
+export function getLanPairToken(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const url = new URL(window.location.href);
+    const paramToken = (url.searchParams.get('pair_token') || '').trim();
+    if (paramToken) {
+      sessionStorage.setItem(LAN_PAIR_TOKEN_KEY, paramToken);
+      url.searchParams.delete('pair_token');
+      const cleaned = url.pathname + (url.search ? url.search : '') + url.hash;
+      window.history.replaceState({}, document.title, cleaned || '/');
+      return paramToken;
+    }
+    return (sessionStorage.getItem(LAN_PAIR_TOKEN_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function getLanPairHeaders(): Record<string, string> {
+  const token = getLanPairToken();
+  return token ? { 'X-Vaultra-Pair-Token': token } : {};
+}
+
 export function getApiBase(): string {
   const custom = typeof window !== 'undefined' ? localStorage.getItem('multitrader_api_base') : null;
   if (custom) {
@@ -164,7 +194,10 @@ export async function apiFetch<T>(
       const base = getApiBase();
       const signal = options.signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(15000) : undefined);
       const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
-      const requestHeaders: Record<string, string> = isFormData ? {} : { 'Content-Type': 'application/json' };
+      const requestHeaders: Record<string, string> = {
+        ...getLanPairHeaders(),
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      };
       if (options.headers) {
         Object.assign(requestHeaders, options.headers);
         if (isFormData) {
@@ -827,7 +860,8 @@ async function universalPostJson(url: string, bodyObj: any, timeoutMs = 4500): P
     const res = await fetch(targetUrl, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        ...(targetUrl.includes('/market/tv-scan') ? getLanPairHeaders() : {})
       },
       body: JSON.stringify(bodyObj),
       signal
@@ -2520,7 +2554,7 @@ export async function streamAnalyzeSymbolAI(
   const base = getApiBase();
   const res = await fetch(`${base}/ai/analyze/${encodeURIComponent(symbol)}/stream`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...getLanPairHeaders() },
     signal: signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(30000) : undefined),
   });
   if (!res.ok || !res.body) {
@@ -8500,21 +8534,21 @@ export async function fetchMultibaggerThemes(themeId?: string, scan = false): Pr
   const params = new URLSearchParams();
   if (themeId) params.set('theme_id', themeId);
   if (scan) params.set('scan', 'true');
-  const res = await fetch(`${getApiBase()}/market-intel/multibagger/themes?${params.toString()}`);
+  const res = await fetch(`${getApiBase()}/market-intel/multibagger/themes?${params.toString()}`, { headers: getLanPairHeaders() });
   if (!res.ok) return { themes: [], candidates: [] };
   const json = await res.json();
   return { themes: json.themes || [], candidates: json.candidates || [] };
 }
 
 export async function fetchMultibaggerPortfolioAudit(): Promise<MultibaggerAnalysis[]> {
-  const res = await fetch(`${getApiBase()}/market-intel/multibagger/portfolio-audit`);
+  const res = await fetch(`${getApiBase()}/market-intel/multibagger/portfolio-audit`, { headers: getLanPairHeaders() });
   if (!res.ok) return [];
   const json = await res.json();
   return json.results || [];
 }
 
 export async function fetchMultibaggerWatchlistAudit(watchlistId = 'ALL_CUSTOM'): Promise<MultibaggerAnalysis[]> {
-  const res = await fetch(`${getApiBase()}/market-intel/multibagger/watchlist-audit?watchlist_id=${encodeURIComponent(watchlistId)}`);
+  const res = await fetch(`${getApiBase()}/market-intel/multibagger/watchlist-audit?watchlist_id=${encodeURIComponent(watchlistId)}`, { headers: getLanPairHeaders() });
   if (!res.ok) return [];
   const json = await res.json();
   return json.results || [];

@@ -321,3 +321,195 @@ def test_http_and_ws_middleware_enforcement():
                 delattr(app_main.app.state, "portfolio_manager")
 
     asyncio.run(_run())
+
+
+def test_lan_pair_token_gate_and_server_info():
+    import main as app_main
+    from fastapi import HTTPException
+    from starlette.requests import Request
+    from auth.security_guards import is_loopback_peer, validate_proxy_url
+
+    assert is_loopback_peer("127.0.0.1") is True
+    assert is_loopback_peer("::1") is True
+    assert is_loopback_peer("192.168.1.50") is False
+
+    assert validate_proxy_url("") == ""
+    assert validate_proxy_url("https://proxy.example.com:8443") == "https://proxy.example.com:8443"
+    for bad_proxy in (
+        "http://127.0.0.1:8080",
+        "http://169.254.169.254/latest/meta-data",
+        "http://0.0.0.0:3128",
+        "ftp://proxy.example.com:21",
+        "https://localhost:9000",
+    ):
+        with pytest.raises(ValueError):
+            validate_proxy_url(bad_proxy)
+
+    async def _asgi_peer_http(method: str, path: str, client_host: str, headers=None, body: bytes = b""):
+        raw_path, _, query = path.partition("?")
+        scope = {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": method.upper(),
+            "scheme": "http",
+            "path": raw_path,
+            "raw_path": raw_path.encode("ascii"),
+            "query_string": query.encode("ascii"),
+            "headers": list(headers or [(b"host", b"127.0.0.1:8001")]),
+            "client": (client_host, 54321),
+            "server": ("127.0.0.1", 8001),
+        }
+        sent_body = False
+        messages = []
+
+        async def receive():
+            nonlocal sent_body
+            if not sent_body:
+                sent_body = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return {"type": "http.disconnect"}
+
+        async def send(msg):
+            messages.append(msg)
+
+        await app_main.app(scope, receive, send)
+        start = next(m for m in messages if m["type"] == "http.response.start")
+        hdrs = {k.decode("latin1").lower(): v.decode("latin1") for k, v in start.get("headers", [])}
+        resp_body = b"".join(m.get("body", b"") for m in messages if m["type"] == "http.response.body")
+        return start["status"], hdrs, resp_body
+
+    async def _asgi_peer_ws(path: str, client_host: str, headers=None):
+        raw_path, _, query = path.partition("?")
+        scope = {
+            "type": "websocket",
+            "asgi": {"version": "3.0"},
+            "scheme": "ws",
+            "path": raw_path,
+            "raw_path": raw_path.encode("ascii"),
+            "query_string": query.encode("ascii"),
+            "headers": list(headers or [(b"host", b"127.0.0.1:8001"), (b"origin", b"http://localhost:5174")]),
+            "client": (client_host, 54322),
+            "server": ("127.0.0.1", 8001),
+        }
+        messages = []
+        queue = [{"type": "websocket.connect"}, {"type": "websocket.disconnect", "code": 1000}]
+
+        async def receive():
+            if queue:
+                return queue.pop(0)
+            return {"type": "websocket.disconnect", "code": 1000}
+
+        async def send(msg):
+            messages.append(msg)
+
+        await app_main.app(scope, receive, send)
+        return messages
+
+    async def _run():
+        # Loopback gets security headers and LAN pair_token from /api/server-info
+        st_local, hdrs_local, body_local = await _asgi_peer_http("GET", "/api/server-info", "127.0.0.1")
+        assert st_local == 200
+        assert "permissions-policy" in hdrs_local
+        assert "content-security-policy-report-only" in hdrs_local
+        local_info = json.loads(body_local.decode("utf-8"))
+        token = local_info.get("pair_token", "")
+        assert token and token == app_main.app.state.lan_pair_token
+
+        # Non-loopback peer does not receive pair_token from /api/server-info
+        st_lan_info, _, body_lan_info = await _asgi_peer_http("GET", "/api/server-info", "192.168.1.50")
+        assert st_lan_info == 200
+        lan_info = json.loads(body_lan_info.decode("utf-8"))
+        assert "pair_token" not in lan_info
+
+        # Non-loopback API requests require pair_token, while localhost works without it
+        st_unauth, _, _ = await _asgi_peer_http("GET", "/api/preferences/", "192.168.1.50")
+        assert st_unauth == 401
+
+        st_auth, _, _ = await _asgi_peer_http(
+            "GET",
+            "/api/preferences/",
+            "192.168.1.50",
+            headers=[(b"host", b"127.0.0.1:8001"), (b"x-vaultra-pair-token", token.encode("ascii"))],
+        )
+        assert st_auth == 200
+
+        st_loopback, _, _ = await _asgi_peer_http("GET", "/api/preferences/", "127.0.0.1")
+        assert st_loopback == 200
+
+        # Non-loopback WebSocket closed with 1008 without token, accepted with token
+        ws_unauth = await _asgi_peer_ws("/ws", "192.168.1.50")
+        assert not any(ev.get("type") == "websocket.accept" for ev in ws_unauth)
+        assert any(ev.get("type") == "websocket.close" and ev.get("code") == 1008 for ev in ws_unauth)
+
+        class _DummyBroadcaster:
+            active_connections: list = []
+
+            async def connect(self, ws):
+                await ws.accept()
+                self.active_connections.append(ws)
+
+            def disconnect(self, ws):
+                if ws in self.active_connections:
+                    self.active_connections.remove(ws)
+
+        class _DummyPM:
+            async def get_portfolio_summary(self):
+                return {"ok": True}
+
+        had_mb = hasattr(app_main.app.state, "market_broadcaster")
+        had_pm = hasattr(app_main.app.state, "portfolio_manager")
+        prev_mb = getattr(app_main.app.state, "market_broadcaster", None)
+        prev_pm = getattr(app_main.app.state, "portfolio_manager", None)
+        app_main.app.state.market_broadcaster = _DummyBroadcaster()
+        app_main.app.state.portfolio_manager = _DummyPM()
+        try:
+            ws_auth = await _asgi_peer_ws(f"/ws?pair_token={token}", "192.168.1.50")
+            assert any(ev.get("type") == "websocket.accept" for ev in ws_auth)
+        finally:
+            if had_mb:
+                app_main.app.state.market_broadcaster = prev_mb
+            elif hasattr(app_main.app.state, "market_broadcaster"):
+                delattr(app_main.app.state, "market_broadcaster")
+            if had_pm:
+                app_main.app.state.portfolio_manager = prev_pm
+            elif hasattr(app_main.app.state, "portfolio_manager"):
+                delattr(app_main.app.state, "portfolio_manager")
+
+        # CAS upload validation: bad extension -> 400, fake PDF magic -> 400, >10MB -> 413
+        boundary = b"----VaultraSecBoundary"
+        def _multipart(filename: bytes, payload: bytes) -> tuple[list, bytes]:
+            body = (
+                b"--" + boundary + b"\r\n"
+                + b'Content-Disposition: form-data; name="file"; filename="' + filename + b'"\r\n'
+                + b"Content-Type: application/octet-stream\r\n\r\n"
+                + payload + b"\r\n--" + boundary + b"--\r\n"
+            )
+            hdrs = [
+                (b"host", b"127.0.0.1:8001"),
+                (b"content-type", b"multipart/form-data; boundary=" + boundary),
+                (b"content-length", str(len(body)).encode("ascii")),
+            ]
+            return hdrs, body
+
+        h_exe, b_exe = _multipart(b"malware.exe", b"MZ...")
+        st_exe, _, _ = await _asgi_peer_http("POST", "/api/mf/cas/parse", "127.0.0.1", headers=h_exe, body=b_exe)
+        assert st_exe == 400
+
+        h_fake_pdf, b_fake_pdf = _multipart(b"fake.pdf", b"not a real pdf header")
+        st_fake_pdf, _, _ = await _asgi_peer_http("POST", "/api/mf/cas/parse", "127.0.0.1", headers=h_fake_pdf, body=b_fake_pdf)
+        assert st_fake_pdf == 400
+
+        h_big, b_big = _multipart(b"huge.csv", b"A" * (10 * 1024 * 1024 + 256))
+        # Inspect directly via multipart upload if under inspect_smuggling limit; inspect_smuggling caps at 10MB header too
+        st_big, _, _ = await _asgi_peer_http("POST", "/api/mf/cas/parse", "127.0.0.1", headers=h_big, body=b_big)
+        assert st_big in (400, 413)
+
+        # 500 error sanitization handler never reflects internal detail
+        dummy_req = Request({"type": "http", "method": "GET", "path": "/api/test", "headers": []})
+        handler = app_main.app.exception_handlers[HTTPException]
+        sanitized_resp = await handler(dummy_req, HTTPException(status_code=500, detail="/Users/secret/db.sqlite internal error"))
+        assert sanitized_resp.status_code == 500
+        assert b"/Users/secret" not in sanitized_resp.body
+
+    asyncio.run(_run())

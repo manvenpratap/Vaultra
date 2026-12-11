@@ -1540,6 +1540,10 @@ class CASImportRequest(BaseModel):
     account_id: str = "external_cas"
 
 
+MAX_CAS_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MiB ceiling for uploaded CAS statements
+_ALLOWED_CAS_EXTENSIONS = {".pdf", ".csv", ".json", ".txt"}
+
+
 @router.post("/cas/parse")
 async def parse_cas_file(
     file: UploadFile = File(...),
@@ -1551,18 +1555,31 @@ async def parse_cas_file(
     """
     try:
         from orchestrator.cas_parser import CASParser
-        contents = await file.read()
+        import os as _os
+
+        raw_name = (file.filename or "statement.pdf").strip()
+        _, ext = _os.path.splitext(raw_name.lower())
+        if ext and ext not in _ALLOWED_CAS_EXTENSIONS:
+            raise HTTPException(status_code=400, detail="Unsupported CAS file type. Allowed: .pdf, .csv, .json, .txt")
+
+        contents = await file.read(MAX_CAS_UPLOAD_BYTES + 1)
         if not contents:
             raise HTTPException(status_code=400, detail="Uploaded statement file is empty.")
+        if len(contents) > MAX_CAS_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Uploaded CAS file exceeds 10 MiB limit.")
+        if ext == ".pdf" and not contents.lstrip()[:16].startswith(b"%PDF"):
+            raise HTTPException(status_code=400, detail="Invalid PDF file header.")
 
         parser = CASParser()
-        result = await asyncio.to_thread(parser.parse_file, contents, file.filename or "statement.pdf", password=password)
+        result = await asyncio.to_thread(parser.parse_file, contents, raw_name, password=password)
         return {"success": True, **result}
+    except HTTPException:
+        raise
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         logger.error(f"Error parsing CAS file {file.filename}: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to parse statement: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to parse CAS statement.")
 
 
 @router.post("/cas/import")
