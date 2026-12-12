@@ -53,6 +53,8 @@ frontend/.vite/
 *.ipa
 **/xcshareddata/
 **/xcuserdata/
+frontend/android/app/src/main/assets/vaultra_backend.zip
+frontend/android/app/src/main/assets/vaultra_backend.manifest.json
 
 # IDEs & System Files
 .vscode/

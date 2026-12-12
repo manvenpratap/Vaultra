@@ -50,6 +50,6 @@ All 5 hubs and 104 routes are built for mobile responsiveness (`44px` minimum ta
 
 | Target Platform | Artifact / Launch Path | Key Capabilities |
 | :--- | :--- | :--- |
-| **Android Native APK** | `dist/mobile/multitrader-android-debug.apk` | Compiled Gradle APK via Capacitor 8.5 (`npm run cap:apk` / `./pipeline.sh package`). |
+| **Android Native APK (Standalone)** | `dist/mobile/multitrader-android-debug.apk` | Server-independent APK embedding Python 3.10 FastAPI (`127.0.0.1:8001`) via Chaquopy 17.2.0 (`VaultraLocalServer.java`, `vaultra_android_runner.py`) with Fernet/TOTP vault, quant stack, and optional workstation LAN sync (`./pipeline.sh package`). |
 | **iOS Simulator Archive** | `dist/mobile/multitrader-ios-simulator.zip` | Native Xcode iOS project under `frontend/ios` bundled into reproducible simulator artifact. |
 | **iPhone Safari PWA & QR** | Header **Mobile QR** Icon -> Local Wi-Fi URL | Instant zero-install Safari launch & Add-to-Home-Screen pairing over local LAN. |

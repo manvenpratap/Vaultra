@@ -298,7 +298,7 @@ npm run cap:open:ios       # Opens Xcode workspace (macOS)
 npm run cap:open:android   # Opens Android Studio workspace
 ```
 
-- **Packaged Android APK**: [`dist/mobile/multitrader-android-debug.apk`](./dist/mobile/multitrader-android-debug.apk)
+- **Packaged Android APK (100% Standalone Embedded Backend)**: [`dist/mobile/multitrader-android-debug.apk`](./dist/mobile/multitrader-android-debug.apk) — bundles an embedded Python 3.10 FastAPI runtime (`Chaquopy 17.2.0` on `127.0.0.1:8001` via [`VaultraLocalServer.java`](./frontend/android/app/src/main/java/com/multitrader/app/VaultraLocalServer.java) & [`sync_android_backend.py`](./scripts/sync_android_backend.py)) so the Android app runs completely offline/independently without a companion workstation server, while optionally supporting **Remote Workstation Sync** in Settings.
 - **Packaged iOS Simulator Bundle**: [`dist/mobile/multitrader-ios-simulator.zip`](./dist/mobile/multitrader-ios-simulator.zip)
 - **iOS Workspace**: [`frontend/ios/App/App.xcodeproj`](./frontend/ios/App/App.xcodeproj)
 - **Android Project**: [`frontend/android/`](./frontend/android/)

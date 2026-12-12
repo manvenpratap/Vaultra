@@ -6,7 +6,6 @@ import json
 import logging
 from typing import Set, Optional, Any, Dict
 from fastapi import WebSocket
-import yfinance as yf
 from .market_hours import is_market_open, get_mode_change_event
 from .symbols import TRACKED_SYMBOLS
 
@@ -204,34 +203,62 @@ class MarketDataBroadcaster:
                     except Exception as ue:
                         logger.debug(f"Upstox tick fetch fallback: {ue}")
 
-            # 3. Fallback to yfinance if tracked benchmark symbols remain unresolved
+            # 3. Fallback to Yahoo v8 / yfinance in worker thread so asyncio loop never blocks
             missing_benchmarks = [sym for sym in TRACKED_SYMBOLS if sym in remaining_symbols]
             if missing_benchmarks:
-                try:
-                    yf_syms = [TRACKED_SYMBOLS[s] for s in missing_benchmarks]
-                    tickers = await asyncio.to_thread(yf.Tickers, " ".join(yf_syms))
-                    for display_name in missing_benchmarks:
-                        yf_sym = TRACKED_SYMBOLS[display_name]
-                        try:
-                            t = tickers.tickers[yf_sym]
-                            info = t.fast_info
-                            ltp = float(info.last_price or 0.0)
-                            prev_close = float(info.previous_close or ltp or 1.0)
-                            chg_pct = ((ltp - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
-
-                            ticks.append({
+                def _sync_benchmark_quotes(names: list[str]) -> list[dict]:
+                    out_ticks: list[dict] = []
+                    sym_map = {n: TRACKED_SYMBOLS[n] for n in names}
+                    try:
+                        from .historical import fetch_yahoo_v8_quotes
+                        v8_map = fetch_yahoo_v8_quotes(sym_map)
+                        for display_name, q in v8_map.items():
+                            out_ticks.append({
                                 "symbol": display_name,
-                                "ltp": round(ltp, 2),
-                                "changePct": round(chg_pct, 2),
-                                "change_pct": round(chg_pct, 2),
-                                "source": "yfinance"
+                                "ltp": q["ltp"],
+                                "changePct": q["changePct"],
+                                "change_pct": q["change_pct"],
+                                "source": "yahoo_v8",
                             })
-                            quotes_map[display_name] = ltp
-                            remaining_symbols.discard(display_name)
-                        except Exception:
-                            pass
+                    except Exception:
+                        pass
+                    unresolved = [n for n in names if not any(t["symbol"] == n for t in out_ticks)]
+                    if unresolved:
+                        try:
+                            import yfinance as yf
+                            yf_syms = [TRACKED_SYMBOLS[s] for s in unresolved]
+                            tickers = yf.Tickers(" ".join(yf_syms))
+                            for display_name in unresolved:
+                                yf_sym = TRACKED_SYMBOLS[display_name]
+                                try:
+                                    t = tickers.tickers[yf_sym]
+                                    info = t.fast_info
+                                    ltp = float(info.last_price or 0.0)
+                                    if ltp <= 0:
+                                        continue
+                                    prev_close = float(info.previous_close or ltp or 1.0)
+                                    chg_pct = ((ltp - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
+                                    out_ticks.append({
+                                        "symbol": display_name,
+                                        "ltp": round(ltp, 2),
+                                        "changePct": round(chg_pct, 2),
+                                        "change_pct": round(chg_pct, 2),
+                                        "source": "yfinance",
+                                    })
+                                except Exception:
+                                    pass
+                        except Exception as yfe:
+                            logger.debug(f"yfinance tick fallback: {yfe}")
+                    return out_ticks
+
+                try:
+                    fetched = await asyncio.to_thread(_sync_benchmark_quotes, missing_benchmarks)
+                    for item in fetched:
+                        ticks.append(item)
+                        quotes_map[item["symbol"]] = item["ltp"]
+                        remaining_symbols.discard(item["symbol"])
                 except Exception as yfe:
-                    logger.debug(f"yfinance tick fallback: {yfe}")
+                    logger.debug(f"Benchmark tick fallback error: {yfe}")
 
             if ticks:
                 self.last_fetched_ticks = ticks

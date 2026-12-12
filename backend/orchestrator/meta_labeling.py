@@ -15,8 +15,6 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import StandardScaler
 
 logger = logging.getLogger(__name__)
 
@@ -225,6 +223,9 @@ def evaluate_triple_barrier_meta_labeling(
             "feature_weights": {},
             "latest_features": {k: round(float(feat_df[k].iloc[-1]), 3) for k in FEATURE_NAMES},
         }
+
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
 
     # Purged 5-Fold CV with embargo gap >= vertical_bars indices before/after test block
     n_samples = len(y)

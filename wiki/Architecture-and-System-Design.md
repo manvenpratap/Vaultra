@@ -10,7 +10,7 @@ All five core engineering blueprints are embedded below as native GitHub Mermaid
 
 ```mermaid
 flowchart TD
-    User["👤 Multi-Platform Clients\nReact Vite (:5174) · Android APK · iOS Simulator"]
+    User["👤 Multi-Platform Clients\nReact Vite (:5174) · Standalone Android APK (Chaquopy) · iOS Simulator"]
 
     subgraph Workstation["💻 Local Vaultra Workstation (Zero Cloud Vault)"]
         API["⚡ FastAPI ASGI Gateway (:8001)\n19 Routers · 490+ Endpoints · /ws Broadcaster"]

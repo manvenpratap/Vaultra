@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'com.chaquo.python'
 
 android {
     namespace = "com.multitrader.app"
@@ -10,6 +11,9 @@ android {
         versionCode 2
         versionName "1.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters "arm64-v8a", "x86_64"
+        }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -27,6 +31,52 @@ android {
         targetCompatibility JavaVersion.VERSION_21
     }
 }
+
+chaquopy {
+    defaultConfig {
+        version "3.10"
+        buildPython "/opt/homebrew/bin/python3.10"
+        pip {
+            // Chaquopy Android binary wheels (cp310 arm64-v8a / x86_64)
+            install "numpy==1.23.3"
+            install "scipy==1.8.1"
+            install "pandas==2.1.3"
+            install "cryptography==42.0.8"
+            install "scikit-learn==1.3.2"
+            install "statsmodels==0.14.5"
+            install "lxml"
+
+            // Pure-Python ASGI gateway + Pydantic v1 compat
+            install "pydantic==1.10.21"
+            install "fastapi==0.99.1"
+            install "uvicorn==0.29.0"
+            install "websockets==12.0"
+            install "python-multipart==0.0.9"
+            install "python-dotenv==1.0.1"
+
+            // Pure-Python broker, market data, quant, & tax libraries
+            install "requests==2.32.3"
+            install "certifi"
+            install "pyotp==2.9.0"
+            install "websocket-client==1.8.0"
+            install "python-dateutil"
+            install "yfinance==0.2.44"
+            install "pypdf==4.3.1"
+            install "openpyxl==3.1.5"
+            install "xlsxwriter==3.2.0"
+            install "talipp==2.7.0"
+            install "pysabr==0.4.1"
+        }
+    }
+}
+
+def syncBackendTask = tasks.register("syncVaultraBackend", Exec) {
+    def rootRepoDir = file("${rootProject.projectDir}/../..")
+    workingDir rootRepoDir
+    commandLine "/opt/homebrew/bin/python3.10", "scripts/sync_android_backend.py"
+}
+
+preBuild.dependsOn(syncBackendTask)
 
 repositories {
     flatDir{

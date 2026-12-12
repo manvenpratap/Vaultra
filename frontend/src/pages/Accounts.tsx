@@ -607,17 +607,18 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
             <div className="glass-card" style={{ padding: '24px' }}>
               <EmptyState
                 title="No Family Accounts Connected"
-                description="If you already added your accounts on your desktop workstation, sync them directly to this device over your local network without re-entering credentials."
+                description="Add a Zerodha or Upstox account directly on this device, or optionally link an external desktop workstation over your local network."
                 primaryAction={{
+                  label: "Add Broker Account",
+                  onClick: handleOpenAddModal
+                }}
+                secondaryAction={{
                   label: "Sync Desktop Vault",
                   onClick: () => {
+                    localStorage.setItem('vaultra_remote_sync_enabled', 'true');
                     localStorage.setItem('multitrader_api_base', 'http://192.168.1.5:8001');
                     window.location.reload();
                   }
-                }}
-                secondaryAction={{
-                  label: "Add Manually",
-                  onClick: handleOpenAddModal
                 }}
               />
             </div>

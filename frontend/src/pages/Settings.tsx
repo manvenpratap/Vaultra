@@ -192,9 +192,15 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
   };
 
   const handleSaveApi = () => {
-    if (customApi.trim()) {
-      localStorage.setItem('multitrader_api_base', customApi.trim());
+    const trimmed = customApi.trim();
+    if (trimmed && !trimmed.includes('127.0.0.1') && !trimmed.includes('localhost')) {
+      localStorage.setItem('vaultra_remote_sync_enabled', 'true');
+      localStorage.setItem('multitrader_api_base', trimmed);
+    } else if (trimmed) {
+      localStorage.removeItem('vaultra_remote_sync_enabled');
+      localStorage.setItem('multitrader_api_base', trimmed);
     } else {
+      localStorage.removeItem('vaultra_remote_sync_enabled');
       localStorage.removeItem('multitrader_api_base');
     }
     setApiSaved(true);
@@ -1228,7 +1234,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
                   className="settings-preset-btn"
                   onClick={() => { setCustomApi('http://127.0.0.1:8001'); setApiSaved(false); setTestStatus(null); }}
                 >
-                  Local Loopback (127.0.0.1:8001)
+                  On-Device Standalone (127.0.0.1:8001)
                 </button>
                 {customApi && (
                   <button

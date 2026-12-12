@@ -320,7 +320,7 @@ async def list_trailing_rules():
 @router.post("/trailing/register")
 async def register_trailing_rule(rule: TrailingGTTRule):
     """Register or update a dynamic trailing stop-loss rule for a GTT order."""
-    _TRAILING_GTT_RULES[str(rule.trigger_id)] = rule.model_dump()
+    _TRAILING_GTT_RULES[str(rule.trigger_id)] = rule.model_dump() if hasattr(rule, "model_dump") else rule.dict()
     _persist_trailing_rules()
     return {
         "status": "success",

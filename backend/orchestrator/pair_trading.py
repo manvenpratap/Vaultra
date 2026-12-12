@@ -19,8 +19,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from statsmodels.tsa.stattools import adfuller
-from statsmodels.tsa.vector_ar.vecm import coint_johansen
 
 from market_data.historical import HistoricalDataService
 
@@ -211,6 +209,7 @@ def compute_adf_statistic(resid: np.ndarray) -> Tuple[float, float]:
     gamma = (float(np.sum(e_lag * de)) / sxx) if sxx > 1e-12 else 0.0
 
     try:
+        from statsmodels.tsa.stattools import adfuller
         adf_res = adfuller(arr, regression="n", autolag="AIC", result_object=True)
         return float(adf_res.statistic), float(gamma)
     except Exception:
@@ -265,6 +264,7 @@ def compute_johansen_basket(
     if log_price_matrix.ndim != 2 or log_price_matrix.shape[0] < 45 or log_price_matrix.shape[1] < 2:
         return None
     try:
+        from statsmodels.tsa.vector_ar.vecm import coint_johansen
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             joh = coint_johansen(log_price_matrix, det_order=0, k_ar_diff=1)

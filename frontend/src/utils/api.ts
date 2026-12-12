@@ -32,7 +32,17 @@ export function getLanPairHeaders(): Record<string, string> {
   return token ? { 'X-Vaultra-Pair-Token': token } : {};
 }
 
+export function isAndroidStandaloneMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return false;
+  return localStorage.getItem('vaultra_remote_sync_enabled') !== 'true';
+}
+
 export function getApiBase(): string {
+  if (typeof window !== 'undefined' && isAndroidStandaloneMode()) {
+    return 'http://127.0.0.1:8001/api';
+  }
+
   const custom = typeof window !== 'undefined' ? localStorage.getItem('multitrader_api_base') : null;
   if (custom) {
     try {
@@ -46,7 +56,9 @@ export function getApiBase(): string {
   }
 
   if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
-    // Default to LAN IP which is accessible by both physical phones on Wi-Fi and emulators
+    if (Capacitor.getPlatform() === 'android') {
+      return 'http://127.0.0.1:8001/api';
+    }
     return 'http://192.168.1.5:8001/api';
   }
 
@@ -54,8 +66,59 @@ export function getApiBase(): string {
   return (envUrl ? envUrl.replace(/\/$/, '') : '') + '/api';
 }
 
-// Background auto-probe to bind mobile client to active server automatically
-if (typeof window !== 'undefined' && Capacitor.isNativePlatform() && !localStorage.getItem('multitrader_api_base')) {
+let _androidBackendReady = false;
+let _androidReadyPromise: Promise<boolean> | null = null;
+
+export function isAndroidBackendReady(): boolean {
+  return !isAndroidStandaloneMode() || _androidBackendReady;
+}
+
+/**
+ * Waits for the embedded on-device Chaquopy FastAPI server on 127.0.0.1:8001
+ * during Android cold start so initial screens never fail with connection-refused errors.
+ */
+export function waitForNativeBackendReady(maxWaitMs = 120000): Promise<boolean> {
+  if (!isAndroidStandaloneMode() || _androidBackendReady) {
+    return Promise.resolve(true);
+  }
+  if (_androidReadyPromise) {
+    return _androidReadyPromise;
+  }
+  _androidReadyPromise = (async () => {
+    const deadline = Date.now() + maxWaitMs;
+    while (Date.now() < deadline) {
+      try {
+        const res = await fetch('http://127.0.0.1:8001/api/health', {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(900),
+        });
+        if (res.ok) {
+          _androidBackendReady = true;
+          markLocalBackendHealthy();
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('vaultra:backend-ready', { detail: { ready: true } }));
+          }
+          return true;
+        }
+      } catch {
+        // Embedded Python runtime still warming up
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    _androidReadyPromise = null;
+    return false;
+  })();
+  return _androidReadyPromise;
+}
+
+// Clear stale pre-standalone LAN overrides on Android unless remote sync was explicitly enabled
+if (typeof window !== 'undefined' && isAndroidStandaloneMode()) {
+  const prevBase = localStorage.getItem('multitrader_api_base');
+  if (prevBase && (prevBase.includes('192.168.') || prevBase.includes('10.0.2.2'))) {
+    localStorage.removeItem('multitrader_api_base');
+  }
+  void waitForNativeBackendReady();
+} else if (typeof window !== 'undefined' && Capacitor.isNativePlatform() && !localStorage.getItem('multitrader_api_base')) {
   const candidates = ['http://192.168.1.5:8001', 'http://10.0.2.2:8001', 'http://127.0.0.1:8001'];
   Promise.all(
     candidates.map(url =>
@@ -199,6 +262,9 @@ export async function apiFetch<T>(
   const fetchPromise = (async () => {
     let isServerReachable = false;
     try {
+      if (isAndroidStandaloneMode()) {
+        await waitForNativeBackendReady();
+      }
       const base = getApiBase();
       const signal = options.signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(15000) : undefined);
       const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;

@@ -17,7 +17,6 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
-import yfinance as yf
 
 from market_data.historical import HistoricalDataService
 
@@ -199,6 +198,7 @@ class MultibaggerResearchEngine:
         self._scan_results: List[Dict[str, Any]] = []
 
     def _fetch_yf_sync(self, sym: str) -> Dict[str, Any]:
+        import yfinance as yf
         ticker = yf.Ticker(f"{sym}.NS")
         info = ticker.info or {}
         if not info.get("regularMarketPrice") and not info.get("currentPrice"):

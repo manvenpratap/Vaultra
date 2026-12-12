@@ -16,7 +16,6 @@ import re
 import sqlite3
 import threading
 import pandas as pd
-import yfinance as yf
 import state_db
 from market_data.historical import HistoricalDataService
 from market_data.feature_engine import FeatureEngine
@@ -68,6 +67,14 @@ def _evict_quote_cache_if_needed() -> None:
 def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
     result = {}
     try:
+        from market_data.historical import fetch_yahoo_v8_quotes
+        sym_pairs = {orig.upper(): clean_symbol(orig) for orig in missing}
+        if os.environ.get("VAULTRA_ANDROID") == "1":
+            result.update(fetch_yahoo_v8_quotes(sym_pairs))
+            missing = [o for o in missing if o.upper() not in result]
+            if not missing:
+                return result
+        import yfinance as yf
         yf_symbols = [clean_symbol(s) for s in missing]
         tickers = yf.Tickers(" ".join(yf_symbols))
         for orig, yf_sym in zip(missing, yf_symbols):
@@ -150,6 +157,10 @@ def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
                     }
                 except Exception as ex:
                     logger.debug(f"Could not resolve fallback history quote for {orig}: {ex}")
+        still_missing = {o.upper(): clean_symbol(o) for o in missing if o.upper() not in result}
+        if still_missing:
+            from market_data.historical import fetch_yahoo_v8_quotes
+            result.update(fetch_yahoo_v8_quotes(still_missing))
     except Exception as e:
         logger.error(f"Error fetching yfinance live quotes: {e}")
     return result
@@ -794,6 +805,7 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
     except Exception:
         pass
 
+    import yfinance as yf
     local_df = _load_local_1y_history(symbol, clean_sym)
     ticker = yf.Ticker(clean_sym)
 
@@ -816,7 +828,17 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
         if local_df is not None and not local_df.empty:
             return local_df
         try:
-            hdf = ticker.history(period="1y")
+            hdf = pd.DataFrame()
+            if os.environ.get("VAULTRA_ANDROID") != "1":
+                hdf = ticker.history(period="1y")
+            if (hdf is None or hdf.empty):
+                from market_data.historical import fetch_yahoo_v8_chart_df
+                v8_df = fetch_yahoo_v8_chart_df(clean_sym, range_str="1y")
+                if not v8_df.empty:
+                    hdf = v8_df.rename(columns={
+                        "OPEN": "Open", "HIGH": "High", "LOW": "Low", "CLOSE": "Close", "VOLUME": "Volume"
+                    }).copy()
+                    hdf.index = pd.to_datetime(v8_df["DATE"])
             if (hdf is None or hdf.empty) and clean_sym.endswith(".NS"):
                 hdf = yf.Ticker(clean_sym[:-3] + ".BO").history(period="1y")
             return hdf if hdf is not None else pd.DataFrame()
@@ -2257,62 +2279,80 @@ def _fetch_live_market_macro() -> Dict[str, Any]:
         ))
         raw_quotes: Dict[str, Dict[str, Any]] = {}
 
-        try:
-            df = yf.download(
-                tickers=all_symbols,
-                period="1mo",
-                interval="1d",
-                group_by="ticker",
-                threads=True,
-                progress=False,
-                auto_adjust=False,
-            )
-            if df is not None and not df.empty:
-                has_multi = isinstance(df.columns, pd.MultiIndex)
-                top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
+        if os.environ.get("VAULTRA_ANDROID") != "1":
+            try:
+                import yfinance as yf
+                df = yf.download(
+                    tickers=all_symbols,
+                    period="1mo",
+                    interval="1d",
+                    group_by="ticker",
+                    threads=True,
+                    progress=False,
+                    auto_adjust=False,
+                )
+                if df is not None and not df.empty:
+                    has_multi = isinstance(df.columns, pd.MultiIndex)
+                    top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
 
-                for sym in all_symbols:
-                    try:
-                        sub = df[sym] if (has_multi and sym in top_cols) else (df if not has_multi else None)
-                        if sub is None or not isinstance(sub, pd.DataFrame) or sub.empty or "Close" not in sub.columns:
-                            continue
-                        close_col = sub["Close"]
-                        if hasattr(close_col, "dropna"):
-                            sub = sub.dropna(subset=["Close"])
-                        if sub.empty:
-                            continue
+                    for sym in all_symbols:
+                        try:
+                            sub = df[sym] if (has_multi and sym in top_cols) else (df if not has_multi else None)
+                            if sub is None or not isinstance(sub, pd.DataFrame) or sub.empty or "Close" not in sub.columns:
+                                continue
+                            close_col = sub["Close"]
+                            if hasattr(close_col, "dropna"):
+                                sub = sub.dropna(subset=["Close"])
+                            if sub.empty:
+                                continue
 
-                        ltp = float(sub["Close"].iloc[-1])
-                        if len(sub) >= 2:
-                            pc = float(sub["Close"].iloc[-2])
-                        else:
-                            pc = float(sub["Open"].iloc[-1]) if "Open" in sub.columns and pd.notna(sub["Open"].iloc[-1]) else ltp
-                        if pc <= 0:
-                            pc = ltp or 1.0
+                            ltp = float(sub["Close"].iloc[-1])
+                            if len(sub) >= 2:
+                                pc = float(sub["Close"].iloc[-2])
+                            else:
+                                pc = float(sub["Open"].iloc[-1]) if "Open" in sub.columns and pd.notna(sub["Open"].iloc[-1]) else ltp
+                            if pc <= 0:
+                                pc = ltp or 1.0
 
-                        chg_pct = round(((ltp - pc) / pc) * 100, 2) if pc > 0 else 0.0
-                        chg_abs = round(ltp - pc, 2)
+                            chg_pct = round(((ltp - pc) / pc) * 100, 2) if pc > 0 else 0.0
+                            chg_abs = round(ltp - pc, 2)
 
-                        vol = 0
-                        avg_10d_vol = 0
-                        if "Volume" in sub.columns:
-                            last_v = sub["Volume"].iloc[-1]
-                            vol = int(last_v) if pd.notna(last_v) else 0
-                            hist_vols = sub["Volume"].iloc[-11:-1].dropna()
-                            avg_10d_vol = int(hist_vols.mean()) if len(hist_vols) > 0 else vol
+                            vol = 0
+                            avg_10d_vol = 0
+                            if "Volume" in sub.columns:
+                                last_v = sub["Volume"].iloc[-1]
+                                vol = int(last_v) if pd.notna(last_v) else 0
+                                hist_vols = sub["Volume"].iloc[-11:-1].dropna()
+                                avg_10d_vol = int(hist_vols.mean()) if len(hist_vols) > 0 else vol
 
-                        raw_quotes[sym] = {
-                            "ltp": round(ltp, 2),
-                            "previous_close": round(pc, 2),
-                            "change": chg_abs,
-                            "change_pct": chg_pct,
-                            "volume": vol,
-                            "avg_10d_vol": avg_10d_vol,
-                        }
-                    except Exception as ex:
-                        logger.debug(f"Could not parse macro quote for {sym}: {ex}")
-        except Exception as e:
-            logger.warning(f"Error fetching live market macro batch: {e}")
+                            raw_quotes[sym] = {
+                                "ltp": round(ltp, 2),
+                                "previous_close": round(pc, 2),
+                                "change": chg_abs,
+                                "change_pct": chg_pct,
+                                "volume": vol,
+                                "avg_10d_vol": avg_10d_vol,
+                            }
+                        except Exception as ex:
+                            logger.debug(f"Could not parse macro quote for {sym}: {ex}")
+            except Exception as e:
+                logger.warning(f"Error fetching live market macro batch: {e}")
+
+        still_missing = {sym: sym for sym in all_symbols if sym not in raw_quotes}
+        if still_missing:
+            try:
+                from market_data.historical import fetch_yahoo_v8_quotes
+                for sym, q in fetch_yahoo_v8_quotes(still_missing).items():
+                    raw_quotes[sym] = {
+                        "ltp": q["ltp"],
+                        "previous_close": q["prev_close"],
+                        "change": q["change"],
+                        "change_pct": q["change_pct"],
+                        "volume": q["volume"],
+                        "avg_10d_vol": q["volume"],
+                    }
+            except Exception:
+                pass
 
         macro_result = {
             "indices_def": indices_def,
@@ -3542,6 +3582,7 @@ def _fetch_and_cache_logo_sync(cache_key: str, domain: Optional[str], raw_sym: s
     resolved_domain = domain
     if not resolved_domain and raw_sym and not cache_key.startswith("MF_"):
         try:
+            import yfinance as yf
             info = yf.Ticker(f"{raw_sym}.NS").info or {}
             website = info.get("website") or ""
             if website:

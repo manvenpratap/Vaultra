@@ -367,7 +367,8 @@ class ForeignAssetsTaxEngine:
         ]
 
         for r in comp.get("table_a3_foreign_equity", []):
-            name_clean = f'"{r["entity_name"].replace('"', '""')}"'
+            name_escaped = r["entity_name"].replace('"', '""')
+            name_clean = f'"{name_escaped}"'
             lines.append(
                 f"{r['entry_id']},{r['taxpayer_pan']},{name_clean},{r['symbol']},{r['country_name']},{r['date_of_acquiring_interest']},{r['initial_value_usd']:.2f},{r['initial_value_inr']:.2f},{r['peak_value_usd']:.2f},{r['peak_value_inr']:.2f},{r['closing_value_usd']:.2f},{r['closing_value_inr']:.2f},{r['gross_dividend_paid_usd']:.2f},{r['gross_dividend_paid_inr']:.2f},{r['gross_amount_realized_inr']:.2f}"
             )
@@ -379,7 +380,8 @@ class ForeignAssetsTaxEngine:
         ])
 
         for b in comp.get("table_b_foreign_depository", []):
-            bank_clean = f'"{b["bank_name"].replace('"', '""')}"'
+            bank_escaped = b["bank_name"].replace('"', '""')
+            bank_clean = f'"{bank_escaped}"'
             lines.append(
                 f"{b['entry_id']},{b['taxpayer_pan']},{bank_clean},{b['country_name']},{b['account_number']},{b['account_type']},{b['opening_date']},{b['peak_balance_usd']:.2f},{b['peak_balance_inr']:.2f},{b['closing_balance_usd']:.2f},{b['closing_balance_inr']:.2f},{b['gross_interest_or_credit_inr']:.2f}"
             )
@@ -391,7 +393,8 @@ class ForeignAssetsTaxEngine:
         ])
 
         for f in comp.get("form_67_foreign_tax_credit", []):
-            proof_clean = f'"{f["document_proof"].replace('"', '""')}"'
+            proof_escaped = f["document_proof"].replace('"', '""')
+            proof_clean = f'"{proof_escaped}"'
             lines.append(
                 f"{f['entry_id']},{f['symbol']},{f['country']},{f['dtaa_article']},{f['gross_foreign_dividend_inr']:.2f},{f['us_tax_paid_inr']:.2f},{f['eligible_ftc_section_90_inr']:.2f},{proof_clean}"
             )

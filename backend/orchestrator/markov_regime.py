@@ -38,7 +38,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-import yfinance as yf
 
 from market_data.symbols import clean_symbol, sanitize_json_values
 
@@ -388,7 +387,23 @@ class MarkovRegimeEngine:
                 return cached
 
         end_exclusive = (to_date + datetime.timedelta(days=1)).isoformat()
-        hist = yf.Ticker(sym).history(start=from_date.isoformat(), end=end_exclusive, auto_adjust=False)
+        hist = pd.DataFrame()
+        if os.environ.get("VAULTRA_ANDROID") == "1":
+            from market_data.historical import fetch_yahoo_v8_chart_df
+            v8_df = fetch_yahoo_v8_chart_df(sym, start_str=from_date.isoformat(), end_str=to_date.isoformat())
+            if not v8_df.empty:
+                hist = v8_df.rename(columns={"CLOSE": "Close"}).set_index("DATE")
+        if hist.empty:
+            try:
+                import yfinance as yf
+                hist = yf.Ticker(sym).history(start=from_date.isoformat(), end=end_exclusive, auto_adjust=False)
+            except Exception:
+                hist = pd.DataFrame()
+        if hist.empty:
+            from market_data.historical import fetch_yahoo_v8_chart_df
+            v8_df = fetch_yahoo_v8_chart_df(sym, start_str=from_date.isoformat(), end_str=to_date.isoformat())
+            if not v8_df.empty:
+                hist = v8_df.rename(columns={"CLOSE": "Close"}).set_index("DATE")
         if hist.empty:
             return pd.DataFrame()
         hist = hist.copy()
@@ -782,7 +797,15 @@ class MarkovRegimeEngine:
             end_excl = (to_date + datetime.timedelta(days=1)).isoformat()
             start_iso = from_date.isoformat()
             try:
-                hist = yf.Ticker(yf_sym).history(start=start_iso, end=end_excl, auto_adjust=False)
+                import yfinance as yf
+                hist = pd.DataFrame()
+                if os.environ.get("VAULTRA_ANDROID") == "1":
+                    from market_data.historical import fetch_yahoo_v8_chart_df
+                    v8_df = fetch_yahoo_v8_chart_df(yf_sym, start_str=start_iso, end_str=to_date.isoformat())
+                    if not v8_df.empty:
+                        hist = v8_df.rename(columns={"CLOSE": "Close"}).set_index("DATE")
+                if hist.empty:
+                    hist = yf.Ticker(yf_sym).history(start=start_iso, end=end_excl, auto_adjust=False)
                 if hist.empty or len(hist) < 30:
                     return raw_sym, None
                 s = hist["Close"].copy()

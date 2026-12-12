@@ -7,8 +7,8 @@
     "quality_profile": "showcase"
   },
   "components": [
-    { "id": "trader_ui", "type": "frontend", "label": "Vaultra Web & Mobile", "sublabel": "React Vite SPA + Capacitor iOS/Android", "pos": [40, 260], "size": [155, 64] },
-    { "id": "fastapi", "type": "backend", "label": "FastAPI Core (:8001)", "sublabel": "19 Routers · Async WS", "pos": [290, 260], "size": [150, 64], "tag": "Core Desk" },
+    { "id": "trader_ui", "type": "frontend", "label": "Vaultra Web & Mobile", "sublabel": "Vite SPA · Chaquopy APK · iOS", "pos": [40, 260], "size": [155, 64] },
+    { "id": "fastapi", "type": "backend", "label": "FastAPI Core (:8001)", "sublabel": "19 Routers · WS · On-Device APK", "pos": [290, 260], "size": [150, 64], "tag": "Core Desk" },
     { "id": "totp_mgr", "type": "security", "label": "Fernet AES Vault", "sublabel": "TOTP + SEBI Proxy Egress", "pos": [290, 100], "size": [150, 64] },
     { "id": "quant_engine", "type": "backend", "label": "Awesome-Quant & ML", "sublabel": "SABR · HRP · GARCH · CPCV", "pos": [290, 415], "size": [155, 64], "tag": "65 Engines" },
     { "id": "risk_gate", "type": "security", "label": "Risk & Quant Gate", "sublabel": "VPIN · PSR >= 75% · Margin", "pos": [535, 260], "size": [160, 64] },

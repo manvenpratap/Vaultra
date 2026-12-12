@@ -14,7 +14,6 @@ import logging
 from typing import Dict, Any, Tuple
 from fastapi import APIRouter, HTTPException, Query, Path
 import pandas as pd
-import yfinance as yf
 
 from orchestrator.smc_engine import smc_engine, DEFAULT_FO_UNIVERSE
 from market_data.historical import HistoricalDataService
@@ -63,6 +62,7 @@ async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFra
 
     def _fetch():
         try:
+            import yfinance as yf
             t = yf.Ticker(tick)
             if timeframe in ("5m", "15m", "1h", "60m"):
                 df = t.history(period="5d", interval=timeframe)

@@ -554,7 +554,7 @@ async def _build_config_and_allocations(
     is_single = bool(broker_account_id and broker_account_id != "ALL_VAULTS")
     if explicit_allocations:
         for fa in explicit_allocations:
-            family_allocs.append(fa.model_dump())
+            family_allocs.append(fa.model_dump() if hasattr(fa, "model_dump") else fa.dict())
     else:
         accounts = await get_connected_family_accounts(request)
         for acc in accounts:
@@ -656,7 +656,7 @@ async def deploy_portfolio_allocation(req: DeployRequest, request: Request):
             family_allocations=family_allocs,
             strategy_allocations=enriched_strategies,
             rotation_mode=req.rotation_mode,
-            risk_guards=req.risk_guards.model_dump() if req.risk_guards else None,
+            risk_guards=(req.risk_guards.model_dump() if hasattr(req.risk_guards, "model_dump") else req.risk_guards.dict()) if req.risk_guards else None,
             force_replace=req.force_replace,
         )
     except ValueError as err:
@@ -788,7 +788,9 @@ async def sync_exchange_holidays():
 @router.post("/update-risk-guards")
 async def update_active_risk_guards(req: RiskGuardsUpdateRequest):
     """Edit-while-running: adjusts risk limits or rotation mode without tearing down positions."""
-    return await algo_scheduler.update_risk_guards(req.model_dump(exclude_none=True))
+    return await algo_scheduler.update_risk_guards(
+        req.model_dump(exclude_none=True) if hasattr(req, "model_dump") else req.dict(exclude_none=True)
+    )
 
 
 @router.post("/kill-switch-flatten")

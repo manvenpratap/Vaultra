@@ -120,6 +120,14 @@ class NiftyFrothValuationEngine:
 
         if vix is None:
             try:
+                from market_data.historical import fetch_yahoo_v8_quotes
+                v8_vix = fetch_yahoo_v8_quotes({"INDIAVIX": "^INDIAVIX"}).get("INDIAVIX")
+                if v8_vix and float(v8_vix.get("ltp") or 0) > 0:
+                    vix = round(float(v8_vix["ltp"]), 2)
+            except Exception:
+                pass
+        if vix is None:
+            try:
                 import yfinance as yf
                 vix_p = float(yf.Ticker("^INDIAVIX").fast_info.last_price or 0.0)
                 if vix_p > 0:

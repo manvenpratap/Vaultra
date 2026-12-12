@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 
 type Listener = (data: any) => void;
 
-import { getLanPairToken } from './api';
+import { getLanPairToken, isAndroidStandaloneMode, waitForNativeBackendReady } from './api';
 
 function withPairToken(wsUrl: string): string {
   const token = getLanPairToken();
@@ -13,6 +13,10 @@ function withPairToken(wsUrl: string): string {
 }
 
 function getWsUrl(): string {
+  if (typeof window !== 'undefined' && isAndroidStandaloneMode()) {
+    return 'ws://127.0.0.1:8001/ws';
+  }
+
   const custom = typeof window !== 'undefined' ? localStorage.getItem('multitrader_api_base') : null;
   if (custom) {
     try {
@@ -28,10 +32,6 @@ function getWsUrl(): string {
   }
 
   if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
-    const platform = Capacitor.getPlatform();
-    if (platform === 'android') {
-      return withPairToken('ws://10.0.2.2:8001/ws');
-    }
     return withPairToken('ws://127.0.0.1:8001/ws');
   }
 
@@ -106,6 +106,23 @@ class WebSocketManager {
     this.state = 'CONNECTING';
     this.notifyListeners({ type: 'status', connected: false, state: this.state });
 
+    if (isAndroidStandaloneMode()) {
+      void waitForNativeBackendReady().then((ready) => {
+        if (!ready) {
+          this.state = 'DISCONNECTED';
+          this.notifyListeners({ type: 'status', connected: false, state: 'DISCONNECTED' });
+          this.scheduleReconnect();
+          return;
+        }
+        this._openSocket();
+      });
+      return;
+    }
+
+    this._openSocket();
+  }
+
+  private _openSocket() {
     try {
       this.ws = new WebSocket(getWsUrl());
 

@@ -194,7 +194,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=4)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$",
+    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?|(capacitor|ionic)://localhost)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -489,6 +489,13 @@ async def _compute_system_diagnostics(frontend_ports: list[int] | None = None):
         pass
 
     def _probe_frontend():
+        if os.getenv("VAULTRA_ANDROID") == "1":
+            return {
+                "name": "Android Capacitor WebView",
+                "kind": "On-Device SPA Runtime",
+                "status": "running",
+                "detail": "Embedded offline bundle • 127.0.0.1:8001 loopback",
+            }
         ports = frontend_ports or [5174, 5173, 4173, 5175]
         for port in ports:
             try:
@@ -735,8 +742,23 @@ async def _compute_system_diagnostics(frontend_ports: list[int] | None = None):
     def _probe_yfinance():
         t0 = time.perf_counter()
         try:
-            import yfinance as yf
-            px = float(yf.Ticker("^NSEI").fast_info.last_price or 0.0)
+            px = 0.0
+            if os.environ.get("VAULTRA_ANDROID") != "1":
+                try:
+                    import yfinance as yf
+                    px = float(yf.Ticker("^NSEI").fast_info.last_price or 0.0)
+                except Exception:
+                    px = 0.0
+            if px <= 0:
+                from market_data.historical import fetch_yahoo_v8_quotes
+                v8_nsei = fetch_yahoo_v8_quotes({"^NSEI": "^NSEI"}).get("^NSEI") or {}
+                px = float(v8_nsei.get("ltp") or 0.0)
+            if px <= 0 and os.environ.get("VAULTRA_ANDROID") == "1":
+                try:
+                    import yfinance as yf
+                    px = float(yf.Ticker("^NSEI").fast_info.last_price or 0.0)
+                except Exception:
+                    px = 0.0
             return {
                 "name": "Yahoo Finance OHLCV",
                 "provider": "yfinance",

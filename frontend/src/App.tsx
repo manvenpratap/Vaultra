@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { hydratePreferencesFromBackend } from './utils/preferencesSync';
 import { initGlobalTableSorting } from './utils/tableSort';
+import { isAndroidBackendReady, isAndroidStandaloneMode, waitForNativeBackendReady } from './utils/api';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
@@ -118,6 +119,26 @@ function AppInner() {
     };
   }, []);
 
+  const [showWarmupPill, setShowWarmupPill] = useState(false);
+
+  useEffect(() => {
+    if (!isAndroidStandaloneMode() || isAndroidBackendReady()) {
+      return;
+    }
+    const showTimer = window.setTimeout(() => {
+      if (!isAndroidBackendReady()) setShowWarmupPill(true);
+    }, 600);
+    const onReady = () => setShowWarmupPill(false);
+    window.addEventListener('vaultra:backend-ready', onReady);
+    void waitForNativeBackendReady().then((ok) => {
+      if (ok) setShowWarmupPill(false);
+    });
+    return () => {
+      window.clearTimeout(showTimer);
+      window.removeEventListener('vaultra:backend-ready', onReady);
+    };
+  }, []);
+
   useEffect(() => {
     hydratePreferencesFromBackend();
     return initGlobalTableSorting();
@@ -179,6 +200,34 @@ function AppInner() {
       <div className="app-layout">
         <Sidebar />
         <div id="main-content" className="main-content" tabIndex={-1}>
+          {showWarmupPill && (
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '6px 14px',
+                fontSize: '12px',
+                fontWeight: 500,
+                background: 'rgba(16, 185, 129, 0.12)',
+                borderBottom: '1px solid rgba(16, 185, 129, 0.25)',
+                color: 'var(--text-primary, #e2e8f0)',
+              }}
+            >
+              <span
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background: '#10b981',
+                  flexShrink: 0,
+                }}
+              />
+              <span>Starting on-device Python vault engine (first-time setup may take a moment)…</span>
+            </div>
+          )}
           <NoInternetBanner />
           <SessionMonitorBanner />
           <Header />

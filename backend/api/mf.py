@@ -352,7 +352,7 @@ async def get_smart_sip_rules():
 async def register_smart_sip_rule(rule: SmartSIPRule):
     """Register or update a 'Buy-the-Dip' Smart SIP rule."""
     rule_id = rule.rule_id or f"SMART-SIP-{len(_SMART_SIP_RULES) + 1:03d}"
-    rule_dict = rule.model_dump()
+    rule_dict = rule.model_dump() if hasattr(rule, "model_dump") else rule.dict()
     rule_dict["rule_id"] = rule_id
     _SMART_SIP_RULES[rule_id] = rule_dict
     return {
@@ -1452,7 +1452,7 @@ async def optimize_swp_schedule(req: SWPPlanRequest, request: Request):
 async def register_swp_plan(plan: SWPRegisterRequest):
     """Register or update an automated SWP schedule."""
     plan_id = plan.plan_id or f"SWP-PLAN-{len(_SWP_PLANS) + 1:03d}"
-    plan_dict = plan.model_dump()
+    plan_dict = plan.model_dump() if hasattr(plan, "model_dump") else plan.dict()
     plan_dict["plan_id"] = plan_id
     plan_dict["is_active"] = True
     plan_dict["total_distributed"] = plan_dict.get("total_distributed", 0.0)

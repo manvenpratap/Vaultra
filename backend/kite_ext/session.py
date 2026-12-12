@@ -19,6 +19,8 @@ import csv
 import json
 import logging
 import os
+import struct
+import threading
 import time
 from io import StringIO
 from typing import Any, Dict, List, Optional
@@ -845,22 +847,26 @@ class VaultraKiteSession:
             ticker.subscribe([738561])
             ticker.set_mode(ticker.MODE_FULL, [738561])
         """
-        from kiteconnect import KiteTicker
         if not self.enc_token or not self.user_id:
             raise TokenException("Not authenticated. Call login() first.")
-        ticker = KiteTicker(
-            api_key="kitefront",
-            access_token=self.enc_token,
-            root="wss://ws.zerodha.com",
-        )
-        ticker.socket_url = (
+        socket_url = (
             f"wss://ws.zerodha.com/?api_key=kitefront"
             f"&user_id={quote(str(self.user_id), safe='')}"
             f"&enctoken={quote(self.enc_token, safe='')}"
             f"&uid={int(time.time() * 1000)}"
             f"&user-agent=kite3-web&version=3.0.0"
         )
-        return ticker
+        try:
+            from kiteconnect import KiteTicker
+            ticker = KiteTicker(
+                api_key="kitefront",
+                access_token=self.enc_token,
+                root="wss://ws.zerodha.com",
+            )
+            ticker.socket_url = socket_url
+            return ticker
+        except ImportError:
+            return _PureKiteTicker(socket_url=socket_url)
 
     # ── Internal HTTP helpers ────────────────────────────────────────────────
 
@@ -997,3 +1003,170 @@ class VaultraKiteSession:
                 pass
             records.append(row)
         return records
+
+
+class _PureKiteTicker:
+    """Pure-Python websocket-client fallback for KiteTicker when Twisted/kiteconnect is absent."""
+
+    MODE_LTP = "ltp"
+    MODE_QUOTE = "quote"
+    MODE_FULL = "full"
+
+    def __init__(self, socket_url: str):
+        self.socket_url = socket_url
+        self.on_ticks = None
+        self.on_connect = None
+        self.on_close = None
+        self.on_error = None
+        self.on_reconnect = None
+        self.on_noreconnect = None
+        self.on_order_update = None
+        self._ws = None
+        self._thread: Optional[threading.Thread] = None
+        self._connected = False
+        self._stop_flag = False
+
+    def connect(self, threaded: bool = True) -> None:
+        import websocket
+
+        self._stop_flag = False
+
+        def _on_open(ws):
+            self._connected = True
+            if self.on_connect:
+                self.on_connect(self, {"status": "connected"})
+
+        def _on_message(ws, data):
+            if isinstance(data, (bytes, bytearray)) and len(data) > 2:
+                ticks = self._parse_binary(bytes(data))
+                if ticks and self.on_ticks:
+                    self.on_ticks(self, ticks)
+            elif isinstance(data, str) and data.startswith("{"):
+                try:
+                    msg = json.loads(data)
+                    if msg.get("type") == "order" and self.on_order_update:
+                        self.on_order_update(self, msg.get("data"))
+                except Exception:
+                    pass
+
+        def _on_error(ws, err):
+            if self.on_error:
+                self.on_error(self, -1, str(err))
+
+        def _on_close(ws, code, reason):
+            self._connected = False
+            if self.on_close:
+                self.on_close(self, code or 1000, reason or "")
+
+        self._ws = websocket.WebSocketApp(
+            self.socket_url,
+            on_open=_on_open,
+            on_message=_on_message,
+            on_error=_on_error,
+            on_close=_on_close,
+        )
+        if threaded:
+            self._thread = threading.Thread(target=self._ws.run_forever, kwargs={"ping_interval": 3, "ping_timeout": 2}, daemon=True)
+            self._thread.start()
+        else:
+            self._ws.run_forever(ping_interval=3, ping_timeout=2)
+
+    def stop(self) -> None:
+        self._stop_flag = True
+        self._connected = False
+        if self._ws:
+            try:
+                self._ws.close()
+            except Exception:
+                pass
+
+    def close(self) -> None:
+        self.stop()
+
+    def is_connected(self) -> bool:
+        return bool(self._connected)
+
+    def subscribe(self, instrument_tokens: List[int]) -> None:
+        self._send_json({"a": "subscribe", "v": list(instrument_tokens)})
+
+    def unsubscribe(self, instrument_tokens: List[int]) -> None:
+        self._send_json({"a": "unsubscribe", "v": list(instrument_tokens)})
+
+    def set_mode(self, mode: str, instrument_tokens: List[int]) -> None:
+        self._send_json({"a": "mode", "v": [mode, list(instrument_tokens)]})
+
+    def _send_json(self, payload: Dict[str, Any]) -> None:
+        if self._ws and self._connected:
+            try:
+                self._ws.send(json.dumps(payload))
+            except Exception:
+                pass
+
+    @staticmethod
+    def _parse_binary(bin_data: bytes) -> List[Dict[str, Any]]:
+        if len(bin_data) < 2:
+            return []
+        num_packets = struct.unpack(">H", bin_data[:2])[0]
+        offset = 2
+        packets: List[bytes] = []
+        for _ in range(num_packets):
+            if offset + 2 > len(bin_data):
+                break
+            pkt_len = struct.unpack(">H", bin_data[offset:offset + 2])[0]
+            offset += 2
+            if offset + pkt_len > len(bin_data):
+                break
+            packets.append(bin_data[offset:offset + pkt_len])
+            offset += pkt_len
+
+        ticks: List[Dict[str, Any]] = []
+        for pkt in packets:
+            if len(pkt) < 8:
+                continue
+            token = struct.unpack(">I", pkt[0:4])[0]
+            divisor = 10000000.0 if (token & 0xFF) == 3 else (10000.0 if (token & 0xFF) == 6 else 100.0)
+            tick: Dict[str, Any] = {
+                "instrument_token": token,
+                "last_price": struct.unpack(">i", pkt[4:8])[0] / divisor,
+                "tradable": (token & 0xFF) != 9,
+                "mode": "ltp",
+            }
+            if len(pkt) in (28, 32):
+                tick["mode"] = "quote"
+                tick["ohlc"] = {
+                    "high": struct.unpack(">i", pkt[8:12])[0] / divisor,
+                    "low": struct.unpack(">i", pkt[12:16])[0] / divisor,
+                    "open": struct.unpack(">i", pkt[16:20])[0] / divisor,
+                    "close": struct.unpack(">i", pkt[20:24])[0] / divisor,
+                }
+                tick["change"] = struct.unpack(">i", pkt[24:28])[0] / divisor
+            elif len(pkt) >= 44:
+                tick["mode"] = "quote"
+                tick["last_traded_quantity"] = struct.unpack(">i", pkt[8:12])[0]
+                tick["average_traded_price"] = struct.unpack(">i", pkt[12:16])[0] / divisor
+                tick["volume_traded"] = struct.unpack(">i", pkt[16:20])[0]
+                tick["total_buy_quantity"] = struct.unpack(">i", pkt[20:24])[0]
+                tick["total_sell_quantity"] = struct.unpack(">i", pkt[24:28])[0]
+                tick["ohlc"] = {
+                    "open": struct.unpack(">i", pkt[28:32])[0] / divisor,
+                    "high": struct.unpack(">i", pkt[32:36])[0] / divisor,
+                    "low": struct.unpack(">i", pkt[36:40])[0] / divisor,
+                    "close": struct.unpack(">i", pkt[40:44])[0] / divisor,
+                }
+                if len(pkt) >= 184:
+                    tick["mode"] = "full"
+                    tick["oi"] = struct.unpack(">i", pkt[48:52])[0]
+                    tick["oi_day_high"] = struct.unpack(">i", pkt[52:56])[0]
+                    tick["oi_day_low"] = struct.unpack(">i", pkt[56:60])[0]
+                    buy_depth, sell_depth = [], []
+                    pos = 64
+                    for idx in range(10):
+                        if pos + 12 > len(pkt):
+                            break
+                        qty, price_i, orders = struct.unpack(">iiH", pkt[pos:pos + 10])
+                        pos += 12
+                        entry = {"quantity": qty, "price": price_i / divisor, "orders": orders}
+                        (buy_depth if idx < 5 else sell_depth).append(entry)
+                    tick["depth"] = {"buy": buy_depth, "sell": sell_depth}
+            ticks.append(tick)
+        return ticks

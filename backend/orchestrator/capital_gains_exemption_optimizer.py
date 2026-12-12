@@ -465,8 +465,10 @@ class CapitalGainsExemptionOptimizer:
             amt = float(e.get("investment_amount") or e.get("deposit_amount", 0.0))
             tax_saved = round(amt * EFFECTIVE_LTCG_RATE, 2)
             identifier = e.get("issuer_name") or e.get("property_title") or f"{e.get('bank_name')} ({e.get('account_type')})"
-            identifier_clean = f'"{identifier.replace('"', '""')}"'
-            notes_clean = f'"{str(e.get("notes", "")).replace('"', '""')}"'
+            id_escaped = identifier.replace('"', '""')
+            notes_escaped = str(e.get("notes", "")).replace('"', '""')
+            identifier_clean = f'"{id_escaped}"'
+            notes_clean = f'"{notes_escaped}"'
             deadline = e.get("lockin_maturity_date") or e.get("utilization_deadline") or ""
             coupon = e.get("coupon_rate_pct", 0.0)
 

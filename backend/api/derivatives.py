@@ -19,7 +19,6 @@ import state_db
 import numpy as np
 import pandas as pd
 
-import yfinance as yf
 from market_data.symbols import clean_symbol, extract_val as _val, FNO_LOT_SIZES, sanitize_json_values
 
 logger = logging.getLogger(__name__)
@@ -66,6 +65,7 @@ async def _fetch_intraday_bars(tick: str) -> pd.DataFrame:
 
     def _sync_fetch():
         try:
+            import yfinance as yf
             t = yf.Ticker(tick)
             bars = t.history(period="2d", interval="15m")
             if bars.empty:
@@ -148,6 +148,7 @@ async def _get_live_spot(underlying: str) -> float:
     try:
         try:
             def _fetch_fast_price():
+                import yfinance as yf
                 t = yf.Ticker(tick)
                 p = float(t.fast_info.last_price or 0.0)
                 return p if np.isfinite(p) else 0.0

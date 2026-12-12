@@ -8,15 +8,11 @@
 """
 from __future__ import annotations
 
+import importlib.util
 import math
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
-import scipy.cluster.hierarchy as sch
-from scipy.optimize import least_squares, minimize
-from scipy.spatial.distance import squareform
-from scipy.stats import chi2, norm
-from sklearn.covariance import LedoitWolf
 
 try:
     from vollib.black import black as _b76_price
@@ -27,12 +23,7 @@ try:
 except Exception:
     HAS_VOLLIB = False
 
-try:
-    from pysabr import Hagan2002LognormalSABR
-    from pysabr.models.hagan_2002_lognormal_sabr import lognormal_vol as _sabr_lognormal_vol
-    HAS_PYSABR = True
-except Exception:
-    HAS_PYSABR = False
+HAS_PYSABR = importlib.util.find_spec("pysabr") is not None
 
 try:
     from orchestrator.statutory_costs import DalalStreetChargesEngine
@@ -40,12 +31,17 @@ except Exception:
     DalalStreetChargesEngine = None  # type: ignore
 
 
+_SQRT_2 = math.sqrt(2.0)
+_SQRT_2PI = math.sqrt(2.0 * math.pi)
+
+
 def _norm_cdf(x: float) -> float:
-    return float(norm.cdf(x))
+    return 0.5 * math.erfc(-float(x) / _SQRT_2)
 
 
 def _norm_pdf(x: float) -> float:
-    return float(norm.pdf(x))
+    v = float(x)
+    return math.exp(-0.5 * v * v) / _SQRT_2PI
 
 
 # ── Tier 1: Backtest Overfitting Guards & Attribution ─────────────────────────
@@ -226,6 +222,8 @@ def _min_cvar_weights(mat_obs_by_asset: np.ndarray, alpha: float = 0.05) -> np.n
         excess = np.maximum(0.0, losses - zeta)
         return float(zeta + np.mean(excess) / alpha)
 
+    from scipy.optimize import minimize
+
     x0 = np.concatenate([np.full(n, 1.0 / n), [float(np.percentile(-(mat_obs_by_asset.mean(axis=1)), 95))]])
     bounds = [(0.0, 1.0)] * n + [(-1.0, 1.0)]
     cons = {"type": "eq", "fun": lambda x: float(np.sum(x[:-1]) - 1.0)}
@@ -296,6 +294,7 @@ def compute_portfolio_optimization(
     n_assets = len(labels)
 
     try:
+        from sklearn.covariance import LedoitWolf
         lw = LedoitWolf(assume_centered=False).fit(mat)
         cov = np.asarray(lw.covariance_, dtype=float)
         shrinkage = round(float(lw.shrinkage_), 4)
@@ -319,6 +318,9 @@ def compute_portfolio_optimization(
         std_raw = np.maximum(np.std(mat, axis=0, ddof=1), 1e-6)
         cov = corr * np.outer(std_raw, std_raw)
         vols = std_raw
+
+    import scipy.cluster.hierarchy as sch
+    from scipy.spatial.distance import squareform
 
     dist = np.sqrt(np.maximum(0.0, 0.5 * (1.0 - corr)))
     np.fill_diagonal(dist, 0.0)
@@ -415,6 +417,8 @@ def _eval_var_backtest_level(port_rets: np.ndarray, confidence: float = 0.95, wi
     p_hat = x / n if n > 0 else 0.0
 
     # Kupiec Proportion of Failures LR test
+    from scipy.stats import chi2
+
     eps = 1e-12
     p0 = min(max(alpha, eps), 1.0 - eps)
     ph = min(max(p_hat, eps), 1.0 - eps)
@@ -692,6 +696,9 @@ def compute_hrp_from_corr_vols(
     cov = corr * np.outer(v, v)
     dist = np.sqrt(np.maximum(0.0, 0.5 * (1.0 - corr)))
     np.fill_diagonal(dist, 0.0)
+    import scipy.cluster.hierarchy as sch
+    from scipy.spatial.distance import squareform
+
     Z = sch.linkage(squareform(dist, checks=False), method="ward" if n >= 3 else "single")
     sort_idx = [int(i) for i in sch.leaves_list(Z)]
     w = _hrp_recursive_bisection(cov, sort_idx)
@@ -921,6 +928,9 @@ def fit_volatility_smile(
     sabr_vols = [None] * len(ks)
     if HAS_PYSABR:
         try:
+            from pysabr import Hagan2002LognormalSABR
+            from pysabr.models.hagan_2002_lognormal_sabr import lognormal_vol as _sabr_lognormal_vol
+
             atm_iv = float(np.interp(f_val, ks, vs)) / 100.0
             sabr = Hagan2002LognormalSABR(f=f_val, shift=0.0, t=t_eff, beta=1.0)
             alpha, rho, volvol = sabr.fit(ks, vs, initial_guess=[max(0.01, atm_iv), -0.25, 0.4])
@@ -943,6 +953,8 @@ def fit_volatility_smile(
             a, b, rho, m, sig = p
             w_hat = a + b * (rho * (log_m - m) + np.sqrt((log_m - m) ** 2 + sig ** 2))
             return w_hat - total_var
+
+        from scipy.optimize import least_squares
 
         res = least_squares(
             _svi_resid,

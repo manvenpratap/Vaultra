@@ -271,8 +271,10 @@ class HufTaxOptimizer:
         ]
 
         for i in infusions:
-            donor_clean = f'"{str(i.get("donor_name", "")).replace('"', '""')}"'
-            rat_clean = f'"{str(i.get("section_64_2_rationale", "")).replace('"', '""')}"'
+            donor_escaped = str(i.get("donor_name", "")).replace('"', '""')
+            rat_escaped = str(i.get("section_64_2_rationale", "")).replace('"', '""')
+            donor_clean = f'"{donor_escaped}"'
+            rat_clean = f'"{rat_escaped}"'
             lines.append(
                 f"{i.get('infusion_id')},{i.get('transaction_date')},{i.get('source_type')},{donor_clean},{i.get('donor_relation')},{float(i.get('amount', 0.0)):.2f},{i.get('clubbing_applicable')},{rat_clean},{i.get('status')}"
             )
