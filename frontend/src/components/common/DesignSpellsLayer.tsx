@@ -10,8 +10,18 @@ const TOUCH_AURA_SELECTOR =
 export function DesignSpellsLayer() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [auroraMsg, setAuroraMsg] = useState<string | null>(null);
+  const [tooltip, setTooltip] = useState<{
+    text: string;
+    x: number;
+    y: number;
+    placement: 'top' | 'bottom';
+    instant: boolean;
+  } | null>(null);
   const rafRef = useRef<number | null>(null);
   const auroraTimerRef = useRef<number | null>(null);
+  const tooltipOpenTimerRef = useRef<number | null>(null);
+  const lastTooltipCloseRef = useRef<number>(0);
+  const activeTooltipAnchorRef = useRef<HTMLElement | null>(null);
 
   const triggerAurora = (message = 'Quant Aurora · All Desks Calibrated') => {
     setAuroraMsg(message);
@@ -184,6 +194,162 @@ export function DesignSpellsLayer() {
     };
   }, []);
 
+  // 4. Global Hover-Delayed & Keyboard-Accessible [data-tooltip] Controller (P06 + Escape/Outside Dismiss)
+  useEffect(() => {
+    const INITIAL_HOVER_DELAY_MS = 550;
+    const SKIP_DELAY_WINDOW_MS = 350;
+
+    const isCssRailTooltip = (el: HTMLElement) =>
+      Boolean(
+        (el.closest('.sidebar.collapsed') &&
+          (el.classList.contains('nav-item') ||
+            el.classList.contains('sidebar-theme-cycle-btn') ||
+            el.classList.contains('nav-collapse-btn'))) ||
+          (el.classList.contains('mini') && el.closest('.sidebar-scope-wrap')),
+      );
+
+    const clearPendingOpen = () => {
+      if (tooltipOpenTimerRef.current !== null) {
+        window.clearTimeout(tooltipOpenTimerRef.current);
+        tooltipOpenTimerRef.current = null;
+      }
+    };
+
+    const showForAnchor = (anchor: HTMLElement, instant: boolean) => {
+      const rawText = anchor.getAttribute('data-tooltip')?.trim();
+      if (!rawText || !document.contains(anchor)) return;
+      const rect = anchor.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+
+      const preferTop = rect.top > 72;
+      const clampedX = Math.max(12, Math.min(window.innerWidth - 12, rect.left + rect.width / 2));
+      const y = preferTop ? rect.top - 8 : rect.bottom + 8;
+
+      activeTooltipAnchorRef.current = anchor;
+      setTooltip({
+        text: rawText,
+        x: clampedX,
+        y,
+        placement: preferTop ? 'top' : 'bottom',
+        instant,
+      });
+    };
+
+    const dismissTooltip = (markCssDismissed = false) => {
+      clearPendingOpen();
+      if (activeTooltipAnchorRef.current) {
+        lastTooltipCloseRef.current = Date.now();
+        if (markCssDismissed) {
+          activeTooltipAnchorRef.current.setAttribute('data-tooltip-dismissed', '1');
+        }
+        activeTooltipAnchorRef.current = null;
+      }
+      if (markCssDismissed) {
+        document.querySelectorAll('[data-tooltip]').forEach((node) => {
+          if (node.matches(':hover')) {
+            node.setAttribute('data-tooltip-dismissed', '1');
+          }
+        });
+      }
+      setTooltip(null);
+    };
+
+    const onPointerOver = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest('[data-tooltip]') as HTMLElement | null;
+      if (!anchor) return;
+      anchor.removeAttribute('data-tooltip-dismissed');
+      if (isCssRailTooltip(anchor)) {
+        activeTooltipAnchorRef.current = anchor;
+        return;
+      }
+      if (activeTooltipAnchorRef.current === anchor) return;
+
+      clearPendingOpen();
+      const withinSkipWindow =
+        activeTooltipAnchorRef.current !== null ||
+        Date.now() - lastTooltipCloseRef.current <= SKIP_DELAY_WINDOW_MS;
+
+      if (withinSkipWindow) {
+        showForAnchor(anchor, true);
+      } else {
+        activeTooltipAnchorRef.current = anchor;
+        tooltipOpenTimerRef.current = window.setTimeout(() => {
+          tooltipOpenTimerRef.current = null;
+          if (anchor.matches(':hover')) {
+            showForAnchor(anchor, false);
+          }
+        }, INITIAL_HOVER_DELAY_MS);
+      }
+    };
+
+    const onPointerOut = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest('[data-tooltip]') as HTMLElement | null;
+      if (!anchor) return;
+      const related = e.relatedTarget as Node | null;
+      if (related && anchor.contains(related)) return;
+      anchor.removeAttribute('data-tooltip-dismissed');
+      if (activeTooltipAnchorRef.current === anchor) {
+        dismissTooltip(false);
+      }
+    };
+
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest('[data-tooltip]') as HTMLElement | null;
+      if (!anchor || isCssRailTooltip(anchor)) return;
+      if (!anchor.matches(':focus-visible')) return;
+      anchor.removeAttribute('data-tooltip-dismissed');
+      clearPendingOpen();
+      tooltipOpenTimerRef.current = window.setTimeout(() => {
+        tooltipOpenTimerRef.current = null;
+        showForAnchor(anchor, false);
+      }, 140);
+    };
+
+    const onFocusOut = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest('[data-tooltip]') as HTMLElement | null;
+      if (anchor && activeTooltipAnchorRef.current === anchor) {
+        dismissTooltip(false);
+      }
+    };
+
+    const onKeyDownTooltip = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        dismissTooltip(true);
+      }
+    };
+
+    const onPointerDownTooltip = () => dismissTooltip(true);
+    const onScrollTooltip = () => {
+      if (activeTooltipAnchorRef.current || tooltipOpenTimerRef.current !== null) {
+        dismissTooltip(false);
+      }
+    };
+
+    document.addEventListener('pointerover', onPointerOver, { passive: true });
+    document.addEventListener('pointerout', onPointerOut, { passive: true });
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    document.addEventListener('keydown', onKeyDownTooltip);
+    document.addEventListener('pointerdown', onPointerDownTooltip, { passive: true });
+    window.addEventListener('scroll', onScrollTooltip, { passive: true, capture: true });
+
+    return () => {
+      clearPendingOpen();
+      document.removeEventListener('pointerover', onPointerOver);
+      document.removeEventListener('pointerout', onPointerOut);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('keydown', onKeyDownTooltip);
+      document.removeEventListener('pointerdown', onPointerDownTooltip);
+      window.removeEventListener('scroll', onScrollTooltip, { capture: true });
+    };
+  }, []);
+
   const handleScrollTop = () => {
     const main = document.querySelector('.main-content');
     if (main && main.scrollTop > 0) {
@@ -210,6 +376,15 @@ export function DesignSpellsLayer() {
         <div className="spell-aurora-toast" role="status" aria-live="polite">
           <span className="spell-aurora-dot" />
           <span>{auroraMsg}</span>
+        </div>
+      )}
+      {tooltip && (
+        <div
+          className={`spell-global-tooltip is-${tooltip.placement} ${tooltip.instant ? 'is-instant' : ''}`}
+          role="tooltip"
+          style={{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }}
+        >
+          {tooltip.text}
         </div>
       )}
     </>

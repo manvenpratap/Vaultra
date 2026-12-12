@@ -26,6 +26,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './AisTisFeedbackView.css';
+import { requestAppConfirm, notifyAppError } from '../../context/AppModalContext';
 
 interface AisTisFeedbackViewProps {
   pan?: string;
@@ -129,19 +130,19 @@ export const AisTisFeedbackView: React.FC<AisTisFeedbackViewProps> = ({
       setEditingRecord(null);
       await loadRecords();
     } catch (err: any) {
-      alert(`Error saving feedback: ${err?.message || err}`);
+      notifyAppError(`Error saving feedback: ${err?.message || err}`);
     } finally {
       setSavingEdit(false);
     }
   };
 
   const handleDelete = async (txnId: string) => {
-    if (!window.confirm(`Are you sure you want to remove AIS transaction ${txnId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to remove AIS transaction ${txnId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteAisFeedbackRecord(txnId);
       await loadRecords();
     } catch (err: any) {
-      alert(`Error deleting record: ${err?.message || err}`);
+      notifyAppError(`Error deleting record: ${err?.message || err}`);
     }
   };
 
@@ -158,7 +159,7 @@ export const AisTisFeedbackView: React.FC<AisTisFeedbackViewProps> = ({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(`Failed to export Portal JSON: ${err?.message || err}`);
+      notifyAppError(`Failed to export Portal JSON: ${err?.message || err}`);
     }
   };
 
@@ -194,7 +195,7 @@ export const AisTisFeedbackView: React.FC<AisTisFeedbackViewProps> = ({
       setIsIngestModalOpen(false);
       await handleRunAutoAudit();
     } catch (err: any) {
-      alert(`Error ingesting transaction: ${err?.message || err}`);
+      notifyAppError(`Error ingesting transaction: ${err?.message || err}`);
     }
   };
 

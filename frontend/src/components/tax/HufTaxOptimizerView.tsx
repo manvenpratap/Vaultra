@@ -20,6 +20,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './HufTaxOptimizerView.css';
+import { notifyAppError } from '../../context/AppModalContext';
 
 export const HufTaxOptimizerView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
@@ -93,7 +94,7 @@ export const HufTaxOptimizerView: React.FC = () => {
       setIsModalOpen(false);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to record HUF capital infusion.');
+      notifyAppError(err?.message || 'Failed to record HUF capital infusion.');
     } finally {
       setSubmitting(false);
     }
@@ -105,7 +106,7 @@ export const HufTaxOptimizerView: React.FC = () => {
       await deleteHufCapitalInfusion(infusionId);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete infusion entry.');
+      notifyAppError(err?.message || 'Failed to delete infusion entry.');
     }
   };
 

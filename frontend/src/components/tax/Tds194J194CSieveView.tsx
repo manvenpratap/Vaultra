@@ -35,6 +35,7 @@ import {
   TdsClassificationMemoResponse,
 } from '../../utils/api';
 import './Tds194J194CSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 type ActiveTab =
   | 'ARBITRAGE_LEDGER'
@@ -256,7 +257,7 @@ export const Tds194J194CSieveView: React.FC = () => {
   };
 
   const handleDeleteInvoice = async (invId: string) => {
-    if (window.confirm(`Are you sure you want to delete invoice ${invId}?`)) {
+    if (await requestAppConfirm(`Are you sure you want to delete invoice ${invId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true })) {
       try {
         await deleteTds194J194CInvoice(invId);
         await loadData();

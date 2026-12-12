@@ -613,7 +613,7 @@ export const CORE_AND_PORTFOLIO_GUIDES: Record<string, SectionHelpContent> = {
       },
     ],
     features: [
-      'Switch seamlessly between Chord Matrix (pairwise overlap flow) and Stock Network (shared cluster topology).',
+      'Switch directly between Chord Matrix (pairwise overlap flow) and Stock Network (shared cluster topology).',
       'Displays both Shared Constituents (common overlapping stocks) and Remaining / Unique Constituents for each compared fund so you see true diversification alongside duplication.',
     ],
     tips: ['Target pairwise overlap below 25%–30% between any two active equity funds in the same market-cap category.'],

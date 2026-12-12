@@ -21,6 +21,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './ForeignAssetsScheduleFaView.css';
+import { notifyAppError } from '../../context/AppModalContext';
 
 interface ForeignAssetsScheduleFaViewProps {
   pan?: string;
@@ -112,7 +113,7 @@ export const ForeignAssetsScheduleFaView: React.FC<ForeignAssetsScheduleFaViewPr
       setIsModalOpen(false);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to record foreign asset.');
+      notifyAppError(err?.message || 'Failed to record foreign asset.');
     } finally {
       setSubmitting(false);
     }
@@ -124,7 +125,7 @@ export const ForeignAssetsScheduleFaView: React.FC<ForeignAssetsScheduleFaViewPr
       await deleteForeignAssetEntry(entryId);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete foreign asset entry.');
+      notifyAppError(err?.message || 'Failed to delete foreign asset entry.');
     }
   };
 

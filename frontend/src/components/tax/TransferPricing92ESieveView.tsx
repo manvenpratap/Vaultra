@@ -31,6 +31,7 @@ import {
   TPDefenseMemoResponse,
 } from '../../utils/api';
 import './TransferPricing92ESieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 type ActiveTab = 'TRANSACTIONS' | 'FORM_3CEB' | 'FAR_MEMORANDUM' | 'AE_DIRECTORY' | 'SAFE_HARBOUR';
 
@@ -147,7 +148,7 @@ export const TransferPricing92ESieveView: React.FC = () => {
   };
 
   const handleDelete = async (txnId: string) => {
-    if (!window.confirm(`Delete transaction ${txnId} from the Transfer Pricing ledger?`)) return;
+    if (!(await requestAppConfirm(`Delete transaction ${txnId} from the Transfer Pricing ledger?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteTransferPricing92ETransaction(txnId);
       await fetchData();

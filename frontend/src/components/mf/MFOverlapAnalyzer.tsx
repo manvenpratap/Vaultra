@@ -33,6 +33,7 @@ import {
 import { formatCurrency, resolveSipFundDisplay } from '../../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../../content/sectionHelpData';
+import { notifyAppError } from '../../context/AppModalContext';
 import { useRegisterSectionGuide } from '../../context/guideStore';
 import { DirectConflictResolverModal } from './DirectConflictResolverModal';
 import { CrisisStressSimulator } from '../portfolio/CrisisStressSimulator';
@@ -951,7 +952,7 @@ export function MFOverlapAnalyzer({
       const rulesRes = await fetchSmartSIPRules();
       setSmartSIPRules(rulesRes?.rules || []);
     } catch (err: any) {
-      alert(`Failed to add rule: ${err?.message}`);
+      notifyAppError(`Failed to add rule: ${err?.message}`);
     }
   };
 
@@ -1011,7 +1012,7 @@ export function MFOverlapAnalyzer({
       const res = await fetchSWPPlans();
       setSwpPlans(res?.plans || []);
     } catch (err: any) {
-      alert(`Failed to register SWP plan: ${err?.message}`);
+      notifyAppError(`Failed to register SWP plan: ${err?.message}`);
     }
   };
 

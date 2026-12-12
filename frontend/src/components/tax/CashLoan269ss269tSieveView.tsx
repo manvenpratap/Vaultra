@@ -28,6 +28,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './CashLoan269ss269tSieveView.css';
+import { requestAppConfirm, notifyAppError } from '../../context/AppModalContext';
 
 export const CashLoan269ss269tSieveView: React.FC = () => {
   const [data, setData] = useState<CashLoanResponse | null>(null);
@@ -159,12 +160,12 @@ export const CashLoan269ss269tSieveView: React.FC = () => {
       setEditModalOpen(false);
       await loadData();
     } catch (err: any) {
-      alert(`Failed to save transaction: ${err.message}`);
+      notifyAppError(`Failed to save transaction: ${err.message}`);
     }
   };
 
   const handleDeleteTransaction = async (txnId: string) => {
-    if (!window.confirm(`Delete transaction '${txnId}' from the Section 269SS/269T ledger?`)) {
+    if (!(await requestAppConfirm(`Delete transaction '${txnId}' from the Section 269SS/269T ledger?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) {
       return;
     }
     try {
@@ -172,7 +173,7 @@ export const CashLoan269ss269tSieveView: React.FC = () => {
       setStatusMessage(`Transaction '${txnId}' deleted.`);
       await loadData();
     } catch (err: any) {
-      alert(`Failed to delete transaction: ${err.message}`);
+      notifyAppError(`Failed to delete transaction: ${err.message}`);
     }
   };
 

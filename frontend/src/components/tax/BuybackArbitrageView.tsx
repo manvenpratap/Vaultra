@@ -17,6 +17,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './BuybackArbitrageView.css';
+import { notifyAppError, notifyAppSuccess } from '../../context/AppModalContext';
 
 interface BuybackArbitrageViewProps {
   accountId?: string;
@@ -84,10 +85,10 @@ export const BuybackArbitrageView: React.FC<BuybackArbitrageViewProps> = ({
         taxpayer_pan: selectedOpp.taxpayer_pan
       });
       setIsModalOpen(false);
-      alert(`Successfully registered buyback tender instruction for ${qty} shares of ${selectedOpp.symbol}! Authenticate with CDSL e-DIS T-PIN on your broker terminal.`);
+      notifyAppSuccess(`Registered buyback tender instruction for ${qty} shares of ${selectedOpp.symbol}. Authenticate with CDSL e-DIS T-PIN on your broker terminal.`, "Buyback Tender Registered");
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to submit buyback tender.');
+      notifyAppError(err?.message || 'Failed to submit buyback tender.');
     } finally {
       setSubmitting(false);
     }

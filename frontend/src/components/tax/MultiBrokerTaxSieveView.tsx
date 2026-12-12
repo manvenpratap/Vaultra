@@ -22,6 +22,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './MultiBrokerTaxSieveView.css';
+import { notifyAppError } from '../../context/AppModalContext';
 
 export const MultiBrokerTaxSieveView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
@@ -104,7 +105,7 @@ export const MultiBrokerTaxSieveView: React.FC = () => {
       setSellValue('175000');
       loadData();
     } catch (err: any) {
-      alert(`Error importing broker statement: ${err.message || err}`);
+      notifyAppError(`Error importing broker statement: ${err.message || err}`);
     } finally {
       setSubmitting(false);
     }

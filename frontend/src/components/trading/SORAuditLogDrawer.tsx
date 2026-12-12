@@ -12,6 +12,7 @@ import {
 import { fetchSmartRouteAuditLogs, clearSmartRouteAuditLogs } from '../../utils/api';
 import { BrokerLogo } from '../accounts/BrokerLogo';
 import { formatCurrency } from '../../utils/formatters';
+import { requestAppConfirm } from '../../context/AppModalContext';
 import './SORAuditLogDrawer.css';
 
 interface SORAuditLogDrawerProps {
@@ -46,7 +47,13 @@ export function SORAuditLogDrawer({ isOpen, onClose, onSelectSymbol }: SORAuditL
   }, [isOpen]);
 
   const handleClear = async () => {
-    if (window.confirm('Clear all Smart Order Router audit logs?')) {
+    if (
+      await requestAppConfirm('Clear all Smart Order Router audit logs?', {
+        title: 'Clear SOR Audit Logs',
+        confirmLabel: 'Clear Logs',
+        danger: true,
+      })
+    ) {
       try {
         await clearSmartRouteAuditLogs();
         await loadLogs();

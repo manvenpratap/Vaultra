@@ -28,6 +28,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './CapitalLoss74SieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface CapitalLoss74SieveViewProps {
   pan?: string;
@@ -211,7 +212,7 @@ export const CapitalLoss74SieveView: React.FC<CapitalLoss74SieveViewProps> = ({ 
   };
 
   const handleDelete = async (recordId: string) => {
-    if (!window.confirm(`Are you sure you want to delete capital loss record ${recordId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete capital loss record ${recordId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteCapitalLoss74Record(recordId);
       await loadData();

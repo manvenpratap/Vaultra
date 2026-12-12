@@ -28,6 +28,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency, formatCompactCurrency } from '../../utils/formatters';
 import './PeakMarginAuditView.css';
+import { requestAppConfirm, notifyAppError } from '../../context/AppModalContext';
 
 interface PeakMarginAuditViewProps {
   pan?: string;
@@ -167,7 +168,7 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
       setTicketRefVal(penalty.dispute_ticket_ref || '');
       setRefundVal(penalty.refund_amount || penalty.total_debit);
     } catch (err: any) {
-      alert(`Error loading dispute letter: ${err?.message || err}`);
+      notifyAppError(`Error loading dispute letter: ${err?.message || err}`);
     }
   };
 
@@ -191,19 +192,19 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
       setActiveLetterModal(null);
       await loadPenalties();
     } catch (err: any) {
-      alert(`Error updating penalty status: ${err?.message || err}`);
+      notifyAppError(`Error updating penalty status: ${err?.message || err}`);
     } finally {
       setSavingStatus(false);
     }
   };
 
   const handleDelete = async (penaltyId: string) => {
-    if (!window.confirm(`Are you sure you want to remove penalty record ${penaltyId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to remove penalty record ${penaltyId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deletePeakMarginPenalty(penaltyId);
       await loadPenalties();
     } catch (err: any) {
-      alert(`Error deleting record: ${err?.message || err}`);
+      notifyAppError(`Error deleting record: ${err?.message || err}`);
     }
   };
 
@@ -234,7 +235,7 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
       setIsIngestOpen(false);
       await handleRunAudit();
     } catch (err: any) {
-      alert(`Error ingesting penalty: ${err?.message || err}`);
+      notifyAppError(`Error ingesting penalty: ${err?.message || err}`);
     }
   };
 

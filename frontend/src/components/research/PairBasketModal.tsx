@@ -319,7 +319,7 @@ export const PairBasketModal: React.FC<PairBasketModalProps> = ({
                   onChange={(e) => setTargetAccount(e.target.value)}
                   className="vault-select"
                 >
-                  <option value="ALL">🌐 All Family Vaults (Pro-Rata)</option>
+                  <option value="ALL">All Family Vaults (Pro-Rata)</option>
                   {accounts.map((acc) => {
                     const accId = acc.account_id || acc.id;
                     return (

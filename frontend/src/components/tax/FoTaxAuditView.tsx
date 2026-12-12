@@ -18,6 +18,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './FoTaxAuditView.css';
+import { notifyAppError } from '../../context/AppModalContext';
 
 interface FoTaxAuditViewProps {
   fy: string;
@@ -93,7 +94,7 @@ export const FoTaxAuditView: React.FC<FoTaxAuditViewProps> = ({
       setModalAck('');
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to log loss carry-forward entry.');
+      notifyAppError(err?.message || 'Failed to log loss carry-forward entry.');
     } finally {
       setSubmitting(false);
     }
@@ -105,7 +106,7 @@ export const FoTaxAuditView: React.FC<FoTaxAuditViewProps> = ({
       await deleteFoLossLedgerEntry(lossId);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete loss entry.');
+      notifyAppError(err?.message || 'Failed to delete loss entry.');
     }
   };
 

@@ -27,6 +27,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './DividendBonusStrippingSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface DividendBonusStrippingSieveViewProps {
   pan?: string;
@@ -182,7 +183,7 @@ export const DividendBonusStrippingSieveView: React.FC<DividendBonusStrippingSie
   };
 
   const handleDeleteTxn = async (txnId: string) => {
-    if (!window.confirm(`Are you sure you want to remove trade lot ${txnId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to remove trade lot ${txnId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteStrippingRecord(txnId);
       await loadData();

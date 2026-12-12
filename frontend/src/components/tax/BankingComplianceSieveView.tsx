@@ -29,6 +29,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './BankingComplianceSieveView.css';
+import { requestAppConfirm, notifyAppError } from '../../context/AppModalContext';
 
 interface BankingComplianceSieveViewProps {
   pan?: string;
@@ -122,7 +123,7 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
       const res = await fetchBankingComplianceDossier({ pan, financial_year: fy });
       setActiveDossierModal(res.dossier_text);
     } catch (e: any) {
-      alert(`Failed to load dossier: ${e.message}`);
+      notifyAppError(`Failed to load dossier: ${e.message}`);
       setActiveDossierModal(null);
     } finally {
       setDossierLoading(false);
@@ -143,7 +144,7 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
       setShowIngestModal(false);
       await loadData();
     } catch (e: any) {
-      alert(`Failed to ingest transaction: ${e.message}`);
+      notifyAppError(`Failed to ingest transaction: ${e.message}`);
     }
   };
 
@@ -159,17 +160,17 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
       setEditingRecord(null);
       await loadData();
     } catch (e: any) {
-      alert(`Failed to update record: ${e.message}`);
+      notifyAppError(`Failed to update record: ${e.message}`);
     }
   };
 
   const handleDeleteRecord = async (txnId: string) => {
-    if (!window.confirm(`Are you sure you want to delete transaction ${txnId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete transaction ${txnId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteBankingComplianceRecord(txnId);
       await loadData();
     } catch (e: any) {
-      alert(`Failed to delete transaction: ${e.message}`);
+      notifyAppError(`Failed to delete transaction: ${e.message}`);
     }
   };
 

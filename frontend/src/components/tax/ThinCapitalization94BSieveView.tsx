@@ -33,6 +33,7 @@ import {
   ThinCapMemoResponse,
 } from '../../utils/api';
 import './ThinCapitalization94BSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 type ActiveTab =
   | 'DEBT_FACILITIES_LEDGER'
@@ -183,7 +184,7 @@ export const ThinCapitalization94BSieveView: React.FC = () => {
   };
 
   const handleDeleteFacility = async (facId: string) => {
-    if (!window.confirm(`Delete debt facility ${facId} from Section 94B ledger?`)) return;
+    if (!(await requestAppConfirm(`Delete debt facility ${facId} from Section 94B ledger?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteThinCapitalization94BFacility(facId);
       await fetchData();

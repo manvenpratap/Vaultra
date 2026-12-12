@@ -28,6 +28,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './SpeculativeLoss73SieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface SpeculativeLoss73SieveViewProps {
   pan?: string;
@@ -192,7 +193,7 @@ export const SpeculativeLoss73SieveView: React.FC<SpeculativeLoss73SieveViewProp
   };
 
   const handleDelete = async (recordId: string) => {
-    if (!window.confirm(`Are you sure you want to delete speculative record ${recordId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete speculative record ${recordId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteSpeculative73Record(recordId);
       await loadData();

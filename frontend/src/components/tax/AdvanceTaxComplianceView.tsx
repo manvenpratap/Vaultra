@@ -21,6 +21,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './AdvanceTaxComplianceView.css';
+import { notifyAppError } from '../../context/AppModalContext';
 
 type StackKey = 'paidWithinDue' | 'shortfall' | 'excessPaid';
 
@@ -112,7 +113,7 @@ export const AdvanceTaxComplianceView: React.FC<AdvanceTaxComplianceViewProps> =
       setFormNotes('');
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to record challan');
+      notifyAppError(err?.message || 'Failed to record challan');
     } finally {
       setSubmitting(false);
     }
@@ -124,7 +125,7 @@ export const AdvanceTaxComplianceView: React.FC<AdvanceTaxComplianceViewProps> =
       await deleteAdvanceTaxChallan(challanId);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete challan');
+      notifyAppError(err?.message || 'Failed to delete challan');
     }
   };
 

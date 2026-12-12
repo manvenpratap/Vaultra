@@ -28,6 +28,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './LrsTcs206c1gSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface LrsTcs206c1gSieveViewProps {
   pan?: string;
@@ -194,7 +195,7 @@ export const LrsTcs206c1gSieveView: React.FC<LrsTcs206c1gSieveViewProps> = ({ pa
   };
 
   const handleDeleteRecord = async (remittanceId: string) => {
-    if (!window.confirm(`Are you sure you want to delete remittance record ${remittanceId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete remittance record ${remittanceId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteLrs206c1gRecord(remittanceId);
       await loadData();

@@ -27,6 +27,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './TdsTcs206AbSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface TdsTcs206AbSieveViewProps {
   pan?: string;
@@ -187,7 +188,7 @@ export const TdsTcs206AbSieveView: React.FC<TdsTcs206AbSieveViewProps> = ({ pan 
   };
 
   const handleDeleteRecord = async (recordId: string) => {
-    if (!window.confirm(`Are you sure you want to delete verification record ${recordId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete verification record ${recordId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await delete206AbRecord(recordId);
       await loadData();

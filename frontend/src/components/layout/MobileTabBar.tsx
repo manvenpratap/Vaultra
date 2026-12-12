@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Plus, X, Zap, Sparkles, ShieldCheck, Activity } from 'lucide-react';
+import { Plus, X, Zap, Compass, ShieldCheck, Activity } from 'lucide-react';
 import { NAV_SECTIONS, findNavMatch } from '../../navigation/navRoutes';
 import { useAccounts } from '../../hooks/useAccounts';
 import './MobileTabBar.css';
@@ -84,7 +84,7 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
               navigate('/lab/opportunities');
             }}
           >
-            <Sparkles size={14} />
+            <Compass size={14} />
             <span>Opportunities</span>
           </button>
           <button

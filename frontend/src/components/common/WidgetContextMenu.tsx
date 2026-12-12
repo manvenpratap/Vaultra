@@ -87,7 +87,7 @@ export function WidgetContextMenu() {
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2200);
+    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 4000);
   };
 
   const handleCopy = async () => {

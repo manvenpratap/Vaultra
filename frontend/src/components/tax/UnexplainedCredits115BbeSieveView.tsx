@@ -28,6 +28,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './UnexplainedCredits115BbeSieveView.css';
+import { requestAppConfirm, notifyAppError } from '../../context/AppModalContext';
 
 export const UnexplainedCredits115BbeSieveView: React.FC = () => {
   const [data, setData] = useState<UnexplainedCreditsResponse | null>(null);
@@ -163,12 +164,12 @@ export const UnexplainedCredits115BbeSieveView: React.FC = () => {
       setEditModalOpen(false);
       await loadData();
     } catch (err: any) {
-      alert(`Failed to save credit record: ${err.message}`);
+      notifyAppError(`Failed to save credit record: ${err.message}`);
     }
   };
 
   const handleDeleteCredit = async (creditId: string) => {
-    if (!window.confirm(`Delete credit entry '${creditId}' from the Section 115BBE defence ledger?`)) {
+    if (!(await requestAppConfirm(`Delete credit entry '${creditId}' from the Section 115BBE defence ledger?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) {
       return;
     }
     try {
@@ -176,7 +177,7 @@ export const UnexplainedCredits115BbeSieveView: React.FC = () => {
       setStatusMessage(`Credit entry '${creditId}' deleted.`);
       await loadData();
     } catch (err: any) {
-      alert(`Failed to delete credit entry: ${err.message}`);
+      notifyAppError(`Failed to delete credit entry: ${err.message}`);
     }
   };
 

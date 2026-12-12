@@ -40,6 +40,7 @@ import { SectionHelpModal, SectionHelpButton } from '../common/SectionHelpModal'
 import { SECTION_HELP_DATA } from '../../content/sectionHelpData';
 import { useRegisterSectionGuide } from '../../context/guideStore';
 import { usePortfolioScope } from '../../context/PortfolioScopeContext';
+import { useAppModal } from '../../context/AppModalContext';
 import { AccountAvatar } from '../common/AccountAvatar';
 import { NoSearchResults } from '../common/StateView';
 import { 
@@ -1479,20 +1480,33 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
   const [safetyActionMsg, setSafetyActionMsg] = useState<string | null>(null);
 
-  const handlePromoteTier = async (tier: 'PAPER' | 'MICRO' | 'HALF' | 'FULL') => {
-    const approved = tier === 'PAPER' ? true : window.confirm(`Human Sign-Off: Confirm promoting active strategy sizing to ${tier} tier?`);
-    if (!approved) return;
-    try {
-      const res = await promoteAlgoTier(tier, true);
-      if (res?.status === 'success') {
-        setSafetyActionMsg(`Promoted to ${res.promotion_tier}`);
-        fetchSchedulerStatus();
-      } else {
-        setSafetyActionMsg(res?.detail || 'Promotion blocked');
+  const { showConfirm } = useAppModal();
+  const handlePromoteTier = (tier: 'PAPER' | 'MICRO' | 'HALF' | 'FULL') => {
+    const executePromote = async () => {
+      try {
+        const res = await promoteAlgoTier(tier, true);
+        if (res?.status === 'success') {
+          setSafetyActionMsg(`Promoted to ${res.promotion_tier}`);
+          fetchSchedulerStatus();
+        } else {
+          setSafetyActionMsg(res?.detail || 'Promotion blocked');
+        }
+      } catch {
+        setSafetyActionMsg('Promotion request failed');
       }
-    } catch {
-      setSafetyActionMsg('Promotion request failed');
+    };
+    if (tier === 'PAPER') {
+      void executePromote();
+      return;
     }
+    showConfirm({
+      title: `Promote Strategy Sizing to ${tier}`,
+      message: `Confirm human sign-off to promote active execution sizing to the ${tier} real-money allocation tier.`,
+      confirmLabel: `Promote to ${tier}`,
+      cancelLabel: 'Keep Current Tier',
+      danger: true,
+      onConfirm: executePromote,
+    });
   };
 
   const handleDriftAction = async (action: 'PAUSE_ENTRIES' | 'RESUME_ENTRIES' | 'RETIRE') => {

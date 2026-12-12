@@ -111,6 +111,8 @@ export interface LoadingStateProps {
   telemetrySteps?: string[];
   estimatedDurationMs?: number;
   compact?: boolean;
+  /** Delay before revealing spinner/card to avoid flashing on fast (<300ms) loads. */
+  delayMs?: number;
 }
 
 const DEFAULT_STEPS = [
@@ -124,10 +126,21 @@ export function LoadingState({
   title = 'Synchronizing Broker Telemetry',
   telemetrySteps = DEFAULT_STEPS,
   estimatedDurationMs = 2400,
-  compact = false
+  compact = false,
+  delayMs = 280
 }: LoadingStateProps) {
+  const [visible, setVisible] = useState(delayMs <= 0);
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [progress, setProgress] = useState(12);
+
+  useEffect(() => {
+    if (delayMs <= 0) {
+      setVisible(true);
+      return;
+    }
+    const delayTimer = setTimeout(() => setVisible(true), delayMs);
+    return () => clearTimeout(delayTimer);
+  }, [delayMs]);
 
   useEffect(() => {
     const stepInterval = Math.max(300, Math.floor(estimatedDurationMs / telemetrySteps.length));
@@ -156,6 +169,10 @@ export function LoadingState({
     };
   }, [telemetrySteps, estimatedDurationMs]);
 
+  if (!visible) {
+    return null;
+  }
+
   return (
     <div className={`vault-state-card loading-state-card ${compact ? 'is-compact' : ''}`}>
       <div className="state-scanline-beam" aria-hidden="true" />
@@ -171,7 +188,7 @@ export function LoadingState({
       <div className="loading-progress-track">
         <div
           className="loading-progress-fill"
-          style={{ width: `${progress}%` }}
+          style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress / 100))})` }}
         />
       </div>
 

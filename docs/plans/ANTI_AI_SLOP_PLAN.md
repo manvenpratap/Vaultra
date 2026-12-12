@@ -126,3 +126,22 @@
 - [x] `PYTHONPATH=. MULTITRADER_URL=http://127.0.0.1:5174 .venv/bin/pytest tests/ -v` passes (`4 passed`, `1 skipped` on `:5173`-pinned live guide modal check while dev server runs on `:5174`).
 - [x] `.venv/bin/pytest backend/tests/test_security_hardening.py -q` passes (`10 passed`).
 - [x] Git check-in completed cleanly (`git status` clean) with `graphify-out/` updated.
+
+---
+
+## 4. Wave 2 Anti-AI-Slop & 58-Principle Craft Audit (`2026-12-12`)
+
+### Batch 6: Global Hover-Delayed Tooltips, Spinner Delay, Native Dialog Migration & Remaining Slop Purge
+- [x] **Task 6.1: Global Hover-Delayed `[data-tooltip]` Portal & Keyboard/Dismissal Support (`P06`, `AGENTS.md` Rule 5)**
+  - **Location:** `frontend/src/components/common/DesignSpellsLayer.tsx`, `frontend/src/styles/designSpells.css`
+  - **Fix:** Added a viewport-clamped `.spell-global-tooltip` controller across all `data-tooltip="..."` attributes with `550ms` initial hover delay, `350ms` skip-delay window across neighboring items, `:focus-visible` reveal, and `Escape` / outside pointerdown / scroll dismissal (`data-tooltip-dismissed="1"` support even for sidebar rail CSS tooltips).
+- [x] **Task 6.2: `~280ms` Spinner/Loader Delay (`P13`) & GPU `scaleX()` Progress Bars (`M05`, `U01`)**
+  - **Location:** `frontend/src/components/common/StateView.tsx`/`.css`, `frontend/src/components/layout/Header.tsx`/`.css`
+  - **Fix:** Added `delayMs = 280` on `LoadingState` so `<300ms` transitions never flicker, migrated `.loading-progress-fill` and `.pulse-progress-fill` onto compositor `transform: scaleX(...)`, and extended `WidgetContextMenu` toast dwell from `2200ms` -> `4000ms` (`U19`).
+- [x] **Task 6.3: Purge Remaining `<Sparkles>`, UI Emojis, Em-Dash/Copy Slop & Light Scrim Parity (`#1`, `#11`, `#15`, `#27`, `U10`)**
+  - **Location:** `MobileTabBar.tsx`, `OpportunityCombinator.tsx`, `Dashboard.tsx`, `VaultsTouchDrawer.tsx`, `PairBasketModal.tsx`, `coreAndPortfolioGuides.ts`, `AccountModal.tsx`, `SystemDiagnosticsModal.tsx`, `AppModal.css`
+  - **Fix:** Replaced `<Sparkles>` icons with domain `<Compass>`, stripped `'🚨'` / `'🌐'` UI emojis & `'seamlessly'` / awkward em-dash strings, and added Light-mode `rgba(15, 23, 42, 0.34)` scrim to `dialog.app-modal-dialog::backdrop`.
+- [x] **Task 6.4: Migrate All `25` Native `window.confirm()` & `alert()` Calls to Integrated `AppModal` (`P05`, `P11`, `U05`)**
+  - **Location:** `AppModalContext.tsx`, `AlgoMarketplace.tsx`, `SORAuditLogDrawer.tsx`, `MFOverlapAnalyzer.tsx`, and 24 `frontend/src/components/tax/*` views
+  - **Fix:** Added promise-based `requestAppConfirm`, `notifyAppError`, and `notifyAppSuccess` bridges inside `AppModalProvider`, replacing blocking browser confirm/alert popups across Algo LIVE Tier Promotion, SOR Audit cleanup, MF rules/SWP errors, and statutory Tax Sieves.
+- [x] **Verification:** `npm run build` (`tsc && vite build`), `./pipeline.sh test --summary` (`5 passed`), `tests/test_06_anti_ai_slop_craft.py` (`1 passed`), `backend/tests/test_security_hardening.py` (`11 passed`).

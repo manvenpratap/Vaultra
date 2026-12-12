@@ -1,5 +1,58 @@
-import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef, ReactNode } from 'react';
 import { AppModalHost } from '../components/common/AppModal';
+
+let activeShowConfirmBridge: ((opts: AppModalOptions) => void) | null = null;
+let activeShowErrorBridge: ((opts: AppModalOptions) => void) | null = null;
+let activeShowSuccessBridge: ((opts: AppModalOptions) => void) | null = null;
+let pendingConfirmResolver: ((confirmed: boolean) => void) | null = null;
+
+/**
+ * Promise-based confirmation helper wired through AppModalHost when mounted.
+ * Replaces blocking native window.confirm() popups across ledger & workflow screens.
+ */
+export function requestAppConfirm(
+  message: string,
+  options: { title?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean } = {}
+): Promise<boolean> {
+  if (!activeShowConfirmBridge) {
+    return Promise.resolve(false);
+  }
+  if (pendingConfirmResolver) {
+    pendingConfirmResolver(false);
+    pendingConfirmResolver = null;
+  }
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const settle = (value: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (pendingConfirmResolver === settle) pendingConfirmResolver = null;
+      resolve(value);
+    };
+    pendingConfirmResolver = settle;
+    activeShowConfirmBridge!({
+      title: options.title || 'Confirm Action',
+      message,
+      confirmLabel: options.confirmLabel || 'Delete Record',
+      cancelLabel: options.cancelLabel || 'Cancel',
+      danger: options.danger ?? true,
+      onConfirm: () => settle(true),
+      onCancel: () => settle(false),
+    });
+  });
+}
+
+export function notifyAppError(message: string, title = 'Operation Failed'): void {
+  if (activeShowErrorBridge) {
+    activeShowErrorBridge({ title, message });
+  }
+}
+
+export function notifyAppSuccess(message: string, title = 'Completed'): void {
+  if (activeShowSuccessBridge) {
+    activeShowSuccessBridge({ title, message });
+  }
+}
 
 export interface ModalReceiptItem {
   label: string;
@@ -67,6 +120,24 @@ export function AppModalProvider({ children }: { children: ReactNode }) {
     () => ({ showSuccess, showError, showConfirm, showInfo, closeModal }),
     [showSuccess, showError, showConfirm, showInfo, closeModal]
   );
+
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    activeShowConfirmBridge = showConfirm;
+    activeShowErrorBridge = showError;
+    activeShowSuccessBridge = showSuccess;
+    return () => {
+      mountedRef.current = false;
+      if (activeShowConfirmBridge === showConfirm) activeShowConfirmBridge = null;
+      if (activeShowErrorBridge === showError) activeShowErrorBridge = null;
+      if (activeShowSuccessBridge === showSuccess) activeShowSuccessBridge = null;
+      if (pendingConfirmResolver) {
+        pendingConfirmResolver(false);
+        pendingConfirmResolver = null;
+      }
+    };
+  }, [showConfirm, showError, showSuccess]);
 
   return (
     <AppModalContext.Provider value={value}>

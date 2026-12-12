@@ -26,6 +26,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './GiftTaxSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface GiftTaxSieveViewProps {
   pan?: string;
@@ -186,7 +187,7 @@ export const GiftTaxSieveView: React.FC<GiftTaxSieveViewProps> = ({ pan = 'ALL' 
   };
 
   const handleDeleteTransfer = async (transferId: string) => {
-    if (!window.confirm(`Are you sure you want to remove off-market transfer record ${transferId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to remove off-market transfer record ${transferId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteGiftTaxRecord(transferId);
       await loadData();

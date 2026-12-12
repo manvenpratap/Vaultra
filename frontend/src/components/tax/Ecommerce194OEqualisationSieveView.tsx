@@ -40,6 +40,7 @@ import {
   EcommerceDefenseMemoResponse,
 } from '../../utils/api';
 import './Ecommerce194OEqualisationSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 type ActiveTab =
   | 'MARKETPLACE_LEDGER'
@@ -172,7 +173,7 @@ export const Ecommerce194OEqualisationSieveView: React.FC = () => {
   };
 
   const handleDeleteTxn = async (txnId: string) => {
-    if (window.confirm(`Are you sure you want to delete transaction ${txnId}?`)) {
+    if (await requestAppConfirm(`Are you sure you want to delete transaction ${txnId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true })) {
       try {
         await deleteEcommerceTransaction(txnId);
         await loadData();

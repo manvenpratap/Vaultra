@@ -29,6 +29,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './IepfRecoveryConciergeView.css';
+import { requestAppConfirm, notifyAppError } from '../../context/AppModalContext';
 
 interface IepfRecoveryConciergeViewProps {
   pan?: string;
@@ -129,7 +130,7 @@ export const IepfRecoveryConciergeView: React.FC<IepfRecoveryConciergeViewProps>
       const res = await fetchIepfDocket(claimId);
       setActiveDocketModal({ claimId, text: res.docket_text });
     } catch (e: any) {
-      alert(`Failed to load IEPF-5 docket: ${e.message}`);
+      notifyAppError(`Failed to load IEPF-5 docket: ${e.message}`);
       setActiveDocketModal(null);
     } finally {
       setDocketLoading(false);
@@ -156,7 +157,7 @@ export const IepfRecoveryConciergeView: React.FC<IepfRecoveryConciergeViewProps>
       setEditingClaim(null);
       await loadData();
     } catch (e: any) {
-      alert(`Failed to update claim: ${e.message}`);
+      notifyAppError(`Failed to update claim: ${e.message}`);
     }
   };
 
@@ -172,17 +173,17 @@ export const IepfRecoveryConciergeView: React.FC<IepfRecoveryConciergeViewProps>
       setShowIngestModal(false);
       await loadData();
     } catch (e: any) {
-      alert(`Failed to ingest claim: ${e.message}`);
+      notifyAppError(`Failed to ingest claim: ${e.message}`);
     }
   };
 
   const handleDeleteClaim = async (claimId: string) => {
-    if (!window.confirm(`Are you sure you want to delete claim ${claimId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete claim ${claimId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteIepfClaim(claimId);
       await loadData();
     } catch (e: any) {
-      alert(`Failed to delete claim: ${e.message}`);
+      notifyAppError(`Failed to delete claim: ${e.message}`);
     }
   };
 

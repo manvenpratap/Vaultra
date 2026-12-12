@@ -23,6 +23,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './CapitalGainsExemptionView.css';
+import { notifyAppError } from '../../context/AppModalContext';
 
 interface CapitalGainsExemptionViewProps {
   accountId?: string;
@@ -127,7 +128,7 @@ export const CapitalGainsExemptionView: React.FC<CapitalGainsExemptionViewProps>
       setIsModalOpen(false);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to record exemption entry.');
+      notifyAppError(err?.message || 'Failed to record exemption entry.');
     } finally {
       setSubmitting(false);
     }
@@ -139,7 +140,7 @@ export const CapitalGainsExemptionView: React.FC<CapitalGainsExemptionViewProps>
       await deleteCapitalGainsExemptionEntry(entryId);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete entry.');
+      notifyAppError(err?.message || 'Failed to delete entry.');
     }
   };
 

@@ -32,6 +32,7 @@ import {
   DTAADefenseMemoResponse,
 } from '../../utils/api';
 import './NonResidentRemittance195SieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 type ActiveTab = 'REMITTANCES_LEDGER' | 'FORM_15CB_CERT' | 'FORM_15CA_PARTS' | 'DTAA_DEFENSE_MEMO' | 'BENEFICIARY_DIRECTORY';
 
@@ -168,7 +169,7 @@ export const NonResidentRemittance195SieveView: React.FC = () => {
   };
 
   const handleDelete = async (remId: string) => {
-    if (!window.confirm(`Delete remittance ${remId} from the ledger?`)) return;
+    if (!(await requestAppConfirm(`Delete remittance ${remId} from the ledger?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteNonResidentRemittance195Transaction(remId);
       await fetchData();

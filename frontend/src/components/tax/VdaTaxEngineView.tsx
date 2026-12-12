@@ -22,6 +22,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './VdaTaxEngineView.css';
+import { requestAppConfirm, notifyAppError } from '../../context/AppModalContext';
 
 export const VdaTaxEngineView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
@@ -102,19 +103,19 @@ export const VdaTaxEngineView: React.FC = () => {
       setNotes('');
       loadData();
     } catch (err: any) {
-      alert(`Error recording VDA trade: ${err.message || err}`);
+      notifyAppError(`Error recording VDA trade: ${err.message || err}`);
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDeleteTrade = async (entryId: string) => {
-    if (!window.confirm(`Are you sure you want to delete VDA record ${entryId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete VDA record ${entryId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteVdaEntry(entryId);
       loadData();
     } catch (err: any) {
-      alert(`Error deleting VDA record: ${err.message || err}`);
+      notifyAppError(`Error deleting VDA record: ${err.message || err}`);
     }
   };
 

@@ -20,6 +20,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './TaxDeductionOptimizerView.css';
+import { notifyAppError } from '../../context/AppModalContext';
 
 interface TaxDeductionOptimizerViewProps {
   fy: string;
@@ -93,7 +94,7 @@ export const TaxDeductionOptimizerView: React.FC<TaxDeductionOptimizerViewProps>
       setModalReceiptRef('');
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to log tax deduction receipt.');
+      notifyAppError(err?.message || 'Failed to log tax deduction receipt.');
     } finally {
       setSubmitting(false);
     }
@@ -105,7 +106,7 @@ export const TaxDeductionOptimizerView: React.FC<TaxDeductionOptimizerViewProps>
       await deleteTaxDeductionEntry(entryId);
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete deduction entry.');
+      notifyAppError(err?.message || 'Failed to delete deduction entry.');
     }
   };
 

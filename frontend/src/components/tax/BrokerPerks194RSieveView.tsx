@@ -28,6 +28,7 @@ import {
   PerkDefenseMemoResponse,
 } from '../../utils/api';
 import './BrokerPerks194RSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 type ActiveTab = 'PERKS_LEDGER' | 'FORM_26AS_RECON' | 'FORM_26Q_SCHEDULE' | 'PGBP_MEMORANDUM' | 'CIRCULAR_12_DECISION';
 
@@ -134,7 +135,7 @@ export const BrokerPerks194RSieveView: React.FC = () => {
   };
 
   const handleDelete = async (perkId: string) => {
-    if (!window.confirm(`Delete perk record ${perkId} from the ledger?`)) return;
+    if (!(await requestAppConfirm(`Delete perk record ${perkId} from the ledger?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteBrokerPerks194RTransaction(perkId);
       await fetchData();

@@ -29,6 +29,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './CashWithdrawal194nSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface CashWithdrawal194nSieveViewProps {
   pan?: string;
@@ -202,7 +203,7 @@ export const CashWithdrawal194nSieveView: React.FC<CashWithdrawal194nSieveViewPr
   };
 
   const handleDelete = async (withdrawalId: string) => {
-    if (!window.confirm(`Are you sure you want to delete cash withdrawal record ${withdrawalId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete cash withdrawal record ${withdrawalId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteCash194nRecord(withdrawalId);
       await loadData();

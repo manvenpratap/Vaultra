@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
   RefreshCw,
   ArrowUpRight,
   ArrowUpDown,
@@ -391,7 +390,7 @@ export function OpportunityCombinator() {
       <header className="opp-header-card">
         <div className="opp-header-main">
           <div className="opp-eyebrow mono">
-            <Sparkles size={13} />
+            <Compass size={13} />
             <span>PURPOSE 2 // HIGH &amp; EASY RETURN DISCOVERY ENGINE</span>
             {regimeData?.current_state && (
               <span className="opp-regime-pill">

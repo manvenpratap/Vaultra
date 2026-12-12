@@ -31,6 +31,7 @@ import {
   Form27EQScheduleItem,
 } from '../../utils/api';
 import './TcsTds206C194QSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 type ActiveTab = 'ARBITRAGE_LEDGER' | 'FORM_27EQ_SCHEDULES' | 'CONFLICT_RESOLUTION_NOTICES' | 'COUNTERPARTY_DIRECTORY';
 
@@ -170,7 +171,7 @@ export const TcsTds206C194QSieveView: React.FC = () => {
   };
 
   const handleDelete = async (txnId: string) => {
-    if (!window.confirm(`Delete transaction ${txnId} from statutory ledger?`)) return;
+    if (!(await requestAppConfirm(`Delete transaction ${txnId} from statutory ledger?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteTcsTds206C194QTransaction(txnId);
       await fetchData();

@@ -5,7 +5,7 @@ import {
   ArrowRight,
   TrendingUp,
   ShieldCheck,
-  Sparkles,
+  Compass,
 } from 'lucide-react';
 import { MarketTicker } from '../components/research/MarketTicker';
 import { PnLChart } from '../components/portfolio/PnLChart';
@@ -486,7 +486,7 @@ export function Dashboard() {
           <div className="two-purpose-head">
             <div>
               <span className="two-purpose-eyebrow mono" style={{ color: 'var(--accent-cyan)' }}>
-                <Sparkles size={13} /> PURPOSE 2 · HIGH &amp; EASY RETURNS
+                <Compass size={13} /> PURPOSE 2 · HIGH &amp; EASY RETURNS
               </span>
               <h2 className="two-purpose-title">Multi-Method Opportunity Finder</h2>
             </div>

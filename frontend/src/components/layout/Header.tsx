@@ -344,7 +344,7 @@ export function Header() {
                           <div className="pulse-progress-track" title={`Equity Exposure Ceiling: ${regime.exposure_ceiling_pct}%`}>
                             <div 
                               className={`pulse-progress-fill ${regime.exposure_ceiling_pct >= 80 ? 'fill-green' : regime.exposure_ceiling_pct >= 50 ? 'fill-amber' : 'fill-red'}`} 
-                              style={{ width: `${Math.min(100, regime.exposure_ceiling_pct)}%` }} 
+                              style={{ transform: `scaleX(${Math.min(1, Math.max(0, regime.exposure_ceiling_pct / 100))})` }} 
                             />
                           </div>
                           <p className="pulse-card-subtext">{regime.posture_label}</p>
@@ -384,7 +384,7 @@ export function Header() {
                           <div className="pulse-progress-track" title={`FII Index Futures Long Ratio: ${fiiFlow.fii_long_ratio_pct}%`}>
                             <div 
                               className={`pulse-progress-fill ${fiiFlow.fii_long_ratio_pct >= 55 ? 'fill-green' : fiiFlow.fii_long_ratio_pct >= 40 ? 'fill-amber' : 'fill-red'}`} 
-                              style={{ width: `${Math.min(100, fiiFlow.fii_long_ratio_pct)}%` }} 
+                              style={{ transform: `scaleX(${Math.min(1, Math.max(0, fiiFlow.fii_long_ratio_pct / 100))})` }} 
                             />
                           </div>
                           <div className="pulse-metric-row">
@@ -436,7 +436,7 @@ export function Header() {
                           <div className="pulse-progress-track" title={`Stocks Above 50 DMA: ${breadth.pct_above_50dma}%`}>
                             <div 
                               className={`pulse-progress-fill ${breadth.pct_above_50dma >= 60 ? 'fill-green' : breadth.pct_above_50dma >= 40 ? 'fill-amber' : 'fill-red'}`} 
-                              style={{ width: `${Math.min(100, breadth.pct_above_50dma)}%` }} 
+                              style={{ transform: `scaleX(${Math.min(1, Math.max(0, breadth.pct_above_50dma / 100))})` }} 
                             />
                           </div>
                           <div className="pulse-metric-row">
@@ -446,7 +446,7 @@ export function Header() {
                           <div className="pulse-progress-track" title={`Stocks Above 200 DMA: ${breadth.pct_above_200dma}%`}>
                             <div 
                               className={`pulse-progress-fill ${breadth.pct_above_200dma >= 60 ? 'fill-green' : breadth.pct_above_200dma >= 40 ? 'fill-amber' : 'fill-red'}`} 
-                              style={{ width: `${Math.min(100, breadth.pct_above_200dma)}%` }} 
+                              style={{ transform: `scaleX(${Math.min(1, Math.max(0, breadth.pct_above_200dma / 100))})` }} 
                             />
                           </div>
                           <p className="pulse-card-subtext">

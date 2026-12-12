@@ -28,6 +28,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './ForeignRetirement89ASieveView.css';
+import { requestAppConfirm, notifyAppError } from '../../context/AppModalContext';
 
 export const ForeignRetirement89ASieveView: React.FC = () => {
   const [data, setData] = useState<ForeignRetirementResponse | null>(null);
@@ -175,12 +176,12 @@ export const ForeignRetirement89ASieveView: React.FC = () => {
       setEditModalOpen(false);
       await loadData();
     } catch (err: any) {
-      alert(`Failed to save account: ${err.message}`);
+      notifyAppError(`Failed to save account: ${err.message}`);
     }
   };
 
   const handleDeleteAccount = async (accId: string, accName: string) => {
-    if (!window.confirm(`Are you sure you want to delete foreign retirement account '${accName}' (${accId})?`)) {
+    if (!(await requestAppConfirm(`Are you sure you want to delete foreign retirement account '${accName}' (${accId})?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) {
       return;
     }
     try {
@@ -188,7 +189,7 @@ export const ForeignRetirement89ASieveView: React.FC = () => {
       setStatusMessage(`Account '${accName}' deleted.`);
       await loadData();
     } catch (err: any) {
-      alert(`Failed to delete account: ${err.message}`);
+      notifyAppError(`Failed to delete account: ${err.message}`);
     }
   };
 

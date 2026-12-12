@@ -544,10 +544,67 @@ input[type="range"]::-webkit-slider-thumb {
   transform-origin: top right;
 }
 
-/* Skip tooltip animation on subsequent instant hovers */
+/* Skip tooltip animation on subsequent instant hovers & allow Escape dismissal */
 [data-tooltip][data-instant]::after,
 .tooltip[data-instant] {
   transition-duration: 0ms !important;
+}
+
+[data-tooltip-dismissed="1"]::after,
+[data-tooltip-dismissed="1"]:hover::after {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.spell-global-tooltip {
+  position: fixed;
+  z-index: 12000;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 7px 11px;
+  border-radius: 7px;
+  background: var(--bg-elevated, var(--bg-primary, #0f172a));
+  color: var(--text-primary, #f8fafc);
+  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 120ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 120ms var(--emil-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.spell-global-tooltip.is-top {
+  transform: translate(-50%, -100%);
+  transform-origin: bottom center;
+  @starting-style {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 4px)) scale(0.96);
+  }
+}
+
+.spell-global-tooltip.is-bottom {
+  transform: translate(-50%, 0);
+  transform-origin: top center;
+  @starting-style {
+    opacity: 0;
+    transform: translate(-50%, -4px) scale(0.96);
+  }
+}
+
+.spell-global-tooltip.is-instant {
+  transition-duration: 0ms;
+}
+
+[data-theme="light"] .spell-global-tooltip,
+[data-theme="daylight"] .spell-global-tooltip {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
 /* ── G. TRADING, TABLES & QUANT TELEMETRY ────────────────────────────────── */
@@ -841,6 +898,7 @@ table tbody tr {
 
   .spell-scroll-top-pill,
   .spell-aurora-toast,
+  .spell-global-tooltip,
   .vaultra-floating-toast,
   .account-avatar-popover,
   .widget-ctx-menu,

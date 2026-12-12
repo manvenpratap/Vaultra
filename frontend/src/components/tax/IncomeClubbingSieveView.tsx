@@ -26,6 +26,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './IncomeClubbingSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface IncomeClubbingSieveViewProps {
   pan?: string;
@@ -180,7 +181,7 @@ export const IncomeClubbingSieveView: React.FC<IncomeClubbingSieveViewProps> = (
   };
 
   const handleDeleteTransfer = async (transferId: string) => {
-    if (!window.confirm(`Are you sure you want to remove transfer record ${transferId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to remove transfer record ${transferId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteClubbingRecord(transferId);
       await loadData();

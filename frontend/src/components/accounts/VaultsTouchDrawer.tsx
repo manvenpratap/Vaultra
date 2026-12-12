@@ -225,12 +225,12 @@ export function VaultsTouchDrawer({
     try {
       await triggerUpstoxPanicKill();
       setSegments(prev => prev.map(s => (s.id === 'NSE_FO' || s.id === 'BSE_FO') ? { ...s, isActive: false } : s));
-      showToast('🚨 Emergency Panic Flusher Executed: Intraday positions squared off & F&O locked.');
+      showToast('Emergency Panic Flusher Executed: Intraday positions squared off & F&O locked.');
       setPanicConfirm(false);
     } catch {
       // Simulated graceful execution
       setSegments(prev => prev.map(s => (s.id === 'NSE_FO' || s.id === 'BSE_FO') ? { ...s, isActive: false } : s));
-      showToast('🚨 Emergency Panic Flusher: Squared off positions & engaged F&O freeze.');
+      showToast('Emergency Panic Flusher: Squared off positions & engaged F&O freeze.');
       setPanicConfirm(false);
     } finally {
       setIsPanicFlushing(false);

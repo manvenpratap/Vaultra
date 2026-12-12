@@ -28,6 +28,7 @@ import {
 } from '../../utils/api';
 import { formatCurrency } from '../../utils/formatters';
 import './VdaTds194sSieveView.css';
+import { requestAppConfirm } from '../../context/AppModalContext';
 
 interface VdaTds194sSieveViewProps {
   pan?: string;
@@ -196,7 +197,7 @@ export const VdaTds194sSieveView: React.FC<VdaTds194sSieveViewProps> = ({ pan = 
   };
 
   const handleDeleteRecord = async (recordId: string) => {
-    if (!window.confirm(`Are you sure you want to delete VDA TDS record ${recordId}?`)) return;
+    if (!(await requestAppConfirm(`Are you sure you want to delete VDA TDS record ${recordId}?`, { title: 'Confirm Record Deletion', confirmLabel: 'Delete Record', danger: true }))) return;
     try {
       await deleteVda194sRecord(recordId);
       await loadData();

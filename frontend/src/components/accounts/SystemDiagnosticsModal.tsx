@@ -300,7 +300,7 @@ export const SystemDiagnosticsPanel: React.FC<SystemDiagnosticsPanelProps> = ({
             <XCircle size={18} />
             <div>
               <strong>Backend API Server Unreachable</strong>
-              <p>{error} — Start FastAPI on port 8001 to restore live market, broker, and portfolio telemetry.</p>
+              <p>{error}. Start FastAPI on port 8001 to restore live market, broker, and portfolio telemetry.</p>
             </div>
           </div>
         )}

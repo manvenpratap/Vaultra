@@ -364,11 +364,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
         const success = res.is_authenticated || res.status === 'success';
         setTestResult({
           success,
-          message: res.message || (success ? 'Credentials authenticated successfully!' : 'Saved locally — connection not verified')
+          message: res.message || (success ? 'Credentials authenticated successfully!' : 'Saved locally: connection not verified')
         });
         verified = success;
       } catch (err: any) {
-        const errMsg = err?.message || 'Connection test failed — saving profile details locally.';
+        const errMsg = err?.message || 'Connection test failed; saving profile details locally.';
         setTestResult({ success: false, message: errMsg });
       } finally {
         setIsTesting(false);
