@@ -410,7 +410,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
             <h3>{accountToEdit ? `Edit Account: ${accountToEdit.label}` : 'Add Family Account & Credentials'}</h3>
             <p className="modal-subtitle">Directly manage Zerodha and Upstox accounts from the UI</p>
           </div>
-          <button className="close-btn" onClick={onClose}>
+          <button type="button" className="close-btn" onClick={onClose} aria-label="Close modal">
             <X size={20} />
           </button>
         </div>
@@ -445,6 +445,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   <span>{avatarUrl ? 'Change' : 'Upload Photo'}</span>
                   <input
                     type="file"
+                    name="avatarPhoto"
                     accept="image/*"
                     style={{ display: 'none' }}
                     onChange={async (e) => {
@@ -506,15 +507,18 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
           <div className="grid-2">
             {/* Account Label */}
             <div className="form-group">
-              <label className="form-label">
+              <label htmlFor="acct-label-input" className="form-label">
                 <Tag size={14} /> Family Member / Account Label
               </label>
               <input
+                id="acct-label-input"
+                name="accountLabel"
                 type="text"
                 className="input-field"
                 placeholder="e.g. Father, Mother, Self"
                 value={label}
                 maxLength={64}
+                autoComplete="off"
                 onChange={e => setLabel(e.target.value)}
                 required
               />
@@ -522,15 +526,19 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
 
             {/* User ID / Client ID */}
             <div className="form-group">
-              <label className="form-label">
+              <label htmlFor="acct-userid-input" className="form-label">
                 <User size={14} /> {broker === 'zerodha' ? 'Zerodha User ID' : 'Upstox Client ID'}
               </label>
               <input
+                id="acct-userid-input"
+                name="brokerUserId"
                 type="text"
                 className="input-field mono"
                 placeholder={broker === 'zerodha' ? 'e.g. AB1234' : 'e.g. 9876543210 / API Key'}
                 value={userId}
                 maxLength={51}
+                autoComplete="username"
+                spellCheck={false}
                 onChange={e => { setUserId(e.target.value); setTestResult(null); }}
                 aria-describedby="acct-userid-hint"
                 required
@@ -544,15 +552,19 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
           <div className="grid-2">
             {/* Password / App Secret / Access Token */}
             <div className="form-group">
-              <label className="form-label">
+              <label htmlFor="acct-password-input" className="form-label">
                 <Lock size={14} /> {broker === 'zerodha' ? 'Zerodha Password' : 'Upstox OAuth Access Token'}
               </label>
               <div className="password-input-wrapper">
                 <input
+                  id="acct-password-input"
+                  name="brokerCredential"
                   type={showPassword ? 'text' : 'password'}
                   className="input-field mono"
-                  placeholder={accountToEdit ? '•••••••• (Enter new to update)' : broker === 'zerodha' ? 'Enter password' : 'Paste OAuth Access Token (eyJhbGci...)'}
+                  placeholder={accountToEdit ? '•••••••• (Enter new to update)' : broker === 'zerodha' ? 'Enter password' : 'Paste OAuth Access Token (eyJhbGci…)'}
                   value={password}
+                  autoComplete="off"
+                  spellCheck={false}
                   onChange={e => { setPassword(e.target.value); setTestResult(null); }}
                   required={!accountToEdit}
                 />
@@ -560,6 +572,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   type="button"
                   className="eye-toggle"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -596,15 +609,19 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
 
             {/* 2FA TOTP Secret Key */}
             <div className="form-group">
-              <label className="form-label">
+              <label htmlFor="acct-totp-input" className="form-label">
                 <Key size={14} /> 2FA TOTP Base32 Secret Key {broker === 'upstox' && <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>(Optional for Upstox)</span>}
               </label>
               <div className="password-input-wrapper">
                 <input
+                  id="acct-totp-input"
+                  name="totpSecret"
                   type={showTotp ? 'text' : 'password'}
                   className="input-field mono"
                   placeholder={broker === 'upstox' ? 'Optional (Not required for Upstox)' : accountToEdit ? '•••••••• (Enter new to change)' : 'e.g. JBSWY3DPEHPK3PXP'}
                   value={totpSecret}
+                  autoComplete="off"
+                  spellCheck={false}
                   onChange={e => { setTotpSecret(e.target.value); setTestResult(null); }}
                   aria-describedby="acct-totp-hint"
                   required={broker === 'zerodha' && !accountToEdit}
@@ -636,32 +653,44 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               </p>
               <div className="grid-2" style={{ gap: '10px' }}>
                 <div className="form-group">
-                  <label className="form-label" style={{ fontSize: '11px' }}>Upstox App API Key (Client ID)</label>
+                  <label htmlFor="upstox-api-key" className="form-label" style={{ fontSize: '11px' }}>Upstox App API Key (Client ID)</label>
                   <input 
+                    id="upstox-api-key"
+                    name="oauthApiKey"
                     type="text" 
                     className="input-field mono" 
                     placeholder="e.g. 5xxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" 
                     value={oauthApiKey} 
+                    autoComplete="off"
+                    spellCheck={false}
                     onChange={e => setOauthApiKey(e.target.value)} 
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label" style={{ fontSize: '11px' }}>Upstox App API Secret</label>
+                  <label htmlFor="upstox-api-secret" className="form-label" style={{ fontSize: '11px' }}>Upstox App API Secret</label>
                   <input 
+                    id="upstox-api-secret"
+                    name="oauthApiSecret"
                     type="password" 
                     className="input-field mono" 
                     placeholder="e.g. 7xxxxxxxx" 
                     value={oauthApiSecret} 
+                    autoComplete="off"
+                    spellCheck={false}
                     onChange={e => setOauthApiSecret(e.target.value)} 
                   />
                 </div>
               </div>
               <div className="form-group" style={{ marginTop: '8px' }}>
-                <label className="form-label" style={{ fontSize: '11px' }}>Registered Redirect URI (Must match Upstox App Console)</label>
+                <label htmlFor="upstox-redirect-uri" className="form-label" style={{ fontSize: '11px' }}>Registered Redirect URI (Must match Upstox App Console)</label>
                 <input 
-                  type="text" 
+                  id="upstox-redirect-uri"
+                  name="oauthRedirectUri"
+                  type="url" 
                   className="input-field mono" 
                   value={oauthRedirectUri} 
+                  autoComplete="off"
+                  spellCheck={false}
                   onChange={e => setOauthRedirectUri(e.target.value)} 
                 />
               </div>
@@ -686,10 +715,14 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
 
               <div className="uos-code-exchange-strip">
                 <input 
+                  name="oauthCode"
                   type="text" 
+                  aria-label="Upstox authorization code"
                   className="input-field mono" 
                   placeholder="Step 2: Paste the 'code' parameter from the redirected URL (?code=XXXXXX)" 
                   value={oauthCode} 
+                  autoComplete="off"
+                  spellCheck={false}
                   onChange={e => setOauthCode(e.target.value)} 
                 />
                 <button
@@ -725,7 +758,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                     <MapPin size={12} /> Active Egress IP seen by Upstox:
                   </span>
                   <code className="upstox-ip-value">
-                    {proxyTestResult?.egress_ip || publicIp || 'Fetching IP...'}
+                    {proxyTestResult?.egress_ip || publicIp || 'Fetching IP…'}
                   </code>
                   {proxyTestResult?.latency_ms && (
                     <span className="upstox-latency-pill mono">
@@ -756,7 +789,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                     title="Call Upstox PUT /v2/user/ip to register this static IP (Allowed once per week)"
                   >
                     {isRegisteringIp ? (
-                      <><RefreshCw size={11} className="spin" /> Registering...</>
+                      <><RefreshCw size={11} className="spin" /> Registering…</>
                     ) : (
                       <><ShieldCheck size={11} /> Register IP to Upstox</>
                     )}
@@ -767,7 +800,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               {/* Static IP Proxy Gateway (The Workaround) */}
               <div className="upstox-proxy-section">
                 <div className="upstox-proxy-label-row">
-                  <label className="upstox-proxy-label">
+                  <label htmlFor="upstox-proxy-url" className="upstox-proxy-label">
                     <Server size={12} /> Static IP Proxy Workaround (Recommended for Dynamic Home Wi-Fi)
                   </label>
                   <button
@@ -780,11 +813,15 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 </div>
                 <div className="upstox-proxy-input-group">
                   <input
-                    type="text"
+                    id="upstox-proxy-url"
+                    name="proxyUrl"
+                    type="url"
                     className="input-field mono upstox-proxy-input"
                     placeholder="e.g. http://user:pass@13.233.45.67:8888 (Optional)"
                     value={proxyUrl}
                     maxLength={512}
+                    autoComplete="off"
+                    spellCheck={false}
                     onChange={e => {
                       setProxyUrl(e.target.value);
                       setProxyTestResult(null);
@@ -797,7 +834,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                     onClick={handleTestProxy}
                   >
                     {isTestingProxy ? (
-                      <><RefreshCw size={11} className="spin" /> Testing...</>
+                      <><RefreshCw size={11} className="spin" /> Testing…</>
                     ) : (
                       <><Zap size={11} /> Test Proxy</>
                     )}
@@ -924,7 +961,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', borderColor: 'rgba(255,159,28,0.3)', padding: '10px 16px' }}
             >
               {isTesting ? <RefreshCw size={14} className="spin" /> : <FlaskConical size={14} />}
-              <span>{isTesting ? 'Testing Credentials...' : 'Test Connection'}</span>
+              <span>{isTesting ? 'Testing Credentials…' : 'Test Connection'}</span>
             </button>
 
             <div style={{ display: 'flex', gap: '10px', marginLeft: 'auto' }}>
@@ -944,9 +981,9 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 }}
               >
                 {isSubmitting
-                  ? 'Saving Credentials...'
+                  ? 'Saving Credentials…'
                   : isTesting
-                  ? 'Authenticating...'
+                  ? 'Authenticating…'
                   : testResult?.success
                   ? 'Save Verified Credentials'
                   : 'Save Credentials & Connect'}

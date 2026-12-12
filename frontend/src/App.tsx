@@ -173,9 +173,12 @@ function AppInner() {
           />
         </Suspense>
       )}
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <div className="app-layout">
         <Sidebar />
-        <div className="main-content">
+        <div id="main-content" className="main-content" tabIndex={-1}>
           <NoInternetBanner />
           <SessionMonitorBanner />
           <Header />

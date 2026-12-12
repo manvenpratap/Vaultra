@@ -361,7 +361,7 @@ export function Header() {
                           </button>
                         </div>
                       ) : (
-                        <p className="pulse-card-subtext">Awaiting market telemetry...</p>
+                        <p className="pulse-card-subtext">Awaiting market telemetry…</p>
                       )}
                     </div>
 
@@ -413,7 +413,7 @@ export function Header() {
                           </button>
                         </div>
                       ) : (
-                        <p className="pulse-card-subtext">Awaiting FII flow data...</p>
+                        <p className="pulse-card-subtext">Awaiting FII flow data…</p>
                       )}
                     </div>
 
@@ -465,7 +465,7 @@ export function Header() {
                           </button>
                         </div>
                       ) : (
-                        <p className="pulse-card-subtext">Awaiting breadth metrics...</p>
+                        <p className="pulse-card-subtext">Awaiting breadth metrics…</p>
                       )}
                     </div>
 

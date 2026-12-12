@@ -16,6 +16,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { formatCurrency, formatCompactCurrency } from '../../utils/formatters';
+import { onButtonKeyDown } from '../../utils/a11y';
 import {
   scanRegularDirectPlans,
   executeRegularDirectSwitch,
@@ -1294,7 +1295,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
 
                       return (
                         <div key={batch.batch_id} className={`recon-batch-card ${isSettled ? 'settled' : 'in-flight'}`}>
-                          <div role="button" tabIndex={0} className="recon-batch-header" onClick={() => toggleBatchExpand(batch.batch_id)}>
+                          <div role="button" tabIndex={0} className="recon-batch-header" onClick={() => toggleBatchExpand(batch.batch_id)} onKeyDown={onButtonKeyDown(() => toggleBatchExpand(batch.batch_id))}>
                             <div className="recon-batch-left">
                               <span className={`recon-type-tag ${batch.batch_type === 'SIP_SWEEP' ? 'sip' : 'folio'}`}>
                                 {batch.batch_type === 'SIP_SWEEP' ? 'SIP Sweep' : 'Folio Switch'}

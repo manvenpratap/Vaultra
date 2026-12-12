@@ -10,6 +10,7 @@ import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/layout/ScopeIndicatorBanner';
 import { AccountAvatar } from '../components/common/AccountAvatar';
 import { HoldToConfirmButton } from '../components/common/HoldToConfirmButton';
+import { onButtonKeyDown } from '../utils/a11y';
 import type { PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
@@ -1036,6 +1037,7 @@ export function Trading({ section }: TradingProps = {}) {
                   onClick={() => setOrderBookSearch('')}
                   style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0 }}
                   title="Clear filter"
+                  aria-label="Clear filter"
                 >
                   <X size={11} />
                 </button>
@@ -1419,6 +1421,7 @@ export function Trading({ section }: TradingProps = {}) {
                                 style={{ padding: '2px 7px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'rgba(239,68,68,0.3)' }}
                                 onClick={() => handlePromptCancelSingleOrder(ord)}
                                 title="Cancel Order"
+                                aria-label="Cancel Order"
                               >
                                 <X size={11} />
                                 <span style={{ marginLeft: '3px' }}>Cancel</span>
@@ -2531,7 +2534,7 @@ export function Trading({ section }: TradingProps = {}) {
         <div className="trading-bento-grid">
           {/* Cell 1: Active Symbol Telemetry & Price Channel Radar (8 cols x 2 rows = 16 units) */}
           <div className="trading-cell-radar">
-            <div role="button" tabIndex={0} className="trading-bento-card" onClick={() => setActiveDockTab('order_form')}>
+            <div role="button" tabIndex={0} className="trading-bento-card" onClick={() => setActiveDockTab('order_form')} onKeyDown={onButtonKeyDown(() => setActiveDockTab('order_form'))}>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
@@ -2600,7 +2603,7 @@ export function Trading({ section }: TradingProps = {}) {
 
           {/* Cell 2: Multi-Broker Gateway Health & Status (4 cols x 2 rows = 8 units) */}
           <div className="trading-cell-health">
-            <div role="button" tabIndex={0} className="trading-bento-card" onClick={() => setActiveDockTab('audit_log')}>
+            <div role="button" tabIndex={0} className="trading-bento-card" onClick={() => setActiveDockTab('audit_log')} onKeyDown={onButtonKeyDown(() => setActiveDockTab('audit_log'))}>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>

@@ -703,7 +703,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
             ref={inputRef}
             type="text"
             className="command-search-input"
-            placeholder="Type a command, menu, page, vault, or ticker (e.g. Depth, GTT, Tax, RELIANCE)..."
+            placeholder="Type a command, menu, page, vault, or ticker (e.g. Depth, GTT, Tax, RELIANCE)…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}

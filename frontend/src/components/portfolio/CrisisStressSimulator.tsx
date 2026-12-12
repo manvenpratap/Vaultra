@@ -12,6 +12,7 @@ import {
   StressTestSimulationResult 
 } from '../../utils/api';
 import { formatCurrency, formatCompactCurrency } from '../../utils/formatters';
+import { onButtonKeyDown } from '../../utils/a11y';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { TablePagination } from '../common/TablePagination';
 import './CrisisStressSimulator.css';
@@ -272,6 +273,7 @@ export function CrisisStressSimulator({ accountId }: CrisisStressSimulatorProps)
                 key={sc.id}
                 className={`scenario-card ${isSelected ? 'active' : ''}`}
                 onClick={() => handleScenarioSelect(sc.id)}
+                onKeyDown={onButtonKeyDown(() => handleScenarioSelect(sc.id))}
                 role="button"
                 tabIndex={0}
               >

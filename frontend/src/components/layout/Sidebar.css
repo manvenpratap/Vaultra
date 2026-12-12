@@ -1070,6 +1070,11 @@
   outline: none !important;
 }
 
+.nav-chevron-btn:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px var(--color-focus, #0a84ff);
+}
+
 .nav-chevron-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-primary, #ffffff);

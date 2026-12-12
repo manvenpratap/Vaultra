@@ -9,6 +9,7 @@ import { useAppModal } from '../context/AppModalContext';
 import { Account } from '../types';
 import { apiFetch } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { onButtonKeyDown } from '../utils/a11y';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import {
@@ -461,7 +462,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
             </div>
 
             {/* Card 3 (Cols 1-3, Row 3 = 3 units): Mobile Device & QR Biometric Pairing */}
-            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c3" onClick={() => setShowPairModal(true)}>
+            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c3" onClick={() => setShowPairModal(true)} onKeyDown={onButtonKeyDown(() => setShowPairModal(true))}>
               <div className="accounts-trigger-content">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <Smartphone size={16} color="var(--acc-cyan)" />
@@ -481,7 +482,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
             </div>
 
             {/* Card 4 (Cols 4-6, Row 3 = 3 units): Automated Zerodha TOTP & Token Re-auth */}
-            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c4" onClick={handleReconnectAll}>
+            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c4" onClick={handleReconnectAll} onKeyDown={onButtonKeyDown(handleReconnectAll)}>
               <div className="accounts-trigger-content">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <RefreshCw size={16} color="var(--acc-green)" className={isReconnectingAll ? 'spin' : ''} />
@@ -495,13 +496,13 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
                 </div>
               </div>
               <div className="accounts-trigger-action-row" style={{ color: 'var(--acc-green)' }}>
-                <span>{isReconnectingAll ? 'Refreshing...' : 'Execute Handshake'}</span>
+                <span>{isReconnectingAll ? 'Refreshing…' : 'Execute Handshake'}</span>
                 <ArrowRight size={14} />
               </div>
             </div>
 
             {/* Card 5 (Cols 7-9, Row 3 = 3 units): Family Vault Capital Matrix Quick Trigger */}
-            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c5" onClick={scrollToWorkspace}>
+            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c5" onClick={scrollToWorkspace} onKeyDown={onButtonKeyDown(scrollToWorkspace)}>
               <div className="accounts-trigger-content">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <BarChart2 size={16} color="var(--acc-amber)" />
@@ -521,7 +522,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
             </div>
 
             {/* Card 6 (Cols 10-12, Row 3 = 3 units): Add New Broker Gateway Quick Trigger */}
-            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c6" onClick={handleOpenAddModal}>
+            <div role="button" tabIndex={0} className="accounts-bento-card accounts-bento-c6" onClick={handleOpenAddModal} onKeyDown={onButtonKeyDown(handleOpenAddModal)}>
               <div className="accounts-trigger-content">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <Plus size={16} color="var(--acc-purple)" />
@@ -660,7 +661,7 @@ export function Accounts({ embedded = false }: AccountsProps = {}) {
                   <div style={{ fontSize: '12px', color: 'var(--acc-text-muted)' }}>Zero-credential live synchronization with your desktop vault</div>
                 </div>
               </div>
-              <button className="btn-secondary" onClick={() => setShowPairModal(false)} style={{ padding: '6px' }}>
+              <button type="button" className="btn-secondary" onClick={() => setShowPairModal(false)} style={{ padding: '6px' }} aria-label="Close mobile pairing modal">
                 <X size={18} />
               </button>
             </div>

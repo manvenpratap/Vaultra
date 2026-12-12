@@ -278,16 +278,20 @@ export function SessionMonitorBanner() {
           </div>
           <div className="banner-mobile-top-controls">
             <button
+              type="button"
               className="banner-btn-close"
               onClick={() => handleToggleMinimize(true)}
               title="Minimize Notification"
+              aria-label="Minimize Notification"
             >
               <ChevronUp size={14} />
             </button>
             <button
+              type="button"
               className="banner-btn-close"
               onClick={() => setDismissed(true)}
               title="Dismiss Alert"
+              aria-label="Dismiss Alert"
             >
               <X size={14} />
             </button>
@@ -320,7 +324,7 @@ export function SessionMonitorBanner() {
             <RefreshCw size={14} className={reconnecting ? 'spin' : ''} />
             <span>
               {reconnecting 
-                ? `Verifying (${retryCount + 1}/${MAX_RETRIES})...` 
+                ? `Verifying (${retryCount + 1}/${MAX_RETRIES})…` 
                 : (retryCount >= MAX_RETRIES 
                     ? `Retry Limit (${MAX_RETRIES}/${MAX_RETRIES})` 
                     : (retryCount > 0 ? `Auto-Detect (${MAX_RETRIES - retryCount} left)` : 'Auto-Detect & Retry'))}
@@ -347,9 +351,11 @@ export function SessionMonitorBanner() {
           </button>
 
           <button
+            type="button"
             className="banner-btn-close banner-desktop-only-btn"
             onClick={() => setDismissed(true)}
             title="Dismiss Alert"
+            aria-label="Dismiss Alert"
           >
             <X size={16} />
           </button>
@@ -404,9 +410,11 @@ export function SessionMonitorBanner() {
             <ChevronDown size={14} />
           </button>
           <button
+            type="button"
             className="banner-btn-close"
             onClick={() => setDismissed(true)}
             title="Dismiss Alert"
+            aria-label="Dismiss Alert"
           >
             <X size={14} />
           </button>
@@ -422,7 +430,7 @@ export function SessionMonitorBanner() {
           <RefreshCw size={14} className={reconnecting ? 'spin' : ''} />
           <span>
             {reconnecting 
-              ? `Reconnecting (${retryCount + 1}/${MAX_RETRIES})...` 
+              ? `Reconnecting (${retryCount + 1}/${MAX_RETRIES})…` 
               : (retryCount >= MAX_RETRIES 
                   ? `Retry Limit (${MAX_RETRIES}/${MAX_RETRIES})` 
                   : (retryCount > 0 
@@ -459,9 +467,11 @@ export function SessionMonitorBanner() {
         </button>
 
         <button
+          type="button"
           className="banner-btn-close banner-desktop-only-btn"
           onClick={() => setDismissed(true)}
           title="Dismiss Alert"
+          aria-label="Dismiss Alert"
         >
           <X size={16} />
         </button>

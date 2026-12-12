@@ -121,6 +121,8 @@ export function InstrumentLogo({ symbol, name = '', type = 'equity', size = 24 }
         <img
           src={logoUrl}
           alt=""
+          width={size}
+          height={size}
           className="instrument-logo-img"
           loading="lazy"
           decoding="async"

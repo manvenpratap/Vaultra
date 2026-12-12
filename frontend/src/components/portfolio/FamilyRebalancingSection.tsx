@@ -1100,9 +1100,9 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                     <strong>{inspectedAccount.label}</strong>
                     <span className="mono hud-user-id">{inspectedAccount.userId || inspectedAccount.id}</span>
                     {pinnedAccountId === inspectedAccount.id && (
-                      <span className="hud-pinned-tag" onClick={() => setPinnedAccountId(null)}>
-                        <Lock size={10} /> Pinned
-                      </span>
+                      <button type="button" className="hud-pinned-tag" onClick={() => setPinnedAccountId(null)} aria-label="Unpin account">
+                        <Lock size={10} aria-hidden="true" /> Pinned
+                      </button>
                     )}
                   </div>
                   <span className="hud-vault-sub">

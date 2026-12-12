@@ -409,7 +409,7 @@ export function SlowNetworkIndicator({
             Refresh Link
           </button>
         )}
-        <button type="button" className="sni-close" onClick={() => setDismissed(true)}>
+        <button type="button" className="sni-close" onClick={() => setDismissed(true)} aria-label="Dismiss banner">
           <X size={12} />
         </button>
       </div>
@@ -595,7 +595,7 @@ export function SessionExpiredModal({
           <div className="sem-badge mono">
             <Clock size={12} /> SESSION_TIMEOUT // 24H_CYCLE
           </div>
-          <button type="button" className="sem-close-btn" onClick={onDismiss}>
+          <button type="button" className="sem-close-btn" onClick={onDismiss} aria-label="Close session expired dialog">
             <X size={16} />
           </button>
         </div>
@@ -768,7 +768,7 @@ export function SuccessStateModal({
           <span className="ssm-badge mono">
             <span className="ssm-dot" /> MULTI_BROKER_EXECUTION // VERIFIED
           </span>
-          <button type="button" className="ssm-close-btn" onClick={onClose}>
+          <button type="button" className="ssm-close-btn" onClick={onClose} aria-label="Close success dialog">
             <X size={16} />
           </button>
         </div>

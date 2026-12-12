@@ -873,7 +873,18 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   }
 
   return (
-    <div role="button" tabIndex={0} className="trajectory-container clickable-risk-card" onClick={onOpenDrawer}>
+    <div
+      role={onOpenDrawer ? 'button' : undefined}
+      tabIndex={onOpenDrawer ? 0 : undefined}
+      className="trajectory-container clickable-risk-card"
+      onClick={onOpenDrawer}
+      onKeyDown={onOpenDrawer ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenDrawer();
+        }
+      } : undefined}
+    >
       {/* 1. Header Deck: Title & View Mode / History Segmented Controls */}
       <div className="trajectory-header">
         <div className="trajectory-title-wrap">

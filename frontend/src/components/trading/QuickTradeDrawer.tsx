@@ -16,6 +16,7 @@ import { FormValidationBadge, SuccessStateModal } from '../common/StateView';
 import { OrderPreFlightModal, PreFlightInstruction } from '../common/OrderPreFlightModal';
 import { TickerAutocomplete } from './TickerAutocomplete';
 import { AccountAvatar } from '../common/AccountAvatar';
+import { onButtonKeyDown } from '../../utils/a11y';
 import './QuickTradeDrawer.css';
 
 export interface QuickTradeDrawerProps {
@@ -342,7 +343,7 @@ export function QuickTradeDrawer({
         aria-labelledby="order-router-modal-title"
       >
         {/* iOS sheet drag affordance */}
-        <div className="drawer-drag-handle-bar" onClick={handleSmoothClose} role="button" tabIndex={0} aria-label="Dismiss order router" title="Tap to dismiss">
+        <div className="drawer-drag-handle-bar" onClick={handleSmoothClose} onKeyDown={onButtonKeyDown(handleSmoothClose)} role="button" tabIndex={0} aria-label="Dismiss order router" title="Tap to dismiss">
           <span className="drawer-drag-pill" />
         </div>
 

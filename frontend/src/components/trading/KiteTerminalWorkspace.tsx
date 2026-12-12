@@ -362,8 +362,16 @@ export function KiteTerminalWorkspace({
                   <span
                     className="kite-tab-close"
                     role="button"
+                    tabIndex={0}
                     aria-label={`Close ${meta.label}`}
                     onClick={e => handleCloseTab(slot, panelId, e)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleCloseTab(slot, panelId, e as unknown as React.MouseEvent);
+                      }
+                    }}
                   >
                     <X size={11} />
                   </span>

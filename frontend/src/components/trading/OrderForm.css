@@ -431,6 +431,11 @@
   overflow: hidden;
 }
 
+.stepper-input-group:focus-within {
+  border-color: var(--color-focus, var(--accent-cyan, #00f5d4));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-focus, #00f5d4) 28%, transparent);
+}
+
 .stepper-btn {
   background: rgba(255, 255, 255, 0.04);
   border: none;

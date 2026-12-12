@@ -118,7 +118,7 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, is
               disabled={localReconnecting || isReconnecting}
               title="Reconnect Account"
             >
-              <RefreshCw size={12} className={localReconnecting || isReconnecting ? 'spin' : ''} /> {localReconnecting || isReconnecting ? 'Testing...' : 'Reconnect'}
+              <RefreshCw size={12} className={localReconnecting || isReconnecting ? 'spin' : ''} /> {localReconnecting || isReconnecting ? 'Testing…' : 'Reconnect'}
             </button>
           )}
           {onEdit && (

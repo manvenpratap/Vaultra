@@ -1495,7 +1495,7 @@ export function FamilyWealthAnalyzer({
                         tabIndex={0}
                         role="button"
                         aria-label={`${leaf.data.symbol || leaf.data.name}: ${formatCurrency(tileVal)}, ${weightPct.toFixed(1)}% weight${pnlPct !== null ? `, P&L ${formatPercent(pnlPct)}` : ''}`}
-                        style={{ cursor: 'pointer', outline: 'none' }}
+                        style={{ cursor: 'pointer' }}
                         onMouseEnter={handleActivate}
                         onMouseLeave={() => setHoveredTile(null)}
                         onFocus={handleActivate}

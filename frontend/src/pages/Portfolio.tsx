@@ -3200,12 +3200,14 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
           <div className="modal-content glass-card" style={{ maxWidth: '400px', padding: '24px' }}>
             <h3 style={{ marginTop: 0, marginBottom: '16px', display: 'flex', justifyContent: 'space-between' }}>
               {mfModalState.mode === 'buy' ? 'Invest in Mutual Fund' : mfModalState.mode === 'redeem' ? 'Redeem Mutual Fund' : 'Start SIP'}
-              <button onClick={() => setMfModalState(null)} className="btn-secondary" style={{ padding: '4px' }}><X size={16} /></button>
+              <button type="button" onClick={() => setMfModalState(null)} className="btn-secondary" style={{ padding: '4px' }} aria-label="Close modal"><X size={16} /></button>
             </h3>
             <form onSubmit={handleMfSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label className="mono" style={{ fontSize: '11px' }}>ACCOUNT</label>
+                <label htmlFor="mf-order-account" className="mono" style={{ fontSize: '11px' }}>ACCOUNT</label>
                 <select
+                  id="mf-order-account"
+                  name="accountId"
                   className="mono"
                   style={{ width: '100%', padding: '8px' }}
                   value={mfForm.accountId}
@@ -3220,12 +3222,16 @@ export function Portfolio({ defaultTab, mfSection, analyzerSection }: PortfolioP
               </div>
 
               <div>
-                <label className="mono" style={{ fontSize: '11px' }}>SCHEME SYMBOL</label>
+                <label htmlFor="mf-order-symbol" className="mono" style={{ fontSize: '11px' }}>SCHEME SYMBOL</label>
                 <input
+                  id="mf-order-symbol"
+                  name="schemeSymbol"
                   type="text"
                   className="mono"
                   style={{ width: '100%', padding: '8px', textTransform: 'uppercase' }}
                   value={mfForm.symbol}
+                  autoComplete="off"
+                  spellCheck={false}
                   onChange={e => setMfForm({ ...mfForm, symbol: e.target.value })}
                   placeholder="e.g. INF200K01VW8"
                   required

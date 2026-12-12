@@ -377,7 +377,7 @@
   transition: border-color 0.18s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.18s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.18s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-[data-theme="zen"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, select:focus, textarea:focus) {
+[data-theme="zen"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible, select:focus-visible, textarea:focus-visible) {
   border-color: #0a84ff;
   box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.35);
   outline: none;

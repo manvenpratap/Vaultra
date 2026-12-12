@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import * as d3 from 'd3';
 import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import { formatInrZero } from '../../utils/formatters';
+import { onButtonKeyDown } from '../../utils/a11y';
 import { 
   Shield, 
   TrendingUp, 
@@ -3664,7 +3665,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               const curSlip = slippage === '0%' ? s0 : s1;
 
               return (
-                <div role="button" tabIndex={0} key={card.code} className="algo-strategy-card" onClick={() => setSelectedStrategyModal(card)}>
+                <div role="button" tabIndex={0} key={card.code} className="algo-strategy-card" onClick={() => setSelectedStrategyModal(card)} onKeyDown={onButtonKeyDown(() => setSelectedStrategyModal(card))}>
                   <div className="card-top-bar">
                     <div className="card-badge-cluster">
                       <span className="card-code mono">{card.code}</span>
