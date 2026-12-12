@@ -284,9 +284,37 @@ _DIAG_LOCK = asyncio.Lock()
 
 
 @app.get("/api/system/diagnostics")
-async def get_system_diagnostics(force_refresh: bool = False):
+async def get_system_diagnostics(request: Request, force_refresh: bool = False):
     """Live system-wide SOC & NOC health, process, daemon, security, database, broker, and feed diagnostics."""
     global _DIAG_CACHE
+    hint_ports: list[int] = []
+    from urllib.parse import urlparse
+    trusted_hosts = {"localhost", "127.0.0.1", "::1", get_lan_ip()}
+    for hdr in ("origin", "referer"):
+        raw_hdr = request.headers.get(hdr, "").strip()
+        if raw_hdr:
+            try:
+                parsed = urlparse(raw_hdr)
+                if (
+                    parsed.hostname in trusted_hosts
+                    and parsed.port
+                    and 1 <= parsed.port <= 65535
+                ):
+                    hint_ports.append(parsed.port)
+            except Exception:
+                pass
+    env_fp = os.getenv("FRONTEND_PORT", "").strip()
+    if env_fp.isdigit() and 1 <= int(env_fp) <= 65535:
+        hint_ports.append(int(env_fp))
+    for default_port in (5174, 5173, 4173, 5175):
+        if default_port not in hint_ports:
+            hint_ports.append(default_port)
+    # Remove duplicate preserving order while ignoring backend port 8001
+    candidate_ports = []
+    for p in hint_ports:
+        if p != 8001 and p not in candidate_ports:
+            candidate_ports.append(p)
+
     now_mono = _time.monotonic()
     if not force_refresh and _DIAG_CACHE[1] is not None and (now_mono - _DIAG_CACHE[0]) < 20.0:
         return _DIAG_CACHE[1]
@@ -294,10 +322,10 @@ async def get_system_diagnostics(force_refresh: bool = False):
         now_mono = _time.monotonic()
         if not force_refresh and _DIAG_CACHE[1] is not None and (now_mono - _DIAG_CACHE[0]) < 20.0:
             return _DIAG_CACHE[1]
-        return await _compute_system_diagnostics()
+        return await _compute_system_diagnostics(candidate_ports)
 
 
-async def _compute_system_diagnostics():
+async def _compute_system_diagnostics(frontend_ports: list[int] | None = None):
     global _DIAG_CACHE
     import asyncio
     import datetime
@@ -461,22 +489,40 @@ async def _compute_system_diagnostics():
         pass
 
     def _probe_frontend():
-        try:
-            req = urllib.request.Request("http://127.0.0.1:5173/", method="HEAD")
-            with urllib.request.urlopen(req, timeout=0.8) as resp:
-                return {
-                    "name": "Vite Frontend Server",
-                    "kind": "SPA UI Server",
-                    "status": "running" if resp.status < 400 else "degraded",
-                    "detail": f"Port 5173 • HTTP {resp.status}",
-                }
-        except Exception:
-            return {
-                "name": "Vite Frontend Server",
-                "kind": "SPA UI Server",
-                "status": "standby",
-                "detail": "Dev server not detected on :5173 (static/prod mode)",
-            }
+        ports = frontend_ports or [5174, 5173, 4173, 5175]
+        for port in ports:
+            try:
+                req = urllib.request.Request(f"http://127.0.0.1:{port}/", method="HEAD")
+                with urllib.request.urlopen(req, timeout=0.4) as resp:
+                    if resp.status >= 400:
+                        continue
+                    mode_tag = "Vite Dev Server"
+                    try:
+                        hmr_req = urllib.request.Request(f"http://127.0.0.1:{port}/@vite/client", method="HEAD")
+                        with urllib.request.urlopen(hmr_req, timeout=0.25) as hmr_resp:
+                            if hmr_resp.status >= 400:
+                                mode_tag = "SPA Server"
+                    except Exception:
+                        mode_tag = "SPA Static / Preview"
+                    return {
+                        "name": "Vite Frontend Server",
+                        "kind": "SPA UI Server",
+                        "status": "running",
+                        "detail": f"Port {port} • {mode_tag} • HTTP {resp.status}",
+                    }
+            except Exception:
+                continue
+        dist_index = os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "frontend", "dist", "index.html")
+        )
+        mode_note = "dist bundle ready" if os.path.exists(dist_index) else "no local server active"
+        checked_label = ", ".join(f":{p}" for p in ports[:3])
+        return {
+            "name": "Vite Frontend Server",
+            "kind": "SPA UI Server",
+            "status": "standby",
+            "detail": f"Dev server not detected on {checked_label} ({mode_note})",
+        }
 
     # 3. Local SQLite storage & cache checks
     def _check_databases():

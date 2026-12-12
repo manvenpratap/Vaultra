@@ -513,3 +513,49 @@ def test_lan_pair_token_gate_and_server_info():
         assert b"/Users/secret" not in sanitized_resp.body
 
     asyncio.run(_run())
+
+
+def test_system_diagnostics_auto_detects_frontend_port():
+    """System diagnostics auto-detects custom SPA/Vite frontend ports from Origin, Referer, FRONTEND_PORT, and defaults."""
+    import asyncio
+    import http.server
+    import json
+    import socketserver
+    import threading
+    from starlette.requests import Request
+    import main as app_main
+
+    class _QuietHandler(http.server.BaseHTTPRequestHandler):
+        def do_HEAD(self):
+            self.send_response(200 if self.path in ("/", "/@vite/client") else 404)
+            self.end_headers()
+
+        def log_message(self, fmt, *args):
+            return
+
+    with socketserver.TCPServer(("127.0.0.1", 0), _QuietHandler) as srv:
+        ephem_port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            async def _call():
+                req = Request({
+                    "type": "http",
+                    "method": "GET",
+                    "path": "/api/system/diagnostics",
+                    "headers": [
+                        (b"host", b"127.0.0.1:8001"),
+                        (b"origin", f"http://localhost:{ephem_port}".encode("ascii")),
+                    ],
+                })
+                return await app_main.get_system_diagnostics(req, force_refresh=True)
+
+            payload = asyncio.run(_call())
+        finally:
+            srv.shutdown()
+
+    vite_svc = next((s for s in payload.get("services", []) if s.get("name") == "Vite Frontend Server"), None)
+    assert vite_svc is not None
+    assert vite_svc["status"] == "running"
+    assert f"Port {ephem_port}" in vite_svc["detail"]
+    assert "HTTP 200" in vite_svc["detail"]

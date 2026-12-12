@@ -57,7 +57,7 @@ fi
 # Start backend
 echo -e "${GREEN}🚀 Starting Backend (FastAPI) on http://localhost:${BACKEND_PORT}${NC}"
 cd backend
-DEV_MODE="${DEV_MODE:-True}" uvicorn main:app --reload --host 0.0.0.0 --port "${BACKEND_PORT}" &
+DEV_MODE="${DEV_MODE:-True}" FRONTEND_PORT="${FRONTEND_PORT}" uvicorn main:app --reload --host 0.0.0.0 --port "${BACKEND_PORT}" &
 BACKEND_PID=$!
 cd ..
 
